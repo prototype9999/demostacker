@@ -1,0 +1,33 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-bar: #5C2D00;
+  --brand-orange: #C87530;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  height: 100%;
+}
+
+/* Prevent text selection on touch/click for kiosk use */
+.no-select {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Touch-friendly scrollbar */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #C87530 #3d1a00;
+}

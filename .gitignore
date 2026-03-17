@@ -1,0 +1,6 @@
+node_modules/
+.next/
+out/
+usb-bundle/
+.DS_Store
+*.local

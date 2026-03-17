@@ -1,0 +1,82 @@
+{
+  "loop_video_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "topics": [
+    {
+      "id": "topic-1",
+      "name": "Retail Demo",
+      "videos": [
+        {
+          "id": "v1",
+          "title": "Retail Sales Overview",
+          "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        }
+      ]
+    },
+    {
+      "id": "topic-2",
+      "name": "Customer Tickets",
+      "videos": [
+        {
+          "id": "v2",
+          "title": "Customer Ticket Agent",
+          "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        }
+      ]
+    },
+    {
+      "id": "topic-3",
+      "name": "Global Banking",
+      "videos": [
+        {
+          "id": "v3",
+          "title": "Global Transaction Banking",
+          "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        }
+      ]
+    },
+    {
+      "id": "topic-4",
+      "name": "Fleet Events",
+      "videos": [
+        {
+          "id": "v4",
+          "title": "Fleet Events Analysis",
+          "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        }
+      ]
+    },
+    {
+      "id": "topic-5",
+      "name": "Employee Benefits",
+      "videos": [
+        {
+          "id": "v5",
+          "title": "Employee Benefits Oracle",
+          "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        }
+      ]
+    },
+    {
+      "id": "topic-6",
+      "name": "Client Calls",
+      "videos": [
+        {
+          "id": "v6",
+          "title": "Client Relationship Calls",
+          "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        }
+      ]
+    },
+    {
+      "id": "topic-7",
+      "name": "SLA Insights",
+      "videos": [
+        {
+          "id": "v7",
+          "title": "SLA Performance",
+          "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        }
+      ]
+    }
+  ]
+}
