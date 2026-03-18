@@ -131,6 +131,8 @@ export default function HubPage() {
                 onPlay={handlePlay}
                 onEnded={handleEnded}
               />
+              {/* Blocks YouTube iframe from stealing pointer events during annotation mode */}
+              {isPaused && <div className="absolute inset-0 z-10" />}
               <AnnotationCanvas
                 active={isPaused}
                 tool={tool}
