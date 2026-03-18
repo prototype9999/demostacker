@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 
-const ReactPlayer = dynamic(() => import('react-player/lazy'), {
+const ReactPlayer = dynamic(() => import('react-player'), {
   ssr: false,
   loading: () => (
     <div className="w-full h-full flex items-center justify-center bg-black">
@@ -24,7 +24,7 @@ export default function VideoPlayer({ url, playing, loop, onPause, onPlay, onEnd
   return (
     <div className="w-full h-full">
       <ReactPlayer
-        url={url}
+        src={url}
         playing={playing}
         loop={loop}
         controls
