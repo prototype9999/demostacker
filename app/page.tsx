@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { AppConfig, Topic, Video, Shape, ToolType } from '@/lib/types'
 import TopicSidebar from '@/components/TopicSidebar'
 import VideoPlayer from '@/components/VideoPlayer'
@@ -19,6 +19,28 @@ export default function HubPage() {
   const [isLooping, setIsLooping] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // 16:9 video box sizing
+  const videoContainerRef = useRef<HTMLDivElement>(null)
+  const [videoBox, setVideoBox] = useState({ width: 0, height: 0 })
+
+  useEffect(() => {
+    const el = videoContainerRef.current
+    if (!el) return
+    const update = () => {
+      const { width, height } = el.getBoundingClientRect()
+      const ar = 16 / 9
+      if (width / height > ar) {
+        setVideoBox({ width: Math.round(height * ar), height: Math.round(height) })
+      } else {
+        setVideoBox({ width: Math.round(width), height: Math.round(width / ar) })
+      }
+    }
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   // Annotation state
   const [shapes, setShapes] = useState<Shape[]>([])
@@ -119,33 +141,46 @@ export default function HubPage() {
     <div className="flex h-full bg-black">
       {/* Main video area */}
       <div className="flex-1 flex flex-col relative overflow-hidden">
-        {/* Video + canvas container */}
-        <div className="flex-1 relative">
-          {activeVideo ? (
-            <>
-              <VideoPlayer
-                src={activeVideo.url}
-                playing={playing}
-                loop={isLooping}
-                onPause={handlePause}
-                onPlay={handlePlay}
-                onEnded={handleEnded}
-              />
-              {/* Blocks YouTube iframe from stealing pointer events during annotation mode */}
-              {isPaused && <div className="absolute inset-0 z-10" />}
-              <AnnotationCanvas
-                active={isPaused}
-                tool={tool}
-                color={color}
-                strokeWidth={strokeWidth}
-                shapes={shapes}
-                onShapesChange={setShapes}
-              />
-            </>
-          ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center gap-4">
-              <div className="text-white/20 text-6xl">▶</div>
-              <p className="text-white/30 text-sm">Select a topic to begin</p>
+        {/* Video + canvas container — outer flex centers the 16:9 box */}
+        <div ref={videoContainerRef} className="flex-1 flex items-center justify-center overflow-hidden">
+          {videoBox.width > 0 && (
+            <div className="relative" style={{ width: videoBox.width, height: videoBox.height }}>
+              {activeVideo ? (
+                <>
+                  <VideoPlayer
+                    src={activeVideo.url}
+                    playing={playing}
+                    loop={isLooping}
+                    onPause={handlePause}
+                    onPlay={handlePlay}
+                    onEnded={handleEnded}
+                  />
+                  {/* Blocks YouTube iframe from stealing pointer events during annotation mode */}
+                  {isPaused && <div className="absolute inset-0 z-10" />}
+                  <AnnotationCanvas
+                    active={isPaused}
+                    tool={tool}
+                    color={color}
+                    strokeWidth={strokeWidth}
+                    shapes={shapes}
+                    onShapesChange={setShapes}
+                  />
+                  {/* Paused badge anchored to the video box */}
+                  {isPaused && (
+                    <div
+                      className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold text-white"
+                      style={{ backgroundColor: '#C87530' }}
+                    >
+                      ⏸ PAUSED — Draw freely
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center gap-4">
+                  <div className="text-white/20 text-6xl">▶</div>
+                  <p className="text-white/30 text-sm">Select a topic to begin</p>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -164,16 +199,6 @@ export default function HubPage() {
               onClear={() => setShapes([])}
               onUndo={handleUndo}
             />
-          </div>
-        )}
-
-        {/* Paused indicator badge */}
-        {isPaused && activeVideo && (
-          <div
-            className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold text-white"
-            style={{ backgroundColor: '#C87530' }}
-          >
-            ⏸ PAUSED — Draw freely
           </div>
         )}
 
