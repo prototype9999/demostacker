@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useEffect, useState, useCallback, forwardRef, useImperativeHandle } from 'react'
+import { useRef, useEffect, useState, useCallback } from 'react'
 import { Shape, Point, ToolType } from '@/lib/types'
 
 interface Props {
@@ -130,9 +130,28 @@ export default function AnnotationCanvas({
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [currentShape, setCurrentShape] = useState<Shape | null>(null)
+  // Keep a ref in sync with currentShape so pointer handlers never see stale closures
+  const currentShapeRef = useRef<Shape | null>(null)
   const [textInput, setTextInput] = useState<{ x: number; y: number } | null>(null)
   const [textValue, setTextValue] = useState('')
   const isDrawing = useRef(false)
+  // Keep refs for active/tool/color/strokeWidth so handlers always read latest values
+  const activeRef = useRef(active)
+  const toolRef = useRef(tool)
+  const colorRef = useRef(color)
+  const strokeWidthRef = useRef(strokeWidth)
+  const shapesRef = useRef(shapes)
+
+  useEffect(() => { activeRef.current = active }, [active])
+  useEffect(() => { toolRef.current = tool }, [tool])
+  useEffect(() => { colorRef.current = color }, [color])
+  useEffect(() => { strokeWidthRef.current = strokeWidth }, [strokeWidth])
+  useEffect(() => { shapesRef.current = shapes }, [shapes])
+
+  const updateCurrentShape = useCallback((shape: Shape | null) => {
+    currentShapeRef.current = shape
+    setCurrentShape(shape)
+  }, [])
 
   // Resize canvas to match display size
   useEffect(() => {
@@ -142,7 +161,7 @@ export default function AnnotationCanvas({
       const rect = canvas.getBoundingClientRect()
       canvas.width = rect.width
       canvas.height = rect.height
-      redrawAll(canvas, shapes)
+      redrawAll(canvas, shapesRef.current, currentShapeRef.current ?? undefined)
     }
     resize()
     const ro = new ResizeObserver(resize)
@@ -159,13 +178,14 @@ export default function AnnotationCanvas({
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
-      if (!active) return
+      if (!activeRef.current) return
       const canvas = canvasRef.current
       if (!canvas) return
       e.currentTarget.setPointerCapture(e.pointerId)
 
-      if (tool === 'eraser') return // handled on up
-      if (tool === 'text') {
+      const currentTool = toolRef.current
+      if (currentTool === 'eraser') return // handled on up
+      if (currentTool === 'text') {
         const pt = getCanvasPoint(canvas, e)
         setTextInput(pt)
         setTextValue('')
@@ -174,80 +194,87 @@ export default function AnnotationCanvas({
 
       isDrawing.current = true
       const pt = getCanvasPoint(canvas, e)
+      const c = colorRef.current
+      const sw = strokeWidthRef.current
       const newShape: Shape =
-        tool === 'pen'
-          ? { type: 'pen', color, strokeWidth, points: [pt] }
-          : { type: tool, color, strokeWidth, start: pt, end: pt }
-      setCurrentShape(newShape)
+        currentTool === 'pen'
+          ? { type: 'pen', color: c, strokeWidth: sw, points: [pt] }
+          : { type: currentTool, color: c, strokeWidth: sw, start: pt, end: pt }
+      updateCurrentShape(newShape)
     },
-    [active, tool, color, strokeWidth]
+    [updateCurrentShape]
   )
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
-      if (!active || !isDrawing.current || !currentShape) return
+      if (!activeRef.current || !isDrawing.current) return
       const canvas = canvasRef.current
       if (!canvas) return
       const pt = getCanvasPoint(canvas, e)
 
-      if (currentShape.type === 'pen') {
-        setCurrentShape((s) =>
-          s ? { ...s, points: [...(s.points ?? []), pt] } : s
-        )
-      } else {
-        setCurrentShape((s) => (s ? { ...s, end: pt } : s))
-      }
+      // Use functional updater — no stale closure on currentShape
+      setCurrentShape((s) => {
+        if (!s) return s
+        const updated =
+          s.type === 'pen'
+            ? { ...s, points: [...(s.points ?? []), pt] }
+            : { ...s, end: pt }
+        currentShapeRef.current = updated
+        return updated
+      })
     },
-    [active, currentShape]
+    []
   )
 
   const handlePointerUp = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
-      if (!active) return
+      if (!activeRef.current) return
       const canvas = canvasRef.current
       if (!canvas) return
 
-      if (tool === 'eraser') {
-        // Remove last shape (simple undo-like eraser)
-        onShapesChange(shapes.slice(0, -1))
+      if (toolRef.current === 'eraser') {
+        onShapesChange(shapesRef.current.slice(0, -1))
         return
       }
 
-      if (!isDrawing.current || !currentShape) return
+      if (!isDrawing.current) return
       isDrawing.current = false
+
+      const shape = currentShapeRef.current
+      updateCurrentShape(null)
+      if (!shape) return
 
       // Only commit if the shape has meaningful size
       const isTrivial =
-        currentShape.type !== 'pen' &&
-        currentShape.start &&
-        currentShape.end &&
-        Math.abs(currentShape.end.x - currentShape.start.x) < 3 &&
-        Math.abs(currentShape.end.y - currentShape.start.y) < 3
+        shape.type !== 'pen' &&
+        shape.start &&
+        shape.end &&
+        Math.abs(shape.end.x - shape.start.x) < 3 &&
+        Math.abs(shape.end.y - shape.start.y) < 3
 
       if (!isTrivial) {
-        onShapesChange([...shapes, currentShape])
+        onShapesChange([...shapesRef.current, shape])
       }
-      setCurrentShape(null)
     },
-    [active, tool, currentShape, shapes, onShapesChange]
+    [onShapesChange, updateCurrentShape]
   )
 
-  const handleTextSubmit = () => {
+  const handleTextSubmit = useCallback(() => {
     if (!textInput || !textValue.trim()) {
       setTextInput(null)
       return
     }
     const shape: Shape = {
       type: 'text',
-      color,
-      strokeWidth,
+      color: colorRef.current,
+      strokeWidth: strokeWidthRef.current,
       start: textInput,
       text: textValue.trim(),
     }
-    onShapesChange([...shapes, shape])
+    onShapesChange([...shapesRef.current, shape])
     setTextInput(null)
     setTextValue('')
-  }
+  }, [textInput, textValue, onShapesChange])
 
   return (
     <>

@@ -1,13 +1,33 @@
+'use client'
+
 import Image from 'next/image'
 import Link from 'next/link'
+import { useState, useEffect, useCallback } from 'react'
 
 export default function Banner() {
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
+
+  const toggleFullscreen = useCallback(async () => {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen()
+    } else {
+      await document.exitFullscreen()
+    }
+  }, [])
+
   return (
     <header
-      className="flex items-center justify-between px-4 h-12 no-select"
+      className="relative flex items-center justify-between px-4 h-12 no-select"
       style={{ backgroundColor: '#5C2D00' }}
     >
-      <div className="flex items-center gap-3">
+      {/* Left — logo */}
+      <div className="flex items-center gap-3 z-10">
         <Image
           src="/strategy-logo.svg"
           alt="Strategy"
@@ -15,22 +35,48 @@ export default function Banner() {
           height={36}
           priority
         />
-        <span
-          className="text-white/30 font-light text-xl select-none"
-          aria-hidden="true"
-        >
-          |
-        </span>
-        <span className="text-white font-semibold text-base tracking-wide">
-          Demo Hub
-        </span>
       </div>
-      <Link
-        href="/admin"
-        className="text-white/40 text-xs hover:text-white/70 transition-colors px-2 py-1"
+
+      {/* Center — Demo Hub title (absolutely centered in header) */}
+      <span
+        className="absolute left-1/2 -translate-x-1/2 text-white font-semibold tracking-wide text-xl"
       >
-        Admin
-      </Link>
+        Demo Hub
+      </span>
+
+      {/* Right — fullscreen button + admin link */}
+      <div className="flex items-center gap-3 z-10">
+        <button
+          onClick={toggleFullscreen}
+          title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+          className="text-white/50 hover:text-white/90 transition-colors p-1 rounded"
+          style={{ lineHeight: 1 }}
+        >
+          {isFullscreen ? (
+            // Compress icon
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="4 14 10 14 10 20"/>
+              <polyline points="20 10 14 10 14 4"/>
+              <line x1="10" y1="14" x2="3" y2="21"/>
+              <line x1="21" y1="3" x2="14" y2="10"/>
+            </svg>
+          ) : (
+            // Expand icon
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 3 21 3 21 9"/>
+              <polyline points="9 21 3 21 3 15"/>
+              <line x1="21" y1="3" x2="14" y2="10"/>
+              <line x1="3" y1="21" x2="10" y2="14"/>
+            </svg>
+          )}
+        </button>
+        <Link
+          href="/admin"
+          className="text-white/40 text-xs hover:text-white/70 transition-colors px-2 py-1"
+        >
+          Admin
+        </Link>
+      </div>
     </header>
   )
 }

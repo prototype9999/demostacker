@@ -51,9 +51,9 @@ export default function TopicSidebar({
                   }
                 }}
               >
-                <span className="font-semibold text-sm block">{topic.name}</span>
+                <span className="font-semibold text-lg block">{topic.name}</span>
                 {isActive && activeVideo && (
-                  <span className="text-white/70 text-xs mt-0.5 block truncate">
+                  <span className="text-white/70 text-base mt-0.5 block truncate">
                     {activeVideo.title}
                   </span>
                 )}
@@ -67,7 +67,7 @@ export default function TopicSidebar({
       <div className="p-3 space-y-2 border-t border-white/10">
         <button
           onClick={onToggleLoop}
-          className="w-full py-3 px-4 rounded font-semibold text-sm transition-all duration-150 flex items-center justify-center gap-2"
+          className="w-full py-3 px-4 rounded font-semibold text-lg transition-all duration-150 flex items-center justify-center gap-2"
           style={{
             backgroundColor: isLooping ? '#C87530' : 'transparent',
             color: isLooping ? '#fff' : '#C87530',
@@ -80,7 +80,7 @@ export default function TopicSidebar({
 
         <button
           onClick={onReset}
-          className="w-full py-2.5 px-4 rounded font-medium text-sm transition-all duration-150"
+          className="w-full py-2.5 px-4 rounded font-medium text-lg transition-all duration-150"
           style={{
             backgroundColor: 'transparent',
             color: '#e5c9a0',

@@ -12,7 +12,7 @@ interface Props {
 }
 
 type ReactPlayerComponent = React.ComponentType<{
-  src: string
+  url: string
   playing?: boolean
   loop?: boolean
   controls?: boolean
@@ -45,7 +45,7 @@ export default function VideoPlayer({ url, playing, loop, onPause, onPlay, onEnd
   return (
     <div className="w-full h-full">
       <Player
-        src={url}
+        url={url}
         playing={playing}
         loop={loop}
         controls
