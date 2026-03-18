@@ -124,7 +124,7 @@ export default function HubPage() {
           {activeVideo ? (
             <>
               <VideoPlayer
-                url={activeVideo.url}
+                src={activeVideo.url}
                 playing={playing}
                 loop={isLooping}
                 onPause={handlePause}

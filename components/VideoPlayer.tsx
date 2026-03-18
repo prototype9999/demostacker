@@ -12,7 +12,7 @@ const ReactPlayer = dynamic(() => import('react-player'), {
 })
 
 interface Props {
-  url: string
+  src: string
   playing: boolean
   loop: boolean
   onPause: () => void
@@ -20,11 +20,11 @@ interface Props {
   onEnded: () => void
 }
 
-export default function VideoPlayer({ url, playing, loop, onPause, onPlay, onEnded }: Props) {
+export default function VideoPlayer({ src, playing, loop, onPause, onPlay, onEnded }: Props) {
   return (
     <div className="w-full h-full">
       <ReactPlayer
-        src={url}
+        src={src}
         playing={playing}
         loop={loop}
         controls
