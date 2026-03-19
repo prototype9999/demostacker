@@ -12,6 +12,7 @@ export default function AdminPage() {
   const [config, setConfig] = useState<AppConfig>({ loop_video_url: '', topics: [] })
   const [loading, setLoading] = useState(true)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'downloaded'>('idle')
+  const [bundleStatus, setBundleStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
   const [expandedTopic, setExpandedTopic] = useState<string | null>(null)
   const [offlineMode, setOfflineMode] = useState(false)
 
@@ -58,6 +59,40 @@ export default function AdminPage() {
     URL.revokeObjectURL(url)
     setSaveStatus('downloaded')
     setTimeout(() => setSaveStatus('idle'), 3000)
+  }, [config])
+
+  const downloadUsbBundle = useCallback(async () => {
+    setBundleStatus('loading')
+    try {
+      const JSZip = (await import('jszip')).default
+
+      const res = await fetch('/usb-bundle.zip')
+      if (!res.ok) {
+        setBundleStatus('error')
+        setTimeout(() => setBundleStatus('idle'), 6000)
+        return
+      }
+
+      const arrayBuffer = await res.arrayBuffer()
+      const zip = await JSZip.loadAsync(arrayBuffer)
+
+      // Replace the baked-in config.json with the user's current configuration
+      zip.file('demohub/config.json', JSON.stringify(config, null, 2))
+
+      const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'demohub-offline-bundle.zip'
+      a.click()
+      URL.revokeObjectURL(url)
+
+      setBundleStatus('done')
+      setTimeout(() => setBundleStatus('idle'), 4000)
+    } catch {
+      setBundleStatus('error')
+      setTimeout(() => setBundleStatus('idle'), 6000)
+    }
   }, [config])
 
   // Topic operations
@@ -181,6 +216,12 @@ export default function AdminPage() {
     )
   }
 
+  const bundleLabel =
+    bundleStatus === 'loading' ? '⏳ Preparing bundle…' :
+    bundleStatus === 'done'    ? '✓ Downloaded!' :
+    bundleStatus === 'error'   ? '⚠ Bundle unavailable' :
+    '⬇ Download USB Bundle'
+
   return (
     <div className="min-h-screen bg-gray-950 text-white font-sans">
       <div className="max-w-3xl mx-auto py-10 px-6">
@@ -194,7 +235,7 @@ export default function AdminPage() {
             </p>
           </div>
 
-          {/* Mode toggle + action button */}
+          {/* Mode toggle + action buttons */}
           <div className="flex flex-col items-end gap-2">
             {/* Offline toggle */}
             <button
@@ -220,13 +261,22 @@ export default function AdminPage() {
 
             {/* Primary action */}
             {offlineMode ? (
-              <button
-                onClick={downloadConfig}
-                className="px-5 py-2.5 rounded-lg font-semibold text-sm transition-all"
-                style={{ backgroundColor: '#374151', color: '#fff' }}
-              >
-                {saveStatus === 'downloaded' ? '✓ Downloaded!' : '⬇ Download config.json'}
-              </button>
+              <div className="flex flex-col items-end gap-1">
+                <button
+                  onClick={downloadUsbBundle}
+                  disabled={bundleStatus === 'loading'}
+                  className="px-5 py-2.5 rounded-lg font-semibold text-sm transition-all disabled:opacity-60"
+                  style={{ backgroundColor: bundleStatus === 'error' ? '#7f1d1d' : '#374151', color: '#fff' }}
+                >
+                  {bundleLabel}
+                </button>
+                <button
+                  onClick={downloadConfig}
+                  className="text-xs text-white/30 hover:text-white/60 transition-colors"
+                >
+                  {saveStatus === 'downloaded' ? '✓ Downloaded' : 'config.json only ↓'}
+                </button>
+              </div>
             ) : (
               <div className="flex items-center gap-2">
                 <a
@@ -253,21 +303,29 @@ export default function AdminPage() {
           <div className="mb-8 p-4 rounded-xl border border-gray-700 bg-gray-900">
             <p className="font-semibold text-gray-300 mb-2">📴 Offline / USB Mode</p>
             <p className="text-gray-400 text-sm mb-3">
-              Changes are not saved to the app automatically. After editing:
+              Configure your event above, then download a ready-to-run USB bundle with your setup pre-loaded.
             </p>
-            <ol className="text-gray-400 text-sm list-decimal list-inside space-y-1">
-              <li>Click <strong className="text-white">⬇ Download config.json</strong> above</li>
-              <li>Replace <code className="text-orange-400">public/config.json</code> in your project or USB bundle</li>
-              <li>For local videos, put <code className="text-orange-400">.mp4</code> files in <code className="text-orange-400">public/videos/</code> and set URLs to <code className="text-orange-400">/videos/filename.mp4</code></li>
-              <li>Redeploy or reload the hub</li>
+            <ol className="text-gray-400 text-sm list-decimal list-inside space-y-1 mb-4">
+              <li>Add your topics and video list above</li>
+              <li>Click <strong className="text-white">⬇ Download USB Bundle</strong> — your config is baked in</li>
+              <li>Unzip the bundle and copy your <code className="text-orange-400">.mp4</code> files into <code className="text-orange-400">demohub/videos/</code></li>
+              <li>Copy the folder to your USB stick and run <code className="text-orange-400">start-windows.bat</code> or <code className="text-orange-400">start-mac.sh</code></li>
             </ol>
+
             <button
-              onClick={downloadConfig}
-              className="mt-4 px-4 py-2 rounded-lg font-semibold text-sm"
-              style={{ backgroundColor: '#374151', color: '#fff' }}
+              onClick={downloadUsbBundle}
+              disabled={bundleStatus === 'loading'}
+              className="px-4 py-2 rounded-lg font-semibold text-sm disabled:opacity-60 transition-all"
+              style={{ backgroundColor: bundleStatus === 'error' ? '#7f1d1d' : '#374151', color: '#fff' }}
             >
-              {saveStatus === 'downloaded' ? '✓ Downloaded!' : '⬇ Download config.json'}
+              {bundleLabel}
             </button>
+
+            {bundleStatus === 'error' && (
+              <p className="mt-3 text-xs text-red-400">
+                USB bundle not found. Run <code className="text-orange-400">npm run build:usb</code> locally and redeploy, then try again.
+              </p>
+            )}
           </div>
         )}
 

@@ -3,6 +3,11 @@
  * package-usb.js
  * Run after `next build` to create a self-contained USB bundle.
  * Usage: node scripts/package-usb.js
+ *
+ * Outputs:
+ *   usb-bundle/   — directory version (copy to USB)
+ *   out/usb-bundle.zip — zip served as /usb-bundle.zip in the app,
+ *                        used by the admin "Download USB Bundle" button
  */
 
 const fs = require('fs')
@@ -72,7 +77,7 @@ fs.writeFileSync(path.join(BUNDLE, 'start-windows.bat'), bat)
 fs.writeFileSync(path.join(BUNDLE, 'start-mac.sh'), sh)
 fs.chmodSync(path.join(BUNDLE, 'start-mac.sh'), 0o755)
 
-// Write a USB README
+// Write USB README (updated to reflect configure-in-app → download zip workflow)
 const readme = `STRATEGY DEMO HUB — USB Bundle
 ================================
 
@@ -87,37 +92,84 @@ Mac:     Double-click start-mac.sh (or run in Terminal)
 
 The hub will open automatically in your default browser at http://localhost:3000
 
-HOW TO UPDATE CONTENT:
-----------------------
-1. Open http://localhost:3000/admin in the browser
-2. Edit topics and video URLs
-3. Click "Download config.json"
-4. Replace demohub/config.json with the downloaded file
-5. Reload the hub
+HOW TO SET UP FOR AN EVENT:
+----------------------------
+1. Open the Demo Hub in your browser (online version or local dev server)
+2. Go to /admin and configure your topics and video list
+3. Switch to "Offline Mode" using the toggle
+4. Click "Download USB Bundle" — your configuration is baked into the zip
+5. Unzip the bundle
+6. Copy your .mp4 video files into the demohub/videos/ folder
+7. Copy the entire unzipped folder to your USB stick
+8. At the event, use the startup scripts above to launch
 
 HOW TO USE OFFLINE VIDEOS:
 ---------------------------
 1. Copy .mp4 files into the demohub/videos/ folder
 2. In config.json, set the URL to: /videos/your-file.mp4
 3. Reload the hub
+
+UPDATING AN EXISTING BUNDLE:
+-----------------------------
+To change topics/videos on an existing USB bundle without downloading again:
+1. Open http://localhost:3000/admin in the browser while running from USB
+2. Edit topics and video URLs
+3. Click "Download config.json"
+4. Replace demohub/config.json with the downloaded file
+5. Reload the hub
 `
 
 fs.writeFileSync(path.join(BUNDLE, 'README.txt'), readme)
 
-console.log(`
-✅ USB bundle created at: usb-bundle/
+// ─────────────────────────────────────────────────────────────
+// Create out/usb-bundle.zip so the admin panel can serve it
+// at /usb-bundle.zip for the in-browser "Download USB Bundle"
+// ─────────────────────────────────────────────────────────────
+console.log('🗜️  Creating out/usb-bundle.zip...')
 
-Structure:
+const JSZip = require('jszip')
+const zip = new JSZip()
+
+function addDirToZip(dirPath, zipPath) {
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    const fullPath = path.join(dirPath, entry.name)
+    const entryZipPath = zipPath ? `${zipPath}/${entry.name}` : entry.name
+    if (entry.isDirectory()) {
+      addDirToZip(fullPath, entryZipPath)
+    } else {
+      zip.file(entryZipPath, fs.readFileSync(fullPath))
+    }
+  }
+}
+
+addDirToZip(BUNDLE, '')
+
+zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } })
+  .then((buffer) => {
+    const zipOut = path.join(OUT, 'usb-bundle.zip')
+    fs.writeFileSync(zipOut, buffer)
+    console.log(`   → Written to out/usb-bundle.zip (${(buffer.length / 1024 / 1024).toFixed(1)} MB)`)
+
+    console.log(`
+✅ USB bundle created at: usb-bundle/
+✅ Zip asset created at:  out/usb-bundle.zip  (served as /usb-bundle.zip)
+
+Directory structure:
   usb-bundle/
   ├── demohub/          ← the app
-  │   ├── config.json   ← edit to configure topics/videos
+  │   ├── config.json   ← pre-configured topics/videos
   │   └── videos/       ← drop .mp4 files here
   ├── start-windows.bat ← run on Windows
   ├── start-mac.sh      ← run on Mac/Linux
   └── README.txt
 
-Next steps:
-  1. Drop your .mp4 files into usb-bundle/demohub/videos/
-  2. Update usb-bundle/demohub/config.json with your topics
-  3. Copy the entire usb-bundle/ folder to your USB stick
+Next steps for USB distribution:
+  1. Configure topics/videos in the app admin (/admin)
+  2. Toggle "Offline Mode" and click "Download USB Bundle" to get a zip with your config
+  3. Unzip → add .mp4 files → copy to USB stick
 `)
+  })
+  .catch((err) => {
+    console.error('❌ Failed to create zip:', err.message)
+    process.exit(1)
+  })
