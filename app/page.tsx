@@ -26,8 +26,29 @@ export default function HubPage() {
   const [color, setColor] = useState(DEFAULT_COLOR)
   const [strokeWidth, setStrokeWidth] = useState(DEFAULT_STROKE)
 
-  // Load config — localStorage (saved from admin) takes priority over config.json
+  // Load config — always fetch config.json, then override with localStorage if present
   useEffect(() => {
+    fetch('/config.json')
+      .then((r) => {
+        if (!r.ok) throw new Error('Failed to load config.json')
+        return r.json()
+      })
+      .then((fallback: AppConfig) => {
+        // localStorage (saved from admin) takes priority if it has valid data
+        try {
+          const stored = localStorage.getItem('demohub_config')
+          if (stored) {
+            const parsed = JSON.parse(stored) as AppConfig
+            if (parsed && Array.isArray(parsed.topics)) {
+              applyConfig(parsed)
+              return
+            }
+          }
+        } catch {}
+        applyConfig(fallback)
+      })
+      .catch((e) => setError(e.message))
+
     function applyConfig(data: AppConfig) {
       setConfig(data)
       if (data.topics.length > 0) {
@@ -36,22 +57,6 @@ export default function HubPage() {
         if (first.videos.length > 0) setActiveVideo(first.videos[0])
       }
     }
-
-    try {
-      const stored = localStorage.getItem('demohub_config')
-      if (stored) {
-        applyConfig(JSON.parse(stored) as AppConfig)
-        return
-      }
-    } catch {}
-
-    fetch('/config.json')
-      .then((r) => {
-        if (!r.ok) throw new Error('Failed to load config.json')
-        return r.json()
-      })
-      .then((data: AppConfig) => applyConfig(data))
-      .catch((e) => setError(e.message))
   }, [])
 
   const selectTopic = useCallback(
