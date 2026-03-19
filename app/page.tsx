@@ -26,22 +26,31 @@ export default function HubPage() {
   const [color, setColor] = useState(DEFAULT_COLOR)
   const [strokeWidth, setStrokeWidth] = useState(DEFAULT_STROKE)
 
-  // Load config
+  // Load config — localStorage (saved from admin) takes priority over config.json
   useEffect(() => {
+    function applyConfig(data: AppConfig) {
+      setConfig(data)
+      if (data.topics.length > 0) {
+        const first = data.topics[0]
+        setActiveTopic(first)
+        if (first.videos.length > 0) setActiveVideo(first.videos[0])
+      }
+    }
+
+    try {
+      const stored = localStorage.getItem('demohub_config')
+      if (stored) {
+        applyConfig(JSON.parse(stored) as AppConfig)
+        return
+      }
+    } catch {}
+
     fetch('/config.json')
       .then((r) => {
         if (!r.ok) throw new Error('Failed to load config.json')
         return r.json()
       })
-      .then((data: AppConfig) => {
-        setConfig(data)
-        // Auto-select first topic
-        if (data.topics.length > 0) {
-          const first = data.topics[0]
-          setActiveTopic(first)
-          if (first.videos.length > 0) setActiveVideo(first.videos[0])
-        }
-      })
+      .then((data: AppConfig) => applyConfig(data))
       .catch((e) => setError(e.message))
   }, [])
 
@@ -166,7 +175,7 @@ export default function HubPage() {
                 )}
               </>
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center gap-4">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
                 <div className="text-white/20 text-6xl">▶</div>
                 <p className="text-white/30 text-sm">Select a topic to begin</p>
               </div>

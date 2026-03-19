@@ -11,17 +11,43 @@ function generateId() {
 export default function AdminPage() {
   const [config, setConfig] = useState<AppConfig>({ loop_video_url: '', topics: [] })
   const [loading, setLoading] = useState(true)
-  const [saved, setSaved] = useState(false)
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'downloaded'>('idle')
   const [expandedTopic, setExpandedTopic] = useState<string | null>(null)
+  const [offlineMode, setOfflineMode] = useState(false)
 
   useEffect(() => {
+    const offline = localStorage.getItem('demohub_offline_mode') === 'true'
+    setOfflineMode(offline)
+
+    try {
+      const stored = localStorage.getItem('demohub_config')
+      if (stored) {
+        setConfig(JSON.parse(stored))
+        setLoading(false)
+        return
+      }
+    } catch {}
+
     fetch('/config.json')
       .then((r) => r.json())
       .then((data) => { setConfig(data); setLoading(false) })
       .catch(() => setLoading(false))
   }, [])
 
-  // Download config.json
+  const toggleOfflineMode = useCallback(() => {
+    setOfflineMode((prev) => {
+      const next = !prev
+      localStorage.setItem('demohub_offline_mode', String(next))
+      return next
+    })
+  }, [])
+
+  const saveToApp = useCallback(() => {
+    localStorage.setItem('demohub_config', JSON.stringify(config))
+    setSaveStatus('saved')
+    setTimeout(() => setSaveStatus('idle'), 3000)
+  }, [config])
+
   const downloadConfig = useCallback(() => {
     const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
@@ -30,8 +56,8 @@ export default function AdminPage() {
     a.download = 'config.json'
     a.click()
     URL.revokeObjectURL(url)
-    setSaved(true)
-    setTimeout(() => setSaved(false), 3000)
+    setSaveStatus('downloaded')
+    setTimeout(() => setSaveStatus('idle'), 3000)
   }, [config])
 
   // Topic operations
@@ -112,7 +138,6 @@ export default function AdminPage() {
         const ws = wb.Sheets[wb.SheetNames[0]]
         const rows: Record<string, string>[] = XLSX.utils.sheet_to_json(ws)
 
-        // Group by topic name
         const topicMap = new Map<string, Video[]>()
         for (const row of rows) {
           const topicName = String(row['Topic Name'] || '').trim()
@@ -159,21 +184,92 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-gray-950 text-white font-sans">
       <div className="max-w-3xl mx-auto py-10 px-6">
-        <div className="flex items-center justify-between mb-8">
+
+        {/* Header */}
+        <div className="flex items-start justify-between mb-8 gap-4">
           <div>
             <h1 className="text-2xl font-extrabold text-white">Demo Hub Admin</h1>
             <p className="text-white/40 text-sm mt-1">
-              Edit topics and videos, then download the updated config.json
+              Manage topics and videos for the hub
             </p>
           </div>
-          <button
-            onClick={downloadConfig}
-            className="px-5 py-2.5 rounded-lg font-semibold text-sm transition-all"
-            style={{ backgroundColor: '#C87530', color: '#fff' }}
-          >
-            {saved ? '✓ Downloaded!' : '⬇ Download config.json'}
-          </button>
+
+          {/* Mode toggle + action button */}
+          <div className="flex flex-col items-end gap-2">
+            {/* Offline toggle */}
+            <button
+              onClick={toggleOfflineMode}
+              className="flex items-center gap-2 text-sm px-3 py-1.5 rounded-lg border transition-all"
+              style={{
+                borderColor: offlineMode ? '#6b7280' : '#C87530',
+                color: offlineMode ? '#9ca3af' : '#C87530',
+                backgroundColor: 'transparent',
+              }}
+            >
+              <span
+                className="w-8 h-4 rounded-full relative flex items-center transition-colors"
+                style={{ backgroundColor: offlineMode ? '#374151' : '#C87530' }}
+              >
+                <span
+                  className="absolute w-3 h-3 rounded-full bg-white transition-all"
+                  style={{ left: offlineMode ? '2px' : 'calc(100% - 14px)' }}
+                />
+              </span>
+              {offlineMode ? '📴 Offline Mode' : '🌐 Online Mode'}
+            </button>
+
+            {/* Primary action */}
+            {offlineMode ? (
+              <button
+                onClick={downloadConfig}
+                className="px-5 py-2.5 rounded-lg font-semibold text-sm transition-all"
+                style={{ backgroundColor: '#374151', color: '#fff' }}
+              >
+                {saveStatus === 'downloaded' ? '✓ Downloaded!' : '⬇ Download config.json'}
+              </button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <a
+                  href="/"
+                  target="_blank"
+                  className="text-xs text-white/30 hover:text-white/60 transition-colors"
+                >
+                  View Hub ↗
+                </a>
+                <button
+                  onClick={saveToApp}
+                  className="px-5 py-2.5 rounded-lg font-semibold text-sm transition-all"
+                  style={{ backgroundColor: '#C87530', color: '#fff' }}
+                >
+                  {saveStatus === 'saved' ? '✓ Saved to App!' : '💾 Save to App'}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
+
+        {/* Offline mode banner */}
+        {offlineMode && (
+          <div className="mb-8 p-4 rounded-xl border border-gray-700 bg-gray-900">
+            <p className="font-semibold text-gray-300 mb-2">📴 Offline / USB Mode</p>
+            <p className="text-gray-400 text-sm mb-3">
+              Changes are not saved to the app automatically. After editing:
+            </p>
+            <ol className="text-gray-400 text-sm list-decimal list-inside space-y-1">
+              <li>Click <strong className="text-white">⬇ Download config.json</strong> above</li>
+              <li>Replace <code className="text-orange-400">public/config.json</code> in your project or USB bundle</li>
+              <li>For local videos, put <code className="text-orange-400">.mp4</code> files in <code className="text-orange-400">public/videos/</code> and set URLs to <code className="text-orange-400">/videos/filename.mp4</code></li>
+              <li>Redeploy or reload the hub</li>
+            </ol>
+            <button
+              onClick={downloadConfig}
+              className="mt-4 px-4 py-2 rounded-lg font-semibold text-sm"
+              style={{ backgroundColor: '#374151', color: '#fff' }}
+            >
+              {saveStatus === 'downloaded' ? '✓ Downloaded!' : '⬇ Download config.json'}
+            </button>
+          </div>
+        )}
 
         {/* Loop video URL */}
         <section className="mb-8 p-5 rounded-xl bg-white/5 border border-white/10">
@@ -234,7 +330,6 @@ export default function AdminPage() {
               >
                 {/* Topic header row */}
                 <div className="flex items-center gap-3 px-4 py-3">
-                  {/* Reorder */}
                   <div className="flex flex-col gap-0.5">
                     <button
                       onClick={() => moveTopic(topic.id, -1)}
@@ -252,7 +347,6 @@ export default function AdminPage() {
                     </button>
                   </div>
 
-                  {/* Name input */}
                   <input
                     type="text"
                     value={topic.name}
@@ -260,7 +354,6 @@ export default function AdminPage() {
                     className="flex-1 bg-transparent border-b border-white/20 text-white font-semibold text-sm py-0.5 focus:outline-none focus:border-orange-500"
                   />
 
-                  {/* Expand / Delete */}
                   <button
                     onClick={() => setExpandedTopic(expandedTopic === topic.id ? null : topic.id)}
                     className="text-white/40 hover:text-white text-xs px-2 py-1 rounded"
@@ -276,7 +369,6 @@ export default function AdminPage() {
                   </button>
                 </div>
 
-                {/* Expanded video list */}
                 {expandedTopic === topic.id && (
                   <div className="px-4 pb-4 border-t border-white/5">
                     <div className="space-y-2 mt-3">
@@ -328,17 +420,21 @@ export default function AdminPage() {
           </div>
         </section>
 
-        {/* Instructions */}
-        <section className="p-5 rounded-xl bg-white/3 border border-white/5 text-white/30 text-xs leading-relaxed">
-          <p className="font-semibold text-white/40 mb-2">How to update the hub:</p>
-          <ol className="list-decimal list-inside space-y-1">
-            <li>Edit topics and videos above</li>
-            <li>Click <strong className="text-white/50">Download config.json</strong></li>
-            <li>Replace the <code>config.json</code> in your <code>public/</code> folder (or USB stick root)</li>
-            <li>Reload the hub page</li>
-          </ol>
-          <p className="mt-3">For offline USB: put <code>.mp4</code> files in the <code>videos/</code> folder and set URLs to <code>/videos/filename.mp4</code></p>
-        </section>
+        {/* Bottom save reminder */}
+        {!offlineMode && (
+          <div className="p-4 rounded-xl bg-white/3 border border-white/5 flex items-center justify-between">
+            <p className="text-white/30 text-sm">
+              Changes are stored in this browser. Click <strong className="text-white/50">Save to App</strong> to apply them to the hub.
+            </p>
+            <button
+              onClick={saveToApp}
+              className="ml-4 px-4 py-2 rounded-lg font-semibold text-sm whitespace-nowrap transition-all"
+              style={{ backgroundColor: '#C87530', color: '#fff' }}
+            >
+              {saveStatus === 'saved' ? '✓ Saved!' : '💾 Save to App'}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic'
 const ReactPlayer = dynamic(() => import('react-player'), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-black">
+    <div className="absolute inset-0 flex items-center justify-center bg-black">
       <div className="text-white/40 text-sm">Loading player…</div>
     </div>
   ),
@@ -22,7 +22,7 @@ interface Props {
 
 export default function VideoPlayer({ src, playing, loop, onPause, onPlay, onEnded }: Props) {
   return (
-    <div className="w-full h-full">
+    <div className="absolute inset-0">
       <ReactPlayer
         src={src}
         playing={playing}
