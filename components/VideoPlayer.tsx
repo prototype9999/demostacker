@@ -1,9 +1,18 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import dynamic from 'next/dynamic'
+
+const ReactPlayer = dynamic(() => import('react-player'), {
+  ssr: false,
+  loading: () => (
+    <div className="absolute inset-0 flex items-center justify-center bg-black">
+      <div className="text-white/40 text-sm">Loading player…</div>
+    </div>
+  ),
+})
 
 interface Props {
-  url: string
+  src: string
   playing: boolean
   loop: boolean
   onPause: () => void
@@ -11,41 +20,11 @@ interface Props {
   onEnded: () => void
 }
 
-type ReactPlayerComponent = React.ComponentType<{
-  url: string
-  playing?: boolean
-  loop?: boolean
-  controls?: boolean
-  width?: string | number
-  height?: string | number
-  style?: React.CSSProperties
-  onPause?: () => void
-  onPlay?: () => void
-  onEnded?: () => void
-}>
-
-export default function VideoPlayer({ url, playing, loop, onPause, onPlay, onEnded }: Props) {
-  const [Player, setPlayer] = useState<ReactPlayerComponent | null>(null)
-
-  // SSR-safe dynamic import
-  useEffect(() => {
-    import('react-player').then((mod) => {
-      setPlayer(() => mod.default as unknown as ReactPlayerComponent)
-    })
-  }, [])
-
-  if (!Player) {
-    return (
-      <div className="w-full h-full flex items-center justify-center bg-black">
-        <div className="text-white/40 text-sm">Loading player…</div>
-      </div>
-    )
-  }
-
+export default function VideoPlayer({ src, playing, loop, onPause, onPlay, onEnded }: Props) {
   return (
-    <div className="w-full h-full">
-      <Player
-        url={url}
+    <div className="absolute inset-0">
+      <ReactPlayer
+        src={src}
         playing={playing}
         loop={loop}
         controls

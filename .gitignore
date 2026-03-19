@@ -4,3 +4,4 @@ out/
 usb-bundle/
 .DS_Store
 *.local
+*.tsbuildinfo

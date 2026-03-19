@@ -26,23 +26,37 @@ export default function HubPage() {
   const [color, setColor] = useState(DEFAULT_COLOR)
   const [strokeWidth, setStrokeWidth] = useState(DEFAULT_STROKE)
 
-  // Load config
+  // Load config — always fetch config.json, then override with localStorage if present
   useEffect(() => {
     fetch('/config.json')
       .then((r) => {
         if (!r.ok) throw new Error('Failed to load config.json')
         return r.json()
       })
-      .then((data: AppConfig) => {
-        setConfig(data)
-        // Auto-select first topic
-        if (data.topics.length > 0) {
-          const first = data.topics[0]
-          setActiveTopic(first)
-          if (first.videos.length > 0) setActiveVideo(first.videos[0])
-        }
+      .then((fallback: AppConfig) => {
+        // localStorage (saved from admin) takes priority if it has valid data
+        try {
+          const stored = localStorage.getItem('demohub_config')
+          if (stored) {
+            const parsed = JSON.parse(stored) as AppConfig
+            if (parsed && Array.isArray(parsed.topics)) {
+              applyConfig(parsed)
+              return
+            }
+          }
+        } catch {}
+        applyConfig(fallback)
       })
       .catch((e) => setError(e.message))
+
+    function applyConfig(data: AppConfig) {
+      setConfig(data)
+      if (data.topics.length > 0) {
+        const first = data.topics[0]
+        setActiveTopic(first)
+        if (first.videos.length > 0) setActiveVideo(first.videos[0])
+      }
+    }
   }, [])
 
   const selectTopic = useCallback(
@@ -91,6 +105,16 @@ export default function HubPage() {
     if (!isLooping) setPlaying(false)
   }, [isLooping])
 
+  const handleAnnotate = useCallback(() => {
+    if (isPaused) {
+      setIsPaused(false)
+      setPlaying(true)
+    } else {
+      setIsPaused(true)
+      setPlaying(false)
+    }
+  }, [isPaused])
+
   const handleUndo = useCallback(() => {
     setShapes((s) => s.slice(0, -1))
   }, [])
@@ -124,13 +148,15 @@ export default function HubPage() {
           {activeVideo ? (
             <>
               <VideoPlayer
-                url={activeVideo.url}
+                src={activeVideo.url}
                 playing={playing}
                 loop={isLooping}
                 onPause={handlePause}
                 onPlay={handlePlay}
                 onEnded={handleEnded}
               />
+              {/* Blocks YouTube iframe from stealing pointer events during annotation mode */}
+              {isPaused && <div className="absolute inset-0 z-10" />}
               <AnnotationCanvas
                 active={isPaused}
                 tool={tool}
@@ -139,13 +165,22 @@ export default function HubPage() {
                 shapes={shapes}
                 onShapesChange={setShapes}
               />
-            </>
-          ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center gap-4">
-              <div className="text-white/20 text-6xl">▶</div>
-              <p className="text-white/30 text-sm">Select a topic to begin</p>
-            </div>
-          )}
+              {/* Paused badge */}
+              {isPaused && (
+                <div
+                  className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold text-white"
+                  style={{ backgroundColor: '#C87530' }}
+                >
+                  ⏸ PAUSED — Draw freely
+                </div>
+                )}
+              </>
+            ) : (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
+                <div className="text-white/20 text-6xl">▶</div>
+                <p className="text-white/30 text-sm">Select a topic to begin</p>
+              </div>
+            )}
         </div>
 
         {/* Annotation toolbar — shown when paused */}
@@ -162,16 +197,6 @@ export default function HubPage() {
               onClear={() => setShapes([])}
               onUndo={handleUndo}
             />
-          </div>
-        )}
-
-        {/* Paused indicator badge */}
-        {isPaused && activeVideo && (
-          <div
-            className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold text-white"
-            style={{ backgroundColor: '#C87530' }}
-          >
-            ⏸ PAUSED — Draw freely
           </div>
         )}
 
@@ -195,8 +220,10 @@ export default function HubPage() {
         activeTopic={activeTopic}
         activeVideo={activeVideo}
         isLooping={isLooping}
+        isPaused={isPaused}
         onSelectTopic={selectTopic}
         onToggleLoop={handleToggleLoop}
+        onAnnotate={handleAnnotate}
         onReset={handleReset}
       />
     </div>
