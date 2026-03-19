@@ -103,11 +103,6 @@ export default function TopicSidebar({
                       ▶
                     </span>
                   )}
-                  {!hasSubtopics && isActive && activeVideo && (
-                    <span className="text-white/70 text-base mt-0.5 block truncate">
-                      {activeVideo.title}
-                    </span>
-                  )}
                 </button>
 
                 {/* Subtopics (videos) */}
