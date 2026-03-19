@@ -138,40 +138,36 @@ export default function HubPage() {
     <div className="flex h-full bg-black">
       {/* Main video area */}
       <div className="flex-1 flex flex-col relative overflow-hidden">
-        {/* Video + canvas — CSS constrains to 16:9, flex centers it */}
-        <div className="flex-1 flex items-center justify-center overflow-hidden">
-          <div
-            className="relative w-full"
-            style={{ aspectRatio: '16/9', maxHeight: '100%' }}
-          >
-            {activeVideo ? (
-              <>
-                <VideoPlayer
-                  src={activeVideo.url}
-                  playing={playing}
-                  loop={isLooping}
-                  onPause={handlePause}
-                  onPlay={handlePlay}
-                  onEnded={handleEnded}
-                />
-                {/* Blocks YouTube iframe from stealing pointer events during annotation mode */}
-                {isPaused && <div className="absolute inset-0 z-10" />}
-                <AnnotationCanvas
-                  active={isPaused}
-                  tool={tool}
-                  color={color}
-                  strokeWidth={strokeWidth}
-                  shapes={shapes}
-                  onShapesChange={setShapes}
-                />
-                {/* Paused badge anchored to the video box */}
-                {isPaused && (
-                  <div
-                    className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold text-white"
-                    style={{ backgroundColor: '#C87530' }}
-                  >
-                    ⏸ PAUSED — Draw freely
-                  </div>
+        {/* Video + canvas container */}
+        <div className="flex-1 relative">
+          {activeVideo ? (
+            <>
+              <VideoPlayer
+                src={activeVideo.url}
+                playing={playing}
+                loop={isLooping}
+                onPause={handlePause}
+                onPlay={handlePlay}
+                onEnded={handleEnded}
+              />
+              {/* Blocks YouTube iframe from stealing pointer events during annotation mode */}
+              {isPaused && <div className="absolute inset-0 z-10" />}
+              <AnnotationCanvas
+                active={isPaused}
+                tool={tool}
+                color={color}
+                strokeWidth={strokeWidth}
+                shapes={shapes}
+                onShapesChange={setShapes}
+              />
+              {/* Paused badge */}
+              {isPaused && (
+                <div
+                  className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold text-white"
+                  style={{ backgroundColor: '#C87530' }}
+                >
+                  ⏸ PAUSED — Draw freely
+                </div>
                 )}
               </>
             ) : (
@@ -180,7 +176,6 @@ export default function HubPage() {
                 <p className="text-white/30 text-sm">Select a topic to begin</p>
               </div>
             )}
-          </div>
         </div>
 
         {/* Annotation toolbar — shown when paused */}
