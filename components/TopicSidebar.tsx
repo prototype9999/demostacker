@@ -1,5 +1,6 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import { Topic, Video } from '@/lib/types'
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
   isLooping: boolean
   isPaused: boolean
   onSelectTopic: (topic: Topic) => void
+  onSelectVideo: (video: Video) => void
   onToggleLoop: () => void
   onAnnotate: () => void
   onReset: () => void
@@ -21,10 +23,37 @@ export default function TopicSidebar({
   isLooping,
   isPaused,
   onSelectTopic,
+  onSelectVideo,
   onToggleLoop,
   onAnnotate,
   onReset,
 }: Props) {
+  const [expandedTopicId, setExpandedTopicId] = useState<string | null>(
+    activeTopic?.id ?? null
+  )
+
+  // Keep expanded topic in sync when activeTopic changes externally (e.g. on load)
+  useEffect(() => {
+    if (activeTopic && activeTopic.videos.length > 1) {
+      setExpandedTopicId(activeTopic.id)
+    }
+  }, [activeTopic?.id])
+
+  function handleTopicClick(topic: Topic) {
+    if (topic.videos.length <= 1) {
+      // Single-video topic: just select it directly
+      onSelectTopic(topic)
+      setExpandedTopicId(topic.id)
+    } else {
+      // Multi-video topic: toggle expansion
+      const willExpand = expandedTopicId !== topic.id
+      setExpandedTopicId(willExpand ? topic.id : null)
+      if (willExpand) {
+        onSelectTopic(topic)
+      }
+    }
+  }
+
   return (
     <aside
       className="w-64 flex flex-col h-full no-select"
@@ -35,33 +64,99 @@ export default function TopicSidebar({
         <div className="py-2">
           {topics.map((topic) => {
             const isActive = activeTopic?.id === topic.id
+            const isExpanded = expandedTopicId === topic.id
+            const hasSubtopics = topic.videos.length > 1
+
             return (
-              <button
-                key={topic.id}
-                onClick={() => onSelectTopic(topic)}
-                className="w-full text-left px-5 py-4 transition-all duration-150 border-b border-white/5 focus:outline-none"
-                style={{
-                  backgroundColor: isActive ? '#C87530' : 'transparent',
-                  color: isActive ? '#fff' : '#e5c9a0',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.backgroundColor = '#3d1a00'
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.backgroundColor = 'transparent'
-                  }
-                }}
-              >
-                <span className="font-semibold text-lg block">{topic.name}</span>
-                {isActive && activeVideo && (
-                  <span className="text-white/70 text-base mt-0.5 block truncate">
-                    {activeVideo.title}
-                  </span>
+              <div key={topic.id}>
+                {/* Topic row */}
+                <button
+                  onClick={() => handleTopicClick(topic)}
+                  className="w-full text-left px-5 py-4 transition-all duration-150 border-b border-white/5 focus:outline-none flex items-center justify-between"
+                  style={{
+                    backgroundColor: isActive && !isExpanded ? '#C87530' : isActive ? '#2a1200' : 'transparent',
+                    color: isActive ? '#fff' : '#e5c9a0',
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isActive) {
+                      e.currentTarget.style.backgroundColor = '#3d1a00'
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isActive) {
+                      e.currentTarget.style.backgroundColor = 'transparent'
+                    } else if (isExpanded) {
+                      e.currentTarget.style.backgroundColor = '#2a1200'
+                    }
+                  }}
+                >
+                  <span className="font-semibold text-lg block">{topic.name}</span>
+                  {hasSubtopics && (
+                    <span
+                      className="text-sm ml-2 flex-shrink-0 transition-transform duration-150"
+                      style={{
+                        color: isActive ? '#fff' : '#C87530',
+                        transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)',
+                        display: 'inline-block',
+                      }}
+                    >
+                      ▶
+                    </span>
+                  )}
+                  {!hasSubtopics && isActive && activeVideo && (
+                    <span className="text-white/70 text-base mt-0.5 block truncate">
+                      {activeVideo.title}
+                    </span>
+                  )}
+                </button>
+
+                {/* Subtopics (videos) */}
+                {hasSubtopics && isExpanded && (
+                  <div style={{ backgroundColor: '#120800' }}>
+                    {topic.videos.map((video, idx) => {
+                      const isVideoActive = activeVideo?.id === video.id
+                      return (
+                        <button
+                          key={video.id}
+                          onClick={() => {
+                            if (!isActive) onSelectTopic(topic)
+                            onSelectVideo(video)
+                          }}
+                          className="w-full text-left transition-all duration-150 focus:outline-none flex items-center"
+                          style={{
+                            paddingLeft: '28px',
+                            paddingRight: '16px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px',
+                            borderBottom: idx < topic.videos.length - 1 ? '1px solid rgba(255,255,255,0.04)' : undefined,
+                            backgroundColor: isVideoActive ? '#C87530' : 'transparent',
+                            color: isVideoActive ? '#fff' : '#b89060',
+                          }}
+                          onMouseEnter={(e) => {
+                            if (!isVideoActive) {
+                              e.currentTarget.style.backgroundColor = '#3d1a00'
+                            }
+                          }}
+                          onMouseLeave={(e) => {
+                            if (!isVideoActive) {
+                              e.currentTarget.style.backgroundColor = 'transparent'
+                            }
+                          }}
+                        >
+                          {/* Tree line indicator */}
+                          <span
+                            className="mr-2 flex-shrink-0 text-xs"
+                            style={{ color: isVideoActive ? '#fff' : '#C87530', opacity: 0.7 }}
+                          >
+                            {idx === topic.videos.length - 1 ? '└' : '├'}
+                          </span>
+                          <span className="text-sm font-medium truncate">{video.title}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
                 )}
-              </button>
+              </div>
             )
           })}
         </div>
