@@ -73,6 +73,13 @@ export default function HubPage() {
     []
   )
 
+  const selectVideo = useCallback((video: Video) => {
+    setActiveVideo(video)
+    setPlaying(true)
+    setIsPaused(false)
+    setShapes([])
+  }, [])
+
   const handleToggleLoop = useCallback(() => {
     if (!activeVideo) return
     setIsLooping((l) => !l)
@@ -222,6 +229,7 @@ export default function HubPage() {
         isLooping={isLooping}
         isPaused={isPaused}
         onSelectTopic={selectTopic}
+        onSelectVideo={selectVideo}
         onToggleLoop={handleToggleLoop}
         onAnnotate={handleAnnotate}
         onReset={handleReset}
