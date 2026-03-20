@@ -131,11 +131,11 @@ export default function HubPage() {
 
   if (error) {
     return (
-      <div className="flex h-full items-center justify-center bg-black text-white">
+      <div className="flex h-full items-center justify-center" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
         <div className="text-center">
           <p className="text-red-400 font-semibold mb-2">Failed to load config</p>
-          <p className="text-white/50 text-sm">{error}</p>
-          <p className="text-white/30 text-xs mt-4">Ensure config.json exists in the public folder.</p>
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{error}</p>
+          <p className="text-xs mt-4" style={{ color: 'var(--text-dim)' }}>Ensure config.json exists in the public folder.</p>
         </div>
       </div>
     )
@@ -143,14 +143,14 @@ export default function HubPage() {
 
   if (!config) {
     return (
-      <div className="flex h-full items-center justify-center bg-black">
-        <div className="text-white/40 text-sm animate-pulse">Loading Demo Hub…</div>
+      <div className="flex h-full items-center justify-center" style={{ background: 'var(--bg)' }}>
+        <div className="text-sm animate-pulse" style={{ color: 'var(--text-dim)' }}>Loading Demo Hub…</div>
       </div>
     )
   }
 
   return (
-    <div className="flex h-full bg-black">
+    <div className="flex h-full" style={{ background: 'var(--bg)' }}>
       {/* Main video area */}
       <div className="flex-1 flex flex-col relative overflow-hidden">
         {/* Video + canvas container */}
@@ -187,15 +187,15 @@ export default function HubPage() {
             </>
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
-              <div className="text-white/20 text-6xl">▶</div>
-              <p className="text-white/30 text-sm">Select a topic to begin</p>
+              <div className="text-6xl" style={{ color: 'var(--text-dim)' }}>▶</div>
+              <p className="text-sm" style={{ color: 'var(--text-dim)' }}>Select a topic to begin</p>
             </div>
           )}
         </div>
 
         {/* Annotation toolbar — shown when paused */}
         {isPaused && activeVideo && (
-          <div className="flex justify-center py-3 px-4" style={{ backgroundColor: '#0d0600' }}>
+          <div className="flex justify-center py-3 px-4" style={{ backgroundColor: 'var(--hub-bg)' }}>
             <AnnotationToolbar
               tool={tool}
               color={color}
@@ -213,11 +213,11 @@ export default function HubPage() {
         {/* Video title bar */}
         {activeVideo && (
           <div
-            className="px-4 py-2 text-sm text-white/60 font-medium truncate"
-            style={{ backgroundColor: '#0d0600', borderTop: '1px solid #1a0900' }}
+            className="px-4 py-2 text-sm font-medium truncate"
+            style={{ backgroundColor: 'var(--hub-bg)', borderTop: '1px solid var(--hub-sidebar-border)', color: 'var(--text-muted)' }}
           >
             {activeTopic && (
-              <span className="text-white/30 mr-2">{activeTopic.name} /</span>
+              <span className="mr-2" style={{ color: 'var(--text-dim)' }}>{activeTopic.name} /</span>
             )}
             {activeVideo.title}
           </div>
