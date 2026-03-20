@@ -240,6 +240,50 @@ export default function AdminPage() {
     setTimeout(() => setSaveStatus('idle'), 3000)
   }, [config])
 
+  const exportEvent = useCallback((event: DemoEvent) => {
+    const payload = JSON.stringify({ version: 1, event }, null, 2)
+    const blob = new Blob([payload], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${event.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-event.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }, [])
+
+  const handleEventImport = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = (evt) => {
+      try {
+        const parsed = JSON.parse(evt.target?.result as string)
+        if (!parsed?.event?.name) return
+        const src: DemoEvent = parsed.event
+        const newEvent: DemoEvent = {
+          id: generateId(),
+          name: src.name,
+          loop_video_url: src.loop_video_url || '',
+          topics: (src.topics || []).map((t) => ({
+            id: generateId(),
+            name: t.name,
+            videos: (t.videos || []).map((v) => ({
+              id: generateId(),
+              title: v.title,
+              url: v.url,
+            })),
+          })),
+        }
+        setConfig((c) => ({ ...c, events: [...c.events, newEvent], activeEventId: newEvent.id }))
+        setEditingEventId(newEvent.id)
+      } catch {
+        // invalid JSON — silently ignore
+      }
+    }
+    reader.readAsText(file)
+    e.target.value = ''
+  }, [])
+
   const downloadUsbBundle = useCallback(async () => {
     setBundleStatus('loading')
     try {
@@ -399,6 +443,14 @@ export default function AdminPage() {
                   style={{ color: event.id === editingEventId ? '#fff' : 'var(--text)' }}
                   title="Click to rename"
                 />
+                <button
+                  onClick={(e) => { e.stopPropagation(); exportEvent(event) }}
+                  className="text-xs opacity-50 hover:opacity-100 transition-opacity leading-none"
+                  style={{ color: event.id === editingEventId ? '#fff' : 'var(--text)' }}
+                  title="Export event as JSON"
+                >
+                  ⬇
+                </button>
                 {config.events.length > 1 && (
                   <button
                     onClick={(e) => { e.stopPropagation(); deleteEvent(event.id) }}
@@ -443,13 +495,23 @@ export default function AdminPage() {
                 </button>
               </div>
             ) : (
-              <button
-                onClick={() => setShowNewEventInput(true)}
-                className="rounded-lg px-3 py-2 text-sm font-medium border transition-colors"
-                style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
-              >
-                + New Event
-              </button>
+              <>
+                <button
+                  onClick={() => setShowNewEventInput(true)}
+                  className="rounded-lg px-3 py-2 text-sm font-medium border transition-colors"
+                  style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
+                >
+                  + New Event
+                </button>
+                <label
+                  className="rounded-lg px-3 py-2 text-sm font-medium border transition-colors cursor-pointer"
+                  style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
+                  title="Import event from JSON"
+                >
+                  📥 Import Event
+                  <input type="file" accept=".json" className="hidden" onChange={handleEventImport} />
+                </label>
+              </>
             )}
           </div>
 
