@@ -32,9 +32,10 @@ export default function Banner() {
         <Image
           src="/strategy-logo.svg"
           alt="Strategy"
-          width={160}
+          width={36}
           height={36}
           priority
+          style={{ height: '36px', width: '36px', objectFit: 'contain' }}
         />
       </div>
 
