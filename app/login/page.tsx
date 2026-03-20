@@ -25,6 +25,7 @@ function LoginForm() {
       setLoading(true)
 
       try {
+        if (!supabase) throw new Error('Auth service not configured. Add Supabase environment variables to Vercel.')
         if (mode === 'signup') {
           const { error } = await supabase.auth.signUp({ email, password })
           if (error) throw error

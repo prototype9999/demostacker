@@ -28,6 +28,11 @@ export default function AdminPage() {
 
   // Check auth on mount
   useEffect(() => {
+    if (!supabase) {
+      // Supabase not configured — allow admin access without auth
+      setAuthLoading(false)
+      return
+    }
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) {
         router.push('/login?redirect=/admin')
@@ -51,7 +56,7 @@ export default function AdminPage() {
   }, [authLoading, user])
 
   const handleSignOut = useCallback(async () => {
-    await supabase.auth.signOut()
+    if (supabase) await supabase.auth.signOut()
     router.push('/login')
   }, [router])
 
