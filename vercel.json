@@ -1,4 +1,3 @@
 {
-  "buildCommand": "npm run build:usb",
-  "outputDirectory": "out"
+  "buildCommand": "npm run build:usb"
 }
