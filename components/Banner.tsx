@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useState, useEffect, useCallback } from 'react'
+import ThemeToggle from './ThemeToggle'
 
 export default function Banner() {
   const [isFullscreen, setIsFullscreen] = useState(false)
@@ -44,8 +45,9 @@ export default function Banner() {
         Demo Hub
       </span>
 
-      {/* Right — fullscreen button + admin link */}
+      {/* Right — theme toggle + fullscreen + admin link */}
       <div className="flex items-center gap-3 z-10">
+        <ThemeToggle />
         <button
           onClick={toggleFullscreen}
           title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
@@ -53,7 +55,6 @@ export default function Banner() {
           style={{ lineHeight: 1 }}
         >
           {isFullscreen ? (
-            // Compress icon
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="4 14 10 14 10 20"/>
               <polyline points="20 10 14 10 14 4"/>
@@ -61,7 +62,6 @@ export default function Banner() {
               <line x1="21" y1="3" x2="14" y2="10"/>
             </svg>
           ) : (
-            // Expand icon
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 3 21 3 21 9"/>
               <polyline points="9 21 3 21 3 15"/>

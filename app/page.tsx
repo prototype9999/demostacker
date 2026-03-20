@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { AppConfig, Topic, Video, Shape, ToolType } from '@/lib/types'
+import { migrateConfig } from '@/lib/config-service'
 import TopicSidebar from '@/components/TopicSidebar'
 import VideoPlayer from '@/components/VideoPlayer'
 import AnnotationCanvas from '@/components/AnnotationCanvas'
@@ -33,45 +34,49 @@ export default function HubPage() {
         if (!r.ok) throw new Error('Failed to load config.json')
         return r.json()
       })
-      .then((fallback: AppConfig) => {
+      .then((fallback: unknown) => {
         // localStorage (saved from admin) takes priority if it has valid data
         try {
           const stored = localStorage.getItem('demohub_config')
           if (stored) {
-            const parsed = JSON.parse(stored) as AppConfig
-            if (parsed && Array.isArray(parsed.topics)) {
-              applyConfig(parsed)
-              return
-            }
+            const parsed = JSON.parse(stored)
+            applyConfig(migrateConfig(parsed))
+            return
           }
         } catch {}
-        applyConfig(fallback)
+        applyConfig(migrateConfig(fallback))
       })
       .catch((e) => setError(e.message))
 
     function applyConfig(data: AppConfig) {
       setConfig(data)
-      if (data.topics.length > 0) {
-        const first = data.topics[0]
+      const activeEvent =
+        data.events.find((e) => e.id === data.activeEventId) ?? data.events[0]
+      if (activeEvent && activeEvent.topics.length > 0) {
+        const first = activeEvent.topics[0]
         setActiveTopic(first)
         if (first.videos.length > 0) setActiveVideo(first.videos[0])
       }
     }
   }, [])
 
-  const selectTopic = useCallback(
-    (topic: Topic) => {
-      setActiveTopic(topic)
-      setIsLooping(false)
-      if (topic.videos.length > 0) {
-        setActiveVideo(topic.videos[0])
-        setPlaying(true)
-        setIsPaused(false)
-        setShapes([]) // Clear annotations when switching topic
-      }
-    },
-    []
-  )
+  // Derive active event's topics and loop URL
+  const activeEvent = config
+    ? (config.events.find((e) => e.id === config.activeEventId) ?? config.events[0])
+    : null
+  const topics = activeEvent?.topics ?? []
+  const loopUrl = activeEvent?.loop_video_url ?? ''
+
+  const selectTopic = useCallback((topic: Topic) => {
+    setActiveTopic(topic)
+    setIsLooping(false)
+    if (topic.videos.length > 0) {
+      setActiveVideo(topic.videos[0])
+      setPlaying(true)
+      setIsPaused(false)
+      setShapes([])
+    }
+  }, [])
 
   const selectVideo = useCallback((video: Video) => {
     setActiveVideo(video)
@@ -88,15 +93,13 @@ export default function HubPage() {
   }, [activeVideo])
 
   const handleReset = useCallback(() => {
-    if (!config) return
-    const loopUrl = config.loop_video_url
     setIsLooping(false)
     setActiveTopic(null)
     setActiveVideo(loopUrl ? { id: 'loop', title: 'Loop Video', url: loopUrl } : null)
     setPlaying(!!loopUrl)
     setIsPaused(false)
     setShapes([])
-  }, [config])
+  }, [loopUrl])
 
   const handlePause = useCallback(() => {
     setIsPaused(true)
@@ -180,14 +183,14 @@ export default function HubPage() {
                 >
                   ⏸ PAUSED — Draw freely
                 </div>
-                )}
-              </>
-            ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
-                <div className="text-white/20 text-6xl">▶</div>
-                <p className="text-white/30 text-sm">Select a topic to begin</p>
-              </div>
-            )}
+              )}
+            </>
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
+              <div className="text-white/20 text-6xl">▶</div>
+              <p className="text-white/30 text-sm">Select a topic to begin</p>
+            </div>
+          )}
         </div>
 
         {/* Annotation toolbar — shown when paused */}
@@ -223,7 +226,7 @@ export default function HubPage() {
 
       {/* Right sidebar */}
       <TopicSidebar
-        topics={config.topics}
+        topics={topics}
         activeTopic={activeTopic}
         activeVideo={activeVideo}
         isLooping={isLooping}

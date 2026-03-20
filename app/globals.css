@@ -4,9 +4,32 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Brand colors (always the same) */
 :root {
   --brand-bar: #5C2D00;
   --brand-orange: #C87530;
+
+  /* Dark theme (default) */
+  --bg: #030712;
+  --surface: rgba(255, 255, 255, 0.03);
+  --surface-hover: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.10);
+  --text: #ffffff;
+  --text-muted: rgba(255, 255, 255, 0.50);
+  --text-dim: rgba(255, 255, 255, 0.25);
+  --input-bg: rgba(255, 255, 255, 0.05);
+}
+
+/* Light theme overrides */
+html.light {
+  --bg: #f5f0ea;
+  --surface: rgba(0, 0, 0, 0.04);
+  --surface-hover: rgba(0, 0, 0, 0.08);
+  --border: rgba(0, 0, 0, 0.12);
+  --text: #1a0d00;
+  --text-muted: rgba(0, 0, 0, 0.50);
+  --text-dim: rgba(0, 0, 0, 0.30);
+  --input-bg: rgba(0, 0, 0, 0.05);
 }
 
 * {

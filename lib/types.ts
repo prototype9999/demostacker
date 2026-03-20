@@ -10,9 +10,16 @@ export interface Topic {
   videos: Video[]
 }
 
-export interface AppConfig {
+export interface DemoEvent {
+  id: string
+  name: string
   loop_video_url: string
   topics: Topic[]
+}
+
+export interface AppConfig {
+  events: DemoEvent[]
+  activeEventId: string
 }
 
 export type ToolType = 'pen' | 'line' | 'arrow' | 'circle' | 'rect' | 'text' | 'eraser'
