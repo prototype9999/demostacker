@@ -33,6 +33,11 @@ function copyDir(src, dest) {
 if (fs.existsSync(BUNDLE)) fs.rmSync(BUNDLE, { recursive: true })
 fs.mkdirSync(DEMOHUB, { recursive: true })
 
+// Remove any existing usb-bundle.zip from out/ so it doesn't get
+// embedded inside the new bundle when we copy out/ into usb-bundle/demohub/
+const existingZip = path.join(OUT, 'usb-bundle.zip')
+if (fs.existsSync(existingZip)) fs.rmSync(existingZip)
+
 // Copy static export
 console.log('📦 Copying static export...')
 copyDir(OUT, DEMOHUB)
@@ -149,6 +154,11 @@ zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptio
     const zipOut = path.join(OUT, 'usb-bundle.zip')
     fs.writeFileSync(zipOut, buffer)
     console.log(`   → Written to out/usb-bundle.zip (${(buffer.length / 1024 / 1024).toFixed(1)} MB)`)
+
+    // Also write to public/ so the Next.js dev server can serve it at /usb-bundle.zip
+    const pubZip = path.join(ROOT, 'public', 'usb-bundle.zip')
+    fs.writeFileSync(pubZip, buffer)
+    console.log(`   → Also written to public/usb-bundle.zip (for dev server)`)
 
     console.log(`
 ✅ USB bundle created at: usb-bundle/

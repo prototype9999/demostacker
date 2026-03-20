@@ -258,8 +258,10 @@ export default function AdminPage() {
       const a = document.createElement('a')
       a.href = url
       a.download = 'demohub-offline-bundle.zip'
+      document.body.appendChild(a)
       a.click()
-      URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
       setBundleStatus('done')
       setTimeout(() => setBundleStatus('idle'), 4000)
     } catch {
