@@ -18,6 +18,16 @@
   --text-muted: rgba(255, 255, 255, 0.50);
   --text-dim: rgba(255, 255, 255, 0.25);
   --input-bg: rgba(255, 255, 255, 0.05);
+
+  /* Demo Hub dark theme */
+  --hub-bg: #0a0500;
+  --hub-sidebar-bg: #1a0d00;
+  --hub-sidebar-border: #3d1a00;
+  --hub-sidebar-hover: #3d1a00;
+  --hub-sidebar-active-expanded: #2a1200;
+  --hub-sidebar-subtopic-bg: #120800;
+  --hub-text-warm: #e5c9a0;
+  --hub-text-warm-dim: #b89060;
 }
 
 /* Light theme overrides */
@@ -30,6 +40,16 @@ html.light {
   --text-muted: rgba(0, 0, 0, 0.50);
   --text-dim: rgba(0, 0, 0, 0.30);
   --input-bg: rgba(0, 0, 0, 0.05);
+
+  /* Demo Hub light theme */
+  --hub-bg: #ede5da;
+  --hub-sidebar-bg: #e0d0bc;
+  --hub-sidebar-border: rgba(0, 0, 0, 0.15);
+  --hub-sidebar-hover: rgba(0, 0, 0, 0.10);
+  --hub-sidebar-active-expanded: rgba(200, 117, 48, 0.12);
+  --hub-sidebar-subtopic-bg: rgba(0, 0, 0, 0.04);
+  --hub-text-warm: #4a2800;
+  --hub-text-warm-dim: #7a4800;
 }
 
 * {

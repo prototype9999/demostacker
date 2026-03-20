@@ -57,7 +57,7 @@ export default function TopicSidebar({
   return (
     <aside
       className="w-64 flex flex-col h-full no-select"
-      style={{ backgroundColor: '#1a0d00', borderLeft: '1px solid #3d1a00' }}
+      style={{ backgroundColor: 'var(--hub-sidebar-bg)', borderLeft: '1px solid var(--hub-sidebar-border)' }}
     >
       {/* Topic list */}
       <div className="flex-1 overflow-y-auto sidebar-scroll">
@@ -74,19 +74,19 @@ export default function TopicSidebar({
                   onClick={() => handleTopicClick(topic)}
                   className="w-full text-left px-5 py-4 transition-all duration-150 border-b border-white/5 focus:outline-none flex items-center justify-between"
                   style={{
-                    backgroundColor: isActive && !isExpanded ? '#C87530' : isActive ? '#2a1200' : 'transparent',
-                    color: isActive ? '#fff' : '#e5c9a0',
+                    backgroundColor: isActive && !isExpanded ? '#C87530' : isActive ? 'var(--hub-sidebar-active-expanded)' : 'transparent',
+                    color: isActive ? '#fff' : 'var(--hub-text-warm)',
                   }}
                   onMouseEnter={(e) => {
                     if (!isActive) {
-                      e.currentTarget.style.backgroundColor = '#3d1a00'
+                      e.currentTarget.style.backgroundColor = 'var(--hub-sidebar-hover)'
                     }
                   }}
                   onMouseLeave={(e) => {
                     if (!isActive) {
                       e.currentTarget.style.backgroundColor = 'transparent'
                     } else if (isExpanded) {
-                      e.currentTarget.style.backgroundColor = '#2a1200'
+                      e.currentTarget.style.backgroundColor = 'var(--hub-sidebar-active-expanded)'
                     }
                   }}
                 >
@@ -107,7 +107,7 @@ export default function TopicSidebar({
 
                 {/* Subtopics (videos) */}
                 {hasSubtopics && isExpanded && (
-                  <div style={{ backgroundColor: '#120800' }}>
+                  <div style={{ backgroundColor: 'var(--hub-sidebar-subtopic-bg)' }}>
                     {topic.videos.map((video, idx) => {
                       const isVideoActive = activeVideo?.id === video.id
                       return (
@@ -125,11 +125,11 @@ export default function TopicSidebar({
                             paddingBottom: '10px',
                             borderBottom: idx < topic.videos.length - 1 ? '1px solid rgba(255,255,255,0.04)' : undefined,
                             backgroundColor: isVideoActive ? '#C87530' : 'transparent',
-                            color: isVideoActive ? '#fff' : '#b89060',
+                            color: isVideoActive ? '#fff' : 'var(--hub-text-warm-dim)',
                           }}
                           onMouseEnter={(e) => {
                             if (!isVideoActive) {
-                              e.currentTarget.style.backgroundColor = '#3d1a00'
+                              e.currentTarget.style.backgroundColor = 'var(--hub-sidebar-hover)'
                             }
                           }}
                           onMouseLeave={(e) => {
@@ -191,11 +191,11 @@ export default function TopicSidebar({
           className="w-full py-2.5 px-4 rounded font-medium text-lg transition-all duration-150"
           style={{
             backgroundColor: 'transparent',
-            color: '#e5c9a0',
-            border: '1px solid #3d1a00',
+            color: 'var(--hub-text-warm)',
+            border: '1px solid var(--hub-sidebar-border)',
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = '#3d1a00'
+            e.currentTarget.style.backgroundColor = 'var(--hub-sidebar-hover)'
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.backgroundColor = 'transparent'
