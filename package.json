@@ -7,7 +7,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "build:usb": "next build && node scripts/package-usb.js"
+    "build:html": "node scripts/generate-html.js",
+    "build:usb": "next build && node scripts/generate-html.js && node scripts/package-usb.js"
   },
   "repository": {
     "type": "git",
