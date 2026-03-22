@@ -22,9 +22,9 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="h-screen overflow-hidden bg-white font-sans">
+      <body className="min-h-screen bg-white font-sans">
         <Banner />
-        <main className="h-[calc(100vh-48px)] overflow-hidden">
+        <main className="h-[calc(100vh-48px)]">
           {children}
         </main>
       </body>
