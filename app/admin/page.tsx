@@ -297,7 +297,22 @@ export default function AdminPage() {
       }
       const arrayBuffer = await res.arrayBuffer()
       const zip = await JSZip.loadAsync(arrayBuffer)
+
+      // Update config inside the bundle
       zip.file('demohub/config.json', JSON.stringify(config, null, 2))
+
+      // Regenerate offline.html from current config so it matches
+      const activeEvent =
+        config.events.find((e) => e.id === config.activeEventId) ?? config.events[0]
+      const topics = activeEvent?.topics ?? []
+      const loopUrl = activeEvent?.loop_video_url ?? ''
+      let logoSvg = ''
+      try {
+        const logoRes = await fetch('/strategy-logo.svg')
+        if (logoRes.ok) logoSvg = await logoRes.text()
+      } catch {}
+      zip.file('offline.html', buildOfflineHTML(topics, loopUrl, logoSvg))
+
       const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -313,28 +328,6 @@ export default function AdminPage() {
       setBundleStatus('error')
       setTimeout(() => setBundleStatus('idle'), 6000)
     }
-  }, [config])
-
-  const downloadHtml = useCallback(async () => {
-    const activeEvent =
-      config.events.find((e) => e.id === config.activeEventId) ?? config.events[0]
-    const topics = activeEvent?.topics ?? []
-    const loopUrl = activeEvent?.loop_video_url ?? ''
-    let logoSvg = ''
-    try {
-      const res = await fetch('/strategy-logo.svg')
-      if (res.ok) logoSvg = await res.text()
-    } catch {}
-    const html = buildOfflineHTML(topics, loopUrl, logoSvg)
-    const blob = new Blob([html], { type: 'text/html' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'demohub-offline.html'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }, [config])
 
   const bundleLabel =
@@ -407,14 +400,7 @@ export default function AdminPage() {
                 >
                   {bundleLabel}
                 </button>
-                <button
-                  onClick={downloadHtml}
-                  className="px-5 py-2 rounded-lg font-semibold text-sm transition-all"
-                  style={{ backgroundColor: '#C87530', color: '#fff' }}
-                >
-                  ⬇ HTML Offline Version
-                </button>
-                <button
+<button
                   onClick={downloadConfig}
                   className="text-xs transition-colors"
                   style={{ color: 'var(--text-dim)' }}
@@ -581,18 +567,6 @@ export default function AdminPage() {
               >
                 {bundleLabel}
               </button>
-              <div>
-                <button
-                  onClick={downloadHtml}
-                  className="px-4 py-2 rounded-lg font-semibold text-sm transition-all"
-                  style={{ backgroundColor: '#C87530', color: '#fff' }}
-                >
-                  ⬇ HTML Offline Version
-                </button>
-                <p className="text-xs mt-1" style={{ color: 'var(--text-dim)' }}>
-                  Single file · no install · works in any browser
-                </p>
-              </div>
             </div>
             {bundleStatus === 'error' && (
               <p className="mt-3 text-xs text-red-400">
