@@ -567,18 +567,6 @@ export default function AdminPage() {
               >
                 {bundleLabel}
               </button>
-              <div>
-                <button
-                  onClick={downloadHtml}
-                  className="px-4 py-2 rounded-lg font-semibold text-sm transition-all"
-                  style={{ backgroundColor: '#C87530', color: '#fff' }}
-                >
-                  ⬇ HTML Offline Version
-                </button>
-                <p className="text-xs mt-1" style={{ color: 'var(--text-dim)' }}>
-                  Single file · no install · works in any browser
-                </p>
-              </div>
             </div>
             {bundleStatus === 'error' && (
               <p className="mt-3 text-xs text-red-400">
