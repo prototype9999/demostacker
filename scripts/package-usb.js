@@ -86,6 +86,17 @@ fs.chmodSync(path.join(BUNDLE, 'start-mac.sh'), 0o755)
 const readme = `STRATEGY DEMO HUB — USB Bundle
 ================================
 
+QUICK START (No install required):
+------------------------------------
+Open  offline.html  directly in Chrome, Edge, or Firefox.
+No Node.js, no Python, no server needed — just double-click the file!
+Note: YouTube videos still need an internet connection.
+      For fully offline use, place .mp4 files in demohub/videos/ and
+      set video URLs to ./videos/your-file.mp4 in offline.html (edit the
+      CONFIG block inside the file, or re-download from the admin panel).
+
+SERVER-BASED LAUNCH (full app with admin panel):
+-------------------------------------------------
 Requirements:
 - Windows: Node.js installed (nodejs.org)
 - Mac/Linux: Python 3 (usually pre-installed)
@@ -125,6 +136,16 @@ To change topics/videos on an existing USB bundle without downloading again:
 `
 
 fs.writeFileSync(path.join(BUNDLE, 'README.txt'), readme)
+
+// Copy offline.html into the bundle root (no-install option)
+const offlineHtmlSrc = path.join(OUT, 'offline.html')
+const offlineHtmlDst = path.join(BUNDLE, 'offline.html')
+if (fs.existsSync(offlineHtmlSrc)) {
+  fs.copyFileSync(offlineHtmlSrc, offlineHtmlDst)
+  console.log('📄 Copied offline.html into USB bundle root')
+} else {
+  console.warn('⚠  public/offline.html not found — run `npm run build:html` first, or it will be absent from the bundle')
+}
 
 // ─────────────────────────────────────────────────────────────
 // Create out/usb-bundle.zip so the admin panel can serve it
@@ -166,7 +187,8 @@ zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptio
 
 Directory structure:
   usb-bundle/
-  ├── demohub/          ← the app
+  ├── offline.html      ← open directly in any browser (no install!)
+  ├── demohub/          ← full app (requires Node.js or Python)
   │   ├── config.json   ← pre-configured topics/videos
   │   └── videos/       ← drop .mp4 files here
   ├── start-windows.bat ← run on Windows

@@ -7,6 +7,7 @@ import { AppConfig, DemoEvent, Topic, Video } from '@/lib/types'
 import { supabase } from '@/lib/supabase'
 import { loadConfig, saveConfig } from '@/lib/config-service'
 import * as XLSX from 'xlsx'
+import { buildOfflineHTML } from '@/lib/offline-html-template'
 
 function generateId() {
   return Math.random().toString(36).slice(2, 10)
@@ -314,6 +315,28 @@ export default function AdminPage() {
     }
   }, [config])
 
+  const downloadHtml = useCallback(async () => {
+    const activeEvent =
+      config.events.find((e) => e.id === config.activeEventId) ?? config.events[0]
+    const topics = activeEvent?.topics ?? []
+    const loopUrl = activeEvent?.loop_video_url ?? ''
+    let logoSvg = ''
+    try {
+      const res = await fetch('/strategy-logo.svg')
+      if (res.ok) logoSvg = await res.text()
+    } catch {}
+    const html = buildOfflineHTML(topics, loopUrl, logoSvg)
+    const blob = new Blob([html], { type: 'text/html' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'demohub-offline.html'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }, [config])
+
   const bundleLabel =
     bundleStatus === 'loading' ? '⏳ Preparing bundle…' :
     bundleStatus === 'done'    ? '✓ Downloaded!' :
@@ -383,6 +406,13 @@ export default function AdminPage() {
                   style={{ backgroundColor: bundleStatus === 'error' ? '#7f1d1d' : 'var(--surface-hover)', color: 'var(--text)' }}
                 >
                   {bundleLabel}
+                </button>
+                <button
+                  onClick={downloadHtml}
+                  className="px-5 py-2 rounded-lg font-semibold text-sm transition-all"
+                  style={{ backgroundColor: '#C87530', color: '#fff' }}
+                >
+                  ⬇ HTML Offline Version
                 </button>
                 <button
                   onClick={downloadConfig}
@@ -542,14 +572,28 @@ export default function AdminPage() {
               <li>Unzip and copy <code className="text-orange-400">.mp4</code> files into <code className="text-orange-400">demohub/videos/</code></li>
               <li>Run <code className="text-orange-400">start-windows.bat</code> or <code className="text-orange-400">start-mac.sh</code></li>
             </ol>
-            <button
-              onClick={downloadUsbBundle}
-              disabled={bundleStatus === 'loading'}
-              className="px-4 py-2 rounded-lg font-semibold text-sm disabled:opacity-60 transition-all"
-              style={{ backgroundColor: bundleStatus === 'error' ? '#7f1d1d' : 'var(--surface-hover)', color: 'var(--text)' }}
-            >
-              {bundleLabel}
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                onClick={downloadUsbBundle}
+                disabled={bundleStatus === 'loading'}
+                className="px-4 py-2 rounded-lg font-semibold text-sm disabled:opacity-60 transition-all"
+                style={{ backgroundColor: bundleStatus === 'error' ? '#7f1d1d' : 'var(--surface-hover)', color: 'var(--text)' }}
+              >
+                {bundleLabel}
+              </button>
+              <div>
+                <button
+                  onClick={downloadHtml}
+                  className="px-4 py-2 rounded-lg font-semibold text-sm transition-all"
+                  style={{ backgroundColor: '#C87530', color: '#fff' }}
+                >
+                  ⬇ HTML Offline Version
+                </button>
+                <p className="text-xs mt-1" style={{ color: 'var(--text-dim)' }}>
+                  Single file · no install · works in any browser
+                </p>
+              </div>
+            </div>
             {bundleStatus === 'error' && (
               <p className="mt-3 text-xs text-red-400">
                 USB bundle not found. Run <code className="text-orange-400">npm run build:usb</code> locally and redeploy.
