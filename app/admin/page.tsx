@@ -13,6 +13,10 @@ function generateId() {
   return Math.random().toString(36).slice(2, 10)
 }
 
+function getVideoFilename(url: string): string {
+  return url.replace(/^\/?videos\//, '')
+}
+
 export default function AdminPage() {
   const router = useRouter()
   const [user, setUser] = useState<User | null>(null)
@@ -586,14 +590,30 @@ export default function AdminPage() {
               <h2 className="font-bold text-sm uppercase tracking-wider mb-3" style={{ color: 'var(--text-muted)' }}>
                 Loop / Idle Video URL
               </h2>
-              <input
-                type="text"
-                value={editingEvent.loop_video_url}
-                onChange={(e) => updateEditingEvent((ev) => ({ ...ev, loop_video_url: e.target.value }))}
-                placeholder="https://youtube.com/... or /videos/intro.mp4"
-                className="w-full rounded-lg px-4 py-2.5 text-sm focus:outline-none"
-                style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
-              />
+              {offlineMode ? (
+                <div
+                  className="w-full flex items-center rounded-lg text-sm"
+                  style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
+                >
+                  <span className="pl-4 pr-1 select-none shrink-0" style={{ color: 'var(--text-muted)' }}>videos/</span>
+                  <input
+                    type="text"
+                    value={getVideoFilename(editingEvent.loop_video_url)}
+                    onChange={(e) => updateEditingEvent((ev) => ({ ...ev, loop_video_url: e.target.value ? 'videos/' + e.target.value : '' }))}
+                    placeholder="intro.mp4"
+                    className="flex-1 bg-transparent px-1 py-2.5 focus:outline-none"
+                  />
+                </div>
+              ) : (
+                <input
+                  type="text"
+                  value={editingEvent.loop_video_url}
+                  onChange={(e) => updateEditingEvent((ev) => ({ ...ev, loop_video_url: e.target.value }))}
+                  placeholder="https://youtube.com/... or /videos/intro.mp4"
+                  className="w-full rounded-lg px-4 py-2.5 text-sm focus:outline-none"
+                  style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
+                />
+              )}
             </section>
 
             {/* Bulk Import from Excel */}
@@ -698,14 +718,30 @@ export default function AdminPage() {
                                 className="w-36 rounded px-2 py-1.5 text-xs focus:outline-none"
                                 style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
                               />
-                              <input
-                                type="text"
-                                value={video.url}
-                                onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value)}
-                                placeholder="URL or /videos/file.mp4"
-                                className="flex-1 rounded px-2 py-1.5 text-xs focus:outline-none"
-                                style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
-                              />
+                              {offlineMode ? (
+                                <div
+                                  className="flex-1 flex items-center rounded text-xs"
+                                  style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
+                                >
+                                  <span className="pl-2 pr-0.5 select-none shrink-0" style={{ color: 'var(--text-muted)' }}>videos/</span>
+                                  <input
+                                    type="text"
+                                    value={getVideoFilename(video.url)}
+                                    onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value ? 'videos/' + e.target.value : '')}
+                                    placeholder="filename.mp4"
+                                    className="flex-1 bg-transparent px-1 py-1.5 focus:outline-none"
+                                  />
+                                </div>
+                              ) : (
+                                <input
+                                  type="text"
+                                  value={video.url}
+                                  onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value)}
+                                  placeholder="URL or /videos/file.mp4"
+                                  className="flex-1 rounded px-2 py-1.5 text-xs focus:outline-none"
+                                  style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
+                                />
+                              )}
                               <button
                                 onClick={() => deleteVideo(topic.id, video.id)}
                                 className="text-sm px-1"
