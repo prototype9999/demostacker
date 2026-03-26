@@ -1,4 +1,4 @@
-export type ContentType = 'video' | 'image' | 'pdf' | 'slides'
+export type ContentType = 'video' | 'image' | 'pdf' | 'slides' | 'embed'
 
 export interface Video {
   id: string

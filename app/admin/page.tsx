@@ -348,7 +348,10 @@ export default function AdminPage() {
       })
 
       if (error) {
-        setItemUpload(video.id, { error: `Upload failed: ${error.message}`, progress: 0 })
+        const msg = error.message.toLowerCase().includes('bucket not found')
+          ? 'Storage not set up — the "media" bucket is missing in Supabase. Contact your admin.'
+          : `Upload failed: ${error.message}`
+        setItemUpload(video.id, { error: msg, progress: 0 })
         return
       }
 
@@ -865,6 +868,7 @@ export default function AdminPage() {
                                 <option value="image">Image</option>
                                 <option value="pdf">PDF</option>
                                 <option value="slides">Slides</option>
+                                <option value="embed">Embed</option>
                               </select>
                               <button
                                 onClick={() => deleteVideo(topic.id, video.id)}

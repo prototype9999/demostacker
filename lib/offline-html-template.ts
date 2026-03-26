@@ -293,9 +293,11 @@ function loadContent(item) {
     return;
   }
 
-  if (type === 'slides') {
+  if (type === 'slides' || type === 'embed') {
     var iframe = document.createElement('iframe');
-    iframe.src = 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(url);
+    iframe.src = type === 'slides'
+      ? 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(url)
+      : url;
     iframe.style.cssText = 'width:100%;height:100%;border:none';
     iframe.allow = 'fullscreen';
     videoWrapper.appendChild(iframe);

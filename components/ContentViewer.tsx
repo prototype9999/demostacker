@@ -79,6 +79,20 @@ export default function ContentViewer({ item, playing, loop, onPause, onPlay, on
     )
   }
 
+  if (type === 'embed') {
+    return (
+      <div className="absolute inset-0">
+        <iframe
+          src={item.url}
+          style={{ width: '100%', height: '100%', border: 'none' }}
+          title={item.title}
+          allow="fullscreen"
+          referrerPolicy="no-referrer"
+        />
+      </div>
+    )
+  }
+
   // Default: video
   return (
     <VideoPlayer
