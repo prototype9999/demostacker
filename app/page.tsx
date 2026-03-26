@@ -1,9 +1,12 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
+import type { User } from '@supabase/supabase-js'
 import { AppConfig, Topic, Video, Shape, ToolType } from '@/lib/types'
 import { detectContentType } from '@/lib/content-type'
-import { migrateConfig } from '@/lib/config-service'
+import { loadConfig } from '@/lib/config-service'
+import { supabase } from '@/lib/supabase'
 import TopicSidebar from '@/components/TopicSidebar'
 import ContentViewer from '@/components/ContentViewer'
 import AnnotationCanvas from '@/components/AnnotationCanvas'
@@ -14,13 +17,15 @@ const DEFAULT_COLOR = '#EF4444'
 const DEFAULT_STROKE = 2
 
 export default function HubPage() {
+  const router = useRouter()
+  const [authLoading, setAuthLoading] = useState(true)
+  const [user, setUser] = useState<User | null>(null)
   const [config, setConfig] = useState<AppConfig | null>(null)
   const [activeTopic, setActiveTopic] = useState<Topic | null>(null)
   const [activeVideo, setActiveVideo] = useState<Video | null>(null)
   const [playing, setPlaying] = useState(false)
   const [isLooping, setIsLooping] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   // Annotation state
   const [shapes, setShapes] = useState<Shape[]>([])
@@ -28,28 +33,27 @@ export default function HubPage() {
   const [color, setColor] = useState(DEFAULT_COLOR)
   const [strokeWidth, setStrokeWidth] = useState(DEFAULT_STROKE)
 
-  // Load config — always fetch config.json, then override with localStorage if present
+  // Auth gate — mirrors admin page pattern
   useEffect(() => {
-    fetch('/config.json')
-      .then((r) => {
-        if (!r.ok) throw new Error('Failed to load config.json')
-        return r.json()
-      })
-      .then((fallback: unknown) => {
-        // localStorage (saved from admin) takes priority if it has valid data
-        try {
-          const stored = localStorage.getItem('demohub_config')
-          if (stored) {
-            const parsed = JSON.parse(stored)
-            applyConfig(migrateConfig(parsed))
-            return
-          }
-        } catch {}
-        applyConfig(migrateConfig(fallback))
-      })
-      .catch((e) => setError(e.message))
+    if (!supabase) {
+      // Supabase not configured — allow unrestricted access
+      setAuthLoading(false)
+      return
+    }
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!user) {
+        router.push('/login?redirect=/')
+      } else {
+        setUser(user)
+        setAuthLoading(false)
+      }
+    })
+  }, [router])
 
-    function applyConfig(data: AppConfig) {
+  // Load config once auth is confirmed
+  useEffect(() => {
+    if (authLoading) return
+    loadConfig(supabase, user).then((data) => {
       setConfig(data)
       const activeEvent =
         data.events.find((e) => e.id === data.activeEventId) ?? data.events[0]
@@ -58,8 +62,8 @@ export default function HubPage() {
         setActiveTopic(first)
         if (first.videos.length > 0) setActiveVideo(first.videos[0])
       }
-    }
-  }, [])
+    })
+  }, [authLoading, user])
 
   // Derive active event's topics and loop URL
   const activeEvent = config
@@ -130,14 +134,10 @@ export default function HubPage() {
     setShapes((s) => s.slice(0, -1))
   }, [])
 
-  if (error) {
+  if (authLoading) {
     return (
-      <div className="flex h-full items-center justify-center" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
-        <div className="text-center">
-          <p className="text-red-400 font-semibold mb-2">Failed to load config</p>
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{error}</p>
-          <p className="text-xs mt-4" style={{ color: 'var(--text-dim)' }}>Ensure config.json exists in the public folder.</p>
-        </div>
+      <div className="flex h-full items-center justify-center" style={{ background: 'var(--bg)' }}>
+        <div className="text-sm animate-pulse" style={{ color: 'var(--text-dim)' }}>Checking authentication…</div>
       </div>
     )
   }

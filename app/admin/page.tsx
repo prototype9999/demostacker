@@ -31,6 +31,29 @@ export default function AdminPage() {
   const [showNewEventInput, setShowNewEventInput] = useState(false)
   const [newEventName, setNewEventName] = useState('')
 
+  // Upload state: videoId → { progress, error, warning }
+  const [uploadState, setUploadState] = useState<
+    Record<string, { progress: number; error: string | null; warning: string | null }>
+  >({})
+
+  const setItemUpload = useCallback(
+    (videoId: string, update: Partial<{ progress: number; error: string | null; warning: string | null }>) => {
+      setUploadState((prev) => ({
+        ...prev,
+        [videoId]: { progress: 0, error: null, warning: null, ...(prev[videoId] ?? {}), ...update },
+      }))
+    },
+    [],
+  )
+
+  const clearItemUpload = useCallback((videoId: string) => {
+    setUploadState((prev) => {
+      const next = { ...prev }
+      delete next[videoId]
+      return next
+    })
+  }, [])
+
   // Check auth on mount
   useEffect(() => {
     if (!supabase) {
@@ -295,6 +318,46 @@ export default function AdminPage() {
     reader.readAsText(file)
     e.target.value = ''
   }, [])
+
+  const handleFileUpload = useCallback(
+    async (topicId: string, video: Video, file: File) => {
+      if (!supabase || !user) return
+
+      const MB = 1024 * 1024
+      const isLarge = file.size > 50 * MB
+      setItemUpload(video.id, {
+        progress: 0,
+        warning: isLarge
+          ? `File is ${(file.size / MB).toFixed(0)} MB — Supabase free tier limit is 50 MB`
+          : null,
+        error: null,
+      })
+
+      const sanitized = file.name
+        .toLowerCase()
+        .replace(/\s+/g, '-')
+        .replace(/[^a-z0-9.\-]/g, '')
+      const storagePath = `${user.id}/${video.id}-${sanitized}`
+
+      const { data, error } = await supabase.storage.from('media').upload(storagePath, file, {
+        upsert: true,
+        // @ts-ignore — onUploadProgress exists in supabase-js v2 but may be missing from some type builds
+        onUploadProgress: (p: { loaded: number; total: number }) => {
+          setItemUpload(video.id, { progress: Math.round((p.loaded / p.total) * 100) })
+        },
+      })
+
+      if (error) {
+        setItemUpload(video.id, { error: `Upload failed: ${error.message}`, progress: 0 })
+        return
+      }
+
+      const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(data.path)
+      updateVideo(topicId, video.id, 'url', publicUrl)
+      clearItemUpload(video.id)
+    },
+    [supabase, user, updateVideo, setItemUpload, clearItemUpload],
+  )
 
   const downloadUsbBundle = useCallback(async () => {
     setBundleStatus('loading')
@@ -745,14 +808,50 @@ export default function AdminPage() {
                                   />
                                 </div>
                               ) : (
-                                <input
-                                  type="text"
-                                  value={video.url}
-                                  onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value)}
-                                  placeholder="URL, /videos/file.mp4, /images/diagram.png…"
-                                  className="flex-1 rounded px-2 py-1.5 text-xs focus:outline-none"
-                                  style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
-                                />
+                                <div className="flex-1 flex flex-col gap-1">
+                                  <div className="flex items-center gap-1">
+                                    <input
+                                      type="text"
+                                      value={video.url}
+                                      onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value)}
+                                      placeholder="YouTube URL, Supabase URL, or upload →"
+                                      className="flex-1 rounded px-2 py-1.5 text-xs focus:outline-none"
+                                      style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
+                                    />
+                                    {supabase && user && (
+                                      <label
+                                        className="flex items-center justify-center w-7 h-7 rounded cursor-pointer shrink-0"
+                                        style={{ background: 'var(--surface-hover)', border: '1px solid var(--border)' }}
+                                        title="Upload file to cloud storage"
+                                      >
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-muted)' }}>
+                                          <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                                        </svg>
+                                        <input
+                                          type="file"
+                                          accept="video/mp4,video/webm,video/quicktime,image/png,image/jpeg,image/gif,image/svg+xml,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                                          className="hidden"
+                                          onChange={(e) => {
+                                            const file = e.target.files?.[0]
+                                            if (file) handleFileUpload(topic.id, video, file)
+                                            e.target.value = ''
+                                          }}
+                                        />
+                                      </label>
+                                    )}
+                                  </div>
+                                  {uploadState[video.id] && (
+                                    <div className="text-xs px-1">
+                                      {uploadState[video.id].error ? (
+                                        <span style={{ color: '#f87171' }}>{uploadState[video.id].error}</span>
+                                      ) : uploadState[video.id].warning && uploadState[video.id].progress === 0 ? (
+                                        <span style={{ color: '#f59e0b' }}>{uploadState[video.id].warning}</span>
+                                      ) : (
+                                        <span style={{ color: '#C87530' }}>Uploading… {uploadState[video.id].progress}%</span>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
                               )}
                               <select
                                 value={video.content_type ?? ''}
