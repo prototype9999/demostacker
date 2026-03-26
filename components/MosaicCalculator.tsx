@@ -1,11 +1,11 @@
 'use client'
 
-import { useReducer } from 'react'
+import { useReducer, useState, useEffect, useCallback } from 'react'
 import {
   SEGMENTS, PLATFORM_LABELS, SENSITIVITY, GROWTH_RATES,
   type SegmentKey, type ScenarioKey,
   calculateROI, getDefaultSpend, getPlatformInsight, getAIVariabilityNote,
-  fmt$, fmtQ,
+  fmt$, fmtQ, loadLeads, saveLeads, type Lead, type CalcInputs,
 } from '@/lib/calculator-engine'
 
 // ─── State ────────────────────────────────────────────────────────────────────
@@ -421,9 +421,19 @@ function Step2({
 function Step3({
   state,
   dispatch,
+  leads,
+  onSaveLead,
+  onOpenPanel,
+  onExportPDF,
+  toast,
 }: {
   state: WizardState
   dispatch: React.Dispatch<Action>
+  leads: Lead[]
+  onSaveLead: (contact: { firstName: string; email: string; company: string }) => void
+  onOpenPanel: () => void
+  onExportPDF: (contact: { firstName: string; email: string; company: string }) => void
+  toast: string
 }) {
   const results = calculateROI({
     size: state.size,
@@ -435,6 +445,22 @@ function Step3({
     scenario: state.scenario,
     growthRate: state.growthRate,
   })
+
+  const [firstName, setFirstName] = useState(state.firstName)
+  const [email, setEmail] = useState(state.email)
+  const [company, setCompany] = useState(state.company)
+  const [justSaved, setJustSaved] = useState(false)
+
+  const contactOk = firstName.trim() && email.trim() && company.trim()
+
+  const handleSave = () => {
+    if (!contactOk) return
+    onSaveLead({ firstName: firstName.trim(), email: email.trim(), company: company.trim() })
+    setJustSaved(true)
+    setTimeout(() => {
+      setFirstName(''); setEmail(''); setCompany(''); setJustSaved(false)
+    }, 1800)
+  }
 
   const r = state.growthRate / 100
   const biPct = 100 - state.aiPct
@@ -665,6 +691,85 @@ function Step3({
         </div>
       </CardWithAccent>
 
+      {/* Lead capture */}
+      <CardWithAccent>
+        <div className="flex items-center justify-between mb-3">
+          <SectionLabel>Save This Analysis</SectionLabel>
+          {leads.length > 0 && (
+            <button
+              onClick={onOpenPanel}
+              className="text-xs px-3 py-1 rounded-full font-medium transition-all"
+              style={{ background: 'rgba(200,117,48,0.15)', border: '1px solid rgba(200,117,48,0.3)', color: 'var(--brand-orange)' }}
+            >
+              {leads.length} Saved Lead{leads.length !== 1 ? 's' : ''} ↗
+            </button>
+          )}
+        </div>
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-3">
+            <input
+              type="text"
+              placeholder="First name"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              className="px-3 py-2 rounded-lg text-sm outline-none"
+              style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
+            />
+            <input
+              type="email"
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="px-3 py-2 rounded-lg text-sm outline-none"
+              style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
+            />
+          </div>
+          <input
+            type="text"
+            placeholder="Company"
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
+            className="px-3 py-2 rounded-lg text-sm outline-none"
+            style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
+          />
+          <p className="text-xs" style={{ color: 'var(--text-dim)' }}>
+            {contactOk ? 'Ready — tap Save Lead to capture' : 'Enter name, email & company to save'}
+          </p>
+          <div className="flex gap-3">
+            <button
+              onClick={handleSave}
+              disabled={!contactOk || justSaved}
+              className="flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all"
+              style={{
+                background: justSaved ? '#22c55e' : contactOk ? 'var(--brand-orange)' : 'var(--surface)',
+                color: contactOk || justSaved ? '#fff' : 'var(--text-dim)',
+                border: contactOk || justSaved ? 'none' : '1px solid var(--border)',
+                opacity: justSaved ? 0.9 : 1,
+              }}
+            >
+              {justSaved ? '✓ Saved!' : '💾 Save Lead'}
+            </button>
+            <button
+              onClick={() => onExportPDF({ firstName: firstName.trim() || 'Prospect', email: email.trim() || '—', company: company.trim() || 'Your Company' })}
+              className="flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all"
+              style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
+            >
+              📄 Export PDF
+            </button>
+          </div>
+        </div>
+      </CardWithAccent>
+
+      {/* Toast */}
+      {toast && (
+        <div
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 rounded-xl text-sm font-medium text-white shadow-xl z-50"
+          style={{ background: '#1a1a1a', border: '1px solid rgba(200,117,48,0.4)' }}
+        >
+          {toast}
+        </div>
+      )}
+
       <button
         onClick={() => dispatch({ type: 'GO_TO_STEP', step: 2 })}
         className="px-6 py-3 rounded-xl font-semibold transition-all self-start"
@@ -676,30 +781,459 @@ function Step3({
   )
 }
 
+// ─── Leads Panel ──────────────────────────────────────────────────────────────
+
+function LeadsPanel({ leads, onClose, onDelete, onExportCSV }: {
+  leads: Lead[]
+  onClose: () => void
+  onDelete: (id: number) => void
+  onExportCSV: () => void
+}) {
+  return (
+    <>
+      {/* Overlay */}
+      <div
+        className="fixed inset-0 z-40 bg-black/50"
+        onClick={onClose}
+      />
+      {/* Panel */}
+      <div
+        className="fixed top-0 right-0 h-full z-50 flex flex-col overflow-hidden"
+        style={{
+          width: '380px',
+          background: 'var(--hub-sidebar-bg)',
+          borderLeft: '1px solid var(--hub-sidebar-border)',
+        }}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--border)' }}>
+          <div>
+            <p className="font-semibold" style={{ color: 'var(--text)' }}>Saved Leads</p>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{leads.length} contact{leads.length !== 1 ? 's' : ''} — saved to this browser</p>
+          </div>
+          <button onClick={onClose} className="p-2 rounded-lg" style={{ color: 'var(--text-muted)' }}>✕</button>
+        </div>
+        {/* Actions */}
+        {leads.length > 0 && (
+          <div className="px-5 py-3 flex gap-2" style={{ borderBottom: '1px solid var(--border)' }}>
+            <button
+              onClick={onExportCSV}
+              className="text-xs px-3 py-1.5 rounded-lg font-medium transition-all"
+              style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
+            >
+              Export CSV
+            </button>
+          </div>
+        )}
+        {/* List */}
+        <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-3">
+          {leads.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-3xl mb-3">📋</p>
+              <p className="text-sm" style={{ color: 'var(--text-dim)' }}>No leads yet.<br />Fill in contact info on the results page.</p>
+            </div>
+          ) : (
+            leads.map((lead) => (
+              <div
+                key={lead.id}
+                className="rounded-xl p-4"
+                style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+              >
+                <div className="flex justify-between items-start mb-2">
+                  <div>
+                    <p className="font-semibold text-sm" style={{ color: 'var(--text)' }}>{lead.name}</p>
+                    <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{lead.company}</p>
+                    <p className="text-xs" style={{ color: 'var(--text-dim)' }}>{lead.email}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs" style={{ color: 'var(--text-dim)' }}>Yr 1 Savings</p>
+                    <p className="font-bold" style={{ color: 'var(--brand-orange)' }}>{fmt$(lead.savings)}</p>
+                    <p className="text-xs" style={{ color: 'var(--text-dim)' }}>3yr: {fmt$(lead.total3yr)}</p>
+                  </div>
+                </div>
+                <div className="flex gap-1 flex-wrap mb-2">
+                  {[lead.sizeLabel, lead.platformLabel, `${fmt$(lead.spend)} spend`, `${lead.pctBill.toFixed(1)}% saved`].map((tag) => (
+                    <span key={tag} className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'var(--input-bg)', color: 'var(--text-dim)' }}>{tag}</span>
+                  ))}
+                </div>
+                <div className="flex justify-between items-center">
+                  <p className="text-xs" style={{ color: 'var(--text-dim)' }}>{lead.savedAt}</p>
+                  <button
+                    onClick={() => onDelete(lead.id)}
+                    className="text-xs px-2 py-1 rounded"
+                    style={{ color: '#ef4444' }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
 // ─── Root ──────────────────────────────────────────────────────────────────────
 
 export default function MosaicCalculator() {
   const [state, dispatch] = useReducer(reducer, undefined, initialState)
+  const [leads, setLeads] = useState<Lead[]>([])
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [toast, setToast] = useState('')
+
+  useEffect(() => {
+    setLeads(loadLeads())
+  }, [])
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg)
+    setTimeout(() => setToast(''), 2800)
+  }, [])
+
+  const handleSaveLead = useCallback((contact: { firstName: string; email: string; company: string }) => {
+    const seg = SEGMENTS[state.size]
+    const r = state.growthRate / 100
+    const results = calculateROI({
+      size: state.size, platforms: state.platforms, spend: state.spend,
+      aiPct: state.aiPct, consumptionPct: state.consumptionPct,
+      deflectionPct: state.deflectionPct, scenario: state.scenario, growthRate: state.growthRate,
+    })
+    const yr2 = results.yr1 * (1 + r)
+    const yr3 = yr2 * (1 + r)
+    const lead: Lead = {
+      id: Date.now(),
+      name: contact.firstName,
+      email: contact.email,
+      company: contact.company,
+      size: state.size,
+      sizeLabel: seg.label,
+      platforms: state.platforms,
+      platformLabel: state.platforms.map((p) => PLATFORM_LABELS[p]).join(' + '),
+      savings: results.savings,
+      spend: state.spend,
+      consumptionPct: state.consumptionPct,
+      deflectionPct: Math.round(results.effectiveDPct * 100),
+      aiPct: state.aiPct,
+      biPct: 100 - state.aiPct,
+      sensitivityMode: state.scenario,
+      growthRate: state.growthRate,
+      yr1: results.yr1,
+      yr2, yr3,
+      total3yr: results.yr1 + yr2 + yr3,
+      pctBill: results.pctBill,
+      savedAt: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }),
+    }
+    const updated = [lead, ...leads]
+    setLeads(updated)
+    saveLeads(updated)
+    showToast(`✓ ${contact.firstName} saved!`)
+  }, [state, leads, showToast])
+
+  const handleDeleteLead = useCallback((id: number) => {
+    const updated = leads.filter((l) => l.id !== id)
+    setLeads(updated)
+    saveLeads(updated)
+  }, [leads])
+
+  const handleExportCSV = useCallback(() => {
+    if (!leads.length) return
+    const cols = ['Name', 'Email', 'Company', 'Size', 'Platforms', 'Cloud Spend ($)', 'Yr1 Savings ($)', '3yr Savings ($)', '% Bill Saved', 'Deflection Rate', 'Growth Rate', 'Saved At']
+    const rows = leads.map((l) =>
+      [l.name, l.email, l.company, l.sizeLabel, l.platformLabel, l.spend.toFixed(0),
+       l.savings.toFixed(0), (l.total3yr || 0).toFixed(0), l.pctBill.toFixed(1) + '%',
+       l.deflectionPct + '%', l.growthRate + '%', l.savedAt
+      ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')
+    )
+    const csv = [cols.join(','), ...rows].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url; a.download = `mosaic_leads_${new Date().toISOString().slice(0, 10)}.csv`; a.click()
+    URL.revokeObjectURL(url)
+    showToast(`Exported ${leads.length} leads to CSV`)
+  }, [leads, showToast])
+
+  const handleExportPDF = useCallback(async (contact: { firstName: string; email: string; company: string }) => {
+    const results = calculateROI({
+      size: state.size, platforms: state.platforms, spend: state.spend,
+      aiPct: state.aiPct, consumptionPct: state.consumptionPct,
+      deflectionPct: state.deflectionPct, scenario: state.scenario, growthRate: state.growthRate,
+    })
+    const r = state.growthRate / 100
+    const seg = SEGMENTS[state.size]
+    const yr1 = results.yr1, yr2 = yr1 * (1 + r), yr3 = yr2 * (1 + r)
+    const total3yr = yr1 + yr2 + yr3
+    const platLabel = state.platforms.map((p) => PLATFORM_LABELS[p]).join(' + ')
+    const cp = Math.round(results.effectiveDPct * 100)
+    const aiPct = state.aiPct, biPct = 100 - aiPct
+    const name = contact.firstName, email = contact.email, company = contact.company
+    const dateStr = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+
+    try {
+      const { jsPDF } = await import('jspdf')
+      const doc = new jsPDF({ unit: 'pt', format: 'letter' })
+      const W = 612, H = 792
+      const orange: [number,number,number] = [200,117,48], black: [number,number,number] = [10,10,10], white: [number,number,number] = [255,255,255]
+      const gray1: [number,number,number] = [247,247,247], gray2: [number,number,number] = [155,155,155], gray3: [number,number,number] = [60,60,60], gray4: [number,number,number] = [220,220,220]
+      const green: [number,number,number] = [22,163,74], red: [number,number,number] = [220,38,38]
+      const orangeLight: [number,number,number] = [255,242,230]
+
+      const rf = (x: number, y: number, w: number, h: number, rad: number, color: [number,number,number]) => {
+        doc.setFillColor(...color)
+        if (rad) doc.roundedRect(x, y, w, h, rad, rad, 'F'); else doc.rect(x, y, w, h, 'F')
+      }
+      const t = (str: string, x: number, y: number, size: number, color: [number,number,number], align: 'left'|'center'|'right' = 'left', bold = false) => {
+        doc.setFontSize(size); doc.setTextColor(...color); doc.setFont('helvetica', bold ? 'bold' : 'normal')
+        doc.text(String(str), x, y, { align })
+      }
+      const hbar = (x: number, y: number, w: number, h: number, pct: number, fill: [number,number,number], bg: [number,number,number]) => {
+        rf(x, y, w, h, h / 2, bg)
+        if (pct > 0) rf(x, y, Math.max(w * pct / 100, h), h, h / 2, fill)
+      }
+      const ln = (x1: number, y1: number, x2: number, y2: number, color: [number,number,number] = gray4, lw = 0.5) => {
+        doc.setDrawColor(...color); doc.setLineWidth(lw); doc.line(x1, y1, x2, y2)
+      }
+      const sectionHeader = (label: string, y: number) => {
+        rf(36, y, W - 72, 18, 0, [30, 30, 30])
+        t(label, 46, y + 12, 7.5, white, 'left', true)
+        return y + 18
+      }
+      const footer = (pageNum: number) => {
+        rf(0, H - 52, W, 52, 0, [20, 20, 20])
+        rf(0, H - 52, W, 2, 0, orange)
+        doc.setFontSize(14); doc.setTextColor(...orange); doc.setFont('helvetica', 'bold')
+        doc.text('Strategy', 36, H - 20)
+        doc.setFontSize(7); doc.setTextColor(130, 130, 130); doc.setFont('helvetica', 'normal')
+        doc.text('strategy.com/mosaic', 36, H - 10)
+        t('Prepared exclusively for ' + company, W / 2, H - 32, 8, [120, 120, 120], 'center')
+        doc.setFontSize(6.5); doc.setTextColor(100, 100, 100); doc.setFont('helvetica', 'normal')
+        doc.text('Estimates based on 500+ Strategy Mosaic customers. Not a guarantee of results.', W / 2, H - 20, { align: 'center', maxWidth: W - 100 })
+        t(`Page ${pageNum}  |  © ${new Date().getFullYear()} Strategy Inc.`, W - 36, H - 20, 7, [110, 110, 110], 'right')
+      }
+
+      // PAGE 1
+      rf(0, 0, W, H, 0, white)
+      rf(0, 0, W, 80, 0, [15, 15, 15])
+      rf(0, 80, W, 3, 0, orange)
+      doc.setFontSize(26); doc.setTextColor(...orange); doc.setFont('helvetica', 'bold'); doc.text('Strategy', 36, 54)
+      t('Mosaic Cloud Savings Analysis', 36, 68, 8.5, [150, 150, 150])
+      t(dateStr, W - 36, 38, 8, white, 'right')
+      t('Confidential  |  Prepared for ' + company, W - 36, 52, 8, [130, 130, 130], 'right')
+
+      rf(0, 83, W, 44, 0, [245, 245, 245])
+      rf(36, 91, 3, 26, 0, orange)
+      t(name, 46, 104, 11, black, 'left', true)
+      t(company, 46, 116, 8, [100, 100, 100])
+      t(`${seg.label} tier  |  ${platLabel.slice(0, 30)}  |  ${fmt$(state.spend)}  |  ${biPct}% BI / ${aiPct}% AI`, W - 36, 104, 7.5, [100, 100, 100], 'right')
+
+      const heroY = 138
+      rf(36, heroY, W - 72, 84, 6, orange)
+      t('ESTIMATED YEAR 1 SAVINGS', W / 2, heroY + 20, 7.5, white, 'center', true)
+      t(fmt$(yr1), W / 2, heroY + 62, 44, white, 'center', true)
+      t(`per year off your ${platLabel} consumption bill`, W / 2, heroY + 78, 8, [255, 215, 180], 'center')
+
+      const mw = (W - 72 - 24) / 4, mh = 58, mx = 36, metY = 234
+      ;[
+        { label: 'BILL REDUCTION', val: results.pctBill.toFixed(1) + '%', sub: 'of total cloud spend' },
+        { label: 'TOTAL CLOUD SPEND', val: fmt$(state.spend), sub: 'across all platforms' },
+        { label: 'QUERIES DEFLECTED', val: fmtQ(results.deflQ), sub: 'per year from cache' },
+        { label: 'COST PER QUERY', val: '$' + results.cpqBefore.toFixed(2), sub: 'before Mosaic' },
+      ].forEach((m, i) => {
+        const x = mx + i * (mw + 8)
+        rf(x, metY, mw, mh, 4, [245, 245, 245])
+        rf(x, metY, mw, 3, 0, orange)
+        t(m.label, x + mw / 2, metY + 14, 6, gray2, 'center', true)
+        t(m.val, x + mw / 2, metY + 38, 16, black, 'center', true)
+        t(m.sub, x + mw / 2, metY + 50, 6.5, gray2, 'center')
+      })
+
+      const py = 304
+      sectionHeader(`3-YEAR CUMULATIVE SAVINGS  |  ${state.growthRate}% annual cloud spend growth`, py)
+      const years = [
+        { label: 'Year 1', sav: yr1, spend: state.spend },
+        { label: 'Year 2', sav: yr2, spend: state.spend * (1 + r) },
+        { label: 'Year 3', sav: yr3, spend: state.spend * Math.pow(1 + r, 2) },
+      ]
+      const barW = W - 156, barX = 96
+      years.forEach((y, i) => {
+        const by = py + 26 + i * 32
+        t(y.label, 36, by + 13, 8, gray3, 'left', true)
+        rf(barX, by, barW, 20, 3, [228, 228, 228])
+        const fillColor = i === 0 ? [250, 175, 90] as [number,number,number] : i === 1 ? [250, 130, 45] as [number,number,number] : orange
+        rf(barX, by, Math.max(barW * (y.sav / (yr3 * 1.08)), 6), 20, 3, fillColor)
+        t(fmt$(y.spend) + ' spend', barX + 8, by + 13, 7.5, white, 'left', true)
+        t(fmt$(y.sav) + ' saved', W - 36, by + 13, 8.5, orange, 'right', true)
+      })
+
+      const tb = py + 26 + 3 * 32 + 6
+      rf(36, tb, W - 72, 34, 4, orangeLight)
+      rf(36, tb, 3, 34, 0, orange)
+      t('3-Year Total Savings', 48, tb + 12, 8, gray3)
+      t(fmt$(total3yr), 48, tb + 26, 11, black, 'left', true)
+      t(`As cloud spend grows ${state.growthRate}%/yr, Mosaic savings compound with it`, W - 40, tb + 20, 8, gray2, 'right')
+
+      const qy = py + 26 + 3 * 32 + 6 + 34 + 16
+      sectionHeader('QUERY DISTRIBUTION AFTER MOSAIC', qy)
+      t('Mosaic Cache  —  free, instant results', 44, qy + 34, 8.5, gray3)
+      t(cp + '%', W - 36, qy + 34, 8.5, orange, 'right', true)
+      hbar(44, qy + 38, W - 80, 10, cp, orange, gray4)
+      t('Live Cloud Queries  —  charged compute', 44, qy + 62, 8.5, gray3)
+      t((100 - cp) + '%', W - 36, qy + 62, 8.5, red, 'right', true)
+      hbar(44, qy + 66, W - 80, 10, 100 - cp, red, gray4)
+
+      const baty = qy + 88
+      sectionHeader('BEFORE vs. AFTER MOSAIC', baty)
+      const baRows: [string, string, string][] = [
+        ['Annual consumption spend', fmt$(results.consumption), fmt$(results.spendAfter)],
+        ['Live queries hitting cloud', fmtQ(results.liveQ), fmtQ(results.liveAfterQ)],
+        ['Cost per query', '$' + results.cpqBefore.toFixed(2), '$' + results.cpqAfter.toFixed(2)],
+      ]
+      baRows.forEach((row, i) => {
+        const ry = baty + 18 + i * 26
+        rf(36, ry, W - 72, 24, 0, i % 2 === 0 ? [245, 245, 245] : white)
+        t(row[0], 46, ry + 15, 8.5, gray3)
+        t(row[1], W / 2 - 16, ry + 15, 8.5, red, 'right')
+        t('→', W / 2, ry + 15, 8, gray2, 'center')
+        t(row[2], W / 2 + 16, ry + 15, 8.5, green, 'left', true)
+      })
+      footer(1)
+
+      // PAGE 2 — Next Steps
+      doc.addPage()
+      rf(0, 0, W, H, 0, white)
+      rf(0, 0, W, 80, 0, [15, 15, 15])
+      rf(0, 80, W, 3, 0, orange)
+      doc.setFontSize(26); doc.setTextColor(...orange); doc.setFont('helvetica', 'bold'); doc.text('Strategy', 36, 54)
+      t('Your Path to Measurable Savings', 36, 68, 8.5, [150, 150, 150])
+      t(company, W - 36, 38, 9, white, 'right', true)
+      t(dateStr, W - 36, 52, 8, [130, 130, 130], 'right')
+
+      const introPara = `Cloud data warehouse costs are growing faster than business value. Every query your BI tools, AI agents, and applications send directly to ${platLabel} consumes compute credits — whether the result was already calculated moments ago or not. Mosaic eliminates that waste.`
+      const introLines = doc.splitTextToSize(introPara, W - 72)
+      doc.setFontSize(9); doc.setTextColor(...gray3); doc.setFont('helvetica', 'normal')
+      doc.text(introLines, 36, 106, { maxWidth: W - 72, lineHeightFactor: 1.5 })
+
+      const goalY = 106 + introLines.length * 13.5 + 8
+      rf(36, goalY, W - 72, 40, 4, orangeLight)
+      rf(36, goalY, 3, 40, 0, orange)
+      doc.setFontSize(9); doc.setTextColor(...orange); doc.setFont('helvetica', 'bold')
+      doc.text('Goal:', 48, goalY + 14)
+      const goalText = aiPct >= 50
+        ? 'Cap AI infrastructure costs before they spiral. Identify data products — especially those consumed by AI agents and GenAI pipelines — that can be served through Mosaic to eliminate redundant cloud compute, reduce TCO, and prove measurable cost deflection within 30 days.'
+        : 'Identify one or more data products that can be served through Mosaic to eliminate redundant cloud compute, reduce TCO, and prove measurable cost deflection.'
+      const goalLines = doc.splitTextToSize(goalText, W - 108)
+      doc.setFontSize(8.5); doc.setTextColor(...gray3); doc.setFont('helvetica', 'normal')
+      doc.text(goalLines, 90, goalY + 14, { maxWidth: W - 108, lineHeightFactor: 1.45 })
+
+      const stepY = goalY + 40 + 16
+      const cw = (W - 72 - 20) / 3, ch = 170
+      const steps = [
+        { num: '1', title: 'Quantify Cost', body: 'Establish a baseline of how much compute spend is attributable to key analytical workloads today.' },
+        { num: '2', title: 'Find Candidates', body: 'Identify data products with high reuse, low refresh frequency, and multi-tool consumption — ideal Mosaic candidates.' },
+        { num: '3', title: 'Define the POV', sub: '(if necessary)', body: 'Agree on a specific data product to bring into Mosaic, demonstrate deflection, and validate real savings.' },
+      ]
+      steps.forEach((step, i) => {
+        const cx = 36 + i * (cw + 10)
+        rf(cx, stepY, cw, ch, 4, [245, 245, 245])
+        rf(cx, stepY, cw, 4, 0, orange)
+        doc.setFontSize(34); doc.setTextColor(...orange); doc.setFont('helvetica', 'bold'); doc.text(step.num, cx + 14, stepY + 46)
+        doc.setFontSize(10.5); doc.setTextColor(...black); doc.setFont('helvetica', 'bold'); doc.text(step.title, cx + 14, stepY + 66)
+        if (step.sub) { doc.setFontSize(8.5); doc.setTextColor(...gray2); doc.setFont('helvetica', 'italic'); doc.text(step.sub, cx + 14, stepY + 78) }
+        const bodyLines = doc.splitTextToSize(step.body, cw - 28)
+        doc.setFontSize(8.5); doc.setTextColor(...gray3); doc.setFont('helvetica', 'normal')
+        doc.text(bodyLines, cx + 14, step.sub ? stepY + 92 : stepY + 82, { maxWidth: cw - 28, lineHeightFactor: 1.45 })
+      })
+
+      const actY = stepY + ch + 16
+      sectionHeader('SUGGESTED NEXT ACTIONS FOR ' + company.toUpperCase(), actY)
+      const actions = aiPct >= 50 ? [
+        { n: '01', text: `Share this savings estimate with your data platform or FinOps team — flag AI agent query costs as the fastest-growing line item.` },
+        { n: '02', text: `Pull a query log from ${platLabel} and filter for AI agent and GenAI workloads — identify repetitive patterns that Mosaic can cache.` },
+        { n: '03', text: 'Identify governed data products consumed by AI pipelines — these are highest-impact Mosaic candidates with immediate deflection potential.' },
+        { n: '04', text: 'Schedule a Mosaic technical session to onboard one AI-consumed data product and measure live cost deflection within 30 days.' },
+      ] : [
+        { n: '01', text: 'Share this savings estimate with your data platform or FinOps team to validate the spend baseline.' },
+        { n: '02', text: `Pull a query log from ${platLabel} and identify your top workloads by compute cost.` },
+        { n: '03', text: 'Flag workloads with high reuse — dashboards, scheduled reports, and shared data products are ideal first candidates.' },
+        { n: '04', text: 'Schedule a Mosaic technical session to onboard one candidate data product and measure live deflection within 30 days.' },
+      ]
+      actions.forEach((a, i) => {
+        const ay = actY + 18 + i * 40
+        rf(36, ay, W - 72, 36, 0, i % 2 === 0 ? [248, 248, 248] : white)
+        rf(36, ay, 3, 36, 0, orange)
+        doc.setFontSize(11); doc.setTextColor(...orange); doc.setFont('helvetica', 'bold'); doc.text(a.n, 46, ay + 22)
+        const aLines = doc.splitTextToSize(a.text, W - 116)
+        doc.setFontSize(8.5); doc.setTextColor(...gray3); doc.setFont('helvetica', 'normal')
+        doc.text(aLines, 72, ay + 22, { maxWidth: W - 116, lineHeightFactor: 1.4 })
+      })
+
+      const scY = actY + 18 + actions.length * 40 + 12
+      rf(36, scY, W - 72, 56, 4, orange)
+      t('3-Year Savings Potential with Mosaic', W / 2, scY + 16, 9, white, 'center')
+      t(fmt$(total3yr), W / 2, scY + 36, 22, white, 'center', true)
+      t(`${fmt$(state.spend)} total cloud spend  |  ${state.growthRate}% annual growth  |  ${cp}% query deflection`, W / 2, scY + 48, 7, [255, 210, 175], 'center')
+
+      footer(2)
+      const fn = `Strategy_Mosaic_${company.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`
+      doc.save(fn)
+      showToast('PDF downloaded — 2 pages!')
+    } catch (err) {
+      showToast('PDF export failed — try again')
+      console.error(err)
+    }
+  }, [state, showToast])
 
   return (
     <div className="h-full overflow-y-auto" style={{ background: 'var(--bg)' }}>
       <div className="max-w-2xl mx-auto px-4 py-8">
         {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--text)' }}>
-            Mosaic ROI Calculator
-          </h1>
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            Estimate your cloud query cost savings with semantic-layer caching
-          </p>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--text)' }}>
+              Mosaic ROI Calculator
+            </h1>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+              Estimate your cloud query cost savings with semantic-layer caching
+            </p>
+          </div>
+          {leads.length > 0 && state.step !== 3 && (
+            <button
+              onClick={() => setPanelOpen(true)}
+              className="text-sm px-3 py-1.5 rounded-lg font-medium transition-all flex-none"
+              style={{ background: 'rgba(200,117,48,0.15)', border: '1px solid rgba(200,117,48,0.3)', color: 'var(--brand-orange)' }}
+            >
+              {leads.length} Leads ↗
+            </button>
+          )}
         </div>
 
         <StepIndicator current={state.step} />
 
         {state.step === 1 && <Step1 state={state} dispatch={dispatch} />}
         {state.step === 2 && <Step2 state={state} dispatch={dispatch} />}
-        {state.step === 3 && <Step3 state={state} dispatch={dispatch} />}
+        {state.step === 3 && (
+          <Step3
+            state={state}
+            dispatch={dispatch}
+            leads={leads}
+            onSaveLead={handleSaveLead}
+            onOpenPanel={() => setPanelOpen(true)}
+            onExportPDF={handleExportPDF}
+            toast={toast}
+          />
+        )}
       </div>
+
+      {panelOpen && (
+        <LeadsPanel
+          leads={leads}
+          onClose={() => setPanelOpen(false)}
+          onDelete={handleDeleteLead}
+          onExportCSV={handleExportCSV}
+        />
+      )}
     </div>
   )
 }

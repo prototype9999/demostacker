@@ -242,6 +242,7 @@ export interface Lead {
   platformLabel: string
   savings: number
   spend: number
+  pctBill: number
   consumptionPct: number
   deflectionPct: number
   aiPct: number
