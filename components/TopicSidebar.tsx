@@ -9,6 +9,7 @@ interface Props {
   activeVideo: Video | null
   isLooping: boolean
   isPaused: boolean
+  isVideoContent?: boolean
   onSelectTopic: (topic: Topic) => void
   onSelectVideo: (video: Video) => void
   onToggleLoop: () => void
@@ -22,6 +23,7 @@ export default function TopicSidebar({
   activeVideo,
   isLooping,
   isPaused,
+  isVideoContent = true,
   onSelectTopic,
   onSelectVideo,
   onToggleLoop,
@@ -161,13 +163,13 @@ export default function TopicSidebar({
       <div className="p-3 space-y-2 border-t border-white/10">
         <button
           onClick={onAnnotate}
-          disabled={!activeVideo}
+          disabled={!activeVideo || !isVideoContent}
           className="w-full py-2.5 px-4 rounded font-semibold text-base transition-all duration-150 flex items-center justify-center gap-2"
           style={{
             backgroundColor: isPaused ? '#C87530' : 'transparent',
             color: isPaused ? '#fff' : '#C87530',
             border: '2px solid #C87530',
-            opacity: activeVideo ? 1 : 0.3,
+            opacity: activeVideo && isVideoContent ? 1 : 0.3,
           }}
         >
           ✏ {isPaused ? 'Stop Annotating' : 'Annotate'}

@@ -8,10 +8,10 @@ import type { Topic } from './types'
  * @param loopUrl - Loop/idle video URL (may be empty)
  * @param logoSvg - Inline SVG string for the logo
  */
-// Converts absolute local video paths to relative so they work when offline.html
+// Converts absolute local paths to relative so they work when offline.html
 // is opened via file:// (e.g. '/videos/x.mp4' → 'videos/x.mp4')
-function normalizeVideoUrl(url: string): string {
-  if (url && url.startsWith('/videos/')) return url.slice(1)
+function normalizeContentUrl(url: string): string {
+  if (url && url.startsWith('/')) return url.slice(1)
   return url
 }
 
@@ -19,9 +19,9 @@ export function buildOfflineHTML(topics: Topic[], loopUrl: string, logoSvg: stri
   // Normalize local video paths to be relative (required for file:// access)
   const normalizedTopics = topics.map((t) => ({
     ...t,
-    videos: t.videos.map((v) => ({ ...v, url: normalizeVideoUrl(v.url) })),
+    videos: t.videos.map((v) => ({ ...v, url: normalizeContentUrl(v.url) })),
   }))
-  const normalizedLoopUrl = normalizeVideoUrl(loopUrl)
+  const normalizedLoopUrl = normalizeContentUrl(loopUrl)
 
   // Safely embed JSON in a script tag (prevent early tag close)
   const topicsJson = JSON.stringify(normalizedTopics).replace(/<\/script/gi, '<\\/script')
@@ -251,12 +251,19 @@ function toYouTubeEmbed(url) {
   return null;
 }
 
-function isLocalVideo(url) {
-  return url && (url.indexOf('/videos/') !== -1 || url.indexOf('videos/') === 0 || /\\.(?:mp4|webm|ogg|mov)$/i.test(url));
+function detectType(url, explicit) {
+  if (explicit) return explicit;
+  if (!url) return 'video';
+  if (/\\.(png|jpe?g|gif|svg|webp|avif|bmp)(\\?|#|$)/i.test(url)) return 'image';
+  if (/\\.pdf(\\?|#|$)/i.test(url)) return 'pdf';
+  if (/\\.pptx?(\\?|#|$)/i.test(url)) return 'slides';
+  return 'video';
 }
 
-// ── Video loading ─────────────────────────────────────────────────
-function loadVideo(url) {
+// ── Content loading ───────────────────────────────────────────────
+function loadContent(item) {
+  var url = item.url;
+  var type = detectType(url, item.content_type);
   videoWrapper.innerHTML = '';
   videoEl = null;
   setAnnotating(false);
@@ -267,6 +274,37 @@ function loadVideo(url) {
   }
   emptyState.style.display = 'none';
 
+  if (type === 'image') {
+    var img = document.createElement('img');
+    img.src = url;
+    img.alt = item.title || '';
+    img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
+    videoWrapper.appendChild(img);
+    btnAnnotate.disabled = true;
+    return;
+  }
+
+  if (type === 'pdf') {
+    var iframe = document.createElement('iframe');
+    iframe.src = url;
+    iframe.style.cssText = 'width:100%;height:100%;border:none;background:#fff';
+    videoWrapper.appendChild(iframe);
+    btnAnnotate.disabled = true;
+    return;
+  }
+
+  if (type === 'slides') {
+    var iframe = document.createElement('iframe');
+    iframe.src = 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(url);
+    iframe.style.cssText = 'width:100%;height:100%;border:none';
+    iframe.allow = 'fullscreen';
+    videoWrapper.appendChild(iframe);
+    btnAnnotate.disabled = true;
+    return;
+  }
+
+  // Default: video
+  btnAnnotate.disabled = false;
   var ytEmbed = toYouTubeEmbed(url);
   if (ytEmbed) {
     var iframe = document.createElement('iframe');
@@ -322,10 +360,9 @@ function selectTopic(topic) {
   updateLoopBtn();
   if (topic.videos.length > 0) {
     activeVideo = topic.videos[0];
-    loadVideo(topic.videos[0].url);
+    loadContent(topic.videos[0]);
     updateTitleBar();
   }
-  btnAnnotate.disabled = !activeVideo;
   renderTopics();
 }
 
@@ -334,9 +371,8 @@ function selectVideo(topic, video) {
   activeVideo = video;
   shapes = [];
   setAnnotating(false);
-  loadVideo(video.url);
+  loadContent(video);
   updateTitleBar();
-  btnAnnotate.disabled = false;
   renderTopics();
 }
 
@@ -356,9 +392,8 @@ function toggleLoop() {
     activeVideo = { id: 'loop', title: 'Loop Video', url: LOOP_URL };
     shapes = [];
     setAnnotating(false);
-    loadVideo(LOOP_URL);
+    loadContent(activeVideo);
     updateTitleBar();
-    btnAnnotate.disabled = false;
   } else if (videoEl) {
     videoEl.loop = isLooping;
   }

@@ -2,9 +2,10 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { AppConfig, Topic, Video, Shape, ToolType } from '@/lib/types'
+import { detectContentType } from '@/lib/content-type'
 import { migrateConfig } from '@/lib/config-service'
 import TopicSidebar from '@/components/TopicSidebar'
-import VideoPlayer from '@/components/VideoPlayer'
+import ContentViewer from '@/components/ContentViewer'
 import AnnotationCanvas from '@/components/AnnotationCanvas'
 import AnnotationToolbar from '@/components/AnnotationToolbar'
 
@@ -157,33 +158,42 @@ export default function HubPage() {
         <div className="flex-1 relative">
           {activeVideo ? (
             <>
-              <VideoPlayer
-                src={activeVideo.url}
-                playing={playing}
-                loop={isLooping}
-                onPause={handlePause}
-                onPlay={handlePlay}
-                onEnded={handleEnded}
-              />
-              {/* Blocks YouTube iframe from stealing pointer events during annotation mode */}
-              {isPaused && <div className="absolute inset-0 z-10" />}
-              <AnnotationCanvas
-                active={isPaused}
-                tool={tool}
-                color={color}
-                strokeWidth={strokeWidth}
-                shapes={shapes}
-                onShapesChange={setShapes}
-              />
-              {/* Paused badge */}
-              {isPaused && (
-                <div
-                  className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold text-white"
-                  style={{ backgroundColor: '#C87530' }}
-                >
-                  ⏸ PAUSED — Draw freely
-                </div>
-              )}
+              {(() => {
+                const isVideoContent = detectContentType(activeVideo.url, activeVideo.content_type) === 'video'
+                return (
+                  <>
+                    <ContentViewer
+                      item={activeVideo}
+                      playing={playing}
+                      loop={isLooping}
+                      onPause={handlePause}
+                      onPlay={handlePlay}
+                      onEnded={handleEnded}
+                    />
+                    {/* Blocks YouTube iframe from stealing pointer events during annotation mode */}
+                    {isVideoContent && isPaused && <div className="absolute inset-0 z-10" />}
+                    {isVideoContent && (
+                      <AnnotationCanvas
+                        active={isPaused}
+                        tool={tool}
+                        color={color}
+                        strokeWidth={strokeWidth}
+                        shapes={shapes}
+                        onShapesChange={setShapes}
+                      />
+                    )}
+                    {/* Paused badge */}
+                    {isVideoContent && isPaused && (
+                      <div
+                        className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold text-white"
+                        style={{ backgroundColor: '#C87530' }}
+                      >
+                        ⏸ PAUSED — Draw freely
+                      </div>
+                    )}
+                  </>
+                )
+              })()}
             </>
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
@@ -193,8 +203,8 @@ export default function HubPage() {
           )}
         </div>
 
-        {/* Annotation toolbar — shown when paused */}
-        {isPaused && activeVideo && (
+        {/* Annotation toolbar — shown when paused on a video */}
+        {isPaused && activeVideo && detectContentType(activeVideo.url, activeVideo.content_type) === 'video' && (
           <div className="flex justify-center py-3 px-4" style={{ backgroundColor: 'var(--hub-bg)' }}>
             <AnnotationToolbar
               tool={tool}
@@ -231,6 +241,7 @@ export default function HubPage() {
         activeVideo={activeVideo}
         isLooping={isLooping}
         isPaused={isPaused}
+        isVideoContent={activeVideo ? detectContentType(activeVideo.url, activeVideo.content_type) === 'video' : true}
         onSelectTopic={selectTopic}
         onSelectVideo={selectVideo}
         onToggleLoop={handleToggleLoop}

@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
-import { AppConfig, DemoEvent, Topic, Video } from '@/lib/types'
+import { AppConfig, ContentType, DemoEvent, Topic, Video } from '@/lib/types'
 import { supabase } from '@/lib/supabase'
 import { loadConfig, saveConfig } from '@/lib/config-service'
 import * as XLSX from 'xlsx'
@@ -13,8 +13,8 @@ function generateId() {
   return Math.random().toString(36).slice(2, 10)
 }
 
-function getVideoFilename(url: string): string {
-  return url.replace(/^\/?videos\//, '')
+function getLocalFilename(url: string): string {
+  return url.replace(/^\/?(?:videos|images|pdfs)\//, '')
 }
 
 export default function AdminPage() {
@@ -150,7 +150,7 @@ export default function AdminPage() {
 
   // Video operations
   const addVideo = (topicId: string) => {
-    const newVideo: Video = { id: generateId(), title: 'New Video', url: '' }
+    const newVideo: Video = { id: generateId(), title: 'New Item', url: '' }
     updateEditingEvent((e) => ({
       ...e,
       topics: e.topics.map((t) =>
@@ -159,7 +159,7 @@ export default function AdminPage() {
     }))
   }
 
-  const updateVideo = (topicId: string, videoId: string, field: keyof Video, value: string) => {
+  const updateVideo = (topicId: string, videoId: string, field: keyof Video, value: string | ContentType | undefined) => {
     updateEditingEvent((e) => ({
       ...e,
       topics: e.topics.map((t) =>
@@ -194,10 +194,16 @@ export default function AdminPage() {
           const topicName = String(row['Topic Name'] || '').trim()
           const videoTitle = String(row['Video Title'] || '').trim()
           const videoUrl = String(row['Video URL'] || '').trim()
+          const contentTypeRaw = String(row['Content Type'] || '').trim().toLowerCase() as ContentType
           if (!topicName) continue
           if (!topicMap.has(topicName)) topicMap.set(topicName, [])
           if (videoUrl) {
-            topicMap.get(topicName)!.push({ id: generateId(), title: videoTitle || videoUrl, url: videoUrl })
+            topicMap.get(topicName)!.push({
+              id: generateId(),
+              title: videoTitle || videoUrl,
+              url: videoUrl,
+              content_type: contentTypeRaw || undefined,
+            })
           }
         }
         updateEditingEvent((ev) => {
@@ -276,6 +282,7 @@ export default function AdminPage() {
               id: generateId(),
               title: v.title,
               url: v.url,
+              content_type: v.content_type,
             })),
           })),
         }
@@ -557,9 +564,9 @@ export default function AdminPage() {
               Configure your event, then download a ready-to-run USB bundle with your setup pre-loaded.
             </p>
             <ol className="text-sm list-decimal list-inside space-y-1 mb-4" style={{ color: 'var(--text-muted)' }}>
-              <li>Add your topics and video list below</li>
+              <li>Add your topics and content items below</li>
               <li>Click <strong>⬇ Download USB Bundle</strong> — your config is baked in</li>
-              <li>Unzip and copy <code className="text-orange-400">.mp4</code> files into <code className="text-orange-400">demohub/videos/</code></li>
+              <li>Unzip and copy files into their folders: <code className="text-orange-400">demohub/videos/</code>, <code className="text-orange-400">demohub/images/</code>, or <code className="text-orange-400">demohub/pdfs/</code></li>
               <li>Run <code className="text-orange-400">start-windows.bat</code> or <code className="text-orange-400">start-mac.sh</code></li>
             </ol>
             <div className="flex flex-wrap items-center gap-3">
@@ -598,7 +605,7 @@ export default function AdminPage() {
                   <span className="pl-4 pr-1 select-none shrink-0" style={{ color: 'var(--text-muted)' }}>videos/</span>
                   <input
                     type="text"
-                    value={getVideoFilename(editingEvent.loop_video_url)}
+                    value={getLocalFilename(editingEvent.loop_video_url)}
                     onChange={(e) => updateEditingEvent((ev) => ({ ...ev, loop_video_url: e.target.value ? 'videos/' + e.target.value : '' }))}
                     placeholder="intro.mp4"
                     className="flex-1 bg-transparent px-1 py-2.5 focus:outline-none"
@@ -629,6 +636,9 @@ export default function AdminPage() {
                 <code className="text-orange-400">Topic Name</code>,{' '}
                 <code className="text-orange-400">Video Title</code>,{' '}
                 <code className="text-orange-400">Video URL</code>
+                {' '}· Optional:{' '}
+                <code className="text-orange-400">Content Type</code>{' '}
+                <span>(video, image, pdf, slides)</span>
               </p>
               <label
                 className="inline-block cursor-pointer px-4 py-2 rounded-lg text-sm font-medium border transition-colors"
@@ -691,7 +701,7 @@ export default function AdminPage() {
                         className="text-xs px-2 py-1 rounded transition-colors"
                         style={{ color: 'var(--text-muted)' }}
                       >
-                        {expandedTopic === topic.id ? 'Hide' : `Videos (${topic.videos.length})`}
+                        {expandedTopic === topic.id ? 'Hide' : `Items (${topic.videos.length})`}
                       </button>
                       <button
                         onClick={() => deleteTopic(topic.id)}
@@ -708,14 +718,16 @@ export default function AdminPage() {
                         style={{ borderTop: '1px solid var(--border)' }}
                       >
                         <div className="space-y-2 mt-3">
-                          {topic.videos.map((video) => (
+                          {topic.videos.map((video) => {
+                            const localFolder = video.content_type === 'image' ? 'images' : video.content_type === 'pdf' ? 'pdfs' : 'videos'
+                            return (
                             <div key={video.id} className="flex items-center gap-2">
                               <input
                                 type="text"
                                 value={video.title}
                                 onChange={(e) => updateVideo(topic.id, video.id, 'title', e.target.value)}
                                 placeholder="Title"
-                                className="w-36 rounded px-2 py-1.5 text-xs focus:outline-none"
+                                className="w-32 rounded px-2 py-1.5 text-xs focus:outline-none"
                                 style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
                               />
                               {offlineMode ? (
@@ -723,12 +735,12 @@ export default function AdminPage() {
                                   className="flex-1 flex items-center rounded text-xs"
                                   style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
                                 >
-                                  <span className="pl-2 pr-0.5 select-none shrink-0" style={{ color: 'var(--text-muted)' }}>videos/</span>
+                                  <span className="pl-2 pr-0.5 select-none shrink-0" style={{ color: 'var(--text-muted)' }}>{localFolder}/</span>
                                   <input
                                     type="text"
-                                    value={getVideoFilename(video.url)}
-                                    onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value ? 'videos/' + e.target.value : '')}
-                                    placeholder="filename.mp4"
+                                    value={getLocalFilename(video.url)}
+                                    onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value ? `${localFolder}/` + e.target.value : '')}
+                                    placeholder={`filename.${video.content_type === 'image' ? 'png' : video.content_type === 'pdf' ? 'pdf' : 'mp4'}`}
                                     className="flex-1 bg-transparent px-1 py-1.5 focus:outline-none"
                                   />
                                 </div>
@@ -737,25 +749,39 @@ export default function AdminPage() {
                                   type="text"
                                   value={video.url}
                                   onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value)}
-                                  placeholder="URL or /videos/file.mp4"
+                                  placeholder="URL, /videos/file.mp4, /images/diagram.png…"
                                   className="flex-1 rounded px-2 py-1.5 text-xs focus:outline-none"
                                   style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
                                 />
                               )}
+                              <select
+                                value={video.content_type ?? ''}
+                                onChange={(e) => updateVideo(topic.id, video.id, 'content_type', (e.target.value as ContentType) || undefined)}
+                                className="rounded px-1 py-1.5 text-xs focus:outline-none"
+                                style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)', width: '88px' }}
+                                title="Content type (Auto = detect from URL extension)"
+                              >
+                                <option value="">Auto</option>
+                                <option value="video">Video</option>
+                                <option value="image">Image</option>
+                                <option value="pdf">PDF</option>
+                                <option value="slides">Slides</option>
+                              </select>
                               <button
                                 onClick={() => deleteVideo(topic.id, video.id)}
                                 className="text-sm px-1"
                                 style={{ color: '#ef4444' }}
                               >✕</button>
                             </div>
-                          ))}
+                            )
+                          })}
                         </div>
                         <button
                           onClick={() => addVideo(topic.id)}
                           className="mt-3 text-xs transition-colors"
                           style={{ color: '#C87530' }}
                         >
-                          + Add video
+                          + Add item
                         </button>
                       </div>
                     )}
