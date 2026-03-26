@@ -40,7 +40,7 @@ export default function AdminPage() {
     (videoId: string, update: Partial<{ progress: number; error: string | null; warning: string | null }>) => {
       setUploadState((prev) => ({
         ...prev,
-        [videoId]: { progress: 0, error: null, warning: null, ...(prev[videoId] ?? {}), ...update },
+        [videoId]: { ...(prev[videoId] ?? { progress: 0, error: null, warning: null }), ...update },
       }))
     },
     [],
