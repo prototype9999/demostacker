@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import Banner from '@/components/Banner'
+import TabBar from '@/components/TabBar'
 
 export const metadata: Metadata = {
   title: 'Strategy Demo Hub',
@@ -24,7 +25,8 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-white font-sans">
         <Banner />
-        <main className="h-[calc(100vh-48px)]">
+        <TabBar />
+        <main className="h-[calc(100vh-84px)]">
           {children}
         </main>
       </body>
