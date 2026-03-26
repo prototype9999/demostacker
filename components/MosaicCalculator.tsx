@@ -1,11 +1,11 @@
 'use client'
 
-import { useReducer, useMemo } from 'react'
+import { useReducer } from 'react'
 import {
   SEGMENTS, PLATFORM_LABELS, SENSITIVITY, GROWTH_RATES,
   type SegmentKey, type ScenarioKey,
-  calculateROI, getDefaultSpend, getPlatformInsight,
-  fmt$,
+  calculateROI, getDefaultSpend, getPlatformInsight, getAIVariabilityNote,
+  fmt$, fmtQ,
 } from '@/lib/calculator-engine'
 
 // ─── State ────────────────────────────────────────────────────────────────────
@@ -416,9 +416,9 @@ function Step2({
   )
 }
 
-// ─── Step 3 placeholder (will be replaced in next commit) ─────────────────────
+// ─── Step 3: Full Results ─────────────────────────────────────────────────────
 
-function Step3Placeholder({
+function Step3({
   state,
   dispatch,
 }: {
@@ -436,9 +436,20 @@ function Step3Placeholder({
     growthRate: state.growthRate,
   })
 
+  const r = state.growthRate / 100
+  const biPct = 100 - state.aiPct
+  const aiBonus = Math.round(state.aiPct / 100 * 15)
+  const aiVariabilityNote = getAIVariabilityNote(state.aiPct)
+
+  const yearRows = [
+    { label: 'Year 1', sav: results.yr1, spend: state.spend },
+    { label: 'Year 2', sav: results.yr2, spend: state.spend * (1 + r) },
+    { label: 'Year 3', sav: results.yr3, spend: state.spend * Math.pow(1 + r, 2) },
+  ]
+
   return (
     <div className="flex flex-col gap-6">
-      {/* Scenario pills */}
+      {/* Scenario pills (live re-calc) */}
       <Card>
         <div className="flex gap-2 mb-2">
           {(Object.keys(SENSITIVITY) as ScenarioKey[]).map((key) => (
@@ -462,23 +473,38 @@ function Step3Placeholder({
       {/* Savings hero */}
       <div
         className="rounded-2xl p-8 text-center"
-        style={{ background: 'linear-gradient(135deg, #C87530, #a85c20)' }}
+        style={{ background: 'linear-gradient(135deg, #C87530 0%, #7a3a0a 100%)' }}
       >
-        <p className="text-sm font-semibold text-white/70 uppercase tracking-widest mb-2">Estimated Year 1 Savings</p>
-        <p className="text-6xl font-bold text-white mb-1">{fmt$(results.yr1)}</p>
+        <div className="flex justify-center gap-3 mb-3">
+          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-white/10 text-white/70">
+            {biPct}% BI
+          </span>
+          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-white/10 text-white/70">
+            {state.aiPct}% AI
+          </span>
+          {aiBonus > 0 && (
+            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-white/20 text-white">
+              +{aiBonus}pp AI boost
+            </span>
+          )}
+        </div>
+        <p className="text-xs font-semibold text-white/60 uppercase tracking-widest mb-2">Estimated Year 1 Savings</p>
+        <p className="text-6xl font-bold text-white mb-2">{fmt$(results.yr1)}</p>
         <p className="text-sm text-white/60">
-          per year — {results.pctBill.toFixed(1)}% of your {fmt$(state.spend)} cloud spend
+          {state.aiPct >= 50
+            ? 'per year — capping AI infrastructure costs before they spiral'
+            : `per year off your consumption bill`}
         </p>
         <p className="text-xs text-white/40 mt-2">
-          Range: {fmt$(results.confLow)} – {fmt$(results.confHigh)}
+          Confidence range: {fmt$(results.confLow)} – {fmt$(results.confHigh)}
         </p>
       </div>
 
       {/* Metrics grid */}
       <div className="grid grid-cols-2 gap-3">
         {[
-          { label: 'Bill Reduction', value: results.pctBill.toFixed(1) + '%', sub: 'of total spend' },
-          { label: 'Queries Deflected', value: String(Math.round(results.deflQ / 1000)) + 'K', sub: 'per year from cache' },
+          { label: 'Bill Reduction', value: results.pctBill.toFixed(1) + '%', sub: 'of total cloud spend' },
+          { label: 'Queries Deflected', value: fmtQ(results.deflQ), sub: 'per year from cache' },
           { label: '3-Year Total', value: fmt$(results.total3yr), sub: 'cumulative savings' },
           { label: 'Cost / Query', value: '$' + results.cpqBefore.toFixed(2), sub: 'before Mosaic' },
         ].map(({ label, value, sub }) => (
@@ -490,15 +516,47 @@ function Step3Placeholder({
         ))}
       </div>
 
-      {/* 3-Year projection bars */}
+      {/* Before / After */}
+      <CardWithAccent>
+        <SectionLabel>Before vs. After Mosaic</SectionLabel>
+        <div className="grid grid-cols-3 gap-2 text-center mb-3">
+          {[
+            { label: 'Metric', before: 'Before', after: 'After', isHeader: true },
+            { label: 'Consumption Spend', before: fmt$(results.consumption), after: fmt$(results.spendAfter) },
+            { label: 'Live Queries / yr', before: fmtQ(results.liveQ), after: fmtQ(results.liveAfterQ) },
+            { label: 'Cost per Query', before: '$' + results.cpqBefore.toFixed(2), after: '$' + results.cpqAfter.toFixed(2) },
+          ].map(({ label, before, after, isHeader }, i) => (
+            <div key={i} className={`contents text-xs ${isHeader ? 'font-semibold' : ''}`}>
+              <div className="py-1.5 text-left" style={{ color: isHeader ? 'var(--text-dim)' : 'var(--text-muted)', borderBottom: '1px solid var(--border)' }}>{label}</div>
+              <div className="py-1.5 font-medium" style={{ color: isHeader ? 'var(--text-dim)' : 'var(--text)', borderBottom: '1px solid var(--border)' }}>{before}</div>
+              <div className="py-1.5 font-semibold" style={{ color: isHeader ? 'var(--text-dim)' : '#4ade80', borderBottom: '1px solid var(--border)' }}>{after}</div>
+            </div>
+          ))}
+        </div>
+        {/* Cache bar */}
+        <div className="mt-3">
+          <div className="flex gap-1 rounded-full overflow-hidden" style={{ height: '20px' }}>
+            <div
+              className="flex items-center justify-center text-xs text-white font-medium transition-all"
+              style={{ width: `${Math.round(results.effectiveDPct * 100)}%`, background: 'var(--brand-orange)' }}
+            >
+              {Math.round(results.effectiveDPct * 100)}% Cached
+            </div>
+            <div
+              className="flex items-center justify-center text-xs font-medium transition-all"
+              style={{ width: `${Math.round((1 - results.effectiveDPct) * 100)}%`, background: 'var(--border)', color: 'var(--text-dim)' }}
+            >
+              {Math.round((1 - results.effectiveDPct) * 100)}% Live
+            </div>
+          </div>
+        </div>
+      </CardWithAccent>
+
+      {/* 3-Year projection */}
       <CardWithAccent>
         <SectionLabel>3-Year Cumulative Savings ({state.growthRate}% annual growth)</SectionLabel>
         <div className="flex flex-col gap-3">
-          {[
-            { label: 'Year 1', sav: results.yr1, spend: state.spend },
-            { label: 'Year 2', sav: results.yr2, spend: state.spend * (1 + state.growthRate / 100) },
-            { label: 'Year 3', sav: results.yr3, spend: state.spend * Math.pow(1 + state.growthRate / 100, 2) },
-          ].map(({ label, sav, spend: yr_spend }, i) => {
+          {yearRows.map(({ label, sav, spend: yrSpend }, i) => {
             const pct = results.yr3 > 0 ? Math.round((sav / results.yr3) * 100) : 0
             const barOpacity = [0.5, 0.75, 1][i]
             return (
@@ -506,26 +564,106 @@ function Step3Placeholder({
                 <span className="text-xs w-12 flex-none" style={{ color: 'var(--text-muted)' }}>{label}</span>
                 <div className="flex-1 rounded-full overflow-hidden" style={{ background: 'var(--border)', height: '24px' }}>
                   <div
-                    className="h-full rounded-full flex items-center px-2 transition-all"
+                    className="h-full rounded-full flex items-center px-2 transition-all duration-500"
                     style={{ width: `${Math.max(pct, 5)}%`, background: `rgba(200,117,48,${barOpacity})` }}
                   >
-                    <span className="text-xs text-white/70">{fmt$(yr_spend)} spend</span>
+                    <span className="text-xs text-white/70 truncate">{fmt$(yrSpend)} spend</span>
                   </div>
                 </div>
-                <span className="text-sm font-semibold w-16 text-right" style={{ color: 'var(--brand-orange)' }}>{fmt$(sav)}</span>
+                <span className="text-sm font-semibold w-16 text-right tabular-nums" style={{ color: 'var(--brand-orange)' }}>{fmt$(sav)}</span>
               </div>
             )
           })}
         </div>
         <div className="mt-4 pt-4 flex justify-between items-center" style={{ borderTop: '1px solid var(--border)' }}>
           <span className="text-sm font-semibold" style={{ color: 'var(--text-muted)' }}>3-Year Total Savings</span>
-          <span className="text-2xl font-bold" style={{ color: 'var(--brand-orange)' }}>{fmt$(results.total3yr)}</span>
+          <span className="text-2xl font-bold tabular-nums" style={{ color: 'var(--brand-orange)' }}>{fmt$(results.total3yr)}</span>
         </div>
       </CardWithAccent>
 
-      <p className="text-xs text-center" style={{ color: 'var(--text-dim)' }}>
-        Lead capture & PDF export coming in next update
-      </p>
+      {/* AI Impact panel */}
+      <CardWithAccent>
+        <SectionLabel>AI Workload Impact</SectionLabel>
+        <div className="flex gap-2 mb-3">
+          <div className="flex-1 rounded-lg overflow-hidden" style={{ height: '8px', background: 'var(--border)' }}>
+            <div style={{ width: `${biPct}%`, height: '100%', background: 'rgba(200,117,48,0.5)' }} />
+          </div>
+          <div className="flex-1 rounded-lg overflow-hidden" style={{ height: '8px', background: 'var(--border)' }}>
+            <div style={{ width: `${state.aiPct}%`, height: '100%', background: 'var(--brand-orange)' }} />
+          </div>
+        </div>
+        <div className="flex justify-between text-xs mb-3" style={{ color: 'var(--text-dim)' }}>
+          <span>{biPct}% BI / Dashboard</span>
+          <span>{state.aiPct}% AI / Agents</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 mb-3">
+          <div className="p-3 rounded-lg" style={{ background: 'var(--input-bg)' }}>
+            <p className="text-xs mb-1" style={{ color: 'var(--text-dim)' }}>AI Spend Today</p>
+            <p className="text-lg font-bold" style={{ color: 'var(--text)' }}>{fmt$(results.aiSpendNow)}</p>
+          </div>
+          <div className="p-3 rounded-lg" style={{ background: 'var(--input-bg)' }}>
+            <p className="text-xs mb-1" style={{ color: 'var(--text-dim)' }}>AI Spend Yr 3</p>
+            <p className="text-lg font-bold" style={{ color: 'var(--brand-orange)' }}>{fmt$(results.aiSpendYr3)}</p>
+          </div>
+        </div>
+        <p
+          className="text-xs leading-relaxed"
+          style={{ color: 'var(--text-muted)' }}
+          dangerouslySetInnerHTML={{ __html: aiVariabilityNote }}
+        />
+      </CardWithAccent>
+
+      {/* Variable → Predictable */}
+      <CardWithAccent>
+        <SectionLabel>Variable → Predictable Costs</SectionLabel>
+        <div className="grid grid-cols-2 gap-4">
+          {[
+            { period: 'Today', before: results.consumption, after: results.spendAfter },
+            { period: 'Year 3', before: results.consumptionYr3, after: results.spendAfterYr3 },
+          ].map(({ period, before, after }) => (
+            <div key={period}>
+              <p className="text-xs font-semibold mb-2" style={{ color: 'var(--text-dim)' }}>{period}</p>
+              <div className="flex flex-col gap-1">
+                <div className="flex justify-between text-xs">
+                  <span style={{ color: 'var(--text-muted)' }}>Before</span>
+                  <span style={{ color: 'var(--text)' }}>{fmt$(before)}</span>
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span style={{ color: 'var(--text-muted)' }}>After</span>
+                  <span style={{ color: '#4ade80' }}>{fmt$(after)}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+          {state.aiPct >= 50
+            ? `With ${state.aiPct}% AI workloads, every new model, agent, or pipeline you add escalates cloud spend unpredictably. Mosaic makes that cost fixed.`
+            : `Mosaic replaces unpredictable query-driven consumption with a fixed semantic layer — every new user, dashboard, or AI agent doesn't automatically drive up your cloud bill.`}
+        </p>
+      </CardWithAccent>
+
+      {/* Cost of inaction */}
+      <CardWithAccent>
+        <SectionLabel>Cost of Inaction</SectionLabel>
+        <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
+          {state.aiPct >= 50
+            ? `At ${state.aiPct}% AI workload mix and ${state.growthRate}% growth, your cloud bill compounds faster than your business value.`
+            : `Without Mosaic, your cloud consumption spend compounds at your selected growth rate.`}
+        </p>
+        <div className="flex gap-3">
+          {[
+            { label: 'Year 1', value: results.inactionYr1 },
+            { label: 'Year 2', value: results.inactionYr2 },
+            { label: 'Year 3', value: results.inactionYr3 },
+          ].map(({ label, value }) => (
+            <div key={label} className="flex-1 p-3 rounded-lg text-center" style={{ background: 'var(--input-bg)' }}>
+              <p className="text-xs mb-1" style={{ color: 'var(--text-dim)' }}>{label}</p>
+              <p className="text-base font-bold" style={{ color: 'var(--text)' }}>{fmt$(value)}</p>
+            </div>
+          ))}
+        </div>
+      </CardWithAccent>
 
       <button
         onClick={() => dispatch({ type: 'GO_TO_STEP', step: 2 })}
@@ -560,7 +698,7 @@ export default function MosaicCalculator() {
 
         {state.step === 1 && <Step1 state={state} dispatch={dispatch} />}
         {state.step === 2 && <Step2 state={state} dispatch={dispatch} />}
-        {state.step === 3 && <Step3Placeholder state={state} dispatch={dispatch} />}
+        {state.step === 3 && <Step3 state={state} dispatch={dispatch} />}
       </div>
     </div>
   )
