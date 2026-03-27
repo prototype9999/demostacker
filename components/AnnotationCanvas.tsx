@@ -153,19 +153,23 @@ export default function AnnotationCanvas({
     setCurrentShape(shape)
   }, [])
 
-  // Resize canvas to match display size
+  // Resize canvas intrinsic dimensions to match its CSS display size
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
+    const parent = canvas.parentElement
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0) return
       canvas.width = rect.width
       canvas.height = rect.height
       redrawAll(canvas, shapesRef.current, currentShapeRef.current ?? undefined)
     }
     resize()
+    // Observe the parent so we get notified when the container resizes
+    const target = parent ?? canvas
     const ro = new ResizeObserver(resize)
-    ro.observe(canvas)
+    ro.observe(target)
     return () => ro.disconnect()
   }, [])
 
@@ -282,6 +286,8 @@ export default function AnnotationCanvas({
         ref={canvasRef}
         className="absolute inset-0 z-20"
         style={{
+          width: '100%',
+          height: '100%',
           pointerEvents: active ? 'auto' : 'none',
           cursor: active
             ? tool === 'eraser'

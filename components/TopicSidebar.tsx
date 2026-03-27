@@ -8,7 +8,7 @@ interface Props {
   activeTopic: Topic | null
   activeVideo: Video | null
   isLooping: boolean
-  isPaused: boolean
+  annotating: boolean
   onSelectTopic: (topic: Topic) => void
   onSelectVideo: (video: Video) => void
   onToggleLoop: () => void
@@ -21,7 +21,7 @@ export default function TopicSidebar({
   activeTopic,
   activeVideo,
   isLooping,
-  isPaused,
+  annotating,
   onSelectTopic,
   onSelectVideo,
   onToggleLoop,
@@ -74,8 +74,8 @@ export default function TopicSidebar({
                   onClick={() => handleTopicClick(topic)}
                   className="w-full text-left px-5 py-4 transition-all duration-150 border-b border-white/5 focus:outline-none flex items-center justify-between"
                   style={{
-                    backgroundColor: isActive && !isExpanded ? '#C87530' : isActive ? 'var(--hub-sidebar-active-expanded)' : 'transparent',
-                    color: isActive ? '#fff' : 'var(--hub-text-warm)',
+                    backgroundColor: isActive && !isExpanded ? '#FCA311' : isActive ? 'var(--hub-sidebar-active-expanded)' : 'transparent',
+                    color: isActive && !isExpanded ? '#fff' : isActive ? 'var(--hub-sidebar-active-expanded-text)' : 'var(--hub-text-warm)',
                   }}
                   onMouseEnter={(e) => {
                     if (!isActive) {
@@ -95,7 +95,7 @@ export default function TopicSidebar({
                     <span
                       className="text-sm ml-2 flex-shrink-0 transition-transform duration-150"
                       style={{
-                        color: isActive ? '#fff' : '#C87530',
+                        color: isActive ? '#fff' : '#FCA311',
                         transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)',
                         display: 'inline-block',
                       }}
@@ -124,7 +124,7 @@ export default function TopicSidebar({
                             paddingTop: '10px',
                             paddingBottom: '10px',
                             borderBottom: idx < topic.videos.length - 1 ? '1px solid rgba(255,255,255,0.04)' : undefined,
-                            backgroundColor: isVideoActive ? '#C87530' : 'transparent',
+                            backgroundColor: isVideoActive ? '#FCA311' : 'transparent',
                             color: isVideoActive ? '#fff' : 'var(--hub-text-warm-dim)',
                           }}
                           onMouseEnter={(e) => {
@@ -141,7 +141,7 @@ export default function TopicSidebar({
                           {/* Tree line indicator */}
                           <span
                             className="mr-2 flex-shrink-0 text-xs"
-                            style={{ color: isVideoActive ? '#fff' : '#C87530', opacity: 0.7 }}
+                            style={{ color: isVideoActive ? '#fff' : '#FCA311', opacity: 0.7 }}
                           >
                             {idx === topic.videos.length - 1 ? '└' : '├'}
                           </span>
@@ -164,22 +164,22 @@ export default function TopicSidebar({
           disabled={!activeVideo}
           className="w-full py-2.5 px-4 rounded font-semibold text-base transition-all duration-150 flex items-center justify-center gap-2"
           style={{
-            backgroundColor: isPaused ? '#C87530' : 'transparent',
-            color: isPaused ? '#fff' : '#C87530',
-            border: '2px solid #C87530',
+            backgroundColor: annotating ? '#FCA311' : 'transparent',
+            color: annotating ? '#fff' : '#FCA311',
+            border: '2px solid #FCA311',
             opacity: activeVideo ? 1 : 0.3,
           }}
         >
-          ✏ {isPaused ? 'Stop Annotating' : 'Annotate'}
+          ✏ {annotating ? 'Stop Annotating' : 'Annotate'}
         </button>
 
         <button
           onClick={onToggleLoop}
           className="w-full py-3 px-4 rounded font-semibold text-lg transition-all duration-150 flex items-center justify-center gap-2"
           style={{
-            backgroundColor: isLooping ? '#C87530' : 'transparent',
-            color: isLooping ? '#fff' : '#C87530',
-            border: `2px solid #C87530`,
+            backgroundColor: isLooping ? '#FCA311' : 'transparent',
+            color: isLooping ? '#fff' : '#FCA311',
+            border: `2px solid #FCA311`,
           }}
         >
           <span>{isLooping ? '⏸' : '▶'}</span>

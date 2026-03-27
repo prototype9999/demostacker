@@ -8,7 +8,7 @@ import Image from 'next/image'
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirect = searchParams.get('redirect') || '/admin'
+  const redirect = searchParams.get('redirect') || '/'
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
@@ -58,12 +58,12 @@ function LoginForm() {
         style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
       >
         <h1 className="text-xl font-bold mb-1" style={{ color: 'var(--text)' }}>
-          {mode === 'signin' ? 'Sign in to Admin' : 'Create account'}
+          {mode === 'signin' ? 'Sign in' : 'Create account'}
         </h1>
         <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>
           {mode === 'signin'
-            ? 'Access the Demo Hub admin panel'
-            : 'Set up your Demo Hub account'}
+            ? 'Access the DemoStacker'
+            : 'Set up your DemoStacker account'}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -122,7 +122,7 @@ function LoginForm() {
             type="submit"
             disabled={loading}
             className="w-full py-2.5 rounded-lg font-semibold text-sm transition-all disabled:opacity-60"
-            style={{ backgroundColor: '#C87530', color: '#fff' }}
+            style={{ backgroundColor: '#FCA311', color: '#fff' }}
           >
             {loading
               ? 'Please wait…'
@@ -137,7 +137,7 @@ function LoginForm() {
           <button
             onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(null); setSuccess(null) }}
             className="font-medium transition-colors"
-            style={{ color: '#C87530' }}
+            style={{ color: '#FCA311' }}
           >
             {mode === 'signin' ? 'Sign up' : 'Sign in'}
           </button>
@@ -145,7 +145,7 @@ function LoginForm() {
       </div>
 
       <p className="mt-6 text-center text-xs" style={{ color: 'var(--text-dim)' }}>
-        <a href="/" className="hover:underline">← Back to Demo Hub</a>
+        <a href="/admin" className="hover:underline">Admin panel →</a>
       </p>
     </div>
   )

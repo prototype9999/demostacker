@@ -1,7 +1,10 @@
+export type ContentType = 'video' | 'image' | 'pdf' | 'slides' | 'embed'
+
 export interface Video {
   id: string
   title: string
   url: string
+  content_type?: ContentType
 }
 
 export interface Topic {

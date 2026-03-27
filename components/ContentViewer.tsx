@@ -1,0 +1,107 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import VideoPlayer from './VideoPlayer'
+import { detectContentType } from '@/lib/content-type'
+import { Video } from '@/lib/types'
+
+interface Props {
+  item: Video
+  playing: boolean
+  loop: boolean
+  onPause: () => void
+  onPlay: () => void
+  onEnded: () => void
+}
+
+export default function ContentViewer({ item, playing, loop, onPause, onPlay, onEnded }: Props) {
+  const [isOnline, setIsOnline] = useState(true)
+
+  useEffect(() => {
+    setIsOnline(navigator.onLine)
+    const handleOnline = () => setIsOnline(true)
+    const handleOffline = () => setIsOnline(false)
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+    return () => {
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
+    }
+  }, [])
+
+  const type = detectContentType(item.url, item.content_type)
+
+  if (type === 'image') {
+    return (
+      <div className="absolute inset-0 flex items-center justify-center" style={{ background: '#000' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={item.url}
+          alt={item.title}
+          style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+        />
+      </div>
+    )
+  }
+
+  if (type === 'pdf') {
+    return (
+      <div className="absolute inset-0">
+        <iframe
+          src={item.url}
+          style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }}
+          title={item.title}
+        />
+      </div>
+    )
+  }
+
+  if (type === 'slides') {
+    const embedUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(item.url)}`
+    return (
+      <div className="absolute inset-0">
+        {!isOnline && (
+          <div
+            className="absolute top-0 left-0 right-0 z-10 flex items-center justify-center gap-2 px-4 py-2 text-sm"
+            style={{ background: '#92400e', color: '#fef3c7' }}
+          >
+            <span>⚠</span>
+            <span>Slides require an internet connection. For offline use, export your presentation as a PDF.</span>
+          </div>
+        )}
+        <iframe
+          src={embedUrl}
+          style={{ width: '100%', height: '100%', border: 'none' }}
+          title={item.title}
+          allow="fullscreen"
+        />
+      </div>
+    )
+  }
+
+  if (type === 'embed') {
+    return (
+      <div className="absolute inset-0">
+        <iframe
+          src={item.url}
+          style={{ width: '100%', height: '100%', border: 'none' }}
+          title={item.title}
+          allow="fullscreen"
+          referrerPolicy="no-referrer"
+        />
+      </div>
+    )
+  }
+
+  // Default: video
+  return (
+    <VideoPlayer
+      src={item.url}
+      playing={playing}
+      loop={loop}
+      onPause={onPause}
+      onPlay={onPlay}
+      onEnded={onEnded}
+    />
+  )
+}

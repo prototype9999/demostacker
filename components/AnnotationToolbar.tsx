@@ -12,6 +12,7 @@ interface Props {
   onStroke: (w: number) => void
   onClear: () => void
   onUndo: () => void
+  onStop: () => void
 }
 
 const TOOLS: { type: ToolType; icon: string; label: string }[] = [
@@ -49,6 +50,7 @@ export default function AnnotationToolbar({
   onStroke,
   onClear,
   onUndo,
+  onStop,
 }: Props) {
   return (
     <div
@@ -64,13 +66,13 @@ export default function AnnotationToolbar({
             title={t.label}
             className="w-11 h-11 rounded-lg flex items-center justify-center text-lg font-bold transition-all duration-100 focus:outline-none"
             style={{
-              backgroundColor: tool === t.type ? '#C87530' : 'transparent',
-              color: tool === t.type ? '#fff' : '#e5c9a0',
-              border: tool === t.type ? '2px solid #C87530' : '2px solid transparent',
+              backgroundColor: tool === t.type ? '#FCA311' : 'transparent',
+              color: tool === t.type ? '#fff' : '#E5E5E5',
+              border: tool === t.type ? '2px solid #FCA311' : '2px solid transparent',
               fontSize: t.type === 'text' ? '16px' : undefined,
             }}
             onMouseEnter={(e) => {
-              if (tool !== t.type) e.currentTarget.style.backgroundColor = '#3d1a00'
+              if (tool !== t.type) e.currentTarget.style.backgroundColor = '#1E3460'
             }}
             onMouseLeave={(e) => {
               if (tool !== t.type) e.currentTarget.style.backgroundColor = 'transparent'
@@ -96,11 +98,11 @@ export default function AnnotationToolbar({
               height: color === c.hex ? 28 : 22,
               backgroundColor: c.hex,
               border: color === c.hex
-                ? '3px solid #C87530'
+                ? '3px solid #FCA311'
                 : c.hex === '#FFFFFF'
                 ? '2px solid rgba(255,255,255,0.3)'
                 : '2px solid transparent',
-              boxShadow: color === c.hex ? '0 0 0 1px #C87530' : 'none',
+              boxShadow: color === c.hex ? '0 0 0 1px #FCA311' : 'none',
             }}
           />
         ))}
@@ -117,11 +119,11 @@ export default function AnnotationToolbar({
             title={s.label}
             className="w-10 h-11 flex items-center justify-center rounded-lg transition-all duration-100 focus:outline-none"
             style={{
-              backgroundColor: strokeWidth === s.value ? '#C87530' : 'transparent',
-              border: strokeWidth === s.value ? '2px solid #C87530' : '2px solid transparent',
+              backgroundColor: strokeWidth === s.value ? '#FCA311' : 'transparent',
+              border: strokeWidth === s.value ? '2px solid #FCA311' : '2px solid transparent',
             }}
             onMouseEnter={(e) => {
-              if (strokeWidth !== s.value) e.currentTarget.style.backgroundColor = '#3d1a00'
+              if (strokeWidth !== s.value) e.currentTarget.style.backgroundColor = '#1E3460'
             }}
             onMouseLeave={(e) => {
               if (strokeWidth !== s.value) e.currentTarget.style.backgroundColor = 'transparent'
@@ -132,7 +134,7 @@ export default function AnnotationToolbar({
               style={{
                 width: s.size * 3,
                 height: s.size,
-                backgroundColor: strokeWidth === s.value ? '#fff' : '#e5c9a0',
+                backgroundColor: strokeWidth === s.value ? '#fff' : '#E5E5E5',
               }}
             />
           </button>
@@ -148,8 +150,8 @@ export default function AnnotationToolbar({
           disabled={shapes.length === 0}
           title="Undo"
           className="w-11 h-11 rounded-lg flex items-center justify-center text-base transition-all duration-100 focus:outline-none disabled:opacity-30"
-          style={{ color: '#e5c9a0' }}
-          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#3d1a00' }}
+          style={{ color: '#E5E5E5' }}
+          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#1E3460' }}
           onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
         >
           ↩
@@ -159,13 +161,25 @@ export default function AnnotationToolbar({
           disabled={shapes.length === 0}
           title="Clear all"
           className="w-11 h-11 rounded-lg flex items-center justify-center text-base transition-all duration-100 focus:outline-none disabled:opacity-30"
-          style={{ color: '#e5c9a0' }}
-          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#3d1a00' }}
+          style={{ color: '#E5E5E5' }}
+          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#1E3460' }}
           onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
         >
           🗑
         </button>
       </div>
+
+      <div className="w-px h-8 bg-white/10" />
+
+      {/* Stop annotating */}
+      <button
+        onClick={onStop}
+        title="Stop annotating"
+        className="h-9 px-3 rounded-lg flex items-center gap-1.5 text-sm font-semibold transition-all duration-100 focus:outline-none"
+        style={{ backgroundColor: '#FCA311', color: '#000' }}
+      >
+        ✕ Stop
+      </button>
     </div>
   )
 }

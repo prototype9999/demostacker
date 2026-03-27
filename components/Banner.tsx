@@ -25,7 +25,7 @@ export default function Banner() {
   return (
     <header
       className="relative flex items-center justify-between px-4 h-12 no-select"
-      style={{ backgroundColor: '#5C2D00' }}
+      style={{ backgroundColor: '#14213D' }}
     >
       {/* Left — logo */}
       <div className="flex items-center gap-3 z-10">
@@ -39,11 +39,11 @@ export default function Banner() {
         />
       </div>
 
-      {/* Center — Demo Hub title (absolutely centered in header) */}
+      {/* Center — DemoStacker title (absolutely centered in header) */}
       <span
         className="absolute left-1/2 -translate-x-1/2 text-white font-semibold tracking-wide text-xl"
       >
-        Demo Hub
+        DemoStacker
       </span>
 
       {/* Right — theme toggle + fullscreen + admin link */}

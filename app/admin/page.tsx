@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
-import { AppConfig, DemoEvent, Topic, Video } from '@/lib/types'
+import { AppConfig, ContentType, DemoEvent, Topic, Video } from '@/lib/types'
 import { supabase } from '@/lib/supabase'
 import { loadConfig, saveConfig } from '@/lib/config-service'
 import * as XLSX from 'xlsx'
@@ -13,8 +13,8 @@ function generateId() {
   return Math.random().toString(36).slice(2, 10)
 }
 
-function getVideoFilename(url: string): string {
-  return url.replace(/^\/?videos\//, '')
+function getLocalFilename(url: string): string {
+  return url.replace(/^\/?(?:videos|images|pdfs)\//, '')
 }
 
 export default function AdminPage() {
@@ -30,6 +30,29 @@ export default function AdminPage() {
   const [editingEventId, setEditingEventId] = useState<string>('')
   const [showNewEventInput, setShowNewEventInput] = useState(false)
   const [newEventName, setNewEventName] = useState('')
+
+  // Upload state: videoId → { progress, error, warning }
+  const [uploadState, setUploadState] = useState<
+    Record<string, { progress: number; error: string | null; warning: string | null }>
+  >({})
+
+  const setItemUpload = useCallback(
+    (videoId: string, update: Partial<{ progress: number; error: string | null; warning: string | null }>) => {
+      setUploadState((prev) => ({
+        ...prev,
+        [videoId]: { ...(prev[videoId] ?? { progress: 0, error: null, warning: null }), ...update },
+      }))
+    },
+    [],
+  )
+
+  const clearItemUpload = useCallback((videoId: string) => {
+    setUploadState((prev) => {
+      const next = { ...prev }
+      delete next[videoId]
+      return next
+    })
+  }, [])
 
   // Check auth on mount
   useEffect(() => {
@@ -51,7 +74,7 @@ export default function AdminPage() {
   // Load config once auth is confirmed
   useEffect(() => {
     if (authLoading) return
-    const offline = localStorage.getItem('demohub_offline_mode') === 'true'
+    const offline = localStorage.getItem('demostacker_offline_mode') === 'true'
     setOfflineMode(offline)
     loadConfig(supabase, user).then((cfg) => {
       setConfig(cfg)
@@ -150,7 +173,7 @@ export default function AdminPage() {
 
   // Video operations
   const addVideo = (topicId: string) => {
-    const newVideo: Video = { id: generateId(), title: 'New Video', url: '' }
+    const newVideo: Video = { id: generateId(), title: 'New Item', url: '' }
     updateEditingEvent((e) => ({
       ...e,
       topics: e.topics.map((t) =>
@@ -159,7 +182,7 @@ export default function AdminPage() {
     }))
   }
 
-  const updateVideo = (topicId: string, videoId: string, field: keyof Video, value: string) => {
+  const updateVideo = (topicId: string, videoId: string, field: keyof Video, value: string | ContentType | undefined) => {
     updateEditingEvent((e) => ({
       ...e,
       topics: e.topics.map((t) =>
@@ -194,10 +217,16 @@ export default function AdminPage() {
           const topicName = String(row['Topic Name'] || '').trim()
           const videoTitle = String(row['Video Title'] || '').trim()
           const videoUrl = String(row['Video URL'] || '').trim()
+          const contentTypeRaw = String(row['Content Type'] || '').trim().toLowerCase() as ContentType
           if (!topicName) continue
           if (!topicMap.has(topicName)) topicMap.set(topicName, [])
           if (videoUrl) {
-            topicMap.get(topicName)!.push({ id: generateId(), title: videoTitle || videoUrl, url: videoUrl })
+            topicMap.get(topicName)!.push({
+              id: generateId(),
+              title: videoTitle || videoUrl,
+              url: videoUrl,
+              content_type: contentTypeRaw || undefined,
+            })
           }
         }
         updateEditingEvent((ev) => {
@@ -222,7 +251,7 @@ export default function AdminPage() {
   const toggleOfflineMode = useCallback(() => {
     setOfflineMode((prev) => {
       const next = !prev
-      localStorage.setItem('demohub_offline_mode', String(next))
+      localStorage.setItem('demostacker_offline_mode', String(next))
       return next
     })
   }, [])
@@ -276,6 +305,7 @@ export default function AdminPage() {
               id: generateId(),
               title: v.title,
               url: v.url,
+              content_type: v.content_type,
             })),
           })),
         }
@@ -288,6 +318,49 @@ export default function AdminPage() {
     reader.readAsText(file)
     e.target.value = ''
   }, [])
+
+  const handleFileUpload = useCallback(
+    async (topicId: string, video: Video, file: File) => {
+      if (!supabase || !user) return
+
+      const MB = 1024 * 1024
+      const isLarge = file.size > 50 * MB
+      setItemUpload(video.id, {
+        progress: 0,
+        warning: isLarge
+          ? `File is ${(file.size / MB).toFixed(0)} MB — Supabase free tier limit is 50 MB`
+          : null,
+        error: null,
+      })
+
+      const sanitized = file.name
+        .toLowerCase()
+        .replace(/\s+/g, '-')
+        .replace(/[^a-z0-9.\-]/g, '')
+      const storagePath = `${user.id}/${video.id}-${sanitized}`
+
+      const { data, error } = await supabase.storage.from('media').upload(storagePath, file, {
+        upsert: true,
+        // @ts-ignore — onUploadProgress exists in supabase-js v2 but may be missing from some type builds
+        onUploadProgress: (p: { loaded: number; total: number }) => {
+          setItemUpload(video.id, { progress: Math.round((p.loaded / p.total) * 100) })
+        },
+      })
+
+      if (error) {
+        const msg = error.message.toLowerCase().includes('bucket not found')
+          ? 'Storage not set up — the "media" bucket is missing in Supabase. Contact your admin.'
+          : `Upload failed: ${error.message}`
+        setItemUpload(video.id, { error: msg, progress: 0 })
+        return
+      }
+
+      const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(data.path)
+      updateVideo(topicId, video.id, 'url', publicUrl)
+      clearItemUpload(video.id)
+    },
+    [supabase, user, updateVideo, setItemUpload, clearItemUpload],
+  )
 
   const downloadUsbBundle = useCallback(async () => {
     setBundleStatus('loading')
@@ -303,7 +376,7 @@ export default function AdminPage() {
       const zip = await JSZip.loadAsync(arrayBuffer)
 
       // Update config inside the bundle
-      zip.file('demohub/config.json', JSON.stringify(config, null, 2))
+      zip.file('demostacker/config.json', JSON.stringify(config, null, 2))
 
       // Regenerate offline.html from current config so it matches
       const activeEvent =
@@ -321,7 +394,7 @@ export default function AdminPage() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = 'demohub-offline-bundle.zip'
+      a.download = 'demostacker-offline-bundle.zip'
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)
@@ -355,7 +428,7 @@ export default function AdminPage() {
         {/* Header */}
         <div className="flex items-start justify-between mb-8 gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold">Demo Hub Admin</h1>
+            <h1 className="text-2xl font-extrabold">DemoStacker Admin</h1>
             <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
               Signed in as <span className="font-medium">{user?.email}</span>
             </p>
@@ -367,14 +440,14 @@ export default function AdminPage() {
               onClick={toggleOfflineMode}
               className="flex items-center gap-2 text-sm px-3 py-1.5 rounded-lg border transition-all"
               style={{
-                borderColor: offlineMode ? 'var(--border)' : '#C87530',
-                color: offlineMode ? 'var(--text-muted)' : '#C87530',
+                borderColor: offlineMode ? 'var(--border)' : '#FCA311',
+                color: offlineMode ? 'var(--text-muted)' : '#FCA311',
                 backgroundColor: 'transparent',
               }}
             >
               <span
                 className="w-8 h-4 rounded-full relative flex items-center transition-colors"
-                style={{ backgroundColor: offlineMode ? 'var(--surface-hover)' : '#C87530' }}
+                style={{ backgroundColor: offlineMode ? 'var(--surface-hover)' : '#FCA311' }}
               >
                 <span
                   className="absolute w-3 h-3 rounded-full bg-white transition-all"
@@ -425,7 +498,7 @@ export default function AdminPage() {
                 <button
                   onClick={saveToApp}
                   className="px-5 py-2.5 rounded-lg font-semibold text-sm transition-all"
-                  style={{ backgroundColor: '#C87530', color: '#fff' }}
+                  style={{ backgroundColor: '#FCA311', color: '#fff' }}
                 >
                   {saveStatus === 'saved' ? '✓ Saved!' : '💾 Save to App'}
                 </button>
@@ -449,8 +522,8 @@ export default function AdminPage() {
                 key={event.id}
                 className="relative flex items-center gap-2 rounded-lg px-3 py-2 cursor-pointer transition-all"
                 style={{
-                  background: event.id === editingEventId ? '#C87530' : 'var(--surface-hover)',
-                  border: `1px solid ${event.id === editingEventId ? '#C87530' : 'var(--border)'}`,
+                  background: event.id === editingEventId ? '#FCA311' : 'var(--surface-hover)',
+                  border: `1px solid ${event.id === editingEventId ? '#FCA311' : 'var(--border)'}`,
                 }}
                 onClick={() => selectEvent(event.id)}
               >
@@ -497,12 +570,12 @@ export default function AdminPage() {
                   placeholder="Event name…"
                   autoFocus
                   className="rounded-lg px-3 py-2 text-sm focus:outline-none"
-                  style={{ background: 'var(--input-bg)', border: '1px solid #C87530', color: 'var(--text)', width: 160 }}
+                  style={{ background: 'var(--input-bg)', border: '1px solid #FCA311', color: 'var(--text)', width: 160 }}
                 />
                 <button
                   onClick={addEvent}
                   className="px-3 py-2 rounded-lg text-sm font-semibold"
-                  style={{ backgroundColor: '#C87530', color: '#fff' }}
+                  style={{ backgroundColor: '#FCA311', color: '#fff' }}
                 >
                   Add
                 </button>
@@ -538,7 +611,7 @@ export default function AdminPage() {
           {editingEvent && (
             <p className="text-xs" style={{ color: 'var(--text-dim)' }}>
               Editing:{' '}
-              <span className="font-semibold" style={{ color: '#C87530' }}>
+              <span className="font-semibold" style={{ color: '#FCA311' }}>
                 {editingEvent.name}
               </span>{' '}
               · {editingEvent.topics.length} topic(s) · Hub displays the active (highlighted) event
@@ -557,9 +630,9 @@ export default function AdminPage() {
               Configure your event, then download a ready-to-run USB bundle with your setup pre-loaded.
             </p>
             <ol className="text-sm list-decimal list-inside space-y-1 mb-4" style={{ color: 'var(--text-muted)' }}>
-              <li>Add your topics and video list below</li>
+              <li>Add your topics and content items below</li>
               <li>Click <strong>⬇ Download USB Bundle</strong> — your config is baked in</li>
-              <li>Unzip and copy <code className="text-orange-400">.mp4</code> files into <code className="text-orange-400">demohub/videos/</code></li>
+              <li>Unzip and copy files into their folders: <code className="text-orange-400">demostacker/videos/</code>, <code className="text-orange-400">demostacker/images/</code>, or <code className="text-orange-400">demostacker/pdfs/</code></li>
               <li>Run <code className="text-orange-400">start-windows.bat</code> or <code className="text-orange-400">start-mac.sh</code></li>
             </ol>
             <div className="flex flex-wrap items-center gap-3">
@@ -598,7 +671,7 @@ export default function AdminPage() {
                   <span className="pl-4 pr-1 select-none shrink-0" style={{ color: 'var(--text-muted)' }}>videos/</span>
                   <input
                     type="text"
-                    value={getVideoFilename(editingEvent.loop_video_url)}
+                    value={getLocalFilename(editingEvent.loop_video_url)}
                     onChange={(e) => updateEditingEvent((ev) => ({ ...ev, loop_video_url: e.target.value ? 'videos/' + e.target.value : '' }))}
                     placeholder="intro.mp4"
                     className="flex-1 bg-transparent px-1 py-2.5 focus:outline-none"
@@ -629,6 +702,9 @@ export default function AdminPage() {
                 <code className="text-orange-400">Topic Name</code>,{' '}
                 <code className="text-orange-400">Video Title</code>,{' '}
                 <code className="text-orange-400">Video URL</code>
+                {' '}· Optional:{' '}
+                <code className="text-orange-400">Content Type</code>{' '}
+                <span>(video, image, pdf, slides)</span>
               </p>
               <label
                 className="inline-block cursor-pointer px-4 py-2 rounded-lg text-sm font-medium border transition-colors"
@@ -648,7 +724,7 @@ export default function AdminPage() {
                 <button
                   onClick={addTopic}
                   className="px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors"
-                  style={{ borderColor: '#C87530', color: '#C87530' }}
+                  style={{ borderColor: '#FCA311', color: '#FCA311' }}
                 >
                   + Add Topic
                 </button>
@@ -691,7 +767,7 @@ export default function AdminPage() {
                         className="text-xs px-2 py-1 rounded transition-colors"
                         style={{ color: 'var(--text-muted)' }}
                       >
-                        {expandedTopic === topic.id ? 'Hide' : `Videos (${topic.videos.length})`}
+                        {expandedTopic === topic.id ? 'Hide' : `Items (${topic.videos.length})`}
                       </button>
                       <button
                         onClick={() => deleteTopic(topic.id)}
@@ -708,14 +784,16 @@ export default function AdminPage() {
                         style={{ borderTop: '1px solid var(--border)' }}
                       >
                         <div className="space-y-2 mt-3">
-                          {topic.videos.map((video) => (
+                          {topic.videos.map((video) => {
+                            const localFolder = video.content_type === 'image' ? 'images' : video.content_type === 'pdf' ? 'pdfs' : 'videos'
+                            return (
                             <div key={video.id} className="flex items-center gap-2">
                               <input
                                 type="text"
                                 value={video.title}
                                 onChange={(e) => updateVideo(topic.id, video.id, 'title', e.target.value)}
                                 placeholder="Title"
-                                className="w-36 rounded px-2 py-1.5 text-xs focus:outline-none"
+                                className="w-32 rounded px-2 py-1.5 text-xs focus:outline-none"
                                 style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
                               />
                               {offlineMode ? (
@@ -723,39 +801,90 @@ export default function AdminPage() {
                                   className="flex-1 flex items-center rounded text-xs"
                                   style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
                                 >
-                                  <span className="pl-2 pr-0.5 select-none shrink-0" style={{ color: 'var(--text-muted)' }}>videos/</span>
+                                  <span className="pl-2 pr-0.5 select-none shrink-0" style={{ color: 'var(--text-muted)' }}>{localFolder}/</span>
                                   <input
                                     type="text"
-                                    value={getVideoFilename(video.url)}
-                                    onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value ? 'videos/' + e.target.value : '')}
-                                    placeholder="filename.mp4"
+                                    value={getLocalFilename(video.url)}
+                                    onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value ? `${localFolder}/` + e.target.value : '')}
+                                    placeholder={`filename.${video.content_type === 'image' ? 'png' : video.content_type === 'pdf' ? 'pdf' : 'mp4'}`}
                                     className="flex-1 bg-transparent px-1 py-1.5 focus:outline-none"
                                   />
                                 </div>
                               ) : (
-                                <input
-                                  type="text"
-                                  value={video.url}
-                                  onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value)}
-                                  placeholder="URL or /videos/file.mp4"
-                                  className="flex-1 rounded px-2 py-1.5 text-xs focus:outline-none"
-                                  style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
-                                />
+                                <div className="flex-1 flex flex-col gap-1">
+                                  <div className="flex items-center gap-1">
+                                    <input
+                                      type="text"
+                                      value={video.url}
+                                      onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value)}
+                                      placeholder="YouTube URL, Supabase URL, or upload →"
+                                      className="flex-1 rounded px-2 py-1.5 text-xs focus:outline-none"
+                                      style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
+                                    />
+                                    {supabase && user && (
+                                      <label
+                                        className="flex items-center justify-center w-7 h-7 rounded cursor-pointer shrink-0"
+                                        style={{ background: 'var(--surface-hover)', border: '1px solid var(--border)' }}
+                                        title="Upload file to cloud storage"
+                                      >
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-muted)' }}>
+                                          <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                                        </svg>
+                                        <input
+                                          type="file"
+                                          accept="video/mp4,video/webm,video/quicktime,image/png,image/jpeg,image/gif,image/svg+xml,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                                          className="hidden"
+                                          onChange={(e) => {
+                                            const file = e.target.files?.[0]
+                                            if (file) handleFileUpload(topic.id, video, file)
+                                            e.target.value = ''
+                                          }}
+                                        />
+                                      </label>
+                                    )}
+                                  </div>
+                                  {uploadState[video.id] && (
+                                    <div className="text-xs px-1">
+                                      {uploadState[video.id].error ? (
+                                        <span style={{ color: '#f87171' }}>{uploadState[video.id].error}</span>
+                                      ) : uploadState[video.id].warning && uploadState[video.id].progress === 0 ? (
+                                        <span style={{ color: '#f59e0b' }}>{uploadState[video.id].warning}</span>
+                                      ) : (
+                                        <span style={{ color: '#FCA311' }}>Uploading… {uploadState[video.id].progress}%</span>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
                               )}
+                              <select
+                                value={video.content_type ?? ''}
+                                onChange={(e) => updateVideo(topic.id, video.id, 'content_type', (e.target.value as ContentType) || undefined)}
+                                className="rounded px-1 py-1.5 text-xs focus:outline-none"
+                                style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)', width: '88px' }}
+                                title="Content type (Auto = detect from URL extension)"
+                              >
+                                <option value="">Auto</option>
+                                <option value="video">Video</option>
+                                <option value="image">Image</option>
+                                <option value="pdf">PDF</option>
+                                <option value="slides">Slides</option>
+                                <option value="embed">Embed</option>
+                              </select>
                               <button
                                 onClick={() => deleteVideo(topic.id, video.id)}
                                 className="text-sm px-1"
                                 style={{ color: '#ef4444' }}
                               >✕</button>
                             </div>
-                          ))}
+                            )
+                          })}
                         </div>
                         <button
                           onClick={() => addVideo(topic.id)}
                           className="mt-3 text-xs transition-colors"
-                          style={{ color: '#C87530' }}
+                          style={{ color: '#FCA311' }}
                         >
-                          + Add video
+                          + Add item
                         </button>
                       </div>
                     )}
@@ -784,7 +913,7 @@ export default function AdminPage() {
             <button
               onClick={saveToApp}
               className="ml-4 px-4 py-2 rounded-lg font-semibold text-sm whitespace-nowrap transition-all"
-              style={{ backgroundColor: '#C87530', color: '#fff' }}
+              style={{ backgroundColor: '#FCA311', color: '#fff' }}
             >
               {saveStatus === 'saved' ? '✓ Saved!' : '💾 Save to App'}
             </button>

@@ -6,7 +6,7 @@ export default function ThemeToggle() {
   const [isDark, setIsDark] = useState(true)
 
   useEffect(() => {
-    const saved = localStorage.getItem('demohub_theme')
+    const saved = localStorage.getItem('demostacker_theme')
     const dark = saved !== 'light'
     setIsDark(dark)
   }, [])
@@ -19,7 +19,7 @@ export default function ThemeToggle() {
       } else {
         document.documentElement.classList.add('light')
       }
-      localStorage.setItem('demohub_theme', next ? 'dark' : 'light')
+      localStorage.setItem('demostacker_theme', next ? 'dark' : 'light')
       return next
     })
   }, [])

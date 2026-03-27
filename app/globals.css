@@ -6,50 +6,52 @@
 
 /* Brand colors (always the same) */
 :root {
-  --brand-bar: #5C2D00;
-  --brand-orange: #C87530;
+  --brand-bar: #14213D;
+  --brand-orange: #FCA311;
 
   /* Dark theme (default) */
-  --bg: #030712;
+  --bg: #060A12;
   --surface: rgba(255, 255, 255, 0.03);
   --surface-hover: rgba(255, 255, 255, 0.08);
   --border: rgba(255, 255, 255, 0.10);
-  --text: #ffffff;
-  --text-muted: rgba(255, 255, 255, 0.50);
-  --text-dim: rgba(255, 255, 255, 0.25);
+  --text: #E5E5E5;
+  --text-muted: rgba(229, 229, 229, 0.55);
+  --text-dim: rgba(229, 229, 229, 0.28);
   --input-bg: rgba(255, 255, 255, 0.05);
 
-  /* Demo Hub dark theme */
-  --hub-bg: #0a0500;
-  --hub-sidebar-bg: #1a0d00;
-  --hub-sidebar-border: #3d1a00;
-  --hub-sidebar-hover: #3d1a00;
-  --hub-sidebar-active-expanded: #2a1200;
-  --hub-sidebar-subtopic-bg: #120800;
-  --hub-text-warm: #e5c9a0;
-  --hub-text-warm-dim: #b89060;
+  /* DemoStacker dark theme */
+  --hub-bg: #000000;
+  --hub-sidebar-bg: #0D1B2E;
+  --hub-sidebar-border: #1E3460;
+  --hub-sidebar-hover: #1E3460;
+  --hub-sidebar-active-expanded: #0A1628;
+  --hub-sidebar-active-expanded-text: #ffffff;
+  --hub-sidebar-subtopic-bg: #060E1C;
+  --hub-text-warm: #E5E5E5;
+  --hub-text-warm-dim: rgba(229,229,229,0.55);
 }
 
 /* Light theme overrides */
 html.light {
-  --bg: #f5f0ea;
+  --bg: #E5E5E5;
   --surface: rgba(0, 0, 0, 0.04);
   --surface-hover: rgba(0, 0, 0, 0.08);
   --border: rgba(0, 0, 0, 0.12);
-  --text: #1a0d00;
-  --text-muted: rgba(0, 0, 0, 0.50);
-  --text-dim: rgba(0, 0, 0, 0.30);
-  --input-bg: rgba(0, 0, 0, 0.05);
+  --text: #14213D;
+  --text-muted: rgba(20, 33, 61, 0.55);
+  --text-dim: rgba(20, 33, 61, 0.32);
+  --input-bg: rgba(255, 255, 255, 0.60);
 
-  /* Demo Hub light theme */
-  --hub-bg: #ede5da;
-  --hub-sidebar-bg: #e0d0bc;
+  /* DemoStacker light theme */
+  --hub-sidebar-active-expanded-text: #14213D;
+  --hub-bg: #D8D8D8;
+  --hub-sidebar-bg: #CACACA;
   --hub-sidebar-border: rgba(0, 0, 0, 0.15);
   --hub-sidebar-hover: rgba(0, 0, 0, 0.10);
-  --hub-sidebar-active-expanded: rgba(200, 117, 48, 0.12);
+  --hub-sidebar-active-expanded: rgba(252, 163, 17, 0.12);
   --hub-sidebar-subtopic-bg: rgba(0, 0, 0, 0.04);
-  --hub-text-warm: #4a2800;
-  --hub-text-warm-dim: #7a4800;
+  --hub-text-warm: #14213D;
+  --hub-text-warm-dim: rgba(20,33,61,0.65);
 }
 
 * {
@@ -59,7 +61,6 @@ html.light {
 html, body {
   margin: 0;
   padding: 0;
-  overflow: hidden;
   height: 100%;
 }
 
@@ -72,7 +73,7 @@ html, body {
 /* Touch-friendly scrollbar */
 .sidebar-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #C87530 #3d1a00;
+  scrollbar-color: #FCA311 #1E3460;
 }
 
 /* Calculator range sliders */
@@ -93,7 +94,7 @@ html, body {
   background: var(--brand-orange);
   cursor: pointer;
   border: 2px solid var(--bg);
-  box-shadow: 0 0 6px rgba(200, 117, 48, 0.5);
+  box-shadow: 0 0 6px rgba(252, 163, 17, 0.5);
 }
 .calc-range::-moz-range-thumb {
   width: 20px;
