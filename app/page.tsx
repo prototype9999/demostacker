@@ -151,7 +151,7 @@ export default function HubPage() {
   }
 
   return (
-    <div className="flex h-full" style={{ background: 'var(--bg)' }}>
+    <div className="flex h-full overflow-hidden" style={{ background: 'var(--bg)' }}>
       {/* Main video area */}
       <div className="flex-1 flex flex-col relative overflow-hidden">
         {/* Video + canvas container */}
