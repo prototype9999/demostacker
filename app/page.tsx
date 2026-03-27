@@ -26,6 +26,8 @@ export default function HubPage() {
   const [playing, setPlaying] = useState(false)
   const [isLooping, setIsLooping] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
+  const [annotating, setAnnotating] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(true)
 
   // Annotation state
   const [shapes, setShapes] = useState<Shape[]>([])
@@ -75,6 +77,7 @@ export default function HubPage() {
   const selectTopic = useCallback((topic: Topic) => {
     setActiveTopic(topic)
     setIsLooping(false)
+    setAnnotating(false)
     if (topic.videos.length > 0) {
       setActiveVideo(topic.videos[0])
       setPlaying(true)
@@ -85,6 +88,7 @@ export default function HubPage() {
 
   const selectVideo = useCallback((video: Video) => {
     setActiveVideo(video)
+    setAnnotating(false)
     setPlaying(true)
     setIsPaused(false)
     setShapes([])
@@ -99,6 +103,7 @@ export default function HubPage() {
 
   const handleReset = useCallback(() => {
     setIsLooping(false)
+    setAnnotating(false)
     setActiveTopic(null)
     setActiveVideo(loopUrl ? { id: 'loop', title: 'Loop Video', url: loopUrl } : null)
     setPlaying(!!loopUrl)
@@ -121,14 +126,16 @@ export default function HubPage() {
   }, [isLooping])
 
   const handleAnnotate = useCallback(() => {
-    if (isPaused) {
-      setIsPaused(false)
-      setPlaying(true)
+    const isVid = activeVideo &&
+      detectContentType(activeVideo.url, activeVideo.content_type) === 'video'
+    if (annotating) {
+      setAnnotating(false)
+      if (isVid) { setIsPaused(false); setPlaying(true) }
     } else {
-      setIsPaused(true)
-      setPlaying(false)
+      setAnnotating(true)
+      if (isVid) { setIsPaused(true); setPlaying(false) }
     }
-  }, [isPaused])
+  }, [annotating, activeVideo])
 
   const handleUndo = useCallback(() => {
     setShapes((s) => s.slice(0, -1))
@@ -152,48 +159,42 @@ export default function HubPage() {
 
   return (
     <div className="flex h-full overflow-hidden" style={{ background: 'var(--bg)' }}>
-      {/* Main video area */}
+      {/* Main content area */}
       <div className="flex-1 flex flex-col relative overflow-hidden">
-        {/* Video + canvas container */}
+        {/* Content + canvas container */}
         <div className="flex-1 relative">
           {activeVideo ? (
             <>
-              {(() => {
-                const isVideoContent = detectContentType(activeVideo.url, activeVideo.content_type) === 'video'
-                return (
-                  <>
-                    <ContentViewer
-                      item={activeVideo}
-                      playing={playing}
-                      loop={isLooping}
-                      onPause={handlePause}
-                      onPlay={handlePlay}
-                      onEnded={handleEnded}
-                    />
-                    {/* Blocks YouTube iframe from stealing pointer events during annotation mode */}
-                    {isVideoContent && isPaused && <div className="absolute inset-0 z-10" />}
-                    {isVideoContent && (
-                      <AnnotationCanvas
-                        active={isPaused}
-                        tool={tool}
-                        color={color}
-                        strokeWidth={strokeWidth}
-                        shapes={shapes}
-                        onShapesChange={setShapes}
-                      />
-                    )}
-                    {/* Paused badge */}
-                    {isVideoContent && isPaused && (
-                      <div
-                        className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold text-white"
-                        style={{ backgroundColor: '#FCA311' }}
-                      >
-                        ⏸ PAUSED — Draw freely
-                      </div>
-                    )}
-                  </>
-                )
-              })()}
+              <ContentViewer
+                item={activeVideo}
+                playing={playing}
+                loop={isLooping}
+                onPause={handlePause}
+                onPlay={handlePlay}
+                onEnded={handleEnded}
+              />
+              {/* Blocks iframe from stealing pointer events during annotation */}
+              {annotating && <div className="absolute inset-0 z-10" />}
+              {/* Annotation canvas — always mounted, active when annotating */}
+              <AnnotationCanvas
+                active={annotating}
+                tool={tool}
+                color={color}
+                strokeWidth={strokeWidth}
+                shapes={shapes}
+                onShapesChange={setShapes}
+              />
+              {/* Annotating badge */}
+              {annotating && (
+                <div
+                  className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold"
+                  style={{ backgroundColor: '#FCA311', color: '#000' }}
+                >
+                  {detectContentType(activeVideo.url, activeVideo.content_type) === 'video'
+                    ? '⏸ PAUSED — Draw freely'
+                    : '✏️ Annotating — Draw freely'}
+                </div>
+              )}
             </>
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
@@ -201,10 +202,27 @@ export default function HubPage() {
               <p className="text-sm" style={{ color: 'var(--text-dim)' }}>Select a topic to begin</p>
             </div>
           )}
+
+          {/* Sidebar toggle button */}
+          <button
+            onClick={() => setSidebarOpen((v) => !v)}
+            title={sidebarOpen ? 'Hide menu' : 'Show menu'}
+            className="absolute top-3 right-3 z-40 w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all duration-150 focus:outline-none"
+            style={{
+              backgroundColor: 'rgba(13,27,46,0.75)',
+              color: '#FCA311',
+              border: '1px solid rgba(252,163,17,0.3)',
+              backdropFilter: 'blur(4px)',
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#14213D' }}
+            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(13,27,46,0.75)' }}
+          >
+            {sidebarOpen ? '›' : '‹'}
+          </button>
         </div>
 
-        {/* Annotation toolbar — shown when paused on a video */}
-        {isPaused && activeVideo && detectContentType(activeVideo.url, activeVideo.content_type) === 'video' && (
+        {/* Annotation toolbar — shown while annotating */}
+        {annotating && activeVideo && (
           <div className="flex justify-center py-3 px-4" style={{ backgroundColor: 'var(--hub-bg)' }}>
             <AnnotationToolbar
               tool={tool}
@@ -216,11 +234,12 @@ export default function HubPage() {
               onStroke={setStrokeWidth}
               onClear={() => setShapes([])}
               onUndo={handleUndo}
+              onStop={handleAnnotate}
             />
           </div>
         )}
 
-        {/* Video title bar */}
+        {/* Content title bar */}
         {activeVideo && (
           <div
             className="px-4 py-2 text-sm font-medium truncate"
@@ -234,20 +253,21 @@ export default function HubPage() {
         )}
       </div>
 
-      {/* Right sidebar */}
-      <TopicSidebar
-        topics={topics}
-        activeTopic={activeTopic}
-        activeVideo={activeVideo}
-        isLooping={isLooping}
-        isPaused={isPaused}
-        isVideoContent={activeVideo ? detectContentType(activeVideo.url, activeVideo.content_type) === 'video' : true}
-        onSelectTopic={selectTopic}
-        onSelectVideo={selectVideo}
-        onToggleLoop={handleToggleLoop}
-        onAnnotate={handleAnnotate}
-        onReset={handleReset}
-      />
+      {/* Right sidebar — collapsible */}
+      {sidebarOpen && (
+        <TopicSidebar
+          topics={topics}
+          activeTopic={activeTopic}
+          activeVideo={activeVideo}
+          isLooping={isLooping}
+          annotating={annotating}
+          onSelectTopic={selectTopic}
+          onSelectVideo={selectVideo}
+          onToggleLoop={handleToggleLoop}
+          onAnnotate={handleAnnotate}
+          onReset={handleReset}
+        />
+      )}
     </div>
   )
 }

@@ -12,6 +12,7 @@ interface Props {
   onStroke: (w: number) => void
   onClear: () => void
   onUndo: () => void
+  onStop: () => void
 }
 
 const TOOLS: { type: ToolType; icon: string; label: string }[] = [
@@ -49,6 +50,7 @@ export default function AnnotationToolbar({
   onStroke,
   onClear,
   onUndo,
+  onStop,
 }: Props) {
   return (
     <div
@@ -166,6 +168,18 @@ export default function AnnotationToolbar({
           🗑
         </button>
       </div>
+
+      <div className="w-px h-8 bg-white/10" />
+
+      {/* Stop annotating */}
+      <button
+        onClick={onStop}
+        title="Stop annotating"
+        className="h-9 px-3 rounded-lg flex items-center gap-1.5 text-sm font-semibold transition-all duration-100 focus:outline-none"
+        style={{ backgroundColor: '#FCA311', color: '#000' }}
+      >
+        ✕ Stop
+      </button>
     </div>
   )
 }
