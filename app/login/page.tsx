@@ -62,8 +62,8 @@ function LoginForm() {
         </h1>
         <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>
           {mode === 'signin'
-            ? 'Access the Demo Hub'
-            : 'Set up your Demo Hub account'}
+            ? 'Access the DemoStacker'
+            : 'Set up your DemoStacker account'}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">

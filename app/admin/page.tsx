@@ -74,7 +74,7 @@ export default function AdminPage() {
   // Load config once auth is confirmed
   useEffect(() => {
     if (authLoading) return
-    const offline = localStorage.getItem('demohub_offline_mode') === 'true'
+    const offline = localStorage.getItem('demostacker_offline_mode') === 'true'
     setOfflineMode(offline)
     loadConfig(supabase, user).then((cfg) => {
       setConfig(cfg)
@@ -251,7 +251,7 @@ export default function AdminPage() {
   const toggleOfflineMode = useCallback(() => {
     setOfflineMode((prev) => {
       const next = !prev
-      localStorage.setItem('demohub_offline_mode', String(next))
+      localStorage.setItem('demostacker_offline_mode', String(next))
       return next
     })
   }, [])
@@ -376,7 +376,7 @@ export default function AdminPage() {
       const zip = await JSZip.loadAsync(arrayBuffer)
 
       // Update config inside the bundle
-      zip.file('demohub/config.json', JSON.stringify(config, null, 2))
+      zip.file('demostacker/config.json', JSON.stringify(config, null, 2))
 
       // Regenerate offline.html from current config so it matches
       const activeEvent =
@@ -394,7 +394,7 @@ export default function AdminPage() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = 'demohub-offline-bundle.zip'
+      a.download = 'demostacker-offline-bundle.zip'
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)
@@ -428,7 +428,7 @@ export default function AdminPage() {
         {/* Header */}
         <div className="flex items-start justify-between mb-8 gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold">Demo Hub Admin</h1>
+            <h1 className="text-2xl font-extrabold">DemoStacker Admin</h1>
             <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
               Signed in as <span className="font-medium">{user?.email}</span>
             </p>
@@ -632,7 +632,7 @@ export default function AdminPage() {
             <ol className="text-sm list-decimal list-inside space-y-1 mb-4" style={{ color: 'var(--text-muted)' }}>
               <li>Add your topics and content items below</li>
               <li>Click <strong>⬇ Download USB Bundle</strong> — your config is baked in</li>
-              <li>Unzip and copy files into their folders: <code className="text-orange-400">demohub/videos/</code>, <code className="text-orange-400">demohub/images/</code>, or <code className="text-orange-400">demohub/pdfs/</code></li>
+              <li>Unzip and copy files into their folders: <code className="text-orange-400">demostacker/videos/</code>, <code className="text-orange-400">demostacker/images/</code>, or <code className="text-orange-400">demostacker/pdfs/</code></li>
               <li>Run <code className="text-orange-400">start-windows.bat</code> or <code className="text-orange-400">start-mac.sh</code></li>
             </ol>
             <div className="flex flex-wrap items-center gap-3">

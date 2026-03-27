@@ -53,7 +53,7 @@ export async function loadConfig(
 
   // Try localStorage
   try {
-    const stored = localStorage.getItem('demohub_config')
+    const stored = localStorage.getItem('demostacker_config')
     if (stored) return migrateConfig(JSON.parse(stored))
   } catch {}
 
@@ -71,7 +71,7 @@ export async function saveConfig(
   user: User | null,
   config: AppConfig,
 ): Promise<void> {
-  localStorage.setItem('demohub_config', JSON.stringify(config))
+  localStorage.setItem('demostacker_config', JSON.stringify(config))
 
   if (supabaseClient && user) {
     try {

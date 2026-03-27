@@ -16,8 +16,8 @@ const path = require('path')
 const ROOT = path.resolve(__dirname, '..')
 const OUT = path.join(ROOT, 'out')
 const BUNDLE = path.join(ROOT, 'usb-bundle')
-const DEMOHUB = path.join(BUNDLE, 'demohub')
-const VIDEOS = path.join(DEMOHUB, 'videos')
+const DEMOSTACKER = path.join(BUNDLE, 'demostacker')
+const VIDEOS = path.join(DEMOSTACKER, 'videos')
 
 function copyDir(src, dest) {
   fs.mkdirSync(dest, { recursive: true })
@@ -31,16 +31,16 @@ function copyDir(src, dest) {
 
 // Clean and recreate bundle dir
 if (fs.existsSync(BUNDLE)) fs.rmSync(BUNDLE, { recursive: true })
-fs.mkdirSync(DEMOHUB, { recursive: true })
+fs.mkdirSync(DEMOSTACKER, { recursive: true })
 
 // Remove any existing usb-bundle.zip from out/ so it doesn't get
-// embedded inside the new bundle when we copy out/ into usb-bundle/demohub/
+// embedded inside the new bundle when we copy out/ into usb-bundle/demostacker/
 const existingZip = path.join(OUT, 'usb-bundle.zip')
 if (fs.existsSync(existingZip)) fs.rmSync(existingZip)
 
 // Copy static export
 console.log('📦 Copying static export...')
-copyDir(OUT, DEMOHUB)
+copyDir(OUT, DEMOSTACKER)
 
 // Create videos folder with README
 fs.mkdirSync(VIDEOS, { recursive: true })
@@ -63,17 +63,17 @@ Example config.json entry:
 
 // Write startup scripts
 const bat = `@echo off
-title Strategy Demo Hub
-echo Starting Strategy Demo Hub...
-cd /d "%~dp0demohub"
+title Strategy DemoStacker
+echo Starting Strategy DemoStacker...
+cd /d "%~dp0demostacker"
 start "" "http://localhost:3000"
 npx --yes serve -l 3000 .
 pause
 `
 
 const sh = `#!/bin/bash
-cd "$(dirname "$0")/demohub"
-echo "Starting Strategy Demo Hub..."
+cd "$(dirname "$0")/demostacker"
+echo "Starting Strategy DemoStacker..."
 open "http://localhost:3000" 2>/dev/null || xdg-open "http://localhost:3000" 2>/dev/null
 python3 -m http.server 3000
 `
@@ -91,7 +91,7 @@ QUICK START (No install required):
 Open  offline.html  directly in Chrome, Edge, or Firefox.
 No Node.js, no Python, no server needed — just double-click the file!
 Note: YouTube videos still need an internet connection.
-      For fully offline use, place .mp4 files in demohub/videos/ and
+      For fully offline use, place .mp4 files in demostacker/videos/ and
       set video URLs to ./videos/your-file.mp4 in offline.html (edit the
       CONFIG block inside the file, or re-download from the admin panel).
 
@@ -110,18 +110,18 @@ The hub will open automatically in your default browser at http://localhost:3000
 
 HOW TO SET UP FOR AN EVENT:
 ----------------------------
-1. Open the Demo Hub in your browser (online version or local dev server)
+1. Open the DemoStacker in your browser (online version or local dev server)
 2. Go to /admin and configure your topics and video list
 3. Switch to "Offline Mode" using the toggle
 4. Click "Download USB Bundle" — your configuration is baked into the zip
 5. Unzip the bundle
-6. Copy your .mp4 video files into the demohub/videos/ folder
+6. Copy your .mp4 video files into the demostacker/videos/ folder
 7. Copy the entire unzipped folder to your USB stick
 8. At the event, use the startup scripts above to launch
 
 HOW TO USE OFFLINE VIDEOS:
 ---------------------------
-1. Copy .mp4 files into the demohub/videos/ folder
+1. Copy .mp4 files into the demostacker/videos/ folder
 2. In config.json, set the URL to: /videos/your-file.mp4
 3. Reload the hub
 
@@ -131,7 +131,7 @@ To change topics/videos on an existing USB bundle without downloading again:
 1. Open http://localhost:3000/admin in the browser while running from USB
 2. Edit topics and video URLs
 3. Click "Download config.json"
-4. Replace demohub/config.json with the downloaded file
+4. Replace demostacker/config.json with the downloaded file
 5. Reload the hub
 `
 
@@ -188,7 +188,7 @@ zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptio
 Directory structure:
   usb-bundle/
   ├── offline.html      ← open directly in any browser (no install!)
-  ├── demohub/          ← full app (requires Node.js or Python)
+  ├── demostacker/          ← full app (requires Node.js or Python)
   │   ├── config.json   ← pre-configured topics/videos
   │   └── videos/       ← drop .mp4 files here
   ├── start-windows.bat ← run on Windows

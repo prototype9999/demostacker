@@ -39,11 +39,11 @@ export default function Banner() {
         />
       </div>
 
-      {/* Center — Demo Hub title (absolutely centered in header) */}
+      {/* Center — DemoStacker title (absolutely centered in header) */}
       <span
         className="absolute left-1/2 -translate-x-1/2 text-white font-semibold tracking-wide text-xl"
       >
-        Demo Hub
+        DemoStacker
       </span>
 
       {/* Right — theme toggle + fullscreen + admin link */}

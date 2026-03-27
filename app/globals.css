@@ -19,7 +19,7 @@
   --text-dim: rgba(255, 255, 255, 0.25);
   --input-bg: rgba(255, 255, 255, 0.05);
 
-  /* Demo Hub dark theme */
+  /* DemoStacker dark theme */
   --hub-bg: #0a0500;
   --hub-sidebar-bg: #1a0d00;
   --hub-sidebar-border: #3d1a00;
@@ -41,7 +41,7 @@ html.light {
   --text-dim: rgba(0, 0, 0, 0.30);
   --input-bg: rgba(0, 0, 0, 0.05);
 
-  /* Demo Hub light theme */
+  /* DemoStacker light theme */
   --hub-bg: #ede5da;
   --hub-sidebar-bg: #e0d0bc;
   --hub-sidebar-border: rgba(0, 0, 0, 0.15);

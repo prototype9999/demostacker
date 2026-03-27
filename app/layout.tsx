@@ -4,7 +4,7 @@ import Banner from '@/components/Banner'
 import TabBar from '@/components/TabBar'
 
 export const metadata: Metadata = {
-  title: 'Strategy Demo Hub',
+  title: 'Strategy DemoStacker',
   description: 'Interactive demo hub for Strategy AI agents',
 }
 
@@ -19,7 +19,7 @@ export default function RootLayout({
         {/* Apply saved theme before first paint to avoid flash */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){var t=localStorage.getItem('demohub_theme');if(t==='light')document.documentElement.classList.add('light');})()`,
+            __html: `(function(){var t=localStorage.getItem('demostacker_theme');if(t==='light')document.documentElement.classList.add('light');})()`,
           }}
         />
       </head>

@@ -145,7 +145,7 @@ export default function HubPage() {
   if (!config) {
     return (
       <div className="flex h-full items-center justify-center" style={{ background: 'var(--bg)' }}>
-        <div className="text-sm animate-pulse" style={{ color: 'var(--text-dim)' }}>Loading Demo Hub…</div>
+        <div className="text-sm animate-pulse" style={{ color: 'var(--text-dim)' }}>Loading DemoStacker…</div>
       </div>
     )
   }

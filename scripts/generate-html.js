@@ -80,7 +80,7 @@ function buildOfflineHTML(topics, loopUrl, logoSvg) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Demo Hub</title>
+<title>DemoStacker</title>
 <style>
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
@@ -175,7 +175,7 @@ header{height:48px;background:#5C2D00;display:flex;align-items:center;justify-co
 <body>
 <header>
   <div class="banner-logo">${logoSvg}</div>
-  <span class="banner-title">Demo Hub</span>
+  <span class="banner-title">DemoStacker</span>
   <div class="banner-right">
     <button class="banner-btn" id="theme-btn" title="Toggle theme">${sunIcon}</button>
     <button class="banner-btn" id="fs-btn" title="Toggle fullscreen">${fsEnterIcon}</button>
@@ -407,9 +407,9 @@ document.getElementById('btn-reset').addEventListener('click',reset);
 var SUN='${sunIcon.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}';
 var MOON='${moonIcon.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}';
 var themeBtn=document.getElementById('theme-btn');
-function applyTheme(dark){isDark=dark;document.documentElement.classList.toggle('light',!dark);themeBtn.innerHTML=dark?SUN:MOON;try{localStorage.setItem('demohub_theme',dark?'dark':'light');}catch(e){}}
+function applyTheme(dark){isDark=dark;document.documentElement.classList.toggle('light',!dark);themeBtn.innerHTML=dark?SUN:MOON;try{localStorage.setItem('demostacker_theme',dark?'dark':'light');}catch(e){}}
 themeBtn.addEventListener('click',function(){applyTheme(!isDark);});
-try{var t=localStorage.getItem('demohub_theme');applyTheme(t==='light'?false:true);}catch(e){applyTheme(true);}
+try{var t=localStorage.getItem('demostacker_theme');applyTheme(t==='light'?false:true);}catch(e){applyTheme(true);}
 var FSE='${fsEnterIcon.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}';
 var FSX='${fsExitIcon.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}';
 var fsBtn=document.getElementById('fs-btn');
