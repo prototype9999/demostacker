@@ -31,7 +31,7 @@ export default function TabBar() {
             href={tab.href}
             className="relative px-3 py-1 text-sm font-medium rounded-sm transition-colors"
             style={{
-              color: isActive ? '#C87530' : 'var(--text-muted)',
+              color: isActive ? '#FCA311' : 'var(--text-muted)',
               textDecoration: 'none',
             }}
           >
@@ -39,7 +39,7 @@ export default function TabBar() {
             {isActive && (
               <span
                 className="absolute bottom-0 left-0 right-0 h-[2px] rounded-t"
-                style={{ backgroundColor: '#C87530' }}
+                style={{ backgroundColor: '#FCA311' }}
               />
             )}
           </Link>

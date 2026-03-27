@@ -499,7 +499,7 @@ function Step3({
       {/* Savings hero */}
       <div
         className="rounded-2xl p-8 text-center"
-        style={{ background: 'linear-gradient(135deg, #C87530 0%, #7a3a0a 100%)' }}
+        style={{ background: 'linear-gradient(135deg, #FCA311 0%, #c47e00 100%)' }}
       >
         <div className="flex justify-center gap-3 mb-3">
           <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-white/10 text-white/70">

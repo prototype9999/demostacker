@@ -186,7 +186,7 @@ export default function HubPage() {
                     {isVideoContent && isPaused && (
                       <div
                         className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold text-white"
-                        style={{ backgroundColor: '#C87530' }}
+                        style={{ backgroundColor: '#FCA311' }}
                       >
                         ⏸ PAUSED — Draw freely
                       </div>

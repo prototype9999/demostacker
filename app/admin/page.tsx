@@ -440,14 +440,14 @@ export default function AdminPage() {
               onClick={toggleOfflineMode}
               className="flex items-center gap-2 text-sm px-3 py-1.5 rounded-lg border transition-all"
               style={{
-                borderColor: offlineMode ? 'var(--border)' : '#C87530',
-                color: offlineMode ? 'var(--text-muted)' : '#C87530',
+                borderColor: offlineMode ? 'var(--border)' : '#FCA311',
+                color: offlineMode ? 'var(--text-muted)' : '#FCA311',
                 backgroundColor: 'transparent',
               }}
             >
               <span
                 className="w-8 h-4 rounded-full relative flex items-center transition-colors"
-                style={{ backgroundColor: offlineMode ? 'var(--surface-hover)' : '#C87530' }}
+                style={{ backgroundColor: offlineMode ? 'var(--surface-hover)' : '#FCA311' }}
               >
                 <span
                   className="absolute w-3 h-3 rounded-full bg-white transition-all"
@@ -498,7 +498,7 @@ export default function AdminPage() {
                 <button
                   onClick={saveToApp}
                   className="px-5 py-2.5 rounded-lg font-semibold text-sm transition-all"
-                  style={{ backgroundColor: '#C87530', color: '#fff' }}
+                  style={{ backgroundColor: '#FCA311', color: '#fff' }}
                 >
                   {saveStatus === 'saved' ? '✓ Saved!' : '💾 Save to App'}
                 </button>
@@ -522,8 +522,8 @@ export default function AdminPage() {
                 key={event.id}
                 className="relative flex items-center gap-2 rounded-lg px-3 py-2 cursor-pointer transition-all"
                 style={{
-                  background: event.id === editingEventId ? '#C87530' : 'var(--surface-hover)',
-                  border: `1px solid ${event.id === editingEventId ? '#C87530' : 'var(--border)'}`,
+                  background: event.id === editingEventId ? '#FCA311' : 'var(--surface-hover)',
+                  border: `1px solid ${event.id === editingEventId ? '#FCA311' : 'var(--border)'}`,
                 }}
                 onClick={() => selectEvent(event.id)}
               >
@@ -570,12 +570,12 @@ export default function AdminPage() {
                   placeholder="Event name…"
                   autoFocus
                   className="rounded-lg px-3 py-2 text-sm focus:outline-none"
-                  style={{ background: 'var(--input-bg)', border: '1px solid #C87530', color: 'var(--text)', width: 160 }}
+                  style={{ background: 'var(--input-bg)', border: '1px solid #FCA311', color: 'var(--text)', width: 160 }}
                 />
                 <button
                   onClick={addEvent}
                   className="px-3 py-2 rounded-lg text-sm font-semibold"
-                  style={{ backgroundColor: '#C87530', color: '#fff' }}
+                  style={{ backgroundColor: '#FCA311', color: '#fff' }}
                 >
                   Add
                 </button>
@@ -611,7 +611,7 @@ export default function AdminPage() {
           {editingEvent && (
             <p className="text-xs" style={{ color: 'var(--text-dim)' }}>
               Editing:{' '}
-              <span className="font-semibold" style={{ color: '#C87530' }}>
+              <span className="font-semibold" style={{ color: '#FCA311' }}>
                 {editingEvent.name}
               </span>{' '}
               · {editingEvent.topics.length} topic(s) · Hub displays the active (highlighted) event
@@ -724,7 +724,7 @@ export default function AdminPage() {
                 <button
                   onClick={addTopic}
                   className="px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors"
-                  style={{ borderColor: '#C87530', color: '#C87530' }}
+                  style={{ borderColor: '#FCA311', color: '#FCA311' }}
                 >
                   + Add Topic
                 </button>
@@ -850,7 +850,7 @@ export default function AdminPage() {
                                       ) : uploadState[video.id].warning && uploadState[video.id].progress === 0 ? (
                                         <span style={{ color: '#f59e0b' }}>{uploadState[video.id].warning}</span>
                                       ) : (
-                                        <span style={{ color: '#C87530' }}>Uploading… {uploadState[video.id].progress}%</span>
+                                        <span style={{ color: '#FCA311' }}>Uploading… {uploadState[video.id].progress}%</span>
                                       )}
                                     </div>
                                   )}
@@ -882,7 +882,7 @@ export default function AdminPage() {
                         <button
                           onClick={() => addVideo(topic.id)}
                           className="mt-3 text-xs transition-colors"
-                          style={{ color: '#C87530' }}
+                          style={{ color: '#FCA311' }}
                         >
                           + Add item
                         </button>
@@ -913,7 +913,7 @@ export default function AdminPage() {
             <button
               onClick={saveToApp}
               className="ml-4 px-4 py-2 rounded-lg font-semibold text-sm whitespace-nowrap transition-all"
-              style={{ backgroundColor: '#C87530', color: '#fff' }}
+              style={{ backgroundColor: '#FCA311', color: '#fff' }}
             >
               {saveStatus === 'saved' ? '✓ Saved!' : '💾 Save to App'}
             </button>

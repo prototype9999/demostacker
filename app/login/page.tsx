@@ -122,7 +122,7 @@ function LoginForm() {
             type="submit"
             disabled={loading}
             className="w-full py-2.5 rounded-lg font-semibold text-sm transition-all disabled:opacity-60"
-            style={{ backgroundColor: '#C87530', color: '#fff' }}
+            style={{ backgroundColor: '#FCA311', color: '#fff' }}
           >
             {loading
               ? 'Please wait…'
@@ -137,7 +137,7 @@ function LoginForm() {
           <button
             onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(null); setSuccess(null) }}
             className="font-medium transition-colors"
-            style={{ color: '#C87530' }}
+            style={{ color: '#FCA311' }}
           >
             {mode === 'signin' ? 'Sign up' : 'Sign in'}
           </button>
