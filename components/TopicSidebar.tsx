@@ -75,7 +75,7 @@ export default function TopicSidebar({
                   className="w-full text-left px-5 py-4 transition-all duration-150 border-b border-white/5 focus:outline-none flex items-center justify-between"
                   style={{
                     backgroundColor: isActive && !isExpanded ? '#FCA311' : isActive ? 'var(--hub-sidebar-active-expanded)' : 'transparent',
-                    color: isActive ? '#fff' : 'var(--hub-text-warm)',
+                    color: isActive && !isExpanded ? '#fff' : isActive ? 'var(--hub-sidebar-active-expanded-text)' : 'var(--hub-text-warm)',
                   }}
                   onMouseEnter={(e) => {
                     if (!isActive) {
