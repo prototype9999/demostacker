@@ -3,9 +3,12 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import ThemeToggle from './ThemeToggle'
+import LanguageSelector from './LanguageSelector'
 
 export default function Banner() {
+  const { t } = useTranslation()
   const [isFullscreen, setIsFullscreen] = useState(false)
 
   useEffect(() => {
@@ -46,12 +49,13 @@ export default function Banner() {
         DemoStacker
       </span>
 
-      {/* Right — theme toggle + fullscreen + admin link */}
+      {/* Right — language selector + theme toggle + fullscreen + admin link */}
       <div className="flex items-center gap-3 z-10">
+        <LanguageSelector />
         <ThemeToggle />
         <button
           onClick={toggleFullscreen}
-          title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+          title={isFullscreen ? t('banner.exitFullscreen') : t('banner.enterFullscreen')}
           className="text-white/50 hover:text-white/90 transition-colors p-1 rounded"
           style={{ lineHeight: 1 }}
         >
@@ -75,7 +79,7 @@ export default function Banner() {
           href="/admin"
           className="text-white/40 text-xs hover:text-white/70 transition-colors px-2 py-1"
         >
-          Admin
+          {t('banner.admin')}
         </Link>
       </div>
     </header>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from 'react-i18next'
 import { ToolType, Shape } from '@/lib/types'
 
 interface Props {
@@ -15,29 +16,29 @@ interface Props {
   onStop: () => void
 }
 
-const TOOLS: { type: ToolType; icon: string; label: string }[] = [
-  { type: 'pen', icon: '✏️', label: 'Pen' },
-  { type: 'line', icon: '╱', label: 'Line' },
-  { type: 'arrow', icon: '→', label: 'Arrow' },
-  { type: 'circle', icon: '○', label: 'Circle' },
-  { type: 'rect', icon: '□', label: 'Rectangle' },
-  { type: 'text', icon: 'T', label: 'Text' },
-  { type: 'eraser', icon: '⌫', label: 'Undo last' },
+const TOOL_DEFS: { type: ToolType; icon: string; key: string }[] = [
+  { type: 'pen', icon: '✏️', key: 'pen' },
+  { type: 'line', icon: '╱', key: 'line' },
+  { type: 'arrow', icon: '→', key: 'arrow' },
+  { type: 'circle', icon: '○', key: 'circle' },
+  { type: 'rect', icon: '□', key: 'rect' },
+  { type: 'text', icon: 'T', key: 'text' },
+  { type: 'eraser', icon: '⌫', key: 'eraser' },
 ]
 
-const COLORS = [
-  { hex: '#EF4444', label: 'Red' },
-  { hex: '#FACC15', label: 'Yellow' },
-  { hex: '#3B82F6', label: 'Blue' },
-  { hex: '#22C55E', label: 'Green' },
-  { hex: '#FFFFFF', label: 'White' },
-  { hex: '#111111', label: 'Black' },
+const COLOR_DEFS = [
+  { hex: '#EF4444', key: 'red' },
+  { hex: '#FACC15', key: 'yellow' },
+  { hex: '#3B82F6', key: 'blue' },
+  { hex: '#22C55E', key: 'green' },
+  { hex: '#FFFFFF', key: 'white' },
+  { hex: '#111111', key: 'black' },
 ]
 
-const STROKES = [
-  { value: 1, label: 'Thin', size: 2 },
-  { value: 2, label: 'Medium', size: 4 },
-  { value: 4, label: 'Thick', size: 7 },
+const STROKE_DEFS = [
+  { value: 1, key: 'thin', size: 2 },
+  { value: 2, key: 'medium', size: 4 },
+  { value: 4, key: 'thick', size: 7 },
 ]
 
 export default function AnnotationToolbar({
@@ -52,6 +53,8 @@ export default function AnnotationToolbar({
   onUndo,
   onStop,
 }: Props) {
+  const { t } = useTranslation()
+
   return (
     <div
       className="flex items-center gap-3 px-4 py-2.5 rounded-xl shadow-2xl border border-white/10 no-select"
@@ -59,26 +62,26 @@ export default function AnnotationToolbar({
     >
       {/* Tool buttons */}
       <div className="flex items-center gap-1">
-        {TOOLS.map((t) => (
+        {TOOL_DEFS.map((td) => (
           <button
-            key={t.type}
-            onClick={() => onTool(t.type)}
-            title={t.label}
+            key={td.type}
+            onClick={() => onTool(td.type)}
+            title={t(`toolbar.${td.key}`)}
             className="w-11 h-11 rounded-lg flex items-center justify-center text-lg font-bold transition-all duration-100 focus:outline-none"
             style={{
-              backgroundColor: tool === t.type ? '#FCA311' : 'transparent',
-              color: tool === t.type ? '#fff' : '#E5E5E5',
-              border: tool === t.type ? '2px solid #FCA311' : '2px solid transparent',
-              fontSize: t.type === 'text' ? '16px' : undefined,
+              backgroundColor: tool === td.type ? '#FCA311' : 'transparent',
+              color: tool === td.type ? '#fff' : '#E5E5E5',
+              border: tool === td.type ? '2px solid #FCA311' : '2px solid transparent',
+              fontSize: td.type === 'text' ? '16px' : undefined,
             }}
             onMouseEnter={(e) => {
-              if (tool !== t.type) e.currentTarget.style.backgroundColor = '#1E3460'
+              if (tool !== td.type) e.currentTarget.style.backgroundColor = '#1E3460'
             }}
             onMouseLeave={(e) => {
-              if (tool !== t.type) e.currentTarget.style.backgroundColor = 'transparent'
+              if (tool !== td.type) e.currentTarget.style.backgroundColor = 'transparent'
             }}
           >
-            {t.icon}
+            {td.icon}
           </button>
         ))}
       </div>
@@ -87,11 +90,11 @@ export default function AnnotationToolbar({
 
       {/* Color swatches */}
       <div className="flex items-center gap-1.5">
-        {COLORS.map((c) => (
+        {COLOR_DEFS.map((c) => (
           <button
             key={c.hex}
             onClick={() => onColor(c.hex)}
-            title={c.label}
+            title={t(`toolbar.${c.key}`)}
             className="rounded-full transition-all duration-100 focus:outline-none"
             style={{
               width: color === c.hex ? 28 : 22,
@@ -112,11 +115,11 @@ export default function AnnotationToolbar({
 
       {/* Stroke width */}
       <div className="flex items-center gap-1.5">
-        {STROKES.map((s) => (
+        {STROKE_DEFS.map((s) => (
           <button
             key={s.value}
             onClick={() => onStroke(s.value)}
-            title={s.label}
+            title={t(`toolbar.${s.key}`)}
             className="w-10 h-11 flex items-center justify-center rounded-lg transition-all duration-100 focus:outline-none"
             style={{
               backgroundColor: strokeWidth === s.value ? '#FCA311' : 'transparent',
@@ -148,7 +151,7 @@ export default function AnnotationToolbar({
         <button
           onClick={onUndo}
           disabled={shapes.length === 0}
-          title="Undo"
+          title={t('toolbar.undo')}
           className="w-11 h-11 rounded-lg flex items-center justify-center text-base transition-all duration-100 focus:outline-none disabled:opacity-30"
           style={{ color: '#E5E5E5' }}
           onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#1E3460' }}
@@ -159,7 +162,7 @@ export default function AnnotationToolbar({
         <button
           onClick={onClear}
           disabled={shapes.length === 0}
-          title="Clear all"
+          title={t('toolbar.clearAll')}
           className="w-11 h-11 rounded-lg flex items-center justify-center text-base transition-all duration-100 focus:outline-none disabled:opacity-30"
           style={{ color: '#E5E5E5' }}
           onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#1E3460' }}
@@ -174,11 +177,11 @@ export default function AnnotationToolbar({
       {/* Stop annotating */}
       <button
         onClick={onStop}
-        title="Stop annotating"
+        title={t('toolbar.stopAnnotating')}
         className="h-9 px-3 rounded-lg flex items-center gap-1.5 text-sm font-semibold transition-all duration-100 focus:outline-none"
         style={{ backgroundColor: '#FCA311', color: '#000' }}
       >
-        ✕ Stop
+        {t('toolbar.stop')}
       </button>
     </div>
   )
