@@ -37,7 +37,12 @@ function LoginForm() {
           router.push(redirect)
         }
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Something went wrong')
+        const msg = err instanceof Error ? err.message : 'Something went wrong'
+        if (msg.toLowerCase().includes('rate limit')) {
+          setError('Too many signup attempts. Please wait a few minutes and try again, or contact support.')
+        } else {
+          setError(msg)
+        }
       } finally {
         setLoading(false)
       }
