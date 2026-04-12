@@ -4,12 +4,12 @@ import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const LANGUAGES = [
-  { code: 'en', label: 'EN' },
-  { code: 'ja', label: '日本語' },
-  { code: 'ko', label: '한국어' },
-  { code: 'es', label: 'ES' },
-  { code: 'fr', label: 'FR' },
-  { code: 'it', label: 'IT' },
+  { code: 'en', label: 'EN', flag: '🇺🇸' },
+  { code: 'ja', label: '日本語', flag: '🇯🇵' },
+  { code: 'ko', label: '한국어', flag: '🇰🇷' },
+  { code: 'es', label: 'ES', flag: '🇪🇸' },
+  { code: 'fr', label: 'FR', flag: '🇫🇷' },
+  { code: 'it', label: 'IT', flag: '🇮🇹' },
 ]
 
 export default function LanguageSelector() {
@@ -42,7 +42,7 @@ export default function LanguageSelector() {
     >
       {LANGUAGES.map((l) => (
         <option key={l.code} value={l.code} style={{ background: '#14213D', color: '#fff' }}>
-          {l.label}
+          {l.flag} {l.label}
         </option>
       ))}
     </select>
