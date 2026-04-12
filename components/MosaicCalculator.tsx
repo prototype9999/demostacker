@@ -1,6 +1,7 @@
 'use client'
 
 import { useReducer, useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   SEGMENTS, PLATFORM_LABELS, SENSITIVITY, GROWTH_RATES,
   type SegmentKey, type ScenarioKey,
@@ -141,12 +142,12 @@ function SliderRow({
 
 // ─── Step Indicator ───────────────────────────────────────────────────────────
 
-const STEP_LABELS = ['Company Profile', 'Workload Details', 'Your ROI']
-
 function StepIndicator({ current }: { current: number }) {
+  const { t } = useTranslation()
+  const stepLabels = [t('calc.stepProfile'), t('calc.stepWorkload'), t('calc.stepROI')]
   return (
     <div className="flex items-center gap-2 mb-8">
-      {STEP_LABELS.map((label, i) => {
+      {stepLabels.map((label, i) => {
         const n = i + 1
         const active = n === current
         const done = n < current
@@ -168,7 +169,7 @@ function StepIndicator({ current }: { current: number }) {
             >
               {label}
             </span>
-            {i < STEP_LABELS.length - 1 && (
+            {i < stepLabels.length - 1 && (
               <div className="w-8 h-px mx-1" style={{ background: 'var(--border)' }} />
             )}
           </div>
@@ -196,6 +197,7 @@ function Step1({
   state: WizardState
   dispatch: React.Dispatch<Action>
 }) {
+  const { t } = useTranslation()
   const seg = SEGMENTS[state.size]
   const platformInsight = getPlatformInsight(state.platforms)
 
@@ -203,7 +205,7 @@ function Step1({
     <div className="flex flex-col gap-6">
       {/* Size selector */}
       <CardWithAccent>
-        <SectionLabel>Company Size</SectionLabel>
+        <SectionLabel>{t('calc.companySize')}</SectionLabel>
         <div className="grid grid-cols-3 gap-3">
           {(Object.keys(SEGMENTS) as SegmentKey[]).map((key) => {
             const s = SEGMENTS[key]
@@ -230,7 +232,7 @@ function Step1({
 
       {/* Platform selector */}
       <CardWithAccent>
-        <SectionLabel>Cloud Data Platform(s)</SectionLabel>
+        <SectionLabel>{t('calc.cloudPlatforms')}</SectionLabel>
         <div className="grid grid-cols-3 gap-2">
           {PLATFORMS.map(({ key, label }) => {
             const active = state.platforms.includes(key)
@@ -252,7 +254,7 @@ function Step1({
         </div>
         {state.platforms.length > 1 && (
           <p className="mt-3 text-xs" style={{ color: 'var(--text-dim)' }}>
-            ✓ {state.platforms.map((p) => PLATFORM_LABELS[p]).join(' + ')} — spend defaulted to {state.platforms.length >= 3 ? '2.2' : '1.6'}× baseline
+            ✓ {state.platforms.map((p) => PLATFORM_LABELS[p]).join(' + ')} — {state.platforms.length >= 3 ? t('calc.platformMultiSpend22') : t('calc.platformMultiSpend16')}
           </p>
         )}
         {platformInsight && (
@@ -266,16 +268,16 @@ function Step1({
 
       {/* Spend slider */}
       <CardWithAccent>
-        <SectionLabel>Annual Cloud Spend</SectionLabel>
+        <SectionLabel>{t('calc.annualCloudSpend')}</SectionLabel>
         <SliderRow
-          label="Total annual spend across selected platforms"
+          label={t('calc.totalAnnualSpend')}
           value={state.spend}
           min={seg.spendMin}
           max={seg.spendMax}
           step={seg.spendStep}
           suffix="$"
           onChange={(v) => dispatch({ type: 'SET_SPEND', spend: v })}
-          hint={`Range: ${fmt$(seg.spendMin)} – ${fmt$(seg.spendMax)}`}
+          hint={`${t('calc.spendRange')} ${fmt$(seg.spendMin)} – ${fmt$(seg.spendMax)}`}
         />
       </CardWithAccent>
 
@@ -284,7 +286,7 @@ function Step1({
         className="w-full py-3 rounded-xl font-semibold text-white transition-all hover:opacity-90"
         style={{ background: 'var(--brand-orange)' }}
       >
-        Next: Workload Details →
+        {t('calc.nextWorkload')}
       </button>
     </div>
   )
@@ -299,18 +301,19 @@ function Step2({
   state: WizardState
   dispatch: React.Dispatch<Action>
 }) {
+  const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-6">
       {/* Workload mix */}
       <CardWithAccent>
-        <SectionLabel>Workload Mix</SectionLabel>
+        <SectionLabel>{t('calc.workloadMix')}</SectionLabel>
         <SliderRow
-          label="AI workload percentage"
+          label={t('calc.aiWorkloadPct')}
           value={state.aiPct}
           min={0} max={100}
           suffix="%"
           onChange={(v) => dispatch({ type: 'SET_AI_PCT', aiPct: v })}
-          hint={`${100 - state.aiPct}% BI / Dashboards + ${state.aiPct}% AI / Agents`}
+          hint={`${100 - state.aiPct}% ${t('calc.biDashboards')} + ${state.aiPct}% ${t('calc.aiAgents')}`}
         />
         {state.aiPct >= 20 && (
           <div
@@ -318,41 +321,41 @@ function Step2({
             style={{ background: 'rgba(200,117,48,0.07)', border: '1px solid rgba(200,117,48,0.2)', color: 'var(--text-muted)' }}
           >
             {state.aiPct >= 50
-              ? `At ${state.aiPct}% AI mix, agents re-query every run — Mosaic adds up to +${Math.round(state.aiPct / 100 * 15)}pp deflection bonus.`
-              : `AI agents re-query without caching awareness — adds +${Math.round(state.aiPct / 100 * 15)}pp to deflection rate.`}
+              ? t('calc.aiHighMixBonus', { pct: state.aiPct, bonus: Math.round(state.aiPct / 100 * 15) })
+              : t('calc.aiLowMixBonus', { bonus: Math.round(state.aiPct / 100 * 15) })}
           </div>
         )}
       </CardWithAccent>
 
       {/* Advanced: consumption + deflection */}
       <CardWithAccent>
-        <SectionLabel>Advanced Settings</SectionLabel>
+        <SectionLabel>{t('calc.advancedSettings')}</SectionLabel>
         <div className="flex flex-col gap-5">
           <SliderRow
-            label="Data access layer % of total spend"
+            label={t('calc.dataAccessPct')}
             value={state.consumptionPct}
             min={10} max={70}
             suffix="%"
             onChange={(v) => dispatch({ type: 'SET_CONSUMPTION_PCT', pct: v })}
-            hint="Portion of cloud spend attributable to query/compute layer (default set by segment)"
+            hint={t('calc.dataAccessHint')}
           />
           <SliderRow
-            label="Expected cache deflection rate"
+            label={t('calc.deflectionRateLabel')}
             value={state.deflectionPct}
             min={10} max={95}
             suffix="%"
             onChange={(v) => dispatch({ type: 'SET_DEFLECTION_PCT', pct: v })}
-            hint="% of queries Mosaic can serve from cache (default set by segment benchmarks)"
+            hint={t('calc.deflectionHint')}
           />
         </div>
       </CardWithAccent>
 
       {/* Scenario + growth */}
       <CardWithAccent>
-        <SectionLabel>Scenario & Growth Rate</SectionLabel>
+        <SectionLabel>{t('calc.scenarioGrowth')}</SectionLabel>
         <div className="flex flex-col gap-4">
           <div>
-            <p className="text-sm mb-2" style={{ color: 'var(--text-muted)' }}>Savings scenario</p>
+            <p className="text-sm mb-2" style={{ color: 'var(--text-muted)' }}>{t('calc.savingsScenario')}</p>
             <div className="flex gap-2">
               {(Object.keys(SENSITIVITY) as ScenarioKey[]).map((key) => (
                 <button
@@ -375,7 +378,7 @@ function Step2({
           </div>
 
           <div>
-            <p className="text-sm mb-2" style={{ color: 'var(--text-muted)' }}>Annual cloud spend growth</p>
+            <p className="text-sm mb-2" style={{ color: 'var(--text-muted)' }}>{t('calc.annualGrowth')}</p>
             <div className="flex gap-2">
               {GROWTH_RATES.map((rate) => (
                 <button
@@ -402,14 +405,14 @@ function Step2({
           className="flex-none px-6 py-3 rounded-xl font-semibold transition-all"
           style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
         >
-          ← Back
+          {t('calc.back')}
         </button>
         <button
           onClick={() => dispatch({ type: 'GO_TO_STEP', step: 3 })}
           className="flex-1 py-3 rounded-xl font-semibold text-white transition-all hover:opacity-90"
           style={{ background: 'var(--brand-orange)' }}
         >
-          See My Results →
+          {t('calc.seeResults')}
         </button>
       </div>
     </div>
@@ -435,6 +438,7 @@ function Step3({
   onExportPDF: (contact: { firstName: string; email: string; company: string }) => void
   toast: string
 }) {
+  const { t } = useTranslation()
   const results = calculateROI({
     size: state.size,
     platforms: state.platforms,
@@ -468,9 +472,9 @@ function Step3({
   const aiVariabilityNote = getAIVariabilityNote(state.aiPct)
 
   const yearRows = [
-    { label: 'Year 1', sav: results.yr1, spend: state.spend },
-    { label: 'Year 2', sav: results.yr2, spend: state.spend * (1 + r) },
-    { label: 'Year 3', sav: results.yr3, spend: state.spend * Math.pow(1 + r, 2) },
+    { label: t('calc.yr1'), sav: results.yr1, spend: state.spend },
+    { label: t('calc.yr2'), sav: results.yr2, spend: state.spend * (1 + r) },
+    { label: t('calc.yr3'), sav: results.yr3, spend: state.spend * Math.pow(1 + r, 2) },
   ]
 
   return (
@@ -510,29 +514,27 @@ function Step3({
           </span>
           {aiBonus > 0 && (
             <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-white/20 text-white">
-              +{aiBonus}pp AI boost
+              {t('calc.aiBoostLabel', { bonus: aiBonus })}
             </span>
           )}
         </div>
-        <p className="text-xs font-semibold text-white/60 uppercase tracking-widest mb-2">Estimated Year 1 Savings</p>
+        <p className="text-xs font-semibold text-white/60 uppercase tracking-widest mb-2">{t('calc.estYr1Savings')}</p>
         <p className="text-6xl font-bold text-white mb-2">{fmt$(results.yr1)}</p>
         <p className="text-sm text-white/60">
-          {state.aiPct >= 50
-            ? 'per year — capping AI infrastructure costs before they spiral'
-            : `per year off your consumption bill`}
+          {state.aiPct >= 50 ? t('calc.perYearAI') : t('calc.perYearBI')}
         </p>
         <p className="text-xs text-white/40 mt-2">
-          Confidence range: {fmt$(results.confLow)} – {fmt$(results.confHigh)}
+          {t('calc.confidenceRange')} {fmt$(results.confLow)} – {fmt$(results.confHigh)}
         </p>
       </div>
 
       {/* Metrics grid */}
       <div className="grid grid-cols-2 gap-3">
         {[
-          { label: 'Bill Reduction', value: results.pctBill.toFixed(1) + '%', sub: 'of total cloud spend' },
-          { label: 'Queries Deflected', value: fmtQ(results.deflQ), sub: 'per year from cache' },
-          { label: '3-Year Total', value: fmt$(results.total3yr), sub: 'cumulative savings' },
-          { label: 'Cost / Query', value: '$' + results.cpqBefore.toFixed(2), sub: 'before Mosaic' },
+          { label: t('calc.billReduction'), value: results.pctBill.toFixed(1) + '%', sub: t('calc.billReductionSub') },
+          { label: t('calc.queriesDeflected'), value: fmtQ(results.deflQ), sub: t('calc.queriesDeflectedSub') },
+          { label: t('calc.total3yr'), value: fmt$(results.total3yr), sub: t('calc.total3yrSub') },
+          { label: t('calc.costPerQueryLabel'), value: '$' + results.cpqBefore.toFixed(2), sub: t('calc.costPerQuerySub') },
         ].map(({ label, value, sub }) => (
           <CardWithAccent key={label}>
             <p className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-dim)' }}>{label}</p>
@@ -544,13 +546,13 @@ function Step3({
 
       {/* Before / After */}
       <CardWithAccent>
-        <SectionLabel>Before vs. After Mosaic</SectionLabel>
+        <SectionLabel>{t('calc.beforeAfterTitle')}</SectionLabel>
         <div className="grid grid-cols-3 gap-2 text-center mb-3">
           {[
-            { label: 'Metric', before: 'Before', after: 'After', isHeader: true },
-            { label: 'Consumption Spend', before: fmt$(results.consumption), after: fmt$(results.spendAfter) },
-            { label: 'Live Queries / yr', before: fmtQ(results.liveQ), after: fmtQ(results.liveAfterQ) },
-            { label: 'Cost per Query', before: '$' + results.cpqBefore.toFixed(2), after: '$' + results.cpqAfter.toFixed(2) },
+            { label: t('calc.metricCol'), before: t('calc.beforeCol'), after: t('calc.afterCol'), isHeader: true },
+            { label: t('calc.consumptionSpend'), before: fmt$(results.consumption), after: fmt$(results.spendAfter) },
+            { label: t('calc.liveQueriesYr'), before: fmtQ(results.liveQ), after: fmtQ(results.liveAfterQ) },
+            { label: t('calc.costPerQueryRow'), before: '$' + results.cpqBefore.toFixed(2), after: '$' + results.cpqAfter.toFixed(2) },
           ].map(({ label, before, after, isHeader }, i) => (
             <div key={i} className={`contents text-xs ${isHeader ? 'font-semibold' : ''}`}>
               <div className="py-1.5 text-left" style={{ color: isHeader ? 'var(--text-dim)' : 'var(--text-muted)', borderBottom: '1px solid var(--border)' }}>{label}</div>
@@ -566,13 +568,13 @@ function Step3({
               className="flex items-center justify-center text-xs text-white font-medium transition-all"
               style={{ width: `${Math.round(results.effectiveDPct * 100)}%`, background: 'var(--brand-orange)' }}
             >
-              {Math.round(results.effectiveDPct * 100)}% Cached
+              {Math.round(results.effectiveDPct * 100)}% {t('calc.cached')}
             </div>
             <div
               className="flex items-center justify-center text-xs font-medium transition-all"
               style={{ width: `${Math.round((1 - results.effectiveDPct) * 100)}%`, background: 'var(--border)', color: 'var(--text-dim)' }}
             >
-              {Math.round((1 - results.effectiveDPct) * 100)}% Live
+              {Math.round((1 - results.effectiveDPct) * 100)}% {t('calc.live')}
             </div>
           </div>
         </div>
@@ -580,7 +582,7 @@ function Step3({
 
       {/* 3-Year projection */}
       <CardWithAccent>
-        <SectionLabel>3-Year Cumulative Savings ({state.growthRate}% annual growth)</SectionLabel>
+        <SectionLabel>{t('calc.yr3CumulativeTitle', { rate: state.growthRate })}</SectionLabel>
         <div className="flex flex-col gap-3">
           {yearRows.map(({ label, sav, spend: yrSpend }, i) => {
             const pct = results.yr3 > 0 ? Math.round((sav / results.yr3) * 100) : 0
@@ -593,7 +595,7 @@ function Step3({
                     className="h-full rounded-full flex items-center px-2 transition-all duration-500"
                     style={{ width: `${Math.max(pct, 5)}%`, background: `rgba(200,117,48,${barOpacity})` }}
                   >
-                    <span className="text-xs text-white/70 truncate">{fmt$(yrSpend)} spend</span>
+                    <span className="text-xs text-white/70 truncate">{fmt$(yrSpend)} {t('calc.spend')}</span>
                   </div>
                 </div>
                 <span className="text-sm font-semibold w-16 text-right tabular-nums" style={{ color: 'var(--brand-orange)' }}>{fmt$(sav)}</span>
@@ -602,14 +604,14 @@ function Step3({
           })}
         </div>
         <div className="mt-4 pt-4 flex justify-between items-center" style={{ borderTop: '1px solid var(--border)' }}>
-          <span className="text-sm font-semibold" style={{ color: 'var(--text-muted)' }}>3-Year Total Savings</span>
+          <span className="text-sm font-semibold" style={{ color: 'var(--text-muted)' }}>{t('calc.total3yrLabel')}</span>
           <span className="text-2xl font-bold tabular-nums" style={{ color: 'var(--brand-orange)' }}>{fmt$(results.total3yr)}</span>
         </div>
       </CardWithAccent>
 
       {/* AI Impact panel */}
       <CardWithAccent>
-        <SectionLabel>AI Workload Impact</SectionLabel>
+        <SectionLabel>{t('calc.aiImpact')}</SectionLabel>
         <div className="flex gap-2 mb-3">
           <div className="flex-1 rounded-lg overflow-hidden" style={{ height: '8px', background: 'var(--border)' }}>
             <div style={{ width: `${biPct}%`, height: '100%', background: 'rgba(200,117,48,0.5)' }} />
@@ -624,11 +626,11 @@ function Step3({
         </div>
         <div className="grid grid-cols-2 gap-3 mb-3">
           <div className="p-3 rounded-lg" style={{ background: 'var(--input-bg)' }}>
-            <p className="text-xs mb-1" style={{ color: 'var(--text-dim)' }}>AI Spend Today</p>
+            <p className="text-xs mb-1" style={{ color: 'var(--text-dim)' }}>{t('calc.aiSpendToday')}</p>
             <p className="text-lg font-bold" style={{ color: 'var(--text)' }}>{fmt$(results.aiSpendNow)}</p>
           </div>
           <div className="p-3 rounded-lg" style={{ background: 'var(--input-bg)' }}>
-            <p className="text-xs mb-1" style={{ color: 'var(--text-dim)' }}>AI Spend Yr 3</p>
+            <p className="text-xs mb-1" style={{ color: 'var(--text-dim)' }}>{t('calc.aiSpendYr3')}</p>
             <p className="text-lg font-bold" style={{ color: 'var(--brand-orange)' }}>{fmt$(results.aiSpendYr3)}</p>
           </div>
         </div>
@@ -641,21 +643,21 @@ function Step3({
 
       {/* Variable → Predictable */}
       <CardWithAccent>
-        <SectionLabel>Variable → Predictable Costs</SectionLabel>
+        <SectionLabel>{t('calc.variablePredictable')}</SectionLabel>
         <div className="grid grid-cols-2 gap-4">
           {[
-            { period: 'Today', before: results.consumption, after: results.spendAfter },
-            { period: 'Year 3', before: results.consumptionYr3, after: results.spendAfterYr3 },
+            { period: t('calc.today'), before: results.consumption, after: results.spendAfter },
+            { period: t('calc.yr3'), before: results.consumptionYr3, after: results.spendAfterYr3 },
           ].map(({ period, before, after }) => (
             <div key={period}>
               <p className="text-xs font-semibold mb-2" style={{ color: 'var(--text-dim)' }}>{period}</p>
               <div className="flex flex-col gap-1">
                 <div className="flex justify-between text-xs">
-                  <span style={{ color: 'var(--text-muted)' }}>Before</span>
+                  <span style={{ color: 'var(--text-muted)' }}>{t('calc.beforeCol')}</span>
                   <span style={{ color: 'var(--text)' }}>{fmt$(before)}</span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span style={{ color: 'var(--text-muted)' }}>After</span>
+                  <span style={{ color: 'var(--text-muted)' }}>{t('calc.afterCol')}</span>
                   <span style={{ color: '#4ade80' }}>{fmt$(after)}</span>
                 </div>
               </div>
@@ -664,24 +666,24 @@ function Step3({
         </div>
         <p className="mt-3 text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
           {state.aiPct >= 50
-            ? `With ${state.aiPct}% AI workloads, every new model, agent, or pipeline you add escalates cloud spend unpredictably. Mosaic makes that cost fixed.`
-            : `Mosaic replaces unpredictable query-driven consumption with a fixed semantic layer — every new user, dashboard, or AI agent doesn't automatically drive up your cloud bill.`}
+            ? t('calc.predictableHighAI', { pct: state.aiPct })
+            : t('calc.predictableLowAI')}
         </p>
       </CardWithAccent>
 
       {/* Cost of inaction */}
       <CardWithAccent>
-        <SectionLabel>Cost of Inaction</SectionLabel>
+        <SectionLabel>{t('calc.costOfInaction')}</SectionLabel>
         <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
           {state.aiPct >= 50
-            ? `At ${state.aiPct}% AI workload mix and ${state.growthRate}% growth, your cloud bill compounds faster than your business value.`
-            : `Without Mosaic, your cloud consumption spend compounds at your selected growth rate.`}
+            ? t('calc.inactionHighAI', { pct: state.aiPct, rate: state.growthRate })
+            : t('calc.inactionLowAI')}
         </p>
         <div className="flex gap-3">
           {[
-            { label: 'Year 1', value: results.inactionYr1 },
-            { label: 'Year 2', value: results.inactionYr2 },
-            { label: 'Year 3', value: results.inactionYr3 },
+            { label: t('calc.yr1'), value: results.inactionYr1 },
+            { label: t('calc.yr2'), value: results.inactionYr2 },
+            { label: t('calc.yr3'), value: results.inactionYr3 },
           ].map(({ label, value }) => (
             <div key={label} className="flex-1 p-3 rounded-lg text-center" style={{ background: 'var(--input-bg)' }}>
               <p className="text-xs mb-1" style={{ color: 'var(--text-dim)' }}>{label}</p>
@@ -694,14 +696,14 @@ function Step3({
       {/* Lead capture */}
       <CardWithAccent>
         <div className="flex items-center justify-between mb-3">
-          <SectionLabel>Save This Analysis</SectionLabel>
+          <SectionLabel>{t('calc.saveAnalysis')}</SectionLabel>
           {leads.length > 0 && (
             <button
               onClick={onOpenPanel}
               className="text-xs px-3 py-1 rounded-full font-medium transition-all"
               style={{ background: 'rgba(200,117,48,0.15)', border: '1px solid rgba(200,117,48,0.3)', color: 'var(--brand-orange)' }}
             >
-              {leads.length} Saved Lead{leads.length !== 1 ? 's' : ''} ↗
+              {t(leads.length === 1 ? 'calc.savedLeadsBtn_one' : 'calc.savedLeadsBtn_other', { count: leads.length })}
             </button>
           )}
         </div>
@@ -709,7 +711,7 @@ function Step3({
           <div className="grid grid-cols-2 gap-3">
             <input
               type="text"
-              placeholder="First name"
+              placeholder={t('calc.firstNamePlaceholder')}
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               className="px-3 py-2 rounded-lg text-sm outline-none"
@@ -717,7 +719,7 @@ function Step3({
             />
             <input
               type="email"
-              placeholder="Email"
+              placeholder={t('calc.emailPlaceholder')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="px-3 py-2 rounded-lg text-sm outline-none"
@@ -726,14 +728,14 @@ function Step3({
           </div>
           <input
             type="text"
-            placeholder="Company"
+            placeholder={t('calc.companyPlaceholder')}
             value={company}
             onChange={(e) => setCompany(e.target.value)}
             className="px-3 py-2 rounded-lg text-sm outline-none"
             style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
           />
           <p className="text-xs" style={{ color: 'var(--text-dim)' }}>
-            {contactOk ? 'Ready — tap Save Lead to capture' : 'Enter name, email & company to save'}
+            {contactOk ? t('calc.contactReady') : t('calc.contactNeeded')}
           </p>
           <div className="flex gap-3">
             <button
@@ -747,14 +749,14 @@ function Step3({
                 opacity: justSaved ? 0.9 : 1,
               }}
             >
-              {justSaved ? '✓ Saved!' : '💾 Save Lead'}
+              {justSaved ? t('calc.saveLeadDone') : t('calc.saveLead')}
             </button>
             <button
               onClick={() => onExportPDF({ firstName: firstName.trim() || 'Prospect', email: email.trim() || '—', company: company.trim() || 'Your Company' })}
               className="flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all"
               style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
             >
-              📄 Export PDF
+              {t('calc.exportPDF')}
             </button>
           </div>
         </div>
@@ -775,7 +777,7 @@ function Step3({
         className="px-6 py-3 rounded-xl font-semibold transition-all self-start"
         style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
       >
-        ← Adjust Settings
+        {t('calc.adjustSettings')}
       </button>
     </div>
   )
@@ -789,6 +791,7 @@ function LeadsPanel({ leads, onClose, onDelete, onExportCSV }: {
   onDelete: (id: number) => void
   onExportCSV: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <>
       {/* Overlay */}
@@ -808,8 +811,10 @@ function LeadsPanel({ leads, onClose, onDelete, onExportCSV }: {
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--border)' }}>
           <div>
-            <p className="font-semibold" style={{ color: 'var(--text)' }}>Saved Leads</p>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{leads.length} contact{leads.length !== 1 ? 's' : ''} — saved to this browser</p>
+            <p className="font-semibold" style={{ color: 'var(--text)' }}>{t('calc.savedLeadsTitle')}</p>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>
+              {t(leads.length === 1 ? 'calc.contactsSaved_one' : 'calc.contactsSaved_other', { count: leads.length })}
+            </p>
           </div>
           <button onClick={onClose} className="p-2 rounded-lg" style={{ color: 'var(--text-muted)' }}>✕</button>
         </div>
@@ -821,7 +826,7 @@ function LeadsPanel({ leads, onClose, onDelete, onExportCSV }: {
               className="text-xs px-3 py-1.5 rounded-lg font-medium transition-all"
               style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
             >
-              Export CSV
+              {t('calc.exportCSV')}
             </button>
           </div>
         )}
@@ -830,7 +835,7 @@ function LeadsPanel({ leads, onClose, onDelete, onExportCSV }: {
           {leads.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-3xl mb-3">📋</p>
-              <p className="text-sm" style={{ color: 'var(--text-dim)' }}>No leads yet.<br />Fill in contact info on the results page.</p>
+              <p className="text-sm" style={{ color: 'var(--text-dim)' }}>{t('calc.noLeadsMsg').split('\n').map((line, i) => <span key={i}>{line}{i === 0 && <br />}</span>)}</p>
             </div>
           ) : (
             leads.map((lead) => (
@@ -846,7 +851,7 @@ function LeadsPanel({ leads, onClose, onDelete, onExportCSV }: {
                     <p className="text-xs" style={{ color: 'var(--text-dim)' }}>{lead.email}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs" style={{ color: 'var(--text-dim)' }}>Yr 1 Savings</p>
+                    <p className="text-xs" style={{ color: 'var(--text-dim)' }}>{t('calc.yr1SavingsLabel')}</p>
                     <p className="font-bold" style={{ color: 'var(--brand-orange)' }}>{fmt$(lead.savings)}</p>
                     <p className="text-xs" style={{ color: 'var(--text-dim)' }}>3yr: {fmt$(lead.total3yr)}</p>
                   </div>
@@ -863,7 +868,7 @@ function LeadsPanel({ leads, onClose, onDelete, onExportCSV }: {
                     className="text-xs px-2 py-1 rounded"
                     style={{ color: '#ef4444' }}
                   >
-                    Remove
+                    {t('calc.remove')}
                   </button>
                 </div>
               </div>
@@ -878,6 +883,7 @@ function LeadsPanel({ leads, onClose, onDelete, onExportCSV }: {
 // ─── Root ──────────────────────────────────────────────────────────────────────
 
 export default function MosaicCalculator() {
+  const { t } = useTranslation()
   const [state, dispatch] = useReducer(reducer, undefined, initialState)
   const [leads, setLeads] = useState<Lead[]>([])
   const [panelOpen, setPanelOpen] = useState(false)
@@ -928,7 +934,7 @@ export default function MosaicCalculator() {
     const updated = [lead, ...leads]
     setLeads(updated)
     saveLeads(updated)
-    showToast(`✓ ${contact.firstName} saved!`)
+    showToast(t('calc.toastSaved', { name: contact.firstName }))
   }, [state, leads, showToast])
 
   const handleDeleteLead = useCallback((id: number) => {
@@ -952,7 +958,7 @@ export default function MosaicCalculator() {
     const a = document.createElement('a')
     a.href = url; a.download = `mosaic_leads_${new Date().toISOString().slice(0, 10)}.csv`; a.click()
     URL.revokeObjectURL(url)
-    showToast(`Exported ${leads.length} leads to CSV`)
+    showToast(t('calc.toastCSV', { count: leads.length }))
   }, [leads, showToast])
 
   const handleExportPDF = useCallback(async (contact: { firstName: string; email: string; company: string }) => {

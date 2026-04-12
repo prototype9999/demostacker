@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { AppConfig, ContentType, DemoEvent, Topic, Video } from '@/lib/types'
 import { supabase } from '@/lib/supabase'
@@ -19,6 +20,7 @@ function getLocalFilename(url: string): string {
 
 export default function AdminPage() {
   const router = useRouter()
+  const { t } = useTranslation()
   const [user, setUser] = useState<User | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [config, setConfig] = useState<AppConfig>({ events: [], activeEventId: '' })
@@ -408,15 +410,15 @@ export default function AdminPage() {
   }, [config])
 
   const bundleLabel =
-    bundleStatus === 'loading' ? '⏳ Preparing bundle…' :
-    bundleStatus === 'done'    ? '✓ Downloaded!' :
-    bundleStatus === 'error'   ? '⚠ Bundle unavailable' :
-    '⬇ Download USB Bundle'
+    bundleStatus === 'loading' ? t('admin.preparingBundle') :
+    bundleStatus === 'done'    ? t('admin.downloaded') :
+    bundleStatus === 'error'   ? t('admin.bundleUnavailable') :
+    t('admin.downloadBundle')
 
   if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg)' }}>
-        <div style={{ color: 'var(--text-muted)' }}>{authLoading ? 'Checking authentication…' : 'Loading…'}</div>
+        <div style={{ color: 'var(--text-muted)' }}>{authLoading ? t('common.checkingAuth') : t('common.loading')}</div>
       </div>
     )
   }
@@ -428,9 +430,9 @@ export default function AdminPage() {
         {/* Header */}
         <div className="flex items-start justify-between mb-8 gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold">DemoStacker Admin</h1>
+            <h1 className="text-2xl font-extrabold">{t('admin.title')}</h1>
             <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Signed in as <span className="font-medium">{user?.email}</span>
+              {t('admin.signedInAs')} <span className="font-medium">{user?.email}</span>
             </p>
           </div>
 
@@ -454,7 +456,7 @@ export default function AdminPage() {
                   style={{ left: offlineMode ? '2px' : 'calc(100% - 14px)' }}
                 />
               </span>
-              {offlineMode ? '📴 Offline Mode' : '🌐 Online Mode'}
+              {offlineMode ? t('admin.offlineMode') : t('admin.onlineMode')}
             </button>
 
             {/* Sign out */}
@@ -463,7 +465,7 @@ export default function AdminPage() {
               className="text-xs px-2 py-1 rounded transition-colors hover:opacity-80"
               style={{ color: 'var(--text-dim)' }}
             >
-              Sign out
+              {t('common.signOut')}
             </button>
 
             {/* Primary action */}
@@ -482,7 +484,7 @@ export default function AdminPage() {
                   className="text-xs transition-colors"
                   style={{ color: 'var(--text-dim)' }}
                 >
-                  {saveStatus === 'downloaded' ? '✓ Downloaded' : 'config.json only ↓'}
+                  {saveStatus === 'downloaded' ? t('admin.downloaded') : t('admin.configOnly')}
                 </button>
               </div>
             ) : (
@@ -493,14 +495,14 @@ export default function AdminPage() {
                   className="text-xs transition-colors"
                   style={{ color: 'var(--text-dim)' }}
                 >
-                  View Hub ↗
+                  {t('admin.viewHub')}
                 </a>
                 <button
                   onClick={saveToApp}
                   className="px-5 py-2.5 rounded-lg font-semibold text-sm transition-all"
                   style={{ backgroundColor: '#FCA311', color: '#fff' }}
                 >
-                  {saveStatus === 'saved' ? '✓ Saved!' : '💾 Save to App'}
+                  {saveStatus === 'saved' ? t('admin.saved') : t('admin.saveToApp')}
                 </button>
               </div>
             )}
@@ -513,7 +515,7 @@ export default function AdminPage() {
           style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
         >
           <h2 className="font-bold text-sm uppercase tracking-wider mb-3" style={{ color: 'var(--text-muted)' }}>
-            Events
+            {t('admin.events')}
           </h2>
 
           <div className="flex flex-wrap gap-2 mb-3">
@@ -534,13 +536,13 @@ export default function AdminPage() {
                   onClick={(e) => e.stopPropagation()}
                   className="bg-transparent font-semibold text-sm focus:outline-none w-28"
                   style={{ color: event.id === editingEventId ? '#fff' : 'var(--text)' }}
-                  title="Click to rename"
+                  title={t('admin.renameTitle')}
                 />
                 <button
                   onClick={(e) => { e.stopPropagation(); exportEvent(event) }}
                   className="text-xs opacity-50 hover:opacity-100 transition-opacity leading-none"
                   style={{ color: event.id === editingEventId ? '#fff' : 'var(--text)' }}
-                  title="Export event as JSON"
+                  title={t('admin.exportEventTitle')}
                 >
                   ⬇
                 </button>
@@ -549,7 +551,7 @@ export default function AdminPage() {
                     onClick={(e) => { e.stopPropagation(); deleteEvent(event.id) }}
                     className="text-xs opacity-50 hover:opacity-100 transition-opacity leading-none"
                     style={{ color: event.id === editingEventId ? '#fff' : 'var(--text)' }}
-                    title="Delete event"
+                    title={t('admin.deleteEventTitle')}
                   >
                     ✕
                   </button>
@@ -567,7 +569,7 @@ export default function AdminPage() {
                     if (e.key === 'Enter') addEvent()
                     if (e.key === 'Escape') { setShowNewEventInput(false); setNewEventName('') }
                   }}
-                  placeholder="Event name…"
+                  placeholder={t('admin.eventNamePlaceholder')}
                   autoFocus
                   className="rounded-lg px-3 py-2 text-sm focus:outline-none"
                   style={{ background: 'var(--input-bg)', border: '1px solid #FCA311', color: 'var(--text)', width: 160 }}
@@ -577,7 +579,7 @@ export default function AdminPage() {
                   className="px-3 py-2 rounded-lg text-sm font-semibold"
                   style={{ backgroundColor: '#FCA311', color: '#fff' }}
                 >
-                  Add
+                  {t('admin.add')}
                 </button>
                 <button
                   onClick={() => { setShowNewEventInput(false); setNewEventName('') }}
@@ -594,14 +596,14 @@ export default function AdminPage() {
                   className="rounded-lg px-3 py-2 text-sm font-medium border transition-colors"
                   style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
                 >
-                  + New Event
+                  {t('admin.newEvent')}
                 </button>
                 <label
                   className="rounded-lg px-3 py-2 text-sm font-medium border transition-colors cursor-pointer"
                   style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
-                  title="Import event from JSON"
+                  title={t('admin.importEventTitle')}
                 >
-                  📥 Import Event
+                  {t('admin.importEvent')}
                   <input type="file" accept=".json" className="hidden" onChange={handleEventImport} />
                 </label>
               </>
@@ -610,11 +612,11 @@ export default function AdminPage() {
 
           {editingEvent && (
             <p className="text-xs" style={{ color: 'var(--text-dim)' }}>
-              Editing:{' '}
+              {t('admin.editing')}{' '}
               <span className="font-semibold" style={{ color: '#FCA311' }}>
                 {editingEvent.name}
               </span>{' '}
-              · {editingEvent.topics.length} topic(s) · Hub displays the active (highlighted) event
+              · {editingEvent.topics.length} {t('admin.topicCount')} · {t('admin.editingInfo')}
             </p>
           )}
         </section>
@@ -625,15 +627,15 @@ export default function AdminPage() {
             className="mb-8 p-4 rounded-xl"
             style={{ border: '1px solid var(--border)', background: 'var(--surface)' }}
           >
-            <p className="font-semibold mb-2">📴 Offline / USB Mode</p>
+            <p className="font-semibold mb-2">{t('admin.offlineBannerTitle')}</p>
             <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>
-              Configure your event, then download a ready-to-run USB bundle with your setup pre-loaded.
+              {t('admin.offlineBannerDesc')}
             </p>
             <ol className="text-sm list-decimal list-inside space-y-1 mb-4" style={{ color: 'var(--text-muted)' }}>
-              <li>Add your topics and content items below</li>
-              <li>Click <strong>⬇ Download USB Bundle</strong> — your config is baked in</li>
-              <li>Unzip and copy files into their folders: <code className="text-orange-400">demostacker/videos/</code>, <code className="text-orange-400">demostacker/images/</code>, or <code className="text-orange-400">demostacker/pdfs/</code></li>
-              <li>Run <code className="text-orange-400">start-windows.bat</code> or <code className="text-orange-400">start-mac.sh</code></li>
+              <li>{t('admin.offlineStep1')}</li>
+              <li>{t('admin.offlineStep2')}</li>
+              <li>{t('admin.offlineStep3')} <code className="text-orange-400">demostacker/videos/</code>, <code className="text-orange-400">demostacker/images/</code>, {t('admin.offlineStep3b')} <code className="text-orange-400">demostacker/pdfs/</code></li>
+              <li>{t('admin.offlineStep4')} <code className="text-orange-400">start-windows.bat</code> {t('admin.offlineStep4b')} <code className="text-orange-400">start-mac.sh</code></li>
             </ol>
             <div className="flex flex-wrap items-center gap-3">
               <button
@@ -647,7 +649,7 @@ export default function AdminPage() {
             </div>
             {bundleStatus === 'error' && (
               <p className="mt-3 text-xs text-red-400">
-                USB bundle not found. Run <code className="text-orange-400">npm run build:usb</code> locally and redeploy.
+                {t('admin.bundleError')}
               </p>
             )}
           </div>
@@ -661,7 +663,7 @@ export default function AdminPage() {
               style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
             >
               <h2 className="font-bold text-sm uppercase tracking-wider mb-3" style={{ color: 'var(--text-muted)' }}>
-                Loop / Idle Video URL
+                {t('admin.loopVideoUrl')}
               </h2>
               {offlineMode ? (
                 <div
@@ -695,22 +697,22 @@ export default function AdminPage() {
               style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
             >
               <h2 className="font-bold text-sm uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-                Bulk Import from Excel
+                {t('admin.bulkImport')}
               </h2>
               <p className="text-xs mb-3" style={{ color: 'var(--text-dim)' }}>
-                Columns required:{' '}
+                {t('admin.bulkImportDesc')}{' '}
                 <code className="text-orange-400">Topic Name</code>,{' '}
                 <code className="text-orange-400">Video Title</code>,{' '}
                 <code className="text-orange-400">Video URL</code>
-                {' '}· Optional:{' '}
+                {' '}· {t('admin.bulkImportOptional')}{' '}
                 <code className="text-orange-400">Content Type</code>{' '}
-                <span>(video, image, pdf, slides)</span>
+                <span>{t('admin.bulkImportOptionalValues')}</span>
               </p>
               <label
                 className="inline-block cursor-pointer px-4 py-2 rounded-lg text-sm font-medium border transition-colors"
                 style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
               >
-                📂 Choose .xlsx file
+                {t('admin.chooseFile')}
                 <input type="file" accept=".xlsx,.xls" className="hidden" onChange={handleExcelUpload} />
               </label>
             </section>
@@ -719,14 +721,14 @@ export default function AdminPage() {
             <section className="mb-6">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="font-bold text-sm uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  Topics ({editingEvent.topics.length})
+                  {t('admin.topics')} ({editingEvent.topics.length})
                 </h2>
                 <button
                   onClick={addTopic}
                   className="px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors"
                   style={{ borderColor: '#FCA311', color: '#FCA311' }}
                 >
-                  + Add Topic
+                  {t('admin.addTopic')}
                 </button>
               </div>
 
@@ -767,13 +769,13 @@ export default function AdminPage() {
                         className="text-xs px-2 py-1 rounded transition-colors"
                         style={{ color: 'var(--text-muted)' }}
                       >
-                        {expandedTopic === topic.id ? 'Hide' : `Items (${topic.videos.length})`}
+                        {expandedTopic === topic.id ? t('admin.hide') : `${t('admin.items')} (${topic.videos.length})`}
                       </button>
                       <button
                         onClick={() => deleteTopic(topic.id)}
                         className="text-sm px-1"
                         style={{ color: '#ef4444' }}
-                        title="Delete topic"
+                        title={t('admin.deleteTopicTitle')}
                       >✕</button>
                     </div>
 
@@ -792,7 +794,7 @@ export default function AdminPage() {
                                 type="text"
                                 value={video.title}
                                 onChange={(e) => updateVideo(topic.id, video.id, 'title', e.target.value)}
-                                placeholder="Title"
+                                placeholder={t('admin.titlePlaceholder')}
                                 className="w-32 rounded px-2 py-1.5 text-xs focus:outline-none"
                                 style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
                               />
@@ -817,7 +819,7 @@ export default function AdminPage() {
                                       type="text"
                                       value={video.url}
                                       onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value)}
-                                      placeholder="YouTube URL, Supabase URL, or upload →"
+                                      placeholder={t('admin.urlPlaceholder')}
                                       className="flex-1 rounded px-2 py-1.5 text-xs focus:outline-none"
                                       style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
                                     />
@@ -825,7 +827,7 @@ export default function AdminPage() {
                                       <label
                                         className="flex items-center justify-center w-7 h-7 rounded cursor-pointer shrink-0"
                                         style={{ background: 'var(--surface-hover)', border: '1px solid var(--border)' }}
-                                        title="Upload file to cloud storage"
+                                        title={t('admin.uploadToCloud')}
                                       >
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-muted)' }}>
                                           <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
@@ -850,7 +852,7 @@ export default function AdminPage() {
                                       ) : uploadState[video.id].warning && uploadState[video.id].progress === 0 ? (
                                         <span style={{ color: '#f59e0b' }}>{uploadState[video.id].warning}</span>
                                       ) : (
-                                        <span style={{ color: '#FCA311' }}>Uploading… {uploadState[video.id].progress}%</span>
+                                        <span style={{ color: '#FCA311' }}>{t('admin.uploading')} {uploadState[video.id].progress}%</span>
                                       )}
                                     </div>
                                   )}
@@ -861,9 +863,9 @@ export default function AdminPage() {
                                 onChange={(e) => updateVideo(topic.id, video.id, 'content_type', (e.target.value as ContentType) || undefined)}
                                 className="rounded px-1 py-1.5 text-xs focus:outline-none"
                                 style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)', width: '88px' }}
-                                title="Content type (Auto = detect from URL extension)"
+                                title={t('admin.contentTypeTitle')}
                               >
-                                <option value="">Auto</option>
+                                <option value="">{t('admin.autoDetect')}</option>
                                 <option value="video">Video</option>
                                 <option value="image">Image</option>
                                 <option value="pdf">PDF</option>
@@ -884,7 +886,7 @@ export default function AdminPage() {
                           className="mt-3 text-xs transition-colors"
                           style={{ color: '#FCA311' }}
                         >
-                          + Add item
+                          {t('admin.addItem')}
                         </button>
                       </div>
                     )}
@@ -893,7 +895,7 @@ export default function AdminPage() {
 
                 {editingEvent.topics.length === 0 && (
                   <p className="text-sm text-center py-8" style={{ color: 'var(--text-dim)' }}>
-                    No topics yet — add one above or import from Excel.
+                    {t('admin.noTopics')}
                   </p>
                 )}
               </div>
@@ -908,14 +910,14 @@ export default function AdminPage() {
             style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
           >
             <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              Saves to your account and this browser. The hub displays the highlighted event.
+              {t('admin.saveBarDesc')}
             </p>
             <button
               onClick={saveToApp}
               className="ml-4 px-4 py-2 rounded-lg font-semibold text-sm whitespace-nowrap transition-all"
               style={{ backgroundColor: '#FCA311', color: '#fff' }}
             >
-              {saveStatus === 'saved' ? '✓ Saved!' : '💾 Save to App'}
+              {saveStatus === 'saved' ? t('admin.saved') : t('admin.saveToApp')}
             </button>
           </div>
         )}

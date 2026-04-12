@@ -2,6 +2,7 @@
 
 import { Suspense, useState, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import Image from 'next/image'
 
@@ -9,6 +10,7 @@ function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const redirect = searchParams.get('redirect') || '/'
+  const { t } = useTranslation()
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
@@ -29,7 +31,7 @@ function LoginForm() {
         if (mode === 'signup') {
           const { error } = await supabase.auth.signUp({ email, password })
           if (error) throw error
-          setSuccess('Account created! Check your email to confirm, then sign in.')
+          setSuccess(t('login.accountCreated'))
           setMode('signin')
         } else {
           const { error } = await supabase.auth.signInWithPassword({ email, password })
@@ -47,7 +49,7 @@ function LoginForm() {
         setLoading(false)
       }
     },
-    [mode, email, password, redirect, router],
+    [mode, email, password, redirect, router, t],
   )
 
   return (
@@ -63,25 +65,25 @@ function LoginForm() {
         style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
       >
         <h1 className="text-xl font-bold mb-1" style={{ color: 'var(--text)' }}>
-          {mode === 'signin' ? 'Sign in' : 'Create account'}
+          {mode === 'signin' ? t('login.signIn') : t('login.createAccount')}
         </h1>
         <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>
           {mode === 'signin'
-            ? 'Access the DemoStacker'
-            : 'Set up your DemoStacker account'}
+            ? t('login.accessHub')
+            : t('login.setupAccount')}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-muted)' }}>
-              Email
+              {t('login.email')}
             </label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              placeholder="you@example.com"
+              placeholder={t('login.emailPlaceholder')}
               className="w-full rounded-lg px-4 py-2.5 text-sm focus:outline-none transition-colors"
               style={{
                 background: 'var(--input-bg)',
@@ -93,7 +95,7 @@ function LoginForm() {
 
           <div>
             <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-muted)' }}>
-              Password
+              {t('login.password')}
             </label>
             <input
               type="password"
@@ -130,39 +132,40 @@ function LoginForm() {
             style={{ backgroundColor: '#FCA311', color: '#fff' }}
           >
             {loading
-              ? 'Please wait…'
+              ? t('login.pleaseWait')
               : mode === 'signin'
-              ? 'Sign in'
-              : 'Create account'}
+              ? t('login.signIn')
+              : t('login.createAccount')}
           </button>
         </form>
 
         <p className="mt-5 text-center text-sm" style={{ color: 'var(--text-dim)' }}>
-          {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
+          {mode === 'signin' ? t('login.noAccount') + ' ' : t('login.hasAccount') + ' '}
           <button
             onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(null); setSuccess(null) }}
             className="font-medium transition-colors"
             style={{ color: '#FCA311' }}
           >
-            {mode === 'signin' ? 'Sign up' : 'Sign in'}
+            {mode === 'signin' ? t('login.signUp') : t('login.signIn')}
           </button>
         </p>
       </div>
 
       <p className="mt-6 text-center text-xs" style={{ color: 'var(--text-dim)' }}>
-        <a href="/admin" className="hover:underline">Admin panel →</a>
+        <a href="/admin" className="hover:underline">{t('login.adminPanel')}</a>
       </p>
     </div>
   )
 }
 
 export default function LoginPage() {
+  const { t } = useTranslation()
   return (
     <div
       className="min-h-screen flex items-center justify-center px-4"
       style={{ background: 'var(--bg)' }}
     >
-      <Suspense fallback={<div style={{ color: 'var(--text-muted)' }}>Loading…</div>}>
+      <Suspense fallback={<div style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</div>}>
         <LoginForm />
       </Suspense>
     </div>

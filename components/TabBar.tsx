@@ -2,14 +2,16 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-
-const TABS = [
-  { label: 'DemoStacker', href: '/' },
-  { label: 'ROI Calculator', href: '/calculator' },
-]
+import { useTranslation } from 'react-i18next'
 
 export default function TabBar() {
   const pathname = usePathname()
+  const { t } = useTranslation()
+
+  const TABS = [
+    { label: t('tabs.hub'), href: '/' },
+    { label: t('tabs.calculator'), href: '/calculator' },
+  ]
 
   return (
     <nav

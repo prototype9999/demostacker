@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export default function ThemeToggle() {
+  const { t } = useTranslation()
   const [isDark, setIsDark] = useState(true)
 
   useEffect(() => {
@@ -27,7 +29,7 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={isDark ? t('theme.switchToLight') : t('theme.switchToDark')}
       className="text-white/50 hover:text-white/90 transition-colors p-1 rounded"
       style={{ lineHeight: 1 }}
     >

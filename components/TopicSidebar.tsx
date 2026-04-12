@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Topic, Video } from '@/lib/types'
 
 interface Props {
@@ -28,6 +29,7 @@ export default function TopicSidebar({
   onAnnotate,
   onReset,
 }: Props) {
+  const { t } = useTranslation()
   const [expandedTopicId, setExpandedTopicId] = useState<string | null>(
     activeTopic?.id ?? null
   )
@@ -170,7 +172,7 @@ export default function TopicSidebar({
             opacity: activeVideo ? 1 : 0.3,
           }}
         >
-          ✏ {annotating ? 'Stop Annotating' : 'Annotate'}
+          ✏ {annotating ? t('sidebar.stopAnnotating') : t('sidebar.annotate')}
         </button>
 
         <button
@@ -183,7 +185,7 @@ export default function TopicSidebar({
           }}
         >
           <span>{isLooping ? '⏸' : '▶'}</span>
-          {isLooping ? 'Looping…' : 'Play Loop'}
+          {isLooping ? t('sidebar.looping') : t('sidebar.playLoop')}
         </button>
 
         <button
@@ -201,7 +203,7 @@ export default function TopicSidebar({
             e.currentTarget.style.backgroundColor = 'transparent'
           }}
         >
-          ↺ Reset
+          {t('sidebar.reset')}
         </button>
       </div>
     </aside>

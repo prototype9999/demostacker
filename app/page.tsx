@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { AppConfig, Topic, Video, Shape, ToolType } from '@/lib/types'
 import { detectContentType } from '@/lib/content-type'
@@ -18,6 +19,7 @@ const DEFAULT_STROKE = 2
 
 export default function HubPage() {
   const router = useRouter()
+  const { t } = useTranslation()
   const [authLoading, setAuthLoading] = useState(true)
   const [user, setUser] = useState<User | null>(null)
   const [config, setConfig] = useState<AppConfig | null>(null)
@@ -144,7 +146,7 @@ export default function HubPage() {
   if (authLoading) {
     return (
       <div className="flex h-full items-center justify-center" style={{ background: 'var(--bg)' }}>
-        <div className="text-sm animate-pulse" style={{ color: 'var(--text-dim)' }}>Checking authentication…</div>
+        <div className="text-sm animate-pulse" style={{ color: 'var(--text-dim)' }}>{t('common.checkingAuth')}</div>
       </div>
     )
   }
@@ -152,7 +154,7 @@ export default function HubPage() {
   if (!config) {
     return (
       <div className="flex h-full items-center justify-center" style={{ background: 'var(--bg)' }}>
-        <div className="text-sm animate-pulse" style={{ color: 'var(--text-dim)' }}>Loading DemoStacker…</div>
+        <div className="text-sm animate-pulse" style={{ color: 'var(--text-dim)' }}>{t('hub.loadingApp')}</div>
       </div>
     )
   }
@@ -191,22 +193,22 @@ export default function HubPage() {
                   style={{ backgroundColor: '#FCA311', color: '#000' }}
                 >
                   {detectContentType(activeVideo.url, activeVideo.content_type) === 'video'
-                    ? '⏸ PAUSED — Draw freely'
-                    : '✏️ Annotating — Draw freely'}
+                    ? t('hub.pausedDraw')
+                    : t('hub.annotatingDraw')}
                 </div>
               )}
             </>
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
               <div className="text-6xl" style={{ color: 'var(--text-dim)' }}>▶</div>
-              <p className="text-sm" style={{ color: 'var(--text-dim)' }}>Select a topic to begin</p>
+              <p className="text-sm" style={{ color: 'var(--text-dim)' }}>{t('hub.selectTopic')}</p>
             </div>
           )}
 
           {/* Sidebar toggle button */}
           <button
             onClick={() => setSidebarOpen((v) => !v)}
-            title={sidebarOpen ? 'Hide menu' : 'Show menu'}
+            title={sidebarOpen ? t('hub.hideMenu') : t('hub.showMenu')}
             className="absolute top-3 right-3 z-40 w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all duration-150 focus:outline-none"
             style={{
               backgroundColor: 'rgba(13,27,46,0.75)',
