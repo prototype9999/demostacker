@@ -77,7 +77,7 @@
     "downloadBundle": "⬇ USB バンドルをダウンロード",
     "configOnly": "config.json のみ ↓",
     "viewHub": "ハブを表示 ↗",
-    "saveToApp": "💾 アプリに保存",
+    "saveToApp": "💾 保存",
     "saved": "✓ 保存済み！",
     "events": "イベント",
     "newEvent": "+ 新規イベント",
