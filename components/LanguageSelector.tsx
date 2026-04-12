@@ -8,6 +8,8 @@ const LANGUAGES = [
   { code: 'ja', label: '日本語' },
   { code: 'ko', label: '한국어' },
   { code: 'es', label: 'ES' },
+  { code: 'fr', label: 'FR' },
+  { code: 'it', label: 'IT' },
 ]
 
 export default function LanguageSelector() {

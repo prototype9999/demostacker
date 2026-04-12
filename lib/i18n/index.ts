@@ -4,6 +4,8 @@ import en from './locales/en.json'
 import ja from './locales/ja.json'
 import ko from './locales/ko.json'
 import es from './locales/es.json'
+import fr from './locales/fr.json'
+import it from './locales/it.json'
 
 const savedLang =
   typeof window !== 'undefined'
@@ -16,6 +18,8 @@ i18n.use(initReactI18next).init({
     ja: { translation: ja },
     ko: { translation: ko },
     es: { translation: es },
+    fr: { translation: fr },
+    it: { translation: it },
   },
   lng: savedLang,
   fallbackLng: 'en',
