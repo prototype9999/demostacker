@@ -13,6 +13,7 @@ import ContentViewer from '@/components/ContentViewer'
 import AnnotationCanvas from '@/components/AnnotationCanvas'
 import AnnotationToolbar from '@/components/AnnotationToolbar'
 import TilesView from '@/components/TilesView'
+import { useViewMode } from '@/lib/view-mode-context'
 
 const DEFAULT_TOOL: ToolType = 'pen'
 const DEFAULT_COLOR = '#EF4444'
@@ -31,7 +32,7 @@ export default function HubPage() {
   const [isPaused, setIsPaused] = useState(false)
   const [annotating, setAnnotating] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const [viewMode, setViewMode] = useState<'menu' | 'tiles'>('menu')
+  const { viewMode } = useViewMode()
 
   // Annotation state
   const [shapes, setShapes] = useState<Shape[]>([])
@@ -161,13 +162,6 @@ export default function HubPage() {
     )
   }
 
-  const viewToggleStyle = (active: boolean) => ({
-    backgroundColor: active ? '#6366F1' : 'rgba(13,27,46,0.75)',
-    color: active ? '#fff' : '#6366F1',
-    border: '1px solid rgba(99,102,241,0.35)',
-    backdropFilter: 'blur(4px)',
-  })
-
   return (
     <div className="flex h-full overflow-hidden" style={{ background: 'var(--bg)' }}>
       {/* Main content area */}
@@ -175,30 +169,11 @@ export default function HubPage() {
 
         {/* Tiles view — full-width grid, no sidebar */}
         {viewMode === 'tiles' && !activeVideo && (
-          <div className="flex-1 overflow-hidden relative">
+          <div className="flex-1 overflow-hidden">
             <TilesView
               topics={topics}
               onSelect={(topic, video) => { selectTopic(topic); selectVideo(video) }}
             />
-            {/* View selector — top-left */}
-            <div className="absolute top-3 left-3 z-40 flex gap-1">
-              <button
-                onClick={() => setViewMode('menu')}
-                title="Menu View"
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all duration-150 focus:outline-none"
-                style={viewToggleStyle(false)}
-              >
-                ☰
-              </button>
-              <button
-                onClick={() => setViewMode('tiles')}
-                title="Tiles View"
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all duration-150 focus:outline-none"
-                style={viewToggleStyle(true)}
-              >
-                ⊞
-              </button>
-            </div>
           </div>
         )}
 
@@ -322,28 +297,6 @@ export default function HubPage() {
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
                   <div className="text-6xl" style={{ color: 'var(--text-dim)' }}>▶</div>
                   <p className="text-sm" style={{ color: 'var(--text-dim)' }}>{t('hub.selectTopic')}</p>
-                </div>
-              )}
-
-              {/* View selector — top-left */}
-              {!annotating && (
-                <div className="absolute top-3 left-3 z-40 flex gap-1">
-                  <button
-                    onClick={() => setViewMode('menu')}
-                    title="Menu View"
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all duration-150 focus:outline-none"
-                    style={viewToggleStyle(true)}
-                  >
-                    ☰
-                  </button>
-                  <button
-                    onClick={() => setViewMode('tiles')}
-                    title="Tiles View"
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all duration-150 focus:outline-none"
-                    style={viewToggleStyle(false)}
-                  >
-                    ⊞
-                  </button>
                 </div>
               )}
 
