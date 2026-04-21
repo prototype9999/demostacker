@@ -123,7 +123,7 @@ export default function TilesView({ topics, onSelect }: Props) {
     setFavorites(prev => {
       const next = new Set(prev)
       next.has(videoId) ? next.delete(videoId) : next.add(videoId)
-      try { localStorage.setItem(FAVORITES_KEY, JSON.stringify([...next])) } catch {}
+      try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(Array.from(next))) } catch {}
       return next
     })
   }, [])
