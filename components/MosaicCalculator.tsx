@@ -981,10 +981,10 @@ export default function MosaicCalculator() {
       const { jsPDF } = await import('jspdf')
       const doc = new jsPDF({ unit: 'pt', format: 'letter' })
       const W = 612, H = 792
-      const orange: [number,number,number] = [99,102,241], black: [number,number,number] = [10,10,10], white: [number,number,number] = [255,255,255]
+      const orange: [number,number,number] = [250,102,15], black: [number,number,number] = [10,10,10], white: [number,number,number] = [255,255,255]
       const gray1: [number,number,number] = [247,247,247], gray2: [number,number,number] = [155,155,155], gray3: [number,number,number] = [60,60,60], gray4: [number,number,number] = [220,220,220]
       const green: [number,number,number] = [22,163,74], red: [number,number,number] = [220,38,38]
-      const orangeLight: [number,number,number] = [237,238,254]
+      const orangeLight: [number,number,number] = [255,237,224]
 
       const rf = (x: number, y: number, w: number, h: number, rad: number, color: [number,number,number]) => {
         doc.setFillColor(...color)
