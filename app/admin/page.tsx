@@ -691,33 +691,6 @@ export default function AdminPage() {
               )}
             </section>
 
-            {/* Bulk Import from Excel */}
-            <section
-              className="mb-8 p-5 rounded-xl"
-              style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-            >
-              <h2 className="font-bold text-sm uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-                {t('admin.bulkImport')}
-              </h2>
-              <p className="text-xs mb-3" style={{ color: 'var(--text-dim)' }}>
-                {t('admin.bulkImportDesc')}{' '}
-                <code className="text-orange-400">Topic Name</code>,{' '}
-                <code className="text-orange-400">Video Title</code>,{' '}
-                <code className="text-orange-400">Video URL</code>
-                {' '}· {t('admin.bulkImportOptional')}{' '}
-                <code className="text-orange-400">Content Type</code>{' '}
-                <span>{t('admin.bulkImportOptionalValues')}</span>
-              </p>
-              <label
-                className="inline-block cursor-pointer px-4 py-2 rounded-lg text-sm font-medium border transition-colors"
-                style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
-              >
-                {t('admin.chooseFile')}
-                <input type="file" accept=".xlsx,.xls" className="hidden" onChange={handleExcelUpload} />
-              </label>
-            </section>
-
-            {/* Topics List */}
             <section className="mb-6">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="font-bold text-sm uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
@@ -899,6 +872,32 @@ export default function AdminPage() {
                   </p>
                 )}
               </div>
+            </section>
+
+            {/* Bulk Import from Excel */}
+            <section
+              className="mb-8 p-5 rounded-xl"
+              style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+            >
+              <h2 className="font-bold text-sm uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                {t('admin.bulkImport')}
+              </h2>
+              <p className="text-xs mb-3" style={{ color: 'var(--text-dim)' }}>
+                {t('admin.bulkImportDesc')}{' '}
+                <code className="text-orange-400">Topic Name</code>,{' '}
+                <code className="text-orange-400">Video Title</code>,{' '}
+                <code className="text-orange-400">Video URL</code>
+                {' '}· {t('admin.bulkImportOptional')}{' '}
+                <code className="text-orange-400">Content Type</code>{' '}
+                <span>{t('admin.bulkImportOptionalValues')}</span>
+              </p>
+              <label
+                className="inline-block cursor-pointer px-4 py-2 rounded-lg text-sm font-medium border transition-colors"
+                style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
+              >
+                {t('admin.chooseFile')}
+                <input type="file" accept=".xlsx,.xls" className="hidden" onChange={handleExcelUpload} />
+              </label>
             </section>
           </>
         )}
