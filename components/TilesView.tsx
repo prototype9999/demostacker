@@ -145,7 +145,7 @@ export default function TilesView({ topics, onSelect }: Props) {
   return (
     <div
       className="w-full h-full"
-      style={{ display: 'grid', gridTemplateColumns: `repeat(${GRID_COLS}, 1fr)`, gridTemplateRows: `repeat(${totalRows}, 1fr)`, gap: '5px', padding: '5px', overflow: 'hidden' }}
+      style={{ display: 'grid', gridTemplateColumns: `repeat(${GRID_COLS}, 1fr)`, gridAutoRows: '200px', gap: '5px', padding: '5px', overflowY: 'auto' }}
     >
       {items.map(({ topic, video, contentType }, i) => {
         const p = placements[i]

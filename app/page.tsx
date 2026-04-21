@@ -32,7 +32,7 @@ export default function HubPage() {
   const [isPaused, setIsPaused] = useState(false)
   const [annotating, setAnnotating] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const { viewMode } = useViewMode()
+  const { viewMode, setBackToTilesHandler } = useViewMode()
 
   // Annotation state
   const [shapes, setShapes] = useState<Shape[]>([])
@@ -146,6 +146,20 @@ export default function HubPage() {
     setShapes((s) => s.slice(0, -1))
   }, [])
 
+  // Register "Back to Tiles" handler in TabBar when a tile is expanded
+  useEffect(() => {
+    if (viewMode === 'tiles' && activeVideo) {
+      setBackToTilesHandler(() => {
+        setActiveVideo(null)
+        setActiveTopic(null)
+        setPlaying(false)
+        setShapes([])
+      })
+    } else {
+      setBackToTilesHandler(null)
+    }
+  }, [viewMode, activeVideo, setBackToTilesHandler])
+
   if (authLoading) {
     return (
       <div className="flex h-full items-center justify-center" style={{ background: 'var(--bg)' }}>
@@ -207,28 +221,6 @@ export default function HubPage() {
                     ? t('hub.pausedDraw')
                     : t('hub.annotatingDraw')}
                 </div>
-              )}
-              {/* Back to Tiles button */}
-              {!annotating && (
-                <button
-                  onClick={() => {
-                    setActiveVideo(null)
-                    setActiveTopic(null)
-                    setPlaying(false)
-                    setShapes([])
-                  }}
-                  className="absolute top-3 left-3 z-40 flex items-center gap-1.5 px-3 h-8 rounded-lg text-sm font-semibold transition-all duration-150 focus:outline-none"
-                  style={{
-                    backgroundColor: 'rgba(13,27,46,0.85)',
-                    color: '#6366F1',
-                    border: '1px solid rgba(99,102,241,0.35)',
-                    backdropFilter: 'blur(4px)',
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#14213D' }}
-                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(13,27,46,0.85)' }}
-                >
-                  ‹ Back to Tiles
-                </button>
               )}
             </div>
             {annotating && activeVideo && (
