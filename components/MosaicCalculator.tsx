@@ -104,7 +104,7 @@ function CardWithAccent({ children, className = '' }: { children: React.ReactNod
       style={{
         background: 'var(--surface)',
         border: '1px solid var(--border)',
-        borderTop: '2px solid var(--brand-orange)',
+        borderTop: '2px solid var(--brand-accent)',
       }}
     >
       {children}
@@ -125,7 +125,7 @@ function SliderRow({
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{label}</span>
-        <span className="text-sm font-semibold tabular-nums" style={{ color: 'var(--brand-orange)' }}>
+        <span className="text-sm font-semibold tabular-nums" style={{ color: 'var(--brand-accent)' }}>
           {suffix === '$' ? fmt$(value) : `${value}${suffix}`}
         </span>
       </div>
@@ -156,7 +156,7 @@ function StepIndicator({ current }: { current: number }) {
             <div
               className="flex items-center justify-center w-7 h-7 rounded-full text-sm font-bold transition-all"
               style={{
-                background: active || done ? 'var(--brand-orange)' : 'var(--surface)',
+                background: active || done ? 'var(--brand-accent)' : 'var(--surface)',
                 border: active || done ? 'none' : '1px solid var(--border)',
                 color: active || done ? '#fff' : 'var(--text-dim)',
               }}
@@ -216,13 +216,13 @@ function Step1({
                 onClick={() => dispatch({ type: 'SET_SIZE', size: key })}
                 className="flex flex-col items-center gap-1 p-4 rounded-xl text-center transition-all"
                 style={{
-                  background: active ? 'rgba(200,117,48,0.15)' : 'var(--input-bg)',
-                  border: active ? '1.5px solid var(--brand-orange)' : '1px solid var(--border)',
-                  color: active ? 'var(--brand-orange)' : 'var(--text-muted)',
+                  background: active ? 'rgba(99,102,241,0.12)' : 'var(--input-bg)',
+                  border: active ? '1.5px solid var(--brand-accent)' : '1px solid var(--border)',
+                  color: active ? 'var(--brand-accent)' : 'var(--text-muted)',
                 }}
               >
                 <span className="text-2xl">{s.icon}</span>
-                <span className="font-semibold text-sm" style={{ color: active ? 'var(--brand-orange)' : 'var(--text)' }}>{s.label}</span>
+                <span className="font-semibold text-sm" style={{ color: active ? 'var(--brand-accent)' : 'var(--text)' }}>{s.label}</span>
                 <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{s.spendRange}</span>
               </button>
             )
@@ -242,9 +242,9 @@ function Step1({
                 onClick={() => dispatch({ type: 'TOGGLE_PLATFORM', platform: key })}
                 className="px-3 py-2 rounded-lg text-sm font-medium transition-all"
                 style={{
-                  background: active ? 'rgba(200,117,48,0.15)' : 'var(--input-bg)',
-                  border: active ? '1.5px solid var(--brand-orange)' : '1px solid var(--border)',
-                  color: active ? 'var(--brand-orange)' : 'var(--text-muted)',
+                  background: active ? 'rgba(99,102,241,0.12)' : 'var(--input-bg)',
+                  border: active ? '1.5px solid var(--brand-accent)' : '1px solid var(--border)',
+                  color: active ? 'var(--brand-accent)' : 'var(--text-muted)',
                 }}
               >
                 {label}
@@ -260,7 +260,7 @@ function Step1({
         {platformInsight && (
           <div
             className="mt-3 p-3 rounded-lg text-xs leading-relaxed"
-            style={{ background: 'rgba(200,117,48,0.07)', border: '1px solid rgba(200,117,48,0.2)', color: 'var(--text-muted)' }}
+            style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.25)', color: 'var(--text-muted)' }}
             dangerouslySetInnerHTML={{ __html: platformInsight }}
           />
         )}
@@ -284,7 +284,7 @@ function Step1({
       <button
         onClick={() => dispatch({ type: 'GO_TO_STEP', step: 2 })}
         className="w-full py-3 rounded-xl font-semibold text-white transition-all hover:opacity-90"
-        style={{ background: 'var(--brand-orange)' }}
+        style={{ background: 'var(--brand-accent)' }}
       >
         {t('calc.nextWorkload')}
       </button>
@@ -318,7 +318,7 @@ function Step2({
         {state.aiPct >= 20 && (
           <div
             className="mt-3 p-3 rounded-lg text-xs leading-relaxed"
-            style={{ background: 'rgba(200,117,48,0.07)', border: '1px solid rgba(200,117,48,0.2)', color: 'var(--text-muted)' }}
+            style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.25)', color: 'var(--text-muted)' }}
           >
             {state.aiPct >= 50
               ? t('calc.aiHighMixBonus', { pct: state.aiPct, bonus: Math.round(state.aiPct / 100 * 15) })
@@ -363,9 +363,9 @@ function Step2({
                   onClick={() => dispatch({ type: 'SET_SCENARIO', scenario: key })}
                   className="flex-1 py-2 px-3 rounded-lg text-sm font-medium capitalize transition-all"
                   style={{
-                    background: state.scenario === key ? 'rgba(200,117,48,0.15)' : 'var(--input-bg)',
-                    border: state.scenario === key ? '1.5px solid var(--brand-orange)' : '1px solid var(--border)',
-                    color: state.scenario === key ? 'var(--brand-orange)' : 'var(--text-muted)',
+                    background: state.scenario === key ? 'rgba(99,102,241,0.12)' : 'var(--input-bg)',
+                    border: state.scenario === key ? '1.5px solid var(--brand-accent)' : '1px solid var(--border)',
+                    color: state.scenario === key ? 'var(--brand-accent)' : 'var(--text-muted)',
                   }}
                 >
                   {key}
@@ -386,9 +386,9 @@ function Step2({
                   onClick={() => dispatch({ type: 'SET_GROWTH', rate })}
                   className="flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all"
                   style={{
-                    background: state.growthRate === rate ? 'rgba(200,117,48,0.15)' : 'var(--input-bg)',
-                    border: state.growthRate === rate ? '1.5px solid var(--brand-orange)' : '1px solid var(--border)',
-                    color: state.growthRate === rate ? 'var(--brand-orange)' : 'var(--text-muted)',
+                    background: state.growthRate === rate ? 'rgba(99,102,241,0.12)' : 'var(--input-bg)',
+                    border: state.growthRate === rate ? '1.5px solid var(--brand-accent)' : '1px solid var(--border)',
+                    color: state.growthRate === rate ? 'var(--brand-accent)' : 'var(--text-muted)',
                   }}
                 >
                   {rate}%
@@ -410,7 +410,7 @@ function Step2({
         <button
           onClick={() => dispatch({ type: 'GO_TO_STEP', step: 3 })}
           className="flex-1 py-3 rounded-xl font-semibold text-white transition-all hover:opacity-90"
-          style={{ background: 'var(--brand-orange)' }}
+          style={{ background: 'var(--brand-accent)' }}
         >
           {t('calc.seeResults')}
         </button>
@@ -488,9 +488,9 @@ function Step3({
               onClick={() => dispatch({ type: 'SET_SCENARIO', scenario: key })}
               className="flex-1 py-2 px-3 rounded-lg text-sm font-medium capitalize transition-all"
               style={{
-                background: state.scenario === key ? 'rgba(200,117,48,0.15)' : 'var(--input-bg)',
-                border: state.scenario === key ? '1.5px solid var(--brand-orange)' : '1px solid var(--border)',
-                color: state.scenario === key ? 'var(--brand-orange)' : 'var(--text-muted)',
+                background: state.scenario === key ? 'rgba(99,102,241,0.12)' : 'var(--input-bg)',
+                border: state.scenario === key ? '1.5px solid var(--brand-accent)' : '1px solid var(--border)',
+                color: state.scenario === key ? 'var(--brand-accent)' : 'var(--text-muted)',
               }}
             >
               {key}
@@ -503,7 +503,7 @@ function Step3({
       {/* Savings hero */}
       <div
         className="rounded-2xl p-8 text-center"
-        style={{ background: 'linear-gradient(135deg, #FCA311 0%, #c47e00 100%)' }}
+        style={{ background: 'linear-gradient(135deg, #6366F1 0%, #4338CA 100%)' }}
       >
         <div className="flex justify-center gap-3 mb-3">
           <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-white/10 text-white/70">
@@ -566,7 +566,7 @@ function Step3({
           <div className="flex gap-1 rounded-full overflow-hidden" style={{ height: '20px' }}>
             <div
               className="flex items-center justify-center text-xs text-white font-medium transition-all"
-              style={{ width: `${Math.round(results.effectiveDPct * 100)}%`, background: 'var(--brand-orange)' }}
+              style={{ width: `${Math.round(results.effectiveDPct * 100)}%`, background: 'var(--brand-accent)' }}
             >
               {Math.round(results.effectiveDPct * 100)}% {t('calc.cached')}
             </div>
@@ -593,19 +593,19 @@ function Step3({
                 <div className="flex-1 rounded-full overflow-hidden" style={{ background: 'var(--border)', height: '24px' }}>
                   <div
                     className="h-full rounded-full flex items-center px-2 transition-all duration-500"
-                    style={{ width: `${Math.max(pct, 5)}%`, background: `rgba(200,117,48,${barOpacity})` }}
+                    style={{ width: `${Math.max(pct, 5)}%`, background: `rgba(99,102,241,${barOpacity})` }}
                   >
                     <span className="text-xs text-white/70 truncate">{fmt$(yrSpend)} {t('calc.spend')}</span>
                   </div>
                 </div>
-                <span className="text-sm font-semibold w-16 text-right tabular-nums" style={{ color: 'var(--brand-orange)' }}>{fmt$(sav)}</span>
+                <span className="text-sm font-semibold w-16 text-right tabular-nums" style={{ color: 'var(--brand-accent)' }}>{fmt$(sav)}</span>
               </div>
             )
           })}
         </div>
         <div className="mt-4 pt-4 flex justify-between items-center" style={{ borderTop: '1px solid var(--border)' }}>
           <span className="text-sm font-semibold" style={{ color: 'var(--text-muted)' }}>{t('calc.total3yrLabel')}</span>
-          <span className="text-2xl font-bold tabular-nums" style={{ color: 'var(--brand-orange)' }}>{fmt$(results.total3yr)}</span>
+          <span className="text-2xl font-bold tabular-nums" style={{ color: 'var(--brand-accent)' }}>{fmt$(results.total3yr)}</span>
         </div>
       </CardWithAccent>
 
@@ -614,10 +614,10 @@ function Step3({
         <SectionLabel>{t('calc.aiImpact')}</SectionLabel>
         <div className="flex gap-2 mb-3">
           <div className="flex-1 rounded-lg overflow-hidden" style={{ height: '8px', background: 'var(--border)' }}>
-            <div style={{ width: `${biPct}%`, height: '100%', background: 'rgba(200,117,48,0.5)' }} />
+            <div style={{ width: `${biPct}%`, height: '100%', background: 'rgba(99,102,241,0.5)' }} />
           </div>
           <div className="flex-1 rounded-lg overflow-hidden" style={{ height: '8px', background: 'var(--border)' }}>
-            <div style={{ width: `${state.aiPct}%`, height: '100%', background: 'var(--brand-orange)' }} />
+            <div style={{ width: `${state.aiPct}%`, height: '100%', background: 'var(--brand-accent)' }} />
           </div>
         </div>
         <div className="flex justify-between text-xs mb-3" style={{ color: 'var(--text-dim)' }}>
@@ -631,7 +631,7 @@ function Step3({
           </div>
           <div className="p-3 rounded-lg" style={{ background: 'var(--input-bg)' }}>
             <p className="text-xs mb-1" style={{ color: 'var(--text-dim)' }}>{t('calc.aiSpendYr3')}</p>
-            <p className="text-lg font-bold" style={{ color: 'var(--brand-orange)' }}>{fmt$(results.aiSpendYr3)}</p>
+            <p className="text-lg font-bold" style={{ color: 'var(--brand-accent)' }}>{fmt$(results.aiSpendYr3)}</p>
           </div>
         </div>
         <p
@@ -701,7 +701,7 @@ function Step3({
             <button
               onClick={onOpenPanel}
               className="text-xs px-3 py-1 rounded-full font-medium transition-all"
-              style={{ background: 'rgba(200,117,48,0.15)', border: '1px solid rgba(200,117,48,0.3)', color: 'var(--brand-orange)' }}
+              style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.3)', color: 'var(--brand-accent)' }}
             >
               {t(leads.length === 1 ? 'calc.savedLeadsBtn_one' : 'calc.savedLeadsBtn_other', { count: leads.length })}
             </button>
@@ -743,7 +743,7 @@ function Step3({
               disabled={!contactOk || justSaved}
               className="flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all"
               style={{
-                background: justSaved ? '#22c55e' : contactOk ? 'var(--brand-orange)' : 'var(--surface)',
+                background: justSaved ? '#22c55e' : contactOk ? 'var(--brand-accent)' : 'var(--surface)',
                 color: contactOk || justSaved ? '#fff' : 'var(--text-dim)',
                 border: contactOk || justSaved ? 'none' : '1px solid var(--border)',
                 opacity: justSaved ? 0.9 : 1,
@@ -766,7 +766,7 @@ function Step3({
       {toast && (
         <div
           className="fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 rounded-xl text-sm font-medium text-white shadow-xl z-50"
-          style={{ background: '#1a1a1a', border: '1px solid rgba(200,117,48,0.4)' }}
+          style={{ background: '#1a1a1a', border: '1px solid rgba(99,102,241,0.35)' }}
         >
           {toast}
         </div>
@@ -852,7 +852,7 @@ function LeadsPanel({ leads, onClose, onDelete, onExportCSV }: {
                   </div>
                   <div className="text-right">
                     <p className="text-xs" style={{ color: 'var(--text-dim)' }}>{t('calc.yr1SavingsLabel')}</p>
-                    <p className="font-bold" style={{ color: 'var(--brand-orange)' }}>{fmt$(lead.savings)}</p>
+                    <p className="font-bold" style={{ color: 'var(--brand-accent)' }}>{fmt$(lead.savings)}</p>
                     <p className="text-xs" style={{ color: 'var(--text-dim)' }}>3yr: {fmt$(lead.total3yr)}</p>
                   </div>
                 </div>
@@ -981,10 +981,10 @@ export default function MosaicCalculator() {
       const { jsPDF } = await import('jspdf')
       const doc = new jsPDF({ unit: 'pt', format: 'letter' })
       const W = 612, H = 792
-      const orange: [number,number,number] = [200,117,48], black: [number,number,number] = [10,10,10], white: [number,number,number] = [255,255,255]
+      const orange: [number,number,number] = [99,102,241], black: [number,number,number] = [10,10,10], white: [number,number,number] = [255,255,255]
       const gray1: [number,number,number] = [247,247,247], gray2: [number,number,number] = [155,155,155], gray3: [number,number,number] = [60,60,60], gray4: [number,number,number] = [220,220,220]
       const green: [number,number,number] = [22,163,74], red: [number,number,number] = [220,38,38]
-      const orangeLight: [number,number,number] = [255,242,230]
+      const orangeLight: [number,number,number] = [237,238,254]
 
       const rf = (x: number, y: number, w: number, h: number, rad: number, color: [number,number,number]) => {
         doc.setFillColor(...color)
@@ -1208,7 +1208,7 @@ export default function MosaicCalculator() {
             <button
               onClick={() => setPanelOpen(true)}
               className="text-sm px-3 py-1.5 rounded-lg font-medium transition-all flex-none"
-              style={{ background: 'rgba(200,117,48,0.15)', border: '1px solid rgba(200,117,48,0.3)', color: 'var(--brand-orange)' }}
+              style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.3)', color: 'var(--brand-accent)' }}
             >
               {leads.length} Leads ↗
             </button>
