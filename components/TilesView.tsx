@@ -6,11 +6,12 @@ import { Topic, Video, ContentType } from '@/lib/types'
 
 interface Props {
   topics: Topic[]
+  initialFavorites: string[]
+  onFavoritesChange: (ids: string[]) => void
   onSelect: (topic: Topic, video: Video) => void
 }
 
 const GRID_COLS = 4
-const FAVORITES_KEY = 'demostacker_tile_favorites'
 
 const TILE_COLORS: Record<ContentType, { from: string; to: string }> = {
   video:  { from: '#0078D7', to: '#005BA1' },
@@ -108,25 +109,18 @@ function VideoThumbnail({ url }: { url: string }) {
   return null
 }
 
-export default function TilesView({ topics, onSelect }: Props) {
-  const [favorites, setFavorites] = useState<Set<string>>(new Set())
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(FAVORITES_KEY)
-      if (raw) setFavorites(new Set(JSON.parse(raw)))
-    } catch {}
-  }, [])
+export default function TilesView({ topics, initialFavorites, onFavoritesChange, onSelect }: Props) {
+  const [favorites, setFavorites] = useState<Set<string>>(() => new Set(initialFavorites))
 
   const toggleFavorite = useCallback((videoId: string, e: React.MouseEvent) => {
     e.stopPropagation()
     setFavorites(prev => {
       const next = new Set(prev)
       next.has(videoId) ? next.delete(videoId) : next.add(videoId)
-      try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(Array.from(next))) } catch {}
+      onFavoritesChange(Array.from(next))
       return next
     })
-  }, [])
+  }, [onFavoritesChange])
 
   const items = topics.flatMap(topic =>
     topic.videos.map(video => ({ topic, video, contentType: detectContentType(video.url, video.content_type) }))

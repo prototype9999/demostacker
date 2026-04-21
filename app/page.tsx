@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { AppConfig, Topic, Video, Shape, ToolType } from '@/lib/types'
 import { detectContentType } from '@/lib/content-type'
-import { loadConfig } from '@/lib/config-service'
+import { loadConfig, saveConfig } from '@/lib/config-service'
 import { supabase } from '@/lib/supabase'
 import TopicSidebar from '@/components/TopicSidebar'
 import ContentViewer from '@/components/ContentViewer'
@@ -146,6 +146,18 @@ export default function HubPage() {
     setShapes((s) => s.slice(0, -1))
   }, [])
 
+  const handleFavoritesChange = useCallback(async (videoIds: string[]) => {
+    if (!config || !activeEvent) return
+    const updatedConfig: AppConfig = {
+      ...config,
+      events: config.events.map((e) =>
+        e.id === activeEvent.id ? { ...e, tile_favorites: videoIds } : e
+      ),
+    }
+    setConfig(updatedConfig)
+    await saveConfig(supabase, user, updatedConfig)
+  }, [config, activeEvent, user])
+
   // Register "Back to Tiles" handler in TabBar when a tile is expanded
   useEffect(() => {
     if (viewMode === 'tiles' && activeVideo) {
@@ -185,7 +197,10 @@ export default function HubPage() {
         {viewMode === 'tiles' && !activeVideo && (
           <div className="flex-1 overflow-hidden">
             <TilesView
+              key={activeEvent?.id}
               topics={topics}
+              initialFavorites={activeEvent?.tile_favorites ?? []}
+              onFavoritesChange={handleFavoritesChange}
               onSelect={(topic, video) => { selectTopic(topic); selectVideo(video) }}
             />
           </div>
