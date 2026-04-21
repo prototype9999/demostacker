@@ -76,7 +76,7 @@ export default function TopicSidebar({
                   onClick={() => handleTopicClick(topic)}
                   className="w-full text-left px-5 py-4 transition-all duration-150 border-b border-white/5 focus:outline-none flex items-center justify-between"
                   style={{
-                    backgroundColor: isActive && !isExpanded ? '#FCA311' : isActive ? 'var(--hub-sidebar-active-expanded)' : 'transparent',
+                    backgroundColor: isActive && !isExpanded ? '#6366F1' : isActive ? 'var(--hub-sidebar-active-expanded)' : 'transparent',
                     color: isActive && !isExpanded ? '#fff' : isActive ? 'var(--hub-sidebar-active-expanded-text)' : 'var(--hub-text-warm)',
                   }}
                   onMouseEnter={(e) => {
@@ -97,7 +97,7 @@ export default function TopicSidebar({
                     <span
                       className="text-sm ml-2 flex-shrink-0 transition-transform duration-150"
                       style={{
-                        color: isActive ? '#fff' : '#FCA311',
+                        color: isActive ? '#fff' : '#6366F1',
                         transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)',
                         display: 'inline-block',
                       }}
@@ -126,7 +126,7 @@ export default function TopicSidebar({
                             paddingTop: '10px',
                             paddingBottom: '10px',
                             borderBottom: idx < topic.videos.length - 1 ? '1px solid rgba(255,255,255,0.04)' : undefined,
-                            backgroundColor: isVideoActive ? '#FCA311' : 'transparent',
+                            backgroundColor: isVideoActive ? '#6366F1' : 'transparent',
                             color: isVideoActive ? '#fff' : 'var(--hub-text-warm-dim)',
                           }}
                           onMouseEnter={(e) => {
@@ -143,7 +143,7 @@ export default function TopicSidebar({
                           {/* Tree line indicator */}
                           <span
                             className="mr-2 flex-shrink-0 text-xs"
-                            style={{ color: isVideoActive ? '#fff' : '#FCA311', opacity: 0.7 }}
+                            style={{ color: isVideoActive ? '#fff' : '#6366F1', opacity: 0.7 }}
                           >
                             {idx === topic.videos.length - 1 ? '└' : '├'}
                           </span>
@@ -166,9 +166,9 @@ export default function TopicSidebar({
           disabled={!activeVideo}
           className="w-full py-2.5 px-4 rounded font-semibold text-base transition-all duration-150 flex items-center justify-center gap-2"
           style={{
-            backgroundColor: annotating ? '#FCA311' : 'transparent',
-            color: annotating ? '#fff' : '#FCA311',
-            border: '2px solid #FCA311',
+            backgroundColor: annotating ? '#6366F1' : 'transparent',
+            color: annotating ? '#fff' : '#6366F1',
+            border: '2px solid #6366F1',
             opacity: activeVideo ? 1 : 0.3,
           }}
         >
@@ -179,9 +179,9 @@ export default function TopicSidebar({
           onClick={onToggleLoop}
           className="w-full py-3 px-4 rounded font-semibold text-lg transition-all duration-150 flex items-center justify-center gap-2"
           style={{
-            backgroundColor: isLooping ? '#FCA311' : 'transparent',
-            color: isLooping ? '#fff' : '#FCA311',
-            border: `2px solid #FCA311`,
+            backgroundColor: isLooping ? '#6366F1' : 'transparent',
+            color: isLooping ? '#fff' : '#6366F1',
+            border: `2px solid #6366F1`,
           }}
         >
           <span>{isLooping ? '⏸' : '▶'}</span>
