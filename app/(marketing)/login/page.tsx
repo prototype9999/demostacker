@@ -10,17 +10,6 @@ import Link from 'next/link'
 const NAVY   = '#162447'
 const ORANGE = '#F47B20'
 
-function StackIcon({ size = 120 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <polygon points="60,100 108,74 60,62 12,74" fill="rgba(240,104,111,0.7)"/>
-      <polygon points="60,82 108,56 60,44 12,56" fill="rgba(244,123,32,0.85)"/>
-      <polygon points="60,64 108,38 60,26 12,38" fill="rgba(255,255,255,0.92)"/>
-      <polygon points="52,33 52,45 64,39" fill={ORANGE}/>
-    </svg>
-  )
-}
-
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -228,25 +217,23 @@ function LoginForm() {
 
         {/* Content */}
         <div style={{ position: 'relative' }}>
-          <StackIcon size={130} />
+          <Image src="/favicon.png" alt="DemoStacker" width={96} height={96} style={{ borderRadius: 20 }} />
 
           <p style={{
-            marginTop: 40, fontSize: 11, fontWeight: 700,
+            marginTop: 36, fontSize: 11, fontWeight: 700,
             letterSpacing: '0.14em', textTransform: 'uppercase',
             color: 'rgba(255,255,255,0.5)',
           }}>
             Welcome to
           </p>
 
-          <div style={{ marginTop: 10, marginBottom: 18 }}>
-            <Image
-              src="/demostacker_logo.png"
-              alt="DemoStacker"
-              width={280}
-              height={68}
-              style={{ height: 52, width: 'auto', filter: 'brightness(0) invert(1)' }}
-            />
-          </div>
+          <p style={{
+            marginTop: 8, marginBottom: 18,
+            fontSize: 36, fontWeight: 800, letterSpacing: '-0.5px', lineHeight: 1.1,
+          }}>
+            <span style={{ color: '#ffffff' }}>Demo</span>
+            <span style={{ color: ORANGE }}>Stacker</span>
+          </p>
 
           <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.6)', maxWidth: 340, lineHeight: 1.65 }}>
             Organize your demo content, annotate live, and calculate ROI — so every customer conversation lands.
