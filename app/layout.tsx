@@ -5,8 +5,8 @@ export const metadata: Metadata = {
   title: 'DemoStacker',
   description: 'The all-in-one demo hub for sales teams',
   icons: {
-    icon: '/demostack_favicon.png',
-    apple: '/demostack_favicon.png',
+    icon: '/favicon.png',
+    apple: '/favicon.png',
   },
 }
 

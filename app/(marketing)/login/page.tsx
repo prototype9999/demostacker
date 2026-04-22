@@ -92,15 +92,16 @@ function LoginForm() {
       <div style={{
         flex: '0 0 44%', background: '#fff',
         display: 'flex', flexDirection: 'column',
-        padding: '44px 56px',
+        alignItems: 'center', justifyContent: 'center',
+        padding: '56px',
       }}>
-        {/* Logo */}
-        <Link href="/" style={{ display: 'inline-block', textDecoration: 'none' }}>
-          <Image src="/demostack_favicon.png" alt="DemoStacker" width={48} height={48} priority />
-        </Link>
+        {/* Centered content block */}
+        <div style={{ width: '100%', maxWidth: 340 }}>
 
-        {/* Form — vertically centered */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: 340 }}>
+          {/* Logo */}
+          <Link href="/" style={{ display: 'inline-block', textDecoration: 'none', marginBottom: 40 }}>
+            <Image src="/favicon.png" alt="DemoStacker" width={52} height={52} priority />
+          </Link>
 
           <h1 style={{ fontSize: 26, fontWeight: 800, color: NAVY, margin: '0 0 6px', letterSpacing: '-0.5px' }}>
             {mode === 'signin' ? 'Welcome back' : 'Create account'}
@@ -239,7 +240,7 @@ function LoginForm() {
 
           <div style={{ marginTop: 10, marginBottom: 18 }}>
             <Image
-              src="/demostack_logo.png"
+              src="/demostacker_logo.png"
               alt="DemoStacker"
               width={280}
               height={68}
