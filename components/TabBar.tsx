@@ -11,7 +11,7 @@ export default function TabBar() {
   const { backToTilesHandler } = useViewMode()
 
   const TABS = [
-    { label: t('tabs.hub'), href: '/' },
+    { label: t('tabs.hub'), href: '/hub' },
     { label: t('tabs.calculator'), href: '/calculator' },
   ]
 
@@ -25,9 +25,7 @@ export default function TabBar() {
       }}
     >
       {TABS.map((tab) => {
-        const isActive = tab.href === '/'
-          ? pathname === '/' || pathname === ''
-          : pathname.startsWith(tab.href)
+        const isActive = pathname === tab.href || pathname.startsWith(tab.href + '/')
 
         return (
           <Link

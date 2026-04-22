@@ -15,7 +15,7 @@ export default function Banner() {
   const { viewMode, setViewMode } = useViewMode()
   const [isFullscreen, setIsFullscreen] = useState(false)
 
-  const isHubPage = pathname === '/'
+  const isHubPage = pathname === '/hub'
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(!!document.fullscreenElement)
@@ -39,12 +39,12 @@ export default function Banner() {
       {/* Left — logo */}
       <div className="flex items-center gap-3 z-10">
         <Image
-          src="/strategy-logo.svg"
-          alt="Strategy"
+          src="/favicon.png"
+          alt="DemoStacker"
           width={36}
           height={36}
           priority
-          style={{ height: '36px', width: '36px', objectFit: 'contain' }}
+          style={{ height: '36px', width: '36px', objectFit: 'contain', borderRadius: 8 }}
         />
       </div>
 
