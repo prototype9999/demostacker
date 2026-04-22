@@ -5,6 +5,21 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import Image from 'next/image'
+import Link from 'next/link'
+
+const NAVY   = '#162447'
+const ORANGE = '#F47B20'
+
+function StackIcon({ size = 120 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="60,100 108,74 60,62 12,74" fill="rgba(240,104,111,0.7)"/>
+      <polygon points="60,82 108,56 60,44 12,56" fill="rgba(244,123,32,0.85)"/>
+      <polygon points="60,64 108,38 60,26 12,38" fill="rgba(255,255,255,0.92)"/>
+      <polygon points="52,33 52,45 64,39" fill={ORANGE}/>
+    </svg>
+  )
+}
 
 function LoginForm() {
   const router = useRouter()
@@ -25,7 +40,6 @@ function LoginForm() {
       setError(null)
       setSuccess(null)
       setLoading(true)
-
       try {
         if (!supabase) throw new Error('Auth service not configured. Add Supabase environment variables to Vercel.')
         if (mode === 'signup') {
@@ -40,11 +54,9 @@ function LoginForm() {
         }
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Something went wrong'
-        if (msg.toLowerCase().includes('rate limit')) {
-          setError('Too many signup attempts. Please wait a few minutes and try again, or contact support.')
-        } else {
-          setError(msg)
-        }
+        setError(msg.toLowerCase().includes('rate limit')
+          ? 'Too many attempts. Please wait a few minutes and try again.'
+          : msg)
       } finally {
         setLoading(false)
       }
@@ -52,122 +64,219 @@ function LoginForm() {
     [mode, email, password, redirect, router, t],
   )
 
+  const switchMode = useCallback(() => {
+    setMode(m => m === 'signin' ? 'signup' : 'signin')
+    setError(null)
+    setSuccess(null)
+  }, [])
+
+  const inputStyle: React.CSSProperties = {
+    width: '100%', boxSizing: 'border-box',
+    border: 'none', borderBottom: '1.5px solid rgba(22,36,71,0.2)',
+    background: 'transparent', color: NAVY,
+    fontSize: 15, padding: '8px 0 10px',
+    outline: 'none', transition: 'border-color 0.2s',
+    fontFamily: 'Inter, system-ui, sans-serif',
+  }
+
+  const labelStyle: React.CSSProperties = {
+    display: 'block', fontSize: 10, fontWeight: 700,
+    letterSpacing: '0.1em', textTransform: 'uppercase',
+    color: 'rgba(22,36,71,0.5)', marginBottom: 6,
+  }
+
   return (
-    <div className="w-full max-w-sm">
-      {/* Logo */}
-      <div className="flex justify-center mb-8">
-        <Image src="/demostack_favicon.png" alt="DemoStacker" width={72} height={72} priority />
+    <div style={{ display: 'flex', minHeight: '100vh', fontFamily: 'Inter, system-ui, sans-serif' }}>
+
+      {/* ── Left panel ── */}
+      <div style={{
+        flex: '0 0 44%', background: '#fff',
+        display: 'flex', flexDirection: 'column',
+        padding: '44px 56px',
+      }}>
+        {/* Logo */}
+        <Link href="/" style={{ display: 'inline-block', textDecoration: 'none' }}>
+          <Image src="/demostack_favicon.png" alt="DemoStacker" width={48} height={48} priority />
+        </Link>
+
+        {/* Form — vertically centered */}
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: 340 }}>
+
+          <h1 style={{ fontSize: 26, fontWeight: 800, color: NAVY, margin: '0 0 6px', letterSpacing: '-0.5px' }}>
+            {mode === 'signin' ? 'Welcome back' : 'Create account'}
+          </h1>
+          <p style={{ fontSize: 14, color: 'rgba(22,36,71,0.5)', margin: '0 0 40px' }}>
+            {mode === 'signin' ? 'Sign in to access your demo hub.' : 'Set up your DemoStacker account.'}
+          </p>
+
+          <form onSubmit={handleSubmit}>
+            <div style={{ marginBottom: 28 }}>
+              <label style={labelStyle}>Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                required
+                placeholder="you@company.com"
+                style={inputStyle}
+                onFocus={e => { e.currentTarget.style.borderBottomColor = ORANGE }}
+                onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
+              />
+            </div>
+
+            <div style={{ marginBottom: 36 }}>
+              <label style={labelStyle}>Password</label>
+              <input
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                required
+                placeholder="••••••••"
+                minLength={6}
+                style={inputStyle}
+                onFocus={e => { e.currentTarget.style.borderBottomColor = ORANGE }}
+                onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
+              />
+            </div>
+
+            {error && (
+              <div style={{
+                marginBottom: 20, padding: '10px 14px', borderRadius: 8,
+                background: 'rgba(239,68,68,0.08)', color: '#dc2626',
+                fontSize: 13, borderLeft: '3px solid #dc2626',
+              }}>
+                {error}
+              </div>
+            )}
+
+            {success && (
+              <div style={{
+                marginBottom: 20, padding: '10px 14px', borderRadius: 8,
+                background: 'rgba(34,197,94,0.08)', color: '#16a34a',
+                fontSize: 13, borderLeft: '3px solid #16a34a',
+              }}>
+                {success}
+              </div>
+            )}
+
+            {/* Action buttons */}
+            <div style={{ display: 'flex', gap: 12 }}>
+              <button
+                type={mode === 'signin' ? 'submit' : 'button'}
+                onClick={mode === 'signup' ? switchMode : undefined}
+                disabled={loading && mode === 'signin'}
+                style={{
+                  flex: 1, padding: '13px 0', borderRadius: 8,
+                  fontWeight: 700, fontSize: 13, letterSpacing: '0.06em',
+                  textTransform: 'uppercase', cursor: 'pointer', transition: 'opacity 0.15s',
+                  background: mode === 'signin' ? ORANGE : 'transparent',
+                  color: mode === 'signin' ? '#fff' : NAVY,
+                  border: mode === 'signin' ? '1.5px solid transparent' : `1.5px solid rgba(22,36,71,0.25)`,
+                  opacity: loading && mode === 'signin' ? 0.6 : 1,
+                } as React.CSSProperties}
+              >
+                {loading && mode === 'signin' ? 'Signing in…' : 'Sign In'}
+              </button>
+
+              <button
+                type={mode === 'signup' ? 'submit' : 'button'}
+                onClick={mode === 'signin' ? switchMode : undefined}
+                disabled={loading && mode === 'signup'}
+                style={{
+                  flex: 1, padding: '13px 0', borderRadius: 8,
+                  fontWeight: 700, fontSize: 13, letterSpacing: '0.06em',
+                  textTransform: 'uppercase', cursor: 'pointer', transition: 'opacity 0.15s',
+                  background: mode === 'signup' ? ORANGE : 'transparent',
+                  color: mode === 'signup' ? '#fff' : NAVY,
+                  border: mode === 'signup' ? '1.5px solid transparent' : `1.5px solid rgba(22,36,71,0.25)`,
+                  opacity: loading && mode === 'signup' ? 0.6 : 1,
+                } as React.CSSProperties}
+              >
+                {loading && mode === 'signup' ? 'Creating…' : 'Create Account'}
+              </button>
+            </div>
+          </form>
+
+          <p style={{ marginTop: 28, fontSize: 13, color: 'rgba(22,36,71,0.4)' }}>
+            <a href="/admin" style={{ color: 'rgba(22,36,71,0.5)', textDecoration: 'none' }}>
+              Admin panel →
+            </a>
+          </p>
+        </div>
       </div>
 
-      {/* Card */}
-      <div
-        className="rounded-2xl p-8"
-        style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-      >
-        <h1 className="text-xl font-bold mb-1" style={{ color: 'var(--text)' }}>
-          {mode === 'signin' ? t('login.signIn') : t('login.createAccount')}
-        </h1>
-        <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>
-          {mode === 'signin'
-            ? t('login.accessHub')
-            : t('login.setupAccount')}
-        </p>
+      {/* ── Right panel ── */}
+      <div style={{
+        flex: 1, background: NAVY,
+        display: 'flex', flexDirection: 'column', justifyContent: 'center',
+        padding: '56px 64px', position: 'relative', overflow: 'hidden',
+      }}>
+        {/* Decorative circles */}
+        <div style={{
+          position: 'absolute', top: -120, right: -120, width: 440, height: 440,
+          borderRadius: '50%', background: 'rgba(244,123,32,0.12)', pointerEvents: 'none',
+        }} />
+        <div style={{
+          position: 'absolute', bottom: -100, left: -80, width: 360, height: 360,
+          borderRadius: '50%', background: 'rgba(244,123,32,0.08)', pointerEvents: 'none',
+        }} />
+        <div style={{
+          position: 'absolute', top: '40%', right: '10%', width: 180, height: 180,
+          borderRadius: '50%', background: 'rgba(244,123,32,0.06)', pointerEvents: 'none',
+        }} />
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-muted)' }}>
-              {t('login.email')}
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              placeholder={t('login.emailPlaceholder')}
-              className="w-full rounded-lg px-4 py-2.5 text-sm focus:outline-none transition-colors"
-              style={{
-                background: 'var(--input-bg)',
-                border: '1px solid var(--border)',
-                color: 'var(--text)',
-              }}
+        {/* Content */}
+        <div style={{ position: 'relative' }}>
+          <StackIcon size={130} />
+
+          <p style={{
+            marginTop: 40, fontSize: 11, fontWeight: 700,
+            letterSpacing: '0.14em', textTransform: 'uppercase',
+            color: 'rgba(255,255,255,0.5)',
+          }}>
+            Welcome to
+          </p>
+
+          <div style={{ marginTop: 10, marginBottom: 18 }}>
+            <Image
+              src="/demostack_logo.png"
+              alt="DemoStacker"
+              width={280}
+              height={68}
+              style={{ height: 52, width: 'auto', filter: 'brightness(0) invert(1)' }}
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-muted)' }}>
-              {t('login.password')}
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              placeholder="••••••••"
-              minLength={6}
-              className="w-full rounded-lg px-4 py-2.5 text-sm focus:outline-none transition-colors"
-              style={{
-                background: 'var(--input-bg)',
-                border: '1px solid var(--border)',
-                color: 'var(--text)',
-              }}
-            />
+          <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.6)', maxWidth: 340, lineHeight: 1.65 }}>
+            Organize your demo content, annotate live, and calculate ROI — so every customer conversation lands.
+          </p>
+
+          <div style={{ marginTop: 40, display: 'flex', gap: 20 }}>
+            {['Demo Hub', 'Live Annotation', 'ROI Calculator'].map(label => (
+              <div key={label} style={{
+                fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,0.45)',
+                padding: '6px 14px', borderRadius: 999,
+                border: '1px solid rgba(255,255,255,0.15)',
+                whiteSpace: 'nowrap',
+              }}>
+                {label}
+              </div>
+            ))}
           </div>
-
-          {error && (
-            <p className="text-sm rounded-lg px-3 py-2" style={{ background: 'rgba(239,68,68,0.1)', color: '#f87171' }}>
-              {error}
-            </p>
-          )}
-
-          {success && (
-            <p className="text-sm rounded-lg px-3 py-2" style={{ background: 'rgba(34,197,94,0.1)', color: '#4ade80' }}>
-              {success}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2.5 rounded-lg font-semibold text-sm transition-all disabled:opacity-60"
-            style={{ backgroundColor: '#6366F1', color: '#fff' }}
-          >
-            {loading
-              ? t('login.pleaseWait')
-              : mode === 'signin'
-              ? t('login.signIn')
-              : t('login.createAccount')}
-          </button>
-        </form>
-
-        <p className="mt-5 text-center text-sm" style={{ color: 'var(--text-dim)' }}>
-          {mode === 'signin' ? t('login.noAccount') + ' ' : t('login.hasAccount') + ' '}
-          <button
-            onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(null); setSuccess(null) }}
-            className="font-medium transition-colors"
-            style={{ color: '#6366F1' }}
-          >
-            {mode === 'signin' ? t('login.signUp') : t('login.signIn')}
-          </button>
-        </p>
+        </div>
       </div>
-
-      <p className="mt-6 text-center text-xs" style={{ color: 'var(--text-dim)' }}>
-        <a href="/admin" className="hover:underline">{t('login.adminPanel')}</a>
-      </p>
     </div>
   )
 }
 
 export default function LoginPage() {
-  const { t } = useTranslation()
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4"
-      style={{ background: 'var(--bg)' }}
-    >
-      <Suspense fallback={<div style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</div>}>
-        <LoginForm />
-      </Suspense>
-    </div>
+    <Suspense fallback={
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff' }}>
+        <div style={{ color: 'rgba(22,36,71,0.4)', fontSize: 14 }}>Loading…</div>
+      </div>
+    }>
+      <LoginForm />
+    </Suspense>
   )
 }
