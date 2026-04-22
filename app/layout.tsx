@@ -3,6 +3,7 @@ import './globals.css'
 import Banner from '@/components/Banner'
 import TabBar from '@/components/TabBar'
 import { I18nProvider } from '@/components/I18nProvider'
+import { ViewModeProvider } from '@/lib/view-mode-context'
 
 export const metadata: Metadata = {
   title: 'Strategy DemoStacker',
@@ -26,11 +27,13 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-white font-sans">
         <I18nProvider>
-          <Banner />
-          <TabBar />
-          <main className="h-[calc(100vh-84px)]">
-            {children}
-          </main>
+          <ViewModeProvider>
+            <Banner />
+            <TabBar />
+            <main className="h-[calc(100vh-84px)]">
+              {children}
+            </main>
+          </ViewModeProvider>
         </I18nProvider>
       </body>
     </html>

@@ -428,7 +428,7 @@ export default function AdminPage() {
       <div className="max-w-3xl mx-auto py-10 px-6">
 
         {/* Header */}
-        <div className="flex items-start justify-between mb-8 gap-4">
+        <div className="flex items-center justify-between mb-8 gap-4">
           <div>
             <h1 className="text-2xl font-extrabold">{t('admin.title')}</h1>
             <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
@@ -436,7 +436,7 @@ export default function AdminPage() {
             </p>
           </div>
 
-          <div className="flex flex-col items-end gap-2">
+          <div className="flex items-center gap-3 shrink-0">
             {/* Online/Offline toggle */}
             <button
               onClick={toggleOfflineMode}
@@ -459,6 +459,18 @@ export default function AdminPage() {
               {offlineMode ? t('admin.offlineMode') : t('admin.onlineMode')}
             </button>
 
+            {/* Open DemoStacker (online only) */}
+            {!offlineMode && (
+              <a
+                href="/"
+                target="_blank"
+                className="text-xs transition-colors hover:opacity-80"
+                style={{ color: 'var(--text-dim)' }}
+              >
+                {t('admin.viewHub')}
+              </a>
+            )}
+
             {/* Sign out */}
             <button
               onClick={handleSignOut}
@@ -470,41 +482,31 @@ export default function AdminPage() {
 
             {/* Primary action */}
             {offlineMode ? (
-              <div className="flex flex-col items-end gap-1">
+              <>
                 <button
-                  onClick={downloadUsbBundle}
-                  disabled={bundleStatus === 'loading'}
-                  className="px-5 py-2.5 rounded-lg font-semibold text-sm transition-all disabled:opacity-60"
-                  style={{ backgroundColor: bundleStatus === 'error' ? '#7f1d1d' : 'var(--surface-hover)', color: 'var(--text)' }}
-                >
-                  {bundleLabel}
-                </button>
-<button
                   onClick={downloadConfig}
-                  className="text-xs transition-colors"
+                  className="text-xs transition-colors hover:opacity-80"
                   style={{ color: 'var(--text-dim)' }}
                 >
                   {saveStatus === 'downloaded' ? t('admin.downloaded') : t('admin.configOnly')}
                 </button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <a
-                  href="/"
-                  target="_blank"
-                  className="text-xs transition-colors"
-                  style={{ color: 'var(--text-dim)' }}
-                >
-                  {t('admin.viewHub')}
-                </a>
                 <button
-                  onClick={saveToApp}
-                  className="px-5 py-2.5 rounded-lg font-semibold text-sm transition-all"
-                  style={{ backgroundColor: '#6366F1', color: '#fff' }}
+                  onClick={downloadUsbBundle}
+                  disabled={bundleStatus === 'loading'}
+                  className="px-4 py-2 rounded-lg font-semibold text-sm transition-all disabled:opacity-60"
+                  style={{ backgroundColor: bundleStatus === 'error' ? '#7f1d1d' : 'var(--surface-hover)', color: 'var(--text)' }}
                 >
-                  {saveStatus === 'saved' ? t('admin.saved') : t('admin.saveToApp')}
+                  {bundleLabel}
                 </button>
-              </div>
+              </>
+            ) : (
+              <button
+                onClick={saveToApp}
+                className="px-4 py-2 rounded-lg font-semibold text-sm transition-all"
+                style={{ backgroundColor: '#6366F1', color: '#fff' }}
+              >
+                {saveStatus === 'saved' ? t('admin.saved') : t('admin.saveToApp')}
+              </button>
             )}
           </div>
         </div>
@@ -691,33 +693,6 @@ export default function AdminPage() {
               )}
             </section>
 
-            {/* Bulk Import from Excel */}
-            <section
-              className="mb-8 p-5 rounded-xl"
-              style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-            >
-              <h2 className="font-bold text-sm uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-                {t('admin.bulkImport')}
-              </h2>
-              <p className="text-xs mb-3" style={{ color: 'var(--text-dim)' }}>
-                {t('admin.bulkImportDesc')}{' '}
-                <code className="text-orange-400">Topic Name</code>,{' '}
-                <code className="text-orange-400">Video Title</code>,{' '}
-                <code className="text-orange-400">Video URL</code>
-                {' '}· {t('admin.bulkImportOptional')}{' '}
-                <code className="text-orange-400">Content Type</code>{' '}
-                <span>{t('admin.bulkImportOptionalValues')}</span>
-              </p>
-              <label
-                className="inline-block cursor-pointer px-4 py-2 rounded-lg text-sm font-medium border transition-colors"
-                style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
-              >
-                {t('admin.chooseFile')}
-                <input type="file" accept=".xlsx,.xls" className="hidden" onChange={handleExcelUpload} />
-              </label>
-            </section>
-
-            {/* Topics List */}
             <section className="mb-6">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="font-bold text-sm uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
@@ -899,6 +874,32 @@ export default function AdminPage() {
                   </p>
                 )}
               </div>
+            </section>
+
+            {/* Bulk Import from Excel */}
+            <section
+              className="mb-8 p-5 rounded-xl"
+              style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+            >
+              <h2 className="font-bold text-sm uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                {t('admin.bulkImport')}
+              </h2>
+              <p className="text-xs mb-3" style={{ color: 'var(--text-dim)' }}>
+                {t('admin.bulkImportDesc')}{' '}
+                <code className="text-orange-400">Topic Name</code>,{' '}
+                <code className="text-orange-400">Video Title</code>,{' '}
+                <code className="text-orange-400">Video URL</code>
+                {' '}· {t('admin.bulkImportOptional')}{' '}
+                <code className="text-orange-400">Content Type</code>{' '}
+                <span>{t('admin.bulkImportOptionalValues')}</span>
+              </p>
+              <label
+                className="inline-block cursor-pointer px-4 py-2 rounded-lg text-sm font-medium border transition-colors"
+                style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
+              >
+                {t('admin.chooseFile')}
+                <input type="file" accept=".xlsx,.xls" className="hidden" onChange={handleExcelUpload} />
+              </label>
             </section>
           </>
         )}

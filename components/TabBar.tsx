@@ -3,10 +3,12 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
+import { useViewMode } from '@/lib/view-mode-context'
 
 export default function TabBar() {
   const pathname = usePathname()
   const { t } = useTranslation()
+  const { backToTilesHandler } = useViewMode()
 
   const TABS = [
     { label: t('tabs.hub'), href: '/' },
@@ -47,6 +49,23 @@ export default function TabBar() {
           </Link>
         )
       })}
+
+      {/* Back to Tiles — appears in the right empty space when a tile is expanded */}
+      {backToTilesHandler && (
+        <button
+          onClick={backToTilesHandler}
+          className="ml-auto flex items-center gap-1.5 px-3 h-6 rounded text-xs font-semibold transition-all duration-150 focus:outline-none"
+          style={{
+            backgroundColor: 'rgba(99,102,241,0.12)',
+            color: '#6366F1',
+            border: '1px solid rgba(99,102,241,0.3)',
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(99,102,241,0.25)' }}
+          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(99,102,241,0.12)' }}
+        >
+          ‹ Tiles
+        </button>
+      )}
     </nav>
   )
 }

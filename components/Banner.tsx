@@ -4,12 +4,18 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+import { usePathname } from 'next/navigation'
 import ThemeToggle from './ThemeToggle'
 import LanguageSelector from './LanguageSelector'
+import { useViewMode } from '@/lib/view-mode-context'
 
 export default function Banner() {
   const { t } = useTranslation()
+  const pathname = usePathname()
+  const { viewMode, setViewMode } = useViewMode()
   const [isFullscreen, setIsFullscreen] = useState(false)
+
+  const isHubPage = pathname === '/'
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(!!document.fullscreenElement)
@@ -49,8 +55,38 @@ export default function Banner() {
         DemoStacker
       </span>
 
-      {/* Right — language selector + theme toggle + fullscreen + admin link */}
+      {/* Right — view toggle (hub only) + language selector + theme toggle + fullscreen + admin link */}
       <div className="flex items-center gap-3 z-10">
+        {isHubPage && (
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setViewMode('menu')}
+              title="Menu View"
+              className="w-7 h-7 rounded flex items-center justify-center text-sm transition-all duration-150 focus:outline-none"
+              style={{
+                backgroundColor: viewMode === 'menu' ? '#6366F1' : 'transparent',
+                color: viewMode === 'menu' ? '#fff' : 'rgba(255,255,255,0.5)',
+              }}
+              onMouseEnter={(e) => { if (viewMode !== 'menu') e.currentTarget.style.color = '#fff' }}
+              onMouseLeave={(e) => { if (viewMode !== 'menu') e.currentTarget.style.color = 'rgba(255,255,255,0.5)' }}
+            >
+              ☰
+            </button>
+            <button
+              onClick={() => setViewMode('tiles')}
+              title="Tiles View"
+              className="w-7 h-7 rounded flex items-center justify-center text-sm transition-all duration-150 focus:outline-none"
+              style={{
+                backgroundColor: viewMode === 'tiles' ? '#6366F1' : 'transparent',
+                color: viewMode === 'tiles' ? '#fff' : 'rgba(255,255,255,0.5)',
+              }}
+              onMouseEnter={(e) => { if (viewMode !== 'tiles') e.currentTarget.style.color = '#fff' }}
+              onMouseLeave={(e) => { if (viewMode !== 'tiles') e.currentTarget.style.color = 'rgba(255,255,255,0.5)' }}
+            >
+              ⊞
+            </button>
+          </div>
+        )}
         <LanguageSelector />
         <ThemeToggle />
         <button
