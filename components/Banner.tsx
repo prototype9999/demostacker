@@ -15,7 +15,7 @@ export default function Banner() {
   const { viewMode, setViewMode } = useViewMode()
   const [isFullscreen, setIsFullscreen] = useState(false)
 
-  const isHubPage = pathname === '/hub'
+  const isHubPage = pathname === '/hub' || pathname.startsWith('/hub/')
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(!!document.fullscreenElement)
