@@ -56,7 +56,7 @@ function LoginForm() {
     <div className="w-full max-w-sm">
       {/* Logo */}
       <div className="flex justify-center mb-8">
-        <Image src="/strategy-logo.svg" alt="Strategy" width={140} height={32} priority />
+        <Image src="/demostack_favicon.png" alt="DemoStacker" width={72} height={72} priority />
       </div>
 
       {/* Card */}

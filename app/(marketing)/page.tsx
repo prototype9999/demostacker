@@ -1,23 +1,11 @@
 import Link from 'next/link'
+import Image from 'next/image'
 
 const NAVY   = '#162447'
 const ORANGE = '#F47B20'
 const TEXT   = '#162447'
 const MUTED  = '#5B6880'
-const DIM    = '#8A97A8'
 
-function BrandLogo({ size = 36 }: { size?: number }) {
-  const s = size
-  return (
-    <svg width={s} height={s} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="32" height="32" rx="7" fill="#162447"/>
-      <polygon points="16,27 27.5,21.5 16,19.5 4.5,21.5" fill="#F0686F"/>
-      <polygon points="16,22.5 27.5,17 16,15 4.5,17" fill="#F47B20"/>
-      <polygon points="16,18 27.5,12.5 16,10.5 4.5,12.5" fill="white"/>
-      <polygon points="13.5,11.5 13.5,14.5 17,13" fill="#F47B20"/>
-    </svg>
-  )
-}
 
 function IconHub() {
   return (
@@ -98,11 +86,8 @@ export default function LandingPage() {
         WebkitBackdropFilter: 'blur(12px)',
       }}>
         <div style={{ maxWidth: 1120, margin: '0 auto', padding: '0 24px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <BrandLogo size={36} />
-            <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.3px' }}>
-              <span style={{ color: NAVY }}>Demo</span><span style={{ color: ORANGE }}>Stacker</span>
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <Image src="/demostack_logo.png" alt="DemoStacker" width={200} height={48} priority style={{ height: 40, width: 'auto' }} />
           </div>
           <Link href="/login" style={{
             background: ORANGE, color: '#fff', fontWeight: 600, fontSize: 14,
@@ -140,7 +125,6 @@ export default function LandingPage() {
             border: `1px solid rgba(244,123,32,0.3)`,
             background: 'rgba(244,123,32,0.07)',
           }}>
-            <BrandLogo size={16} />
             For Sales Teams
           </div>
 

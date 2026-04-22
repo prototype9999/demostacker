@@ -2,8 +2,12 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Strategy DemoStacker',
-  description: 'Interactive demo hub for Strategy AI agents',
+  title: 'DemoStacker',
+  description: 'The all-in-one demo hub for sales teams',
+  icons: {
+    icon: '/demostack_favicon.png',
+    apple: '/demostack_favicon.png',
+  },
 }
 
 export default function RootLayout({
