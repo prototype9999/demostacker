@@ -462,7 +462,7 @@ export default function AdminPage() {
             {/* Open DemoStacker (online only) */}
             {!offlineMode && (
               <a
-                href="/"
+                href="/hub"
                 target="_blank"
                 className="text-xs transition-colors hover:opacity-80"
                 style={{ color: 'var(--text-dim)' }}

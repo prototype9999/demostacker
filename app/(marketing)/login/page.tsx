@@ -1,0 +1,270 @@
+'use client'
+
+import { Suspense, useState, useCallback } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslation } from 'react-i18next'
+import { supabase } from '@/lib/supabase'
+import Image from 'next/image'
+import Link from 'next/link'
+
+const NAVY   = '#162447'
+const ORANGE = '#F47B20'
+
+function LoginForm() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirect = searchParams.get('redirect') || '/hub'
+  const { t } = useTranslation()
+
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [success, setSuccess] = useState<string | null>(null)
+
+  const handleSubmit = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault()
+      setError(null)
+      setSuccess(null)
+      setLoading(true)
+      try {
+        if (!supabase) throw new Error('Auth service not configured. Add Supabase environment variables to Vercel.')
+        if (mode === 'signup') {
+          const { error } = await supabase.auth.signUp({ email, password })
+          if (error) throw error
+          setSuccess(t('login.accountCreated'))
+          setMode('signin')
+        } else {
+          const { error } = await supabase.auth.signInWithPassword({ email, password })
+          if (error) throw error
+          router.push(redirect)
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Something went wrong'
+        setError(msg.toLowerCase().includes('rate limit')
+          ? 'Too many attempts. Please wait a few minutes and try again.'
+          : msg)
+      } finally {
+        setLoading(false)
+      }
+    },
+    [mode, email, password, redirect, router, t],
+  )
+
+  const switchMode = useCallback(() => {
+    setMode(m => m === 'signin' ? 'signup' : 'signin')
+    setError(null)
+    setSuccess(null)
+  }, [])
+
+  const inputStyle: React.CSSProperties = {
+    width: '100%', boxSizing: 'border-box',
+    border: 'none', borderBottom: '1.5px solid rgba(22,36,71,0.2)',
+    background: 'transparent', color: NAVY,
+    fontSize: 15, padding: '8px 0 10px',
+    outline: 'none', transition: 'border-color 0.2s',
+    fontFamily: 'Inter, system-ui, sans-serif',
+  }
+
+  const labelStyle: React.CSSProperties = {
+    display: 'block', fontSize: 10, fontWeight: 700,
+    letterSpacing: '0.1em', textTransform: 'uppercase',
+    color: 'rgba(22,36,71,0.5)', marginBottom: 6,
+  }
+
+  return (
+    <div style={{ display: 'flex', minHeight: '100vh', fontFamily: 'Inter, system-ui, sans-serif' }}>
+
+      {/* ── Left panel ── */}
+      <div style={{
+        flex: '0 0 44%', background: '#fff',
+        display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
+        padding: '56px',
+      }}>
+        {/* Centered content block */}
+        <div style={{ width: '100%', maxWidth: 340 }}>
+
+          {/* Logo */}
+          <Link href="/" style={{ display: 'inline-block', textDecoration: 'none', marginBottom: 40 }}>
+            <Image src="/favicon.png" alt="DemoStacker" width={52} height={52} priority />
+          </Link>
+
+          <h1 style={{ fontSize: 26, fontWeight: 800, color: NAVY, margin: '0 0 6px', letterSpacing: '-0.5px' }}>
+            {mode === 'signin' ? 'Welcome back' : 'Create account'}
+          </h1>
+          <p style={{ fontSize: 14, color: 'rgba(22,36,71,0.5)', margin: '0 0 40px' }}>
+            {mode === 'signin' ? 'Sign in to access your demo hub.' : 'Set up your DemoStacker account.'}
+          </p>
+
+          <form onSubmit={handleSubmit}>
+            <div style={{ marginBottom: 28 }}>
+              <label style={labelStyle}>Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                required
+                placeholder="you@company.com"
+                style={inputStyle}
+                onFocus={e => { e.currentTarget.style.borderBottomColor = ORANGE }}
+                onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
+              />
+            </div>
+
+            <div style={{ marginBottom: 36 }}>
+              <label style={labelStyle}>Password</label>
+              <input
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                required
+                placeholder="••••••••"
+                minLength={6}
+                style={inputStyle}
+                onFocus={e => { e.currentTarget.style.borderBottomColor = ORANGE }}
+                onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
+              />
+            </div>
+
+            {error && (
+              <div style={{
+                marginBottom: 20, padding: '10px 14px', borderRadius: 8,
+                background: 'rgba(239,68,68,0.08)', color: '#dc2626',
+                fontSize: 13, borderLeft: '3px solid #dc2626',
+              }}>
+                {error}
+              </div>
+            )}
+
+            {success && (
+              <div style={{
+                marginBottom: 20, padding: '10px 14px', borderRadius: 8,
+                background: 'rgba(34,197,94,0.08)', color: '#16a34a',
+                fontSize: 13, borderLeft: '3px solid #16a34a',
+              }}>
+                {success}
+              </div>
+            )}
+
+            {/* Action buttons */}
+            <div style={{ display: 'flex', gap: 12 }}>
+              <button
+                type={mode === 'signin' ? 'submit' : 'button'}
+                onClick={mode === 'signup' ? switchMode : undefined}
+                disabled={loading && mode === 'signin'}
+                style={{
+                  flex: 1, padding: '13px 0', borderRadius: 8,
+                  fontWeight: 700, fontSize: 13, letterSpacing: '0.06em',
+                  textTransform: 'uppercase', cursor: 'pointer', transition: 'opacity 0.15s',
+                  background: mode === 'signin' ? ORANGE : 'transparent',
+                  color: mode === 'signin' ? '#fff' : NAVY,
+                  border: mode === 'signin' ? '1.5px solid transparent' : `1.5px solid rgba(22,36,71,0.25)`,
+                  opacity: loading && mode === 'signin' ? 0.6 : 1,
+                } as React.CSSProperties}
+              >
+                {loading && mode === 'signin' ? 'Signing in…' : 'Sign In'}
+              </button>
+
+              <button
+                type={mode === 'signup' ? 'submit' : 'button'}
+                onClick={mode === 'signin' ? switchMode : undefined}
+                disabled={loading && mode === 'signup'}
+                style={{
+                  flex: 1, padding: '13px 0', borderRadius: 8,
+                  fontWeight: 700, fontSize: 13, letterSpacing: '0.06em',
+                  textTransform: 'uppercase', cursor: 'pointer', transition: 'opacity 0.15s',
+                  background: mode === 'signup' ? ORANGE : 'transparent',
+                  color: mode === 'signup' ? '#fff' : NAVY,
+                  border: mode === 'signup' ? '1.5px solid transparent' : `1.5px solid rgba(22,36,71,0.25)`,
+                  opacity: loading && mode === 'signup' ? 0.6 : 1,
+                } as React.CSSProperties}
+              >
+                {loading && mode === 'signup' ? 'Creating…' : 'Create Account'}
+              </button>
+            </div>
+          </form>
+
+          <p style={{ marginTop: 28, fontSize: 13, color: 'rgba(22,36,71,0.4)' }}>
+            <a href="/admin" style={{ color: 'rgba(22,36,71,0.5)', textDecoration: 'none' }}>
+              Admin panel →
+            </a>
+          </p>
+        </div>
+      </div>
+
+      {/* ── Right panel ── */}
+      <div style={{
+        flex: 1, background: NAVY,
+        display: 'flex', flexDirection: 'column', justifyContent: 'center',
+        padding: '56px 64px', position: 'relative', overflow: 'hidden',
+      }}>
+        {/* Decorative circles */}
+        <div style={{
+          position: 'absolute', top: -120, right: -120, width: 440, height: 440,
+          borderRadius: '50%', background: 'rgba(244,123,32,0.12)', pointerEvents: 'none',
+        }} />
+        <div style={{
+          position: 'absolute', bottom: -100, left: -80, width: 360, height: 360,
+          borderRadius: '50%', background: 'rgba(244,123,32,0.08)', pointerEvents: 'none',
+        }} />
+        <div style={{
+          position: 'absolute', top: '40%', right: '10%', width: 180, height: 180,
+          borderRadius: '50%', background: 'rgba(244,123,32,0.06)', pointerEvents: 'none',
+        }} />
+
+        {/* Content */}
+        <div style={{ position: 'relative' }}>
+          <Image src="/favicon.png" alt="DemoStacker" width={96} height={96} style={{ borderRadius: 20 }} />
+
+          <p style={{
+            marginTop: 36, fontSize: 11, fontWeight: 700,
+            letterSpacing: '0.14em', textTransform: 'uppercase',
+            color: 'rgba(255,255,255,0.5)',
+          }}>
+            Welcome to
+          </p>
+
+          <p style={{
+            marginTop: 8, marginBottom: 18,
+            fontSize: 36, fontWeight: 800, letterSpacing: '-0.5px', lineHeight: 1.1,
+          }}>
+            <span style={{ color: '#ffffff' }}>Demo</span>
+            <span style={{ color: ORANGE }}>Stacker</span>
+          </p>
+
+          <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.6)', maxWidth: 340, lineHeight: 1.65 }}>
+            Organize your demo content, annotate live, and calculate ROI — so every customer conversation lands.
+          </p>
+
+          <div style={{ marginTop: 40, display: 'flex', gap: 20 }}>
+            {['Demo Hub', 'Live Annotation', 'ROI Calculator'].map(label => (
+              <div key={label} style={{
+                fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,0.45)',
+                padding: '6px 14px', borderRadius: 999,
+                border: '1px solid rgba(255,255,255,0.15)',
+                whiteSpace: 'nowrap',
+              }}>
+                {label}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff' }}>
+        <div style={{ color: 'rgba(22,36,71,0.4)', fontSize: 14 }}>Loading…</div>
+      </div>
+    }>
+      <LoginForm />
+    </Suspense>
+  )
+}
