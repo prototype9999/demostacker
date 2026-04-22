@@ -49,7 +49,7 @@ export default function HubPage() {
     }
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) {
-        router.push('/login?redirect=/')
+        router.push('/login?redirect=/hub')
       } else {
         setUser(user)
         setAuthLoading(false)

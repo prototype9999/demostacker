@@ -9,7 +9,7 @@ import Image from 'next/image'
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirect = searchParams.get('redirect') || '/'
+  const redirect = searchParams.get('redirect') || '/hub'
   const { t } = useTranslation()
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
