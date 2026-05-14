@@ -48,11 +48,8 @@ export default function LandingScreen() {
         }
       `}</style>
 
-      {/* Logo badge */}
-      <div
-        className="flex items-center justify-center rounded-2xl px-8 py-4 mb-10"
-        style={{ backgroundColor: '#F47B20', boxShadow: '0 8px 32px rgba(244,123,32,0.25)' }}
-      >
+      {/* Logo */}
+      <div className="mb-10" style={{ filter: 'drop-shadow(0 8px 24px rgba(244,123,32,0.30))' }}>
         <LogoImage />
       </div>
 
@@ -122,27 +119,18 @@ export default function LandingScreen() {
 }
 
 function LogoImage() {
+  // Tries the high-res PNG; falls back to the SVG already in /public
   return (
-    <span className="flex items-center justify-center" style={{ minWidth: 160, minHeight: 44 }}>
-      <Image
-        src="/strategy-logo-white.png"
-        alt="Strategy"
-        width={220}
-        height={60}
-        priority
-        style={{ objectFit: 'contain', height: '52px', width: 'auto' }}
-        onError={(e) => {
-          e.currentTarget.style.display = 'none'
-          const sibling = e.currentTarget.parentElement?.querySelector('[data-logo-fallback]') as HTMLElement | null
-          if (sibling) sibling.style.display = 'block'
-        }}
-      />
-      <span
-        data-logo-fallback=""
-        style={{ display: 'none', color: '#fff', fontWeight: 700, fontSize: '1.8rem', letterSpacing: '-0.02em' }}
-      >
-        Strategy
-      </span>
-    </span>
+    <Image
+      src="/Strategy_Brand_Mark_Orange_HighRes.png"
+      alt="Strategy"
+      width={120}
+      height={120}
+      priority
+      style={{ objectFit: 'contain', width: '120px', height: '120px', borderRadius: '22%' }}
+      onError={(e) => {
+        e.currentTarget.src = '/strategy-logo.svg'
+      }}
+    />
   )
 }
