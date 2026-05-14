@@ -42,7 +42,8 @@ Outputs include:
 - 3-year projection at multiple growth rates
 - Cost of inaction estimate
 - **PDF export** — a 2-page savings report ready to leave behind with the prospect
-- **Lead capture** — saves contact info and all inputs/outputs locally
+- **Email distribution** — on lead capture, a personalised HTML email with the PDF attached is sent to the prospect via Resend; an optional CC copy goes to the logged-in salesperson
+- **Lead capture** — contact info and all calculator inputs/outputs are persisted to Supabase (`leads` table) and to `localStorage` as a fallback
 
 ### Admin Panel
 A configuration interface for managing demo content:
@@ -84,6 +85,54 @@ Toggle between a dark theme (default, optimized for demo rooms) and a light them
 
 ---
 
+## Email Distribution
+
+When a prospect submits their contact details in the ROI Calculator, the following sequence runs:
+
+1. **PDF generation** — jsPDF builds a 2-page savings report client-side and encodes it as base64.
+2. **Edge Function call** — the browser invokes the `send-roi-report` Supabase Edge Function, passing the lead payload, base64 PDF, and (if the user is logged in) the salesperson's email.
+3. **Lead persistence** — the function writes the full lead record to the `leads` table in Supabase using the service-role client (bypasses RLS).
+4. **Email send** — the function calls the Resend API (`POST https://api.resend.com/emails`) with:
+   - **From:** `Strategy Mosaic <noreply@demostacker.com>`
+   - **To:** prospect's email
+   - **CC:** salesperson email (optional, from authenticated session)
+   - **Subject:** `Your Mosaic ROI Report — <Company>`
+   - **Attachment:** the base64-encoded PDF
+5. **Fallback** — if the Edge Function call fails, the lead is still saved to `localStorage` and the user sees a "Saved locally" toast.
+
+### Leads Table Schema
+
+Defined in `supabase/migrations/20260513000001_create_leads.sql`:
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | bigint | Auto-increment primary key |
+| `user_id` | uuid | FK to `auth.users`; null for unauthenticated submits |
+| `name`, `email`, `company` | text | Contact info |
+| `size` / `size_label` | text | Customer segment |
+| `platforms` / `platform_label` | text[] / text | Selected cloud platforms |
+| `savings`, `spend`, `yr1`, `yr2`, `yr3`, `total3yr` | numeric | Calculated outputs |
+| `pct_bill`, `consumption_pct`, `deflection_pct`, `ai_pct`, `bi_pct` | numeric | Input parameters |
+| `sensitivity_mode` | text | `conservative` / `base` / `aggressive` |
+| `growth_rate` | numeric | 15 / 25 / 35 (%) |
+| `email_sent` | boolean | `true` when Resend call succeeds |
+| `saved_at` | timestamptz | Auto-set on insert |
+
+Row Level Security is enabled. Users can read and delete only their own leads; the Edge Function uses the service-role key to write (bypasses RLS). Anonymous inserts are permitted so unauthenticated sessions can still capture leads.
+
+### Edge Function Secrets
+
+Set these in the Supabase dashboard under **Project → Edge Functions → send-roi-report → Secrets**:
+
+| Variable | Description |
+|----------|-------------|
+| `RESEND_API_KEY` | Resend API key for email delivery |
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_ANON_KEY` | Supabase anonymous key (for JWT verification) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service-role key for writing leads (bypasses RLS) |
+
+---
+
 ## Technology Stack
 
 | Layer | Technology | Notes |
@@ -97,6 +146,7 @@ Toggle between a dark theme (default, optimized for demo rooms) and a light them
 | Internationalization | i18next + react-i18next | 6 locale JSON files |
 | PDF Generation | jsPDF 4 | ROI Calculator export |
 | Excel Export | XLSX 0.18 | Lead data export |
+| Email Delivery | [Resend](https://resend.com/) | ROI report distribution via Supabase Edge Function |
 | ZIP Packaging | JSZip 3 | USB bundle generation |
 | Deployment | [Vercel](https://vercel.com/) | Auto-deploy on push |
 | Embedded Demos | MicroStrategy Library, Storylane | Rendered via `<iframe>` |
@@ -105,6 +155,8 @@ Toggle between a dark theme (default, optimized for demo rooms) and a light them
 Supabase provides authentication and remote config persistence. If the environment variables below are not set, the app runs entirely client-side using `localStorage` — no backend required.
 
 **Config loading priority:** Supabase → `localStorage` → `/public/config.json`
+
+Email distribution additionally requires `RESEND_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` to be set in the Supabase Edge Function environment (see [Email Distribution](#email-distribution) below).
 
 ---
 
@@ -137,9 +189,15 @@ demohub/
 │   ├── config.json             # Default event/topic/video config
 │   ├── strategy-logo.svg       # Brand logo
 │   └── offline.html            # Generated offline entry point
-└── scripts/                # Build utilities
-    ├── generate-html.js        # Generates standalone offline HTML
-    └── package-usb.js          # Packages app into a USB ZIP
+├── scripts/                # Build utilities
+│   ├── generate-html.js        # Generates standalone offline HTML
+│   └── package-usb.js          # Packages app into a USB ZIP
+└── supabase/               # Supabase backend
+    ├── functions/
+    │   └── send-roi-report/    # Edge Function: persist lead + send email via Resend
+    │       └── index.ts
+    └── migrations/
+        └── 20260513000001_create_leads.sql   # leads table schema + RLS policies
 ```
 
 ---
@@ -150,8 +208,10 @@ demohub/
 |----------|----------|-------------|
 | `NEXT_PUBLIC_SUPABASE_URL` | No | Supabase project URL for auth and remote config |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Supabase anonymous public key |
+| `RESEND_API_KEY` | Yes (email) | Resend API key — set in Supabase Edge Function secrets |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes (email) | Service-role key used by the Edge Function to write leads (bypasses RLS) |
 
-Without these variables the app works fully offline using `localStorage` and the bundled `config.json`.
+Without the Supabase variables the app works fully offline using `localStorage` and the bundled `config.json`. Without `RESEND_API_KEY` the email step is skipped and leads are saved locally only.
 
 ---
 
