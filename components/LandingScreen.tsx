@@ -64,7 +64,7 @@ export default function LandingScreen() {
       {/* Subtitle */}
       <p
         className="text-center mb-16"
-        style={{ fontSize: 'clamp(1.2rem, 2.8vw, 2rem)', color: '#5a6a7a', maxWidth: '700px', lineHeight: 1.5 }}
+        style={{ fontSize: 'clamp(1rem, 2vw, 1.5rem)', color: '#5a6a7a', maxWidth: '960px', lineHeight: 1.5 }}
       >
         Slash your Databricks &amp; Snowflake costs by 50%
         <br />
