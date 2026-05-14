@@ -4,12 +4,14 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useViewMode } from '@/lib/view-mode-context'
 
+const HEARTBEAT_DURATION = 2.4 // seconds per full cycle
+
 export default function LandingScreen() {
   const router = useRouter()
   const { setViewMode } = useViewMode()
 
   function handleExploreDemos() {
-    setViewMode('tiles')
+    setViewMode('menu')
     router.push('/hub')
   }
 
@@ -23,6 +25,29 @@ export default function LandingScreen() {
       className="flex flex-col items-center justify-center w-full h-full select-none"
       style={{ background: 'linear-gradient(160deg, #f0f0f0 0%, #fafafa 60%, #f5f0eb 100%)' }}
     >
+      <style>{`
+        @keyframes beat-up {
+          0%, 100% { transform: scale(1); }
+          25%       { transform: scale(1.06); }
+          50%       { transform: scale(1); }
+        }
+        @keyframes beat-down {
+          0%, 100% { transform: scale(1); }
+          25%       { transform: scale(0.94); }
+          50%       { transform: scale(1); }
+        }
+        .btn-beat-up {
+          animation: beat-up ${HEARTBEAT_DURATION}s ease-in-out infinite;
+        }
+        .btn-beat-down {
+          animation: beat-down ${HEARTBEAT_DURATION}s ease-in-out infinite;
+        }
+        .btn-beat-up:hover,
+        .btn-beat-down:hover {
+          animation-play-state: paused;
+        }
+      `}</style>
+
       {/* Logo badge */}
       <div
         className="flex items-center justify-center rounded-2xl px-8 py-4 mb-10"
@@ -50,11 +75,11 @@ export default function LandingScreen() {
         {' '}· The Universal Semantic Layer
       </p>
 
-      {/* CTAs */}
+      {/* CTAs — alternating heartbeat: primary expands while secondary contracts */}
       <div className="flex items-center gap-6 flex-wrap justify-center">
         <button
           onClick={handleExploreDemos}
-          className="flex items-center gap-2 font-semibold rounded-xl transition-all duration-200 focus:outline-none"
+          className="btn-beat-up flex items-center gap-2 font-semibold rounded-xl focus:outline-none"
           style={{
             backgroundColor: '#F47B20',
             color: '#fff',
@@ -62,8 +87,9 @@ export default function LandingScreen() {
             fontSize: 'clamp(1rem, 1.5vw, 1.2rem)',
             boxShadow: '0 4px 20px rgba(244,123,32,0.35)',
             letterSpacing: '0.01em',
+            transition: 'background-color 0.15s, box-shadow 0.15s',
           }}
-          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e06d18'; e.currentTarget.style.boxShadow = '0 6px 28px rgba(244,123,32,0.45)' }}
+          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e06d18'; e.currentTarget.style.boxShadow = '0 6px 28px rgba(244,123,32,0.5)' }}
           onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#F47B20'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(244,123,32,0.35)' }}
         >
           Explore Demos
@@ -75,7 +101,7 @@ export default function LandingScreen() {
 
         <button
           onClick={handleCalculateROI}
-          className="flex items-center gap-2 font-semibold rounded-xl transition-all duration-200 focus:outline-none"
+          className="btn-beat-down flex items-center gap-2 font-semibold rounded-xl focus:outline-none"
           style={{
             backgroundColor: 'transparent',
             color: '#14213D',
@@ -83,6 +109,7 @@ export default function LandingScreen() {
             padding: '1rem 2.5rem',
             fontSize: 'clamp(1rem, 1.5vw, 1.2rem)',
             letterSpacing: '0.01em',
+            transition: 'background-color 0.15s, color 0.15s',
           }}
           onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#14213D'; e.currentTarget.style.color = '#fff' }}
           onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#14213D' }}
@@ -95,7 +122,6 @@ export default function LandingScreen() {
 }
 
 function LogoImage() {
-  // Renders the Strategy white logo; falls back to text if the file isn't present yet
   return (
     <span className="flex items-center justify-center" style={{ minWidth: 160, minHeight: 44 }}>
       <Image
