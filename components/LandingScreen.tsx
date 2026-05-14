@@ -124,10 +124,10 @@ function LogoImage() {
     <Image
       src="/Strategy_Brand_Mark_Orange_HighRes.png"
       alt="Strategy"
-      width={120}
-      height={120}
+      width={400}
+      height={110}
       priority
-      style={{ objectFit: 'contain', width: '120px', height: '120px', borderRadius: '22%' }}
+      style={{ objectFit: 'contain', width: '400px', height: 'auto' }}
       onError={(e) => {
         e.currentTarget.src = '/strategy-logo.svg'
       }}
