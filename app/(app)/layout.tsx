@@ -1,5 +1,5 @@
 import Banner from '@/components/Banner'
-import TabBar from '@/components/TabBar'
+import AppShell from '@/components/AppShell'
 import { I18nProvider } from '@/components/I18nProvider'
 import { ViewModeProvider } from '@/lib/view-mode-context'
 
@@ -12,10 +12,7 @@ export default function AppLayout({
     <I18nProvider>
       <ViewModeProvider>
         <Banner />
-        <TabBar />
-        <main className="h-[calc(100vh-84px)]">
-          {children}
-        </main>
+        <AppShell>{children}</AppShell>
       </ViewModeProvider>
     </I18nProvider>
   )

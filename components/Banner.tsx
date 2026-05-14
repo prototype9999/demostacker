@@ -60,6 +60,23 @@ export default function Banner() {
         {isHubPage && (
           <div className="flex items-center gap-1">
             <button
+              onClick={() => setViewMode('landing')}
+              title="Landing View"
+              className="w-7 h-7 rounded flex items-center justify-center transition-all duration-150 focus:outline-none"
+              style={{
+                backgroundColor: viewMode === 'landing' ? '#6366F1' : 'transparent',
+                color: viewMode === 'landing' ? '#fff' : 'rgba(255,255,255,0.5)',
+              }}
+              onMouseEnter={(e) => { if (viewMode !== 'landing') e.currentTarget.style.color = '#fff' }}
+              onMouseLeave={(e) => { if (viewMode !== 'landing') e.currentTarget.style.color = 'rgba(255,255,255,0.5)' }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                <line x1="8" y1="21" x2="16" y2="21"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
+              </svg>
+            </button>
+            <button
               onClick={() => setViewMode('menu')}
               title="Menu View"
               className="w-7 h-7 rounded flex items-center justify-center text-sm transition-all duration-150 focus:outline-none"

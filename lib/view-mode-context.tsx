@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useCallback } from 'react'
 
-type ViewMode = 'menu' | 'tiles'
+type ViewMode = 'menu' | 'tiles' | 'landing'
 
 interface ViewModeContextValue {
   viewMode: ViewMode
@@ -12,14 +12,14 @@ interface ViewModeContextValue {
 }
 
 const ViewModeContext = createContext<ViewModeContextValue>({
-  viewMode: 'menu',
+  viewMode: 'landing',
   setViewMode: () => {},
   backToTilesHandler: null,
   setBackToTilesHandler: () => {},
 })
 
 export function ViewModeProvider({ children }: { children: React.ReactNode }) {
-  const [viewMode, setViewMode] = useState<ViewMode>('menu')
+  const [viewMode, setViewMode] = useState<ViewMode>('landing')
   // Store as `{ fn }` wrapper to prevent React from treating the function as an updater
   const [handlerBox, setHandlerBox] = useState<{ fn: (() => void) | null }>({ fn: null })
 
