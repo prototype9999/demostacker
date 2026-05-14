@@ -49,22 +49,22 @@ export default function LandingScreen() {
       `}</style>
 
       {/* Logo */}
-      <div className="mb-10" style={{ filter: 'drop-shadow(0 8px 24px rgba(244,123,32,0.30))' }}>
+      <div className="mb-14" style={{ filter: 'drop-shadow(0 8px 24px rgba(244,123,32,0.30))' }}>
         <LogoImage />
       </div>
 
       {/* Headline */}
       <h1
-        className="text-center font-bold leading-tight mb-4"
-        style={{ fontSize: 'clamp(2.5rem, 6vw, 5rem)', color: '#14213D', letterSpacing: '-0.02em' }}
+        className="text-center font-bold leading-tight mb-5"
+        style={{ fontSize: 'clamp(4rem, 10vw, 9rem)', color: '#14213D', letterSpacing: '-0.03em' }}
       >
         See What&apos;s Possible
       </h1>
 
       {/* Subtitle */}
       <p
-        className="text-center mb-12"
-        style={{ fontSize: 'clamp(1rem, 2vw, 1.4rem)', color: '#5a6a7a', maxWidth: '560px', lineHeight: 1.5 }}
+        className="text-center mb-16"
+        style={{ fontSize: 'clamp(1.2rem, 2.8vw, 2rem)', color: '#5a6a7a', maxWidth: '700px', lineHeight: 1.5 }}
       >
         Slash your Databricks &amp; Snowflake costs by 50%
         <br />
@@ -73,15 +73,15 @@ export default function LandingScreen() {
       </p>
 
       {/* CTAs — alternating heartbeat: primary expands while secondary contracts */}
-      <div className="flex items-center gap-6 flex-wrap justify-center">
+      <div className="flex items-center gap-8 flex-wrap justify-center">
         <button
           onClick={handleExploreDemos}
-          className="btn-beat-up flex items-center gap-2 font-semibold rounded-xl focus:outline-none"
+          className="btn-beat-up flex items-center gap-3 font-semibold rounded-xl focus:outline-none"
           style={{
             backgroundColor: '#F47B20',
             color: '#fff',
-            padding: '1rem 2.5rem',
-            fontSize: 'clamp(1rem, 1.5vw, 1.2rem)',
+            padding: '1.25rem 3rem',
+            fontSize: 'clamp(1.1rem, 2vw, 1.6rem)',
             boxShadow: '0 4px 20px rgba(244,123,32,0.35)',
             letterSpacing: '0.01em',
             transition: 'background-color 0.15s, box-shadow 0.15s',
@@ -90,7 +90,7 @@ export default function LandingScreen() {
           onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#F47B20'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(244,123,32,0.35)' }}
         >
           Explore Demos
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <line x1="5" y1="12" x2="19" y2="12"/>
             <polyline points="12 5 19 12 12 19"/>
           </svg>
@@ -98,13 +98,13 @@ export default function LandingScreen() {
 
         <button
           onClick={handleCalculateROI}
-          className="btn-beat-down flex items-center gap-2 font-semibold rounded-xl focus:outline-none"
+          className="btn-beat-down flex items-center gap-3 font-semibold rounded-xl focus:outline-none"
           style={{
             backgroundColor: 'transparent',
             color: '#14213D',
-            border: '2px solid #14213D',
-            padding: '1rem 2.5rem',
-            fontSize: 'clamp(1rem, 1.5vw, 1.2rem)',
+            border: '2.5px solid #14213D',
+            padding: '1.25rem 3rem',
+            fontSize: 'clamp(1.1rem, 2vw, 1.6rem)',
             letterSpacing: '0.01em',
             transition: 'background-color 0.15s, color 0.15s',
           }}
@@ -127,7 +127,7 @@ function LogoImage() {
       width={400}
       height={110}
       priority
-      style={{ objectFit: 'contain', width: '400px', height: 'auto' }}
+      style={{ objectFit: 'contain', width: 'clamp(320px, 45vw, 660px)', height: 'auto' }}
       onError={(e) => {
         e.currentTarget.src = '/strategy-logo.svg'
       }}
