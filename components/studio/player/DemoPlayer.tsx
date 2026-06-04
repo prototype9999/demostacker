@@ -1,17 +1,31 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 import type { DemoStep } from '@/lib/studio/types'
-import Hotspot from './Hotspot'
+import { Beacon, ElementCardView } from './ElementOverlay'
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
+
+/** Auto-zoom transform for a step, focusing its primary (first) element. */
+function computeZoom(step: DemoStep): { scale: number; tx: number; ty: number } {
+  const el = step.hotspots[0]
+  if (!step.zoom?.enabled || !el) return { scale: 1, tx: 0, ty: 0 }
+  const pad = step.zoom.pad ?? 0.4
+  const fx = clamp(el.x - pad * el.w, 0, 1)
+  const fy = clamp(el.y - pad * el.h, 0, 1)
+  const fw = Math.min(el.w * (1 + 2 * pad), 1 - fx)
+  const fh = Math.min(el.h * (1 + 2 * pad), 1 - fy)
+  const maxScale = step.zoom.scale ?? 2.5
+  const scale = clamp(Math.min(1 / fw, 1 / fh), 1, maxScale)
+  const cx = fx + fw / 2
+  const cy = fy + fh / 2
+  const tx = (0.5 - cx) * scale * 100
+  const ty = (0.5 - cy) * scale * 100
+  return { scale, tx, ty }
+}
 
 // Step-through viewer shared by the editor preview and the public share page (/d).
-export default function DemoPlayer({
-  steps,
-  title,
-}: {
-  steps: DemoStep[]
-  title?: string
-}) {
+export default function DemoPlayer({ steps, title }: { steps: DemoStep[]; title?: string }) {
   const [index, setIndex] = useState(0)
   const total = steps.length
   const step = steps[index]
@@ -30,6 +44,8 @@ export default function DemoPlayer({
     return () => window.removeEventListener('keydown', onKey)
   }, [go])
 
+  const zoom = useMemo(() => (step ? computeZoom(step) : { scale: 1, tx: 0, ty: 0 }), [step])
+
   if (total === 0 || !step) {
     return (
       <div className="flex items-center justify-center h-full" style={{ color: 'var(--text-muted)' }}>
@@ -38,48 +54,63 @@ export default function DemoPlayer({
     )
   }
 
+  const aspect = step.image_width && step.image_height ? `${step.image_width}/${step.image_height}` : undefined
+
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>
       {/* Stage */}
       <div className="flex-1 flex items-center justify-center p-4 overflow-hidden">
-        <div
-          className="relative max-w-full max-h-full"
-          style={{ aspectRatio: step.image_width && step.image_height ? `${step.image_width}/${step.image_height}` : undefined }}
-        >
+        <div className="relative inline-block">
+          {/* Invisible sizer: gives the stage the image's box without being affected by zoom. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={step.image_url}
-            alt={step.title || `Step ${index + 1}`}
-            className="block max-w-full max-h-[calc(100vh-220px)] rounded-lg"
-            style={{ boxShadow: '0 8px 32px rgba(0,0,0,0.25)' }}
+            alt=""
+            aria-hidden
+            className="block max-w-full max-h-[calc(100vh-220px)]"
+            style={{ visibility: 'hidden', aspectRatio: aspect }}
           />
-          {step.hotspots.map((h) => (
-            <Hotspot key={h.id} hotspot={h} />
-          ))}
+
+          {/* Clip layer: only the zoomed image + beacons are clipped to the frame. */}
+          <div className="absolute inset-0 overflow-hidden rounded-lg" style={{ boxShadow: '0 8px 32px rgba(0,0,0,0.25)' }}>
+            <div
+              className="absolute inset-0"
+              style={{
+                transformOrigin: '0 0',
+                transform: `translate(${zoom.tx}%, ${zoom.ty}%) scale(${zoom.scale})`,
+                transition: 'transform 600ms cubic-bezier(.4,0,.2,1)',
+                willChange: 'transform',
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={step.image_url} alt={step.title || `Step ${index + 1}`} className="block w-full h-full" />
+              {step.hotspots.map((el) => (
+                <Beacon key={el.id} element={el} onAdvance={() => go(1)} />
+              ))}
+            </div>
+          </div>
+
+          {/* Card layer: NOT zoomed and NOT clipped, so cards stay crisp and can extend past the frame. */}
+          <div className="absolute inset-0 pointer-events-none">
+            {step.hotspots.map((el) => {
+              const ax = clamp((el.x + el.w / 2) * zoom.scale + zoom.tx / 100, 0, 1)
+              const ay = clamp((el.y + el.h / 2) * zoom.scale + zoom.ty / 100, 0, 1)
+              return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} onAdvance={() => go(1)} />
+            })}
+          </div>
         </div>
       </div>
 
       {/* Caption */}
       {(step.title || step.caption) && (
         <div className="px-6 pb-2 text-center">
-          {step.title && (
-            <div className="font-semibold text-base" style={{ color: 'var(--text)' }}>
-              {step.title}
-            </div>
-          )}
-          {step.caption && (
-            <div className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
-              {step.caption}
-            </div>
-          )}
+          {step.title && <div className="font-semibold text-base" style={{ color: 'var(--text)' }}>{step.title}</div>}
+          {step.caption && <div className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{step.caption}</div>}
         </div>
       )}
 
       {/* Controls */}
-      <div
-        className="flex items-center justify-center gap-4 py-3 px-6"
-        style={{ borderTop: '1px solid var(--border)' }}
-      >
+      <div className="flex items-center justify-center gap-4 py-3 px-6" style={{ borderTop: '1px solid var(--border)' }}>
         <button
           onClick={() => go(-1)}
           disabled={index === 0}

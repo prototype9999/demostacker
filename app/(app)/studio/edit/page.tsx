@@ -5,10 +5,12 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { getDemo, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
-import type { Demo, DemoStep } from '@/lib/studio/types'
-import StepList from '@/components/studio/editor/StepList'
+import { reflowSteps } from '@/lib/studio/sections'
+import type { Demo, DemoStep, SectionMeta } from '@/lib/studio/types'
+import SectionedStepList from '@/components/studio/editor/SectionedStepList'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
-import HotspotEditor from '@/components/studio/editor/HotspotEditor'
+import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
+import ElementInspector from '@/components/studio/editor/ElementInspector'
 import DemoMetaPanel from '@/components/studio/editor/DemoMetaPanel'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
 
@@ -21,7 +23,8 @@ function Editor() {
   const [demo, setDemo] = useState<Demo | null>(null)
   const [steps, setSteps] = useState<DemoStep[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
-  const [selectedHotspot, setSelectedHotspot] = useState<string | null>(null)
+  const [selectedElementId, setSelectedElementId] = useState<string | null>(null)
+  const [tool, setTool] = useState<EditorTool>('select')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
@@ -71,21 +74,81 @@ function Editor() {
     setDirty(true)
   }, [])
 
+  // Reassign a step to a section, then reflow so array order matches grouping.
+  const assignStep = useCallback(
+    (index: number, sectionId: string | undefined) => {
+      if (!demo) return
+      const activeId = steps[activeIndex]?.id
+      const updated = steps.map((s, i) => (i === index ? { ...s, section_id: sectionId } : s))
+      const reflowed = reflowSteps(updated, demo.sections)
+      setSteps(reflowed)
+      const newActive = reflowed.findIndex((s) => s.id === activeId)
+      if (newActive >= 0) setActiveIndex(newActive)
+      setDirty(true)
+    },
+    [demo, steps, activeIndex],
+  )
+
   const patchMeta = useCallback((patch: Partial<Demo>) => {
     setDemo((prev) => (prev ? { ...prev, ...patch } : prev))
     setDirty(true)
   }, [])
 
+  const addSection = useCallback(() => {
+    setDemo((prev) => {
+      if (!prev) return prev
+      const section: SectionMeta = { id: crypto.randomUUID(), name: `Section ${prev.sections.length + 1}` }
+      return { ...prev, sections: [...prev.sections, section] }
+    })
+    setDirty(true)
+  }, [])
+
+  const renameSection = useCallback((sectionId: string, name: string) => {
+    setDemo((prev) =>
+      prev ? { ...prev, sections: prev.sections.map((s) => (s.id === sectionId ? { ...s, name } : s)) } : prev,
+    )
+    setDirty(true)
+  }, [])
+
+  // Delete a section; its steps fall back to "Ungrouped".
+  const deleteSection = useCallback((sectionId: string) => {
+    if (!demo) return
+    const sections = demo.sections.filter((s) => s.id !== sectionId)
+    const activeId = steps[activeIndex]?.id
+    const cleared = steps.map((s) => (s.section_id === sectionId ? { ...s, section_id: undefined } : s))
+    const reflowed = reflowSteps(cleared, sections)
+    setDemo({ ...demo, sections })
+    setSteps(reflowed)
+    const newActive = reflowed.findIndex((s) => s.id === activeId)
+    if (newActive >= 0) setActiveIndex(newActive)
+    setDirty(true)
+  }, [demo, steps, activeIndex])
+
+  const toggleZoom = useCallback(() => {
+    if (!activeStep) return
+    const enabled = !(activeStep.zoom?.enabled ?? false)
+    updateStep({ ...activeStep, zoom: { ...(activeStep.zoom ?? {}), enabled } })
+  }, [activeStep, updateStep])
+
+  const deleteSelected = useCallback(() => {
+    if (!activeStep || !selectedElementId) return
+    updateStep({ ...activeStep, hotspots: activeStep.hotspots.filter((h) => h.id !== selectedElementId) })
+    setSelectedElementId(null)
+  }, [activeStep, selectedElementId, updateStep])
+
   const save = useCallback(async () => {
     if (!supabase || !demo) return
     setSaving(true)
     try {
+      const ordered = reflowSteps(steps, demo.sections)
       await updateDemo(supabase, demo.id, {
         title: demo.title,
         description: demo.description ?? null,
         status: demo.status,
+        sections: demo.sections,
       })
-      await replaceSteps(supabase, demo.id, steps)
+      await replaceSteps(supabase, demo.id, ordered)
+      setSteps(ordered)
       setDirty(false)
     } finally {
       setSaving(false)
@@ -128,26 +191,44 @@ function Editor() {
 
   return (
     <div className="flex h-full" style={{ color: 'var(--text)' }}>
-      {/* Steps rail */}
-      <div className="w-44 shrink-0 h-full">
-        <StepList
+      {/* Steps + sections rail */}
+      <div className="w-48 shrink-0 h-full">
+        <SectionedStepList
           steps={steps}
+          sections={demo.sections}
           activeIndex={activeIndex}
-          onSelect={(i) => { setActiveIndex(i); setSelectedHotspot(null) }}
+          onSelect={(i) => { setActiveIndex(i); setSelectedElementId(null) }}
           onReorder={reorder}
           onDelete={deleteStep}
+          onAddSection={addSection}
+          onRenameSection={renameSection}
+          onDeleteSection={deleteSection}
+          onAssignStep={assignStep}
         />
       </div>
 
-      {/* Canvas */}
-      <div className="flex-1 min-w-0 h-full">
+      {/* Canvas with floating left toolbar */}
+      <div className="flex-1 min-w-0 h-full relative">
         {activeStep ? (
-          <StepCanvas
-            step={activeStep}
-            selectedHotspotId={selectedHotspot}
-            onSelectHotspot={setSelectedHotspot}
-            onChange={updateStep}
-          />
+          <>
+            <StepCanvas
+              step={activeStep}
+              tool={tool}
+              selectedElementId={selectedElementId}
+              onSelectElement={setSelectedElementId}
+              onChange={updateStep}
+            />
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 z-30">
+              <EditorToolbar
+                tool={tool}
+                onTool={setTool}
+                zoomEnabled={activeStep.zoom?.enabled ?? false}
+                onToggleZoom={toggleZoom}
+                canDelete={!!selectedElementId}
+                onDelete={deleteSelected}
+              />
+            </div>
+          </>
         ) : (
           <div className="flex items-center justify-center h-full text-sm" style={{ color: 'var(--text-muted)' }}>
             {t('studio.noSteps')}
@@ -194,16 +275,16 @@ function Editor() {
           </div>
         )}
 
-        {/* Selected hotspot */}
-        {activeStep && selectedHotspot && (
-          <HotspotEditor
+        {/* Selected element */}
+        {activeStep && selectedElementId && (
+          <ElementInspector
             step={activeStep}
-            hotspotId={selectedHotspot}
+            elementId={selectedElementId}
             onChange={updateStep}
-            onSelect={setSelectedHotspot}
+            onSelect={setSelectedElementId}
           />
         )}
-        {activeStep && !selectedHotspot && (
+        {activeStep && !selectedElementId && (
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('studio.drawHint')}</p>
         )}
 

@@ -1,81 +1,169 @@
 'use client'
 
 import { useRef, useState, useCallback } from 'react'
-import type { DemoStep, Hotspot } from '@/lib/studio/types'
+import type { DemoStep, StepElement } from '@/lib/studio/types'
+import type { EditorTool } from './EditorToolbar'
 
-// Renders a step's screenshot and lets the user draw highlight rectangles by
-// dragging, or select an existing one. Geometry is stored normalized (0..1).
+type Rect = { x: number; y: number; w: number; h: number }
+type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
+
+type Interaction =
+  | { mode: 'drawing'; start: { x: number; y: number } }
+  | { mode: 'moving'; id: string; grab: { dx: number; dy: number }; orig: Rect; moved: boolean; sx: number; sy: number }
+  | { mode: 'resizing'; id: string; handle: Handle; orig: Rect }
+
+const MIN = 0.02
+const HANDLES: Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
+
+// Renders a step's screenshot and lets the user draw, select, move and resize
+// on-screen elements. Geometry is stored normalized (0..1).
 export default function StepCanvas({
   step,
-  selectedHotspotId,
-  onSelectHotspot,
+  tool,
+  selectedElementId,
+  onSelectElement,
   onChange,
 }: {
   step: DemoStep
-  selectedHotspotId: string | null
-  onSelectHotspot: (id: string | null) => void
+  tool: EditorTool
+  selectedElementId: string | null
+  onSelectElement: (id: string | null) => void
   onChange: (step: DemoStep) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [draft, setDraft] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
-  const startRef = useRef<{ x: number; y: number } | null>(null)
+  const [draft, setDraft] = useState<Rect | null>(null)
+  const [live, setLive] = useState<{ id: string; rect: Rect } | null>(null)
+  const interaction = useRef<Interaction | null>(null)
 
   const toNorm = useCallback((e: React.MouseEvent) => {
     const rect = ref.current!.getBoundingClientRect()
     return {
-      x: Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1),
-      y: Math.min(Math.max((e.clientY - rect.top) / rect.height, 0), 1),
+      x: clamp((e.clientX - rect.left) / rect.width, 0, 1),
+      y: clamp((e.clientY - rect.top) / rect.height, 0, 1),
     }
   }, [])
 
+  const rectOf = useCallback(
+    (el: StepElement): Rect =>
+      live && live.id === el.id ? live.rect : { x: el.x, y: el.y, w: el.w, h: el.h },
+    [live],
+  )
+
   const onMouseDown = useCallback(
     (e: React.MouseEvent) => {
-      // Ignore drags that begin on an existing hotspot (those select instead).
-      if ((e.target as HTMLElement).dataset.hotspot) return
+      const target = e.target as HTMLElement
       const p = toNorm(e)
-      startRef.current = p
-      setDraft({ x: p.x, y: p.y, w: 0, h: 0 })
-      onSelectHotspot(null)
+
+      // Resize handle
+      const handle = target.dataset.handle as Handle | undefined
+      if (handle && selectedElementId) {
+        const el = step.hotspots.find((h) => h.id === selectedElementId)
+        if (el) {
+          e.stopPropagation()
+          interaction.current = { mode: 'resizing', id: el.id, handle, orig: { x: el.x, y: el.y, w: el.w, h: el.h } }
+          return
+        }
+      }
+
+      // Element body → select + start move
+      const elId = target.dataset.element
+      if (elId) {
+        e.stopPropagation()
+        const el = step.hotspots.find((h) => h.id === elId)
+        if (el) {
+          onSelectElement(el.id)
+          interaction.current = {
+            mode: 'moving',
+            id: el.id,
+            grab: { dx: p.x - el.x, dy: p.y - el.y },
+            orig: { x: el.x, y: el.y, w: el.w, h: el.h },
+            moved: false,
+            sx: e.clientX,
+            sy: e.clientY,
+          }
+        }
+        return
+      }
+
+      // Empty canvas
+      if (tool === 'addHotspot') {
+        interaction.current = { mode: 'drawing', start: p }
+        setDraft({ x: p.x, y: p.y, w: 0, h: 0 })
+        onSelectElement(null)
+      } else {
+        onSelectElement(null)
+      }
     },
-    [toNorm, onSelectHotspot],
+    [toNorm, tool, step.hotspots, selectedElementId, onSelectElement],
   )
 
   const onMouseMove = useCallback(
     (e: React.MouseEvent) => {
-      if (!startRef.current) return
+      const it = interaction.current
+      if (!it) return
       const p = toNorm(e)
-      const s = startRef.current
-      setDraft({
-        x: Math.min(s.x, p.x),
-        y: Math.min(s.y, p.y),
-        w: Math.abs(p.x - s.x),
-        h: Math.abs(p.y - s.y),
-      })
+
+      if (it.mode === 'drawing') {
+        setDraft({
+          x: Math.min(it.start.x, p.x),
+          y: Math.min(it.start.y, p.y),
+          w: Math.abs(p.x - it.start.x),
+          h: Math.abs(p.y - it.start.y),
+        })
+      } else if (it.mode === 'moving') {
+        if (!it.moved && Math.hypot(e.clientX - it.sx, e.clientY - it.sy) > 3) it.moved = true
+        if (it.moved) {
+          const x = clamp(p.x - it.grab.dx, 0, 1 - it.orig.w)
+          const y = clamp(p.y - it.grab.dy, 0, 1 - it.orig.h)
+          setLive({ id: it.id, rect: { x, y, w: it.orig.w, h: it.orig.h } })
+        }
+      } else {
+        // resizing
+        const o = it.orig
+        const right = o.x + o.w
+        const bottom = o.y + o.h
+        let { x, y, w, h } = o
+        if (it.handle.includes('w')) { x = Math.min(p.x, right - MIN); w = right - x }
+        if (it.handle.includes('e')) { w = Math.max(MIN, p.x - o.x) }
+        if (it.handle.includes('n')) { y = Math.min(p.y, bottom - MIN); h = bottom - y }
+        if (it.handle.includes('s')) { h = Math.max(MIN, p.y - o.y) }
+        x = clamp(x, 0, 1); y = clamp(y, 0, 1)
+        w = clamp(w, MIN, 1 - x); h = clamp(h, MIN, 1 - y)
+        setLive({ id: it.id, rect: { x, y, w, h } })
+      }
     },
     [toNorm],
   )
 
   const onMouseUp = useCallback(() => {
-    if (draft && draft.w > 0.01 && draft.h > 0.01) {
-      const hotspot: Hotspot = {
-        id: crypto.randomUUID(),
-        ...draft,
-        label: '',
-        tooltip: '',
+    const it = interaction.current
+    interaction.current = null
+
+    if (it?.mode === 'drawing' && draft && draft.w > 0.01 && draft.h > 0.01) {
+      const el: StepElement = { type: 'beacon', id: crypto.randomUUID(), ...draft, label: '', clickAdvance: false }
+      onChange({ ...step, hotspots: [...step.hotspots, el] })
+      onSelectElement(el.id)
+    } else if (it && (it.mode === 'moving' || it.mode === 'resizing') && live) {
+      if (it.mode === 'moving' && !it.moved) {
+        // pure click — selection already handled on mousedown
+      } else {
+        onChange({
+          ...step,
+          hotspots: step.hotspots.map((h) => (h.id === live.id ? { ...h, ...live.rect } : h)),
+        })
       }
-      onChange({ ...step, hotspots: [...step.hotspots, hotspot] })
-      onSelectHotspot(hotspot.id)
     }
-    startRef.current = null
     setDraft(null)
-  }, [draft, step, onChange, onSelectHotspot])
+    setLive(null)
+  }, [draft, live, step, onChange, onSelectElement])
 
   return (
     <div className="flex items-center justify-center h-full p-4 overflow-auto" style={{ background: 'var(--bg)' }}>
       <div
         ref={ref}
         className="relative select-none"
-        style={{ cursor: 'crosshair', maxWidth: '100%' }}
+        style={{ cursor: tool === 'addHotspot' ? 'crosshair' : 'default', maxWidth: '100%' }}
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}
         onMouseUp={onMouseUp}
@@ -90,32 +178,58 @@ export default function StepCanvas({
           style={{ boxShadow: '0 4px 24px rgba(0,0,0,0.2)' }}
         />
 
-        {step.hotspots.map((h) => (
-          <div
-            key={h.id}
-            data-hotspot="1"
-            onMouseDown={(e) => {
-              e.stopPropagation()
-              onSelectHotspot(h.id)
-            }}
-            className="absolute rounded-md"
-            style={{
-              left: `${h.x * 100}%`,
-              top: `${h.y * 100}%`,
-              width: `${h.w * 100}%`,
-              height: `${h.h * 100}%`,
-              border: `2px solid ${h.id === selectedHotspotId ? '#F47B20' : '#6366F1'}`,
-              background: h.id === selectedHotspotId ? 'rgba(244,123,32,0.15)' : 'rgba(99,102,241,0.12)',
-              cursor: 'pointer',
-            }}
-          >
-            {h.label && (
-              <span className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style={{ background: '#6366F1' }}>
-                {h.label}
-              </span>
-            )}
-          </div>
-        ))}
+        {step.hotspots.map((el) => {
+          const r = rectOf(el)
+          const selected = el.id === selectedElementId
+          const hasCard = !!(el.card?.title || el.card?.body)
+          return (
+            <div
+              key={el.id}
+              data-element={el.id}
+              className="absolute rounded-md"
+              style={{
+                left: `${r.x * 100}%`,
+                top: `${r.y * 100}%`,
+                width: `${r.w * 100}%`,
+                height: `${r.h * 100}%`,
+                border: `2px solid ${selected ? '#F47B20' : '#6366F1'}`,
+                background: selected ? 'rgba(244,123,32,0.15)' : 'rgba(99,102,241,0.12)',
+                cursor: 'move',
+                zIndex: selected ? 10 : 1,
+              }}
+            >
+              {el.label && (
+                <span
+                  data-element={el.id}
+                  className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white pointer-events-none"
+                  style={{ background: '#6366F1' }}
+                >
+                  {el.label}
+                </span>
+              )}
+              {hasCard && (
+                <span className="absolute -top-2 -right-2 text-[10px] pointer-events-none" title="Has card">💬</span>
+              )}
+
+              {selected &&
+                HANDLES.map((hd) => (
+                  <span
+                    key={hd}
+                    data-handle={hd}
+                    className="absolute bg-white rounded-sm"
+                    style={{
+                      width: 10,
+                      height: 10,
+                      border: '1.5px solid #F47B20',
+                      ...handlePosition(hd),
+                      cursor: handleCursor(hd),
+                      zIndex: 20,
+                    }}
+                  />
+                ))}
+            </div>
+          )
+        })}
 
         {draft && (
           <div
@@ -133,4 +247,30 @@ export default function StepCanvas({
       </div>
     </div>
   )
+}
+
+function handlePosition(h: Handle): React.CSSProperties {
+  const edge = -5
+  const mid = 'calc(50% - 5px)'
+  const map: Record<Handle, React.CSSProperties> = {
+    nw: { top: edge, left: edge },
+    n: { top: edge, left: mid },
+    ne: { top: edge, right: edge },
+    e: { top: mid, right: edge },
+    se: { bottom: edge, right: edge },
+    s: { bottom: edge, left: mid },
+    sw: { bottom: edge, left: edge },
+    w: { top: mid, left: edge },
+  }
+  return map[h]
+}
+
+function handleCursor(h: Handle): string {
+  const map: Record<Handle, string> = {
+    nw: 'nwse-resize', se: 'nwse-resize',
+    ne: 'nesw-resize', sw: 'nesw-resize',
+    n: 'ns-resize', s: 'ns-resize',
+    e: 'ew-resize', w: 'ew-resize',
+  }
+  return map[h]
 }

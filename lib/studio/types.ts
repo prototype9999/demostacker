@@ -2,18 +2,57 @@
 
 export type DemoStatus = 'draft' | 'published'
 
+/** A callout card attached to an on-screen element. */
+export interface ElementCard {
+  title?: string
+  body?: string
+  /** Render a "Next" button inside the card that advances the step. */
+  showNext?: boolean
+}
+
 /**
- * A highlight region on a step's screenshot. All geometry is normalized to the
- * 0..1 range relative to the image so it renders correctly at any display size.
+ * An on-screen element placed on a step's screenshot. All geometry is normalized
+ * to the 0..1 range relative to the image so it renders at any display size.
+ *
+ * Modeled as a discriminated union on `type`. Only `beacon` ships today; future
+ * variants (label / modal / media / leadform) extend ElementBase with their own
+ * `type` and the renderer/inspector switch on it.
  */
-export interface Hotspot {
+interface ElementBase {
   id: string
   x: number // 0..1, left
   y: number // 0..1, top
   w: number // 0..1, width
   h: number // 0..1, height
-  label?: string // short pill label shown on the hotspot
-  tooltip?: string // longer text shown on hover/click
+  card?: ElementCard
+  /** Clicking the element advances to the next step. */
+  clickAdvance?: boolean
+}
+
+export interface BeaconElement extends ElementBase {
+  type: 'beacon'
+  label?: string // short pill label shown on the beacon
+}
+
+export type StepElement = BeaconElement
+export type ElementType = StepElement['type']
+
+/** @deprecated use BeaconElement / StepElement. Kept so older imports compile. */
+export type Hotspot = BeaconElement
+
+/** A named, editor-only grouping of steps ("Chapter 1"). */
+export interface SectionMeta {
+  id: string
+  name: string
+}
+
+/** Per-step auto-zoom configuration (player focuses the primary element). */
+export interface StepZoom {
+  enabled: boolean
+  /** Extra fraction of the focus rect added as margin (default ~0.4). */
+  pad?: number
+  /** Optional cap on the zoom scale (default ~2.5). */
+  scale?: number
 }
 
 export interface DemoStep {
@@ -24,7 +63,11 @@ export interface DemoStep {
   image_height?: number
   title?: string
   caption?: string
-  hotspots: Hotspot[]
+  /** On-screen elements (JSONB column is still named `hotspots`). */
+  hotspots: StepElement[]
+  /** Editor-only section grouping. */
+  section_id?: string
+  zoom?: StepZoom
   ai_meta?: Record<string, unknown> | null
 }
 
@@ -35,6 +78,8 @@ export interface Demo {
   description?: string | null
   status: DemoStatus
   share_token: string
+  /** Editor-only section list (order + names). The player ignores grouping. */
+  sections: SectionMeta[]
   created_at: string
   updated_at: string
 }

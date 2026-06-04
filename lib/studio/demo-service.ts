@@ -1,5 +1,14 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
-import type { Demo, DemoStep, DemoWithSteps, DemoStatus, Hotspot } from './types'
+import type {
+  Demo,
+  DemoStep,
+  DemoWithSteps,
+  DemoStatus,
+  StepElement,
+  ElementCard,
+  SectionMeta,
+  StepZoom,
+} from './types'
 
 // CRUD for demos + steps. Follows the graceful-degradation style of
 // lib/config-service.ts: every call guards on a possibly-null Supabase client.
@@ -12,8 +21,39 @@ interface StepRow {
   image_height: number | null
   title: string | null
   caption: string | null
-  hotspots: Hotspot[] | null
+  hotspots: unknown[] | null
+  section_id: string | null
+  zoom: StepZoom | null
   ai_meta: Record<string, unknown> | null
+}
+
+/**
+ * Normalize a stored on-screen element. Legacy objects predate the discriminated
+ * union — they have no `type` and use `tooltip` for the callout text — so they are
+ * upgraded to a beacon here. Already-rich objects pass through unchanged.
+ */
+function mapElement(raw: unknown): StepElement | null {
+  if (!raw || typeof raw !== 'object') return null
+  const o = raw as Record<string, unknown>
+  if (typeof o.x !== 'number' || typeof o.y !== 'number') return null
+
+  if (!o.type || o.type === 'beacon') {
+    const card =
+      (o.card as ElementCard | undefined) ??
+      (typeof o.tooltip === 'string' && o.tooltip ? { body: o.tooltip } : undefined)
+    return {
+      type: 'beacon',
+      id: (o.id as string) ?? crypto.randomUUID(),
+      x: o.x as number,
+      y: o.y as number,
+      w: (o.w as number) ?? 0,
+      h: (o.h as number) ?? 0,
+      label: typeof o.label === 'string' ? o.label : undefined,
+      card,
+      clickAdvance: o.clickAdvance === true,
+    }
+  }
+  return raw as StepElement
 }
 
 function mapStep(row: StepRow): DemoStep {
@@ -25,7 +65,11 @@ function mapStep(row: StepRow): DemoStep {
     image_height: row.image_height ?? undefined,
     title: row.title ?? undefined,
     caption: row.caption ?? undefined,
-    hotspots: Array.isArray(row.hotspots) ? row.hotspots : [],
+    hotspots: Array.isArray(row.hotspots)
+      ? row.hotspots.map(mapElement).filter((e): e is StepElement => e !== null)
+      : [],
+    section_id: row.section_id ?? undefined,
+    zoom: row.zoom ?? undefined,
     ai_meta: row.ai_meta,
   }
 }
@@ -75,7 +119,10 @@ function assembleDemo(data: Record<string, unknown>): DemoWithSteps {
   const steps = ((demo_steps as StepRow[] | undefined) ?? [])
     .map(mapStep)
     .sort((a, b) => a.position - b.position)
-  return { ...(demo as unknown as Demo), steps }
+  const sections = Array.isArray((demo as Record<string, unknown>).sections)
+    ? ((demo as Record<string, unknown>).sections as SectionMeta[])
+    : []
+  return { ...(demo as unknown as Demo), sections, steps }
 }
 
 /** Create an empty demo and return its row. */
@@ -93,11 +140,11 @@ export async function createDemo(
   return data as Demo
 }
 
-/** Update demo metadata (title / description / status). */
+/** Update demo metadata (title / description / status / sections). */
 export async function updateDemo(
   client: SupabaseClient,
   id: string,
-  patch: Partial<Pick<Demo, 'title' | 'description' | 'status'>>,
+  patch: Partial<Pick<Demo, 'title' | 'description' | 'status' | 'sections'>>,
 ): Promise<void> {
   const { error } = await client
     .from('demos')
@@ -143,6 +190,8 @@ export async function replaceSteps(
     title: s.title ?? null,
     caption: s.caption ?? null,
     hotspots: s.hotspots ?? [],
+    section_id: s.section_id ?? null,
+    zoom: s.zoom ?? null,
     ai_meta: s.ai_meta ?? null,
   }))
   const { error } = await client.from('demo_steps').insert(rows)
