@@ -7,11 +7,13 @@
   "banner": {
     "enterFullscreen": "Pantalla completa",
     "exitFullscreen": "Salir de pantalla completa",
-    "admin": "Admin"
+    "admin": "Admin",
+    "studio": "Studio"
   },
   "tabs": {
     "hub": "DemoStacker",
-    "calculator": "Calculadora ROI"
+    "calculator": "Calculadora ROI",
+    "studio": "Studio de demos"
   },
   "hub": {
     "loadingApp": "Cargando DemoStacker…",

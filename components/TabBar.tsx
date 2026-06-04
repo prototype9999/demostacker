@@ -13,6 +13,7 @@ export default function TabBar() {
   const TABS = [
     { label: t('tabs.hub'), href: '/hub' },
     { label: t('tabs.calculator'), href: '/calculator' },
+    { label: t('tabs.studio'), href: '/studio' },
   ]
 
   return (

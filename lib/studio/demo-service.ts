@@ -1,0 +1,158 @@
+import type { SupabaseClient, User } from '@supabase/supabase-js'
+import type { Demo, DemoStep, DemoWithSteps, DemoStatus, Hotspot } from './types'
+
+// CRUD for demos + steps. Follows the graceful-degradation style of
+// lib/config-service.ts: every call guards on a possibly-null Supabase client.
+
+interface StepRow {
+  id: string
+  position: number
+  image_url: string
+  image_width: number | null
+  image_height: number | null
+  title: string | null
+  caption: string | null
+  hotspots: Hotspot[] | null
+  ai_meta: Record<string, unknown> | null
+}
+
+function mapStep(row: StepRow): DemoStep {
+  return {
+    id: row.id,
+    position: row.position,
+    image_url: row.image_url,
+    image_width: row.image_width ?? undefined,
+    image_height: row.image_height ?? undefined,
+    title: row.title ?? undefined,
+    caption: row.caption ?? undefined,
+    hotspots: Array.isArray(row.hotspots) ? row.hotspots : [],
+    ai_meta: row.ai_meta,
+  }
+}
+
+/** List the signed-in user's demos (newest first), without steps. */
+export async function listDemos(client: SupabaseClient, user: User): Promise<Demo[]> {
+  const { data, error } = await client
+    .from('demos')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('updated_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as Demo[]
+}
+
+/** Fetch a demo the user owns, with ordered steps. */
+export async function getDemo(client: SupabaseClient, id: string): Promise<DemoWithSteps | null> {
+  const { data, error } = await client
+    .from('demos')
+    .select('*, demo_steps(*)')
+    .eq('id', id)
+    .single()
+  if (error) return null
+  return assembleDemo(data)
+}
+
+/**
+ * Fetch a PUBLISHED demo by its share token — used by the public player.
+ * Works with the anon client thanks to the public-read RLS policy.
+ */
+export async function getDemoByToken(
+  client: SupabaseClient,
+  token: string,
+): Promise<DemoWithSteps | null> {
+  const { data, error } = await client
+    .from('demos')
+    .select('*, demo_steps(*)')
+    .eq('share_token', token)
+    .eq('status', 'published')
+    .single()
+  if (error) return null
+  return assembleDemo(data)
+}
+
+function assembleDemo(data: Record<string, unknown>): DemoWithSteps {
+  const { demo_steps, ...demo } = data
+  const steps = ((demo_steps as StepRow[] | undefined) ?? [])
+    .map(mapStep)
+    .sort((a, b) => a.position - b.position)
+  return { ...(demo as unknown as Demo), steps }
+}
+
+/** Create an empty demo and return its row. */
+export async function createDemo(
+  client: SupabaseClient,
+  user: User,
+  title = 'Untitled demo',
+): Promise<Demo> {
+  const { data, error } = await client
+    .from('demos')
+    .insert({ user_id: user.id, title })
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as Demo
+}
+
+/** Update demo metadata (title / description / status). */
+export async function updateDemo(
+  client: SupabaseClient,
+  id: string,
+  patch: Partial<Pick<Demo, 'title' | 'description' | 'status'>>,
+): Promise<void> {
+  const { error } = await client
+    .from('demos')
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq('id', id)
+  if (error) throw error
+}
+
+export async function setDemoStatus(
+  client: SupabaseClient,
+  id: string,
+  status: DemoStatus,
+): Promise<void> {
+  await updateDemo(client, id, { status })
+}
+
+export async function deleteDemo(client: SupabaseClient, id: string): Promise<void> {
+  const { error } = await client.from('demos').delete().eq('id', id)
+  if (error) throw error
+}
+
+/**
+ * Replace the full ordered step list for a demo. Steps are re-numbered by array
+ * order. Simpler and more predictable than diffing for the MVP editor.
+ */
+export async function replaceSteps(
+  client: SupabaseClient,
+  demoId: string,
+  steps: DemoStep[],
+): Promise<void> {
+  const { error: delError } = await client.from('demo_steps').delete().eq('demo_id', demoId)
+  if (delError) throw delError
+
+  if (steps.length === 0) return
+
+  const rows = steps.map((s, i) => ({
+    id: s.id,
+    demo_id: demoId,
+    position: i,
+    image_url: s.image_url,
+    image_width: s.image_width ?? null,
+    image_height: s.image_height ?? null,
+    title: s.title ?? null,
+    caption: s.caption ?? null,
+    hotspots: s.hotspots ?? [],
+    ai_meta: s.ai_meta ?? null,
+  }))
+  const { error } = await client.from('demo_steps').insert(rows)
+  if (error) throw error
+
+  await updateDemo(client, demoId, {})
+}
+
+/** Build the public share URL for a token (honors trailingSlash routing). */
+export function shareUrl(token: string): string {
+  if (typeof window === 'undefined') return `/d/?token=${token}`
+  return `${window.location.origin}/d/?token=${token}`
+}

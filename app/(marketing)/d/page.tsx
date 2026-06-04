@@ -1,0 +1,70 @@
+'use client'
+
+import { Suspense, useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import Image from 'next/image'
+import { supabase } from '@/lib/supabase'
+import { getDemoByToken } from '@/lib/studio/demo-service'
+import type { DemoWithSteps } from '@/lib/studio/types'
+import DemoPlayer from '@/components/studio/player/DemoPlayer'
+
+// Public, unauthenticated share player. Static page that reads ?token= and
+// fetches a PUBLISHED demo via the anon client (allowed by public-read RLS).
+function SharedDemo() {
+  const params = useSearchParams()
+  const token = params.get('token')
+  const [demo, setDemo] = useState<DemoWithSteps | null>(null)
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
+
+  useEffect(() => {
+    if (!supabase || !token) {
+      setState('error')
+      return
+    }
+    getDemoByToken(supabase, token)
+      .then((d) => {
+        if (d) {
+          setDemo(d)
+          setState('ready')
+        } else {
+          setState('error')
+        }
+      })
+      .catch(() => setState('error'))
+  }, [token])
+
+  if (state === 'loading') {
+    return <Centered>Loading demo…</Centered>
+  }
+  if (state === 'error' || !demo) {
+    return <Centered>This demo is unavailable or no longer shared.</Centered>
+  }
+
+  return (
+    <div className="flex flex-col h-screen" style={{ background: 'var(--bg)' }}>
+      <header className="flex items-center gap-3 px-4 h-12" style={{ background: '#14213D' }}>
+        <Image src="/favicon.png" alt="DemoStacker" width={28} height={28} style={{ borderRadius: 6 }} />
+        <span className="text-white font-semibold">{demo.title}</span>
+      </header>
+      <div className="flex-1 min-h-0">
+        <DemoPlayer steps={demo.steps} title={demo.title} />
+      </div>
+    </div>
+  )
+}
+
+function Centered({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-center h-screen text-sm" style={{ background: 'var(--bg)', color: 'var(--text-muted)' }}>
+      {children}
+    </div>
+  )
+}
+
+export default function SharePage() {
+  return (
+    <Suspense fallback={<Centered>Loading…</Centered>}>
+      <SharedDemo />
+    </Suspense>
+  )
+}

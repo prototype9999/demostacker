@@ -7,11 +7,13 @@
   "banner": {
     "enterFullscreen": "전체 화면",
     "exitFullscreen": "전체 화면 종료",
-    "admin": "관리"
+    "admin": "관리",
+    "studio": "스튜디오"
   },
   "tabs": {
     "hub": "DemoStacker",
-    "calculator": "ROI 계산기"
+    "calculator": "ROI 계산기",
+    "studio": "데모 스튜디오"
   },
   "hub": {
     "loadingApp": "DemoStacker 로딩 중…",
