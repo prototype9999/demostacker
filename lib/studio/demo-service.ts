@@ -3,6 +3,7 @@ import type {
   Demo,
   DemoStep,
   DemoWithSteps,
+  DemoListItem,
   DemoStatus,
   StepElement,
   ElementCard,
@@ -74,15 +75,26 @@ function mapStep(row: StepRow): DemoStep {
   }
 }
 
-/** List the signed-in user's demos (newest first), without steps. */
-export async function listDemos(client: SupabaseClient, user: User): Promise<Demo[]> {
+/**
+ * List the signed-in user's demos (newest first), each with a cover thumbnail
+ * (first step's screenshot) and a step count for the gallery.
+ */
+export async function listDemos(client: SupabaseClient, user: User): Promise<DemoListItem[]> {
   const { data, error } = await client
     .from('demos')
-    .select('*')
+    .select('*, demo_steps(image_url, position)')
     .eq('user_id', user.id)
     .order('updated_at', { ascending: false })
   if (error) throw error
-  return (data ?? []) as Demo[]
+  return (data ?? []).map((row: Record<string, unknown>) => {
+    const { demo_steps, ...demo } = row
+    const steps = (demo_steps as { image_url: string; position: number }[] | undefined) ?? []
+    const cover = [...steps].sort((a, b) => a.position - b.position)[0]?.image_url
+    const sections = Array.isArray((demo as Record<string, unknown>).sections)
+      ? ((demo as Record<string, unknown>).sections as SectionMeta[])
+      : []
+    return { ...(demo as unknown as Demo), sections, cover, stepCount: steps.length }
+  })
 }
 
 /** Fetch a demo the user owns, with ordered steps. */

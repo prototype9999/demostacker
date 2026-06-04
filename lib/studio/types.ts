@@ -97,6 +97,12 @@ export interface DemoWithSteps extends Demo {
   steps: DemoStep[]
 }
 
+/** A demo plus a cover thumbnail + step count, for the gallery list. */
+export interface DemoListItem extends Demo {
+  cover?: string
+  stepCount: number
+}
+
 /** A screenshot captured/extracted client-side, before it is uploaded. */
 export interface DraftFrame {
   id: string

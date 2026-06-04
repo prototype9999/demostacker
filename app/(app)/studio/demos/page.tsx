@@ -7,13 +7,13 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { listDemos, deleteDemo, shareUrl } from '@/lib/studio/demo-service'
-import type { Demo } from '@/lib/studio/types'
+import type { DemoListItem } from '@/lib/studio/types'
 
 export default function MyDemosPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const router = useRouter()
   const { user, online } = useStudioAuth()
-  const [demos, setDemos] = useState<Demo[]>([])
+  const [demos, setDemos] = useState<DemoListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [copied, setCopied] = useState<string | null>(null)
 
@@ -46,8 +46,19 @@ export default function MyDemosPage() {
     setTimeout(() => setCopied(null), 1500)
   }, [])
 
+  const formatDate = useCallback(
+    (iso: string) => {
+      try {
+        return new Date(iso).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric', year: 'numeric' })
+      } catch {
+        return ''
+      }
+    },
+    [i18n.language],
+  )
+
   return (
-    <div className="p-6 max-w-5xl mx-auto" style={{ color: 'var(--text)' }}>
+    <div className="p-6 max-w-6xl mx-auto" style={{ color: 'var(--text)' }}>
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">{t('studio.myDemos')}</h1>
@@ -90,60 +101,111 @@ export default function MyDemosPage() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {demos.map((d) => (
-            <div
-              key={d.id}
-              className="rounded-xl p-4 flex flex-col gap-3"
-              style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="font-semibold leading-snug">{d.title}</h3>
-                <span
-                  className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0"
-                  style={{
-                    background: d.status === 'published' ? 'rgba(34,197,94,0.15)' : 'var(--bg)',
-                    color: d.status === 'published' ? '#16a34a' : 'var(--text-muted)',
-                  }}
-                >
-                  {d.status}
-                </span>
-              </div>
-
-              {d.description && (
-                <p className="text-xs line-clamp-2" style={{ color: 'var(--text-muted)' }}>
-                  {d.description}
-                </p>
-              )}
-
-              <div className="flex items-center gap-2 mt-auto pt-2">
-                <Link
-                  href={`/studio/edit?id=${d.id}`}
-                  className="px-3 py-1.5 rounded-md text-xs font-medium"
-                  style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
-                >
-                  {t('studio.edit')}
-                </Link>
-                {d.status === 'published' && (
-                  <button
-                    onClick={() => copyShare(d.share_token)}
-                    className="px-3 py-1.5 rounded-md text-xs font-medium"
-                    style={{ background: 'var(--bg)', color: '#6366F1', border: '1px solid var(--border)' }}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {demos.map((d) => {
+            const published = d.status === 'published'
+            return (
+              <div
+                key={d.id}
+                className="group rounded-xl overflow-hidden flex flex-col transition-all duration-150 hover:-translate-y-0.5"
+                style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+                onMouseEnter={(e) => { e.currentTarget.style.boxShadow = '0 12px 32px rgba(0,0,0,0.18)'; e.currentTarget.style.borderColor = 'rgba(99,102,241,0.5)' }}
+                onMouseLeave={(e) => { e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.borderColor = 'var(--border)' }}
+              >
+                {/* Cover */}
+                <Link href={`/studio/edit?id=${d.id}`} className="relative block aspect-video overflow-hidden" style={{ background: 'var(--bg)' }}>
+                  {d.cover ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={d.cover}
+                      alt={d.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                    />
+                  ) : (
+                    <div
+                      className="w-full h-full flex items-center justify-center"
+                      style={{ background: 'linear-gradient(135deg, #6366F1 0%, #14213D 100%)' }}
+                    >
+                      <span className="text-4xl font-bold text-white/90">
+                        {(d.title?.trim()?.[0] ?? '?').toUpperCase()}
+                      </span>
+                    </div>
+                  )}
+                  <span
+                    className="absolute top-2 right-2 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full backdrop-blur-sm"
+                    style={{
+                      background: published ? 'rgba(34,197,94,0.9)' : 'rgba(0,0,0,0.55)',
+                      color: '#fff',
+                    }}
                   >
-                    {copied === d.share_token ? t('studio.copied') : t('studio.copyLink')}
-                  </button>
-                )}
-                <button
-                  onClick={() => remove(d.id)}
-                  className="ml-auto px-2 py-1.5 rounded-md text-xs"
-                  style={{ color: '#dc2626' }}
-                  title={t('studio.delete')}
-                >
-                  ✕
-                </button>
+                    {d.status}
+                  </span>
+                </Link>
+
+                {/* Body */}
+                <div className="flex flex-col gap-1 p-4 flex-1">
+                  <h3 className="font-semibold leading-snug truncate">{d.title}</h3>
+                  {d.description ? (
+                    <p className="text-xs line-clamp-2" style={{ color: 'var(--text-muted)' }}>
+                      {d.description}
+                    </p>
+                  ) : (
+                    <span className="text-xs italic" style={{ color: 'var(--text-dim)' }}>
+                      {t('studio.noDescription')}
+                    </span>
+                  )}
+                  <div className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
+                    {t('studio.stepCount', { count: d.stepCount })} · {t('studio.updatedOn', { date: formatDate(d.updated_at) })}
+                  </div>
+
+                  {/* Footer actions */}
+                  <div className="flex items-center gap-2 mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+                    <Link
+                      href={`/studio/edit?id=${d.id}`}
+                      className="px-3 py-1.5 rounded-md text-xs font-semibold text-white"
+                      style={{ background: '#6366F1' }}
+                    >
+                      {t('studio.edit')}
+                    </Link>
+                    {published && (
+                      <button
+                        onClick={() => copyShare(d.share_token)}
+                        className="px-3 py-1.5 rounded-md text-xs font-medium"
+                        style={{ background: 'var(--bg)', color: '#6366F1', border: '1px solid var(--border)' }}
+                      >
+                        {copied === d.share_token ? t('studio.copied') : t('studio.copyLink')}
+                      </button>
+                    )}
+                    <button
+                      onClick={() => remove(d.id)}
+                      className="ml-auto p-1.5 rounded-md opacity-60 hover:opacity-100 transition-opacity"
+                      style={{ color: '#dc2626' }}
+                      title={t('studio.delete')}
+                      aria-label={t('studio.delete')}
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
+
+          {/* Ghost "new demo" tile */}
+          <button
+            onClick={() => router.push('/studio/record')}
+            className="rounded-xl flex flex-col items-center justify-center gap-2 min-h-[220px] transition-colors"
+            style={{ border: '1px dashed var(--border)', color: 'var(--text-muted)' }}
+            onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#6366F1'; e.currentTarget.style.color = '#6366F1' }}
+            onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-muted)' }}
+          >
+            <span className="text-3xl leading-none">+</span>
+            <span className="text-sm font-medium">{t('studio.newDemo')}</span>
+          </button>
         </div>
       )}
     </div>
