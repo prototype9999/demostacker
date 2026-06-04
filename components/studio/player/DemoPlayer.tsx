@@ -1,32 +1,40 @@
 'use client'
 
 import { useState, useCallback, useEffect, useMemo } from 'react'
-import type { DemoStep } from '@/lib/studio/types'
-import { Beacon, ElementCardView } from './ElementOverlay'
+import type { DemoStep, IntroCard } from '@/lib/studio/types'
+import { Beacon, ElementCardView, TravelingDot, IntroOverlay } from './ElementOverlay'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 
-/** Auto-zoom transform for a step, focusing its primary (first) element. */
+/**
+ * Subtle auto-zoom: a gentle scale (~12%) centered on the step's primary element,
+ * translated so the element is roughly centered but the image still fully covers
+ * the frame (no empty borders).
+ */
 function computeZoom(step: DemoStep): { scale: number; tx: number; ty: number } {
   const el = step.hotspots[0]
   if (!step.zoom?.enabled || !el) return { scale: 1, tx: 0, ty: 0 }
-  const pad = step.zoom.pad ?? 0.4
-  const fx = clamp(el.x - pad * el.w, 0, 1)
-  const fy = clamp(el.y - pad * el.h, 0, 1)
-  const fw = Math.min(el.w * (1 + 2 * pad), 1 - fx)
-  const fh = Math.min(el.h * (1 + 2 * pad), 1 - fy)
-  const maxScale = step.zoom.scale ?? 2.5
-  const scale = clamp(Math.min(1 / fw, 1 / fh), 1, maxScale)
-  const cx = fx + fw / 2
-  const cy = fy + fh / 2
-  const tx = (0.5 - cx) * scale * 100
-  const ty = (0.5 - cy) * scale * 100
-  return { scale, tx, ty }
+  const scale = step.zoom.scale ?? 1.12
+  const cx = el.x + el.w / 2
+  const cy = el.y + el.h / 2
+  // tx/ty are fractions of the layer; clamp into [1-scale, 0] so edges stay covered.
+  const txf = clamp(0.5 - cx * scale, 1 - scale, 0)
+  const tyf = clamp(0.5 - cy * scale, 1 - scale, 0)
+  return { scale, tx: txf * 100, ty: tyf * 100 }
 }
 
 // Step-through viewer shared by the editor preview and the public share page (/d).
-export default function DemoPlayer({ steps, title }: { steps: DemoStep[]; title?: string }) {
+export default function DemoPlayer({
+  steps,
+  title,
+  intro,
+}: {
+  steps: DemoStep[]
+  title?: string
+  intro?: IntroCard | null
+}) {
   const [index, setIndex] = useState(0)
+  const [started, setStarted] = useState(false)
   const total = steps.length
   const step = steps[index]
 
@@ -55,6 +63,16 @@ export default function DemoPlayer({ steps, title }: { steps: DemoStep[]; title?
   }
 
   const aspect = step.image_width && step.image_height ? `${step.image_width}/${step.image_height}` : undefined
+  const introVisible = !!intro?.enabled && !started && index === 0
+
+  // Anchor (post-zoom, fraction of the frame) of the step's primary element.
+  const primary = step.hotspots[0]
+  const dot = primary
+    ? {
+        ax: clamp((primary.x + primary.w / 2) * zoom.scale + zoom.tx / 100, 0, 1),
+        ay: clamp((primary.y + primary.h / 2) * zoom.scale + zoom.ty / 100, 0, 1),
+      }
+    : null
 
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>
@@ -90,14 +108,19 @@ export default function DemoPlayer({ steps, title }: { steps: DemoStep[]; title?
             </div>
           </div>
 
-          {/* Card layer: NOT zoomed and NOT clipped, so cards stay crisp and can extend past the frame. */}
+          {/* Overlay layer: NOT zoomed and NOT clipped — traveling dot + crisp cards. */}
           <div className="absolute inset-0 pointer-events-none">
-            {step.hotspots.map((el) => {
-              const ax = clamp((el.x + el.w / 2) * zoom.scale + zoom.tx / 100, 0, 1)
-              const ay = clamp((el.y + el.h / 2) * zoom.scale + zoom.ty / 100, 0, 1)
-              return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} onAdvance={() => go(1)} />
-            })}
+            {dot && !introVisible && <TravelingDot ax={dot.ax} ay={dot.ay} />}
+            {!introVisible &&
+              step.hotspots.map((el) => {
+                const ax = clamp((el.x + el.w / 2) * zoom.scale + zoom.tx / 100, 0, 1)
+                const ay = clamp((el.y + el.h / 2) * zoom.scale + zoom.ty / 100, 0, 1)
+                return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} onAdvance={() => go(1)} />
+              })}
           </div>
+
+          {/* Welcome card */}
+          {introVisible && intro && <IntroOverlay intro={intro} onStart={() => setStarted(true)} />}
         </div>
       </div>
 

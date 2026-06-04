@@ -46,6 +46,13 @@ export interface SectionMeta {
   name: string
 }
 
+/** An optional welcome card shown before the first step in the player. */
+export interface IntroCard {
+  enabled: boolean
+  title?: string
+  body?: string
+}
+
 /** Per-step auto-zoom configuration (player focuses the primary element). */
 export interface StepZoom {
   enabled: boolean
@@ -80,6 +87,8 @@ export interface Demo {
   share_token: string
   /** Editor-only section list (order + names). The player ignores grouping. */
   sections: SectionMeta[]
+  /** Optional welcome card shown before the first step. */
+  intro?: IntroCard | null
   created_at: string
   updated_at: string
 }

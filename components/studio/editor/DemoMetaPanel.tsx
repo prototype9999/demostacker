@@ -17,11 +17,15 @@ export default function DemoMetaPanel({
   demo: Demo
   saving: boolean
   dirty: boolean
-  onChange: (patch: Partial<Pick<Demo, 'title' | 'description' | 'status'>>) => void
+  onChange: (patch: Partial<Pick<Demo, 'title' | 'description' | 'status' | 'intro'>>) => void
   onSave: () => void
 }) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
+  const intro = demo.intro ?? null
+  const introOn = !!intro?.enabled
+  const updateIntro = (patch: Partial<NonNullable<Demo['intro']>>) =>
+    onChange({ intro: { enabled: introOn, title: intro?.title, body: intro?.body, ...patch } })
 
   const copy = useCallback(() => {
     navigator.clipboard.writeText(shareUrl(demo.share_token))
@@ -56,6 +60,41 @@ export default function DemoMetaPanel({
           className="w-full mt-1 px-2 py-1.5 rounded-md text-sm resize-none"
           style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
         />
+      </div>
+
+      {/* Welcome card */}
+      <div className="flex flex-col gap-2 p-2 rounded-lg" style={{ border: '1px solid var(--border)' }}>
+        <button
+          onClick={() => updateIntro({ enabled: !introOn })}
+          className="flex items-center justify-between text-sm"
+          style={{ color: 'var(--text)' }}
+        >
+          <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+            {t('studio.welcomeCard')}
+          </span>
+          <span className="w-9 h-5 rounded-full relative transition-colors" style={{ background: introOn ? '#6366F1' : 'var(--border)' }}>
+            <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all" style={{ left: introOn ? '18px' : '2px' }} />
+          </span>
+        </button>
+        {introOn && (
+          <>
+            <input
+              value={intro?.title ?? ''}
+              onChange={(e) => updateIntro({ title: e.target.value })}
+              placeholder={t('studio.welcomeTitle')}
+              className="w-full px-2 py-1.5 rounded-md text-sm"
+              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
+            />
+            <textarea
+              value={intro?.body ?? ''}
+              onChange={(e) => updateIntro({ body: e.target.value })}
+              placeholder={t('studio.welcomeBody')}
+              rows={3}
+              className="w-full px-2 py-1.5 rounded-md text-sm resize-none"
+              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
+            />
+          </>
+        )}
       </div>
 
       {/* Publish toggle */}

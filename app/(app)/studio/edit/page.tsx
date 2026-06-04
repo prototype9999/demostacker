@@ -183,7 +183,7 @@ function Editor() {
           </button>
         </div>
         <div className="flex-1 min-h-0">
-          <DemoPlayer steps={steps} title={demo.title} />
+          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} />
         </div>
       </div>
     )
