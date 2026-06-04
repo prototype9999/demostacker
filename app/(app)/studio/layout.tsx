@@ -6,7 +6,7 @@ import StudioNav from '@/components/studio/StudioNav'
 export default function StudioLayout({ children }: { children: React.ReactNode }) {
   return (
     <StudioAuthGate>
-      <div className="flex flex-col h-full">
+      <div className="flex flex-col h-full" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
         <StudioNav />
         <div className="flex-1 overflow-auto">{children}</div>
       </div>
