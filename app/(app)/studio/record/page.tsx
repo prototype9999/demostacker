@@ -8,7 +8,7 @@ import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import ScreenRecorder from '@/components/studio/capture/ScreenRecorder'
 import MediaUploader from '@/components/studio/capture/MediaUploader'
 import FrameExtractor from '@/components/studio/capture/FrameExtractor'
-import { createDemo, replaceSteps } from '@/lib/studio/demo-service'
+import { createDemo, replaceSteps, errorMessage } from '@/lib/studio/demo-service'
 import { uploadScreenshot } from '@/lib/studio/storage'
 import type { DraftFrame, DemoStep } from '@/lib/studio/types'
 
@@ -74,7 +74,7 @@ export default function RecordPage() {
       await replaceSteps(supabase, demo.id, steps)
       router.push(`/studio/edit?id=${demo.id}`)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create demo.')
+      setError(errorMessage(err, 'Failed to create demo.'))
       setCreating(false)
     }
   }, [frames, user, router, t])

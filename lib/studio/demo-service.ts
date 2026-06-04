@@ -151,6 +151,19 @@ export async function replaceSteps(
   await updateDemo(client, demoId, {})
 }
 
+/**
+ * Extract a human-readable message from any thrown value. Supabase errors are
+ * plain objects (not Error instances), so `err.message` must be read directly.
+ */
+export function errorMessage(err: unknown, fallback = 'Something went wrong'): string {
+  if (err instanceof Error) return err.message
+  if (err && typeof err === 'object' && 'message' in err) {
+    const m = (err as { message?: unknown }).message
+    if (typeof m === 'string' && m) return m
+  }
+  return fallback
+}
+
 /** Build the public share URL for a token (honors trailingSlash routing). */
 export function shareUrl(token: string): string {
   if (typeof window === 'undefined') return `/d/?token=${token}`

@@ -1,11 +1,12 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 
 // Reuses the existing public `media` bucket (same bucket the content Admin uploads to).
-// Screenshots are namespaced under demos/<userId>/<demoId>/<stepId>.jpg.
+// The bucket's RLS requires the FIRST path segment to be the user's id, so screenshots
+// are namespaced under <userId>/demos/<demoId>/<stepId>.jpg.
 const BUCKET = 'media'
 
 export function screenshotPath(userId: string, demoId: string, stepId: string): string {
-  return `demos/${userId}/${demoId}/${stepId}.jpg`
+  return `${userId}/demos/${demoId}/${stepId}.jpg`
 }
 
 /**
@@ -34,7 +35,7 @@ export async function removeDemoScreenshots(
   user: User,
   demoId: string,
 ): Promise<void> {
-  const prefix = `demos/${user.id}/${demoId}`
+  const prefix = `${user.id}/demos/${demoId}`
   const { data } = await client.storage.from(BUCKET).list(prefix)
   if (!data?.length) return
   await client.storage.from(BUCKET).remove(data.map((f) => `${prefix}/${f.name}`))
