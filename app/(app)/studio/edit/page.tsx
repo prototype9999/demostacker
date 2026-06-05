@@ -155,6 +155,8 @@ function Editor() {
         description: demo.description ?? null,
         status: demo.status,
         sections: demo.sections,
+        intro: demo.intro ?? null,
+        outro: demo.outro ?? null,
       })
       await replaceSteps(supabase, demo.id, ordered)
       setSteps(ordered)
