@@ -177,13 +177,13 @@ export function IntroOverlay({ intro, onStart }: { intro: IntroCard; onStart: ()
 export function ExitOverlay({ outro, onReplay }: { outro: ExitCard; onReplay: () => void }) {
   const { t } = useTranslation()
   const cta = outro.cta
-  const ctaHref =
-    cta?.type === 'url' && cta.url
-      ? cta.url
-      : cta?.type === 'demo' && cta.demoToken
-        ? `/d/?token=${cta.demoToken}`
-        : null
-  const ctaExternal = cta?.type === 'url'
+  const url = cta?.url?.trim()
+  const isDemo = cta?.type === 'demo' || (!url && !!cta?.demoToken)
+  const ctaHref = isDemo
+    ? (cta?.demoToken ? `/d/?token=${cta.demoToken}` : null)
+    : (url ?? (cta?.demoToken ? `/d/?token=${cta.demoToken}` : null))
+  const ctaExternal = !isDemo && !!url
+  const ctaLabel = cta?.label?.trim() || (isDemo ? t('studio.nextDemo') : t('studio.continue'))
 
   return (
     <div
@@ -191,7 +191,7 @@ export function ExitOverlay({ outro, onReplay }: { outro: ExitCard; onReplay: ()
       style={{ background: 'rgba(6,10,18,0.6)', backdropFilter: 'blur(2px)' }}
     >
       <div
-        className="rounded-2xl p-6 max-w-md text-center mx-4"
+        className="rounded-2xl p-7 max-w-lg text-center mx-4"
         style={{ background: '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)', animation: 'studio-card-breathe 2.6s ease-in-out infinite' }}
       >
         <div className="text-xl font-bold mb-2">{outro.title || t('studio.finish')}</div>
@@ -205,7 +205,7 @@ export function ExitOverlay({ outro, onReplay }: { outro: ExitCard; onReplay: ()
               className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white inline-block"
               style={{ background: '#6366F1' }}
             >
-              {cta?.label || t('studio.finish')} ›
+              {ctaLabel} ›
             </a>
           )}
           <button onClick={onReplay} className="text-xs underline" style={{ color: 'rgba(255,255,255,0.7)' }}>

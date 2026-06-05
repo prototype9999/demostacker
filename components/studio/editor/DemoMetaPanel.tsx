@@ -169,7 +169,7 @@ export default function DemoMetaPanel({
             {ctaType === 'url' ? (
               <input
                 value={cta.url ?? ''}
-                onChange={(e) => updateCta({ url: e.target.value })}
+                onChange={(e) => updateCta({ url: e.target.value, type: 'url' })}
                 placeholder={t('studio.ctaUrl')}
                 className="w-full px-2 py-1.5 rounded-md text-sm"
                 style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
@@ -177,7 +177,7 @@ export default function DemoMetaPanel({
             ) : linkableDemos.length > 0 ? (
               <select
                 value={cta.demoToken ?? ''}
-                onChange={(e) => updateCta({ demoToken: e.target.value || undefined })}
+                onChange={(e) => updateCta({ demoToken: e.target.value || undefined, type: 'demo' })}
                 className="w-full px-2 py-1.5 rounded-md text-sm"
                 style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
               >

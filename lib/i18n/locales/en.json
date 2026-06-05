@@ -89,6 +89,8 @@
     "publishToLink": "Publish another demo to link it here.",
     "replay": "Replay",
     "finish": "Finish",
+    "nextDemo": "Next demo",
+    "continue": "Continue",
     "stepCount_one": "{{count}} step",
     "stepCount_other": "{{count}} steps",
     "updatedOn": "Updated {{date}}",
