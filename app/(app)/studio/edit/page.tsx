@@ -157,6 +157,7 @@ function Editor() {
         sections: demo.sections,
         intro: demo.intro ?? null,
         outro: demo.outro ?? null,
+        tour: demo.tour ?? null,
       })
       await replaceSteps(supabase, demo.id, ordered)
       setSteps(ordered)
@@ -194,7 +195,7 @@ function Editor() {
           </button>
         </div>
         <div className="flex-1 min-h-0">
-          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} />
+          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} />
         </div>
       </div>
     )

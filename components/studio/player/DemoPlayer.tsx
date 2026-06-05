@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useCallback, useEffect, useMemo } from 'react'
-import type { DemoStep, IntroCard, ExitCard } from '@/lib/studio/types'
+import { useTranslation } from 'react-i18next'
+import type { DemoStep, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
+import { groupSteps } from '@/lib/studio/sections'
 import { Beacon, ElementCardView, TravelingDot, IntroOverlay, ExitOverlay } from './ElementOverlay'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
@@ -29,18 +31,38 @@ export default function DemoPlayer({
   title,
   intro,
   outro,
+  sections,
+  tour,
 }: {
   steps: DemoStep[]
   title?: string
   intro?: IntroCard | null
   outro?: ExitCard | null
+  sections?: SectionMeta[]
+  tour?: TourConfig | null
 }) {
+  const { t } = useTranslation()
   const [index, setIndex] = useState(0)
   const [started, setStarted] = useState(false)
   const [ended, setEnded] = useState(false)
+  const [tourOpen, setTourOpen] = useState(false)
   const total = steps.length
   const step = steps[index]
   const exitEnabled = !!outro?.enabled
+
+  // Tour chapters = sections that contain steps (reuses the editor grouping helper).
+  const tourChapters = useMemo(
+    () => groupSteps(steps, sections ?? []).filter((g) => g.items.length > 0),
+    [steps, sections],
+  )
+  const tourAvailable = !!tour?.enabled && (sections?.length ?? 0) > 0 && tourChapters.length > 0
+  const activeChapter = tourChapters.findIndex((g) => g.items.some((it) => it.index === index))
+  const jumpToChapter = useCallback((firstIndex: number) => {
+    setEnded(false)
+    setStarted(true)
+    setIndex(firstIndex)
+    setTourOpen(false)
+  }, [])
 
   // Advance forward: step through, then reveal the exit card on the last step.
   const advance = useCallback(() => {
@@ -135,6 +157,64 @@ export default function DemoPlayer({
           {/* Exit card */}
           {ended && outro && (
             <ExitOverlay outro={outro} onReplay={() => { setEnded(false); setIndex(0) }} />
+          )}
+
+          {/* Guided tour — Chapters button */}
+          {tourAvailable && !introVisible && !tourOpen && (
+            <button
+              onClick={() => setTourOpen(true)}
+              className="absolute bottom-3 left-3 z-20 flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-white"
+              style={{ background: '#14213D', boxShadow: '0 6px 18px rgba(0,0,0,0.3)' }}
+            >
+              <span>☰ {t('studio.chapters')}</span>
+              {activeChapter >= 0 && (
+                <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px]" style={{ background: '#6366F1' }}>
+                  {activeChapter + 1}
+                </span>
+              )}
+            </button>
+          )}
+
+          {/* Guided tour — chapter panel */}
+          {tourOpen && (
+            <div
+              className="absolute inset-0 z-40 flex items-center justify-center pointer-events-auto p-4"
+              style={{ background: 'rgba(6,10,18,0.6)', backdropFilter: 'blur(2px)' }}
+              onClick={() => setTourOpen(false)}
+            >
+              <div
+                className="rounded-2xl w-[min(100%,26rem)] max-h-[85%] overflow-auto p-5"
+                style={{ background: '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between">
+                  <div className="text-lg font-bold">{title || t('studio.chapters')}</div>
+                  <button onClick={() => setTourOpen(false)} className="text-white/60 text-sm leading-none">✕</button>
+                </div>
+                <div className="text-xs mb-3" style={{ color: 'rgba(255,255,255,0.7)' }}>{t('studio.tourSubtitle')}</div>
+                <div className="flex flex-col">
+                  {tourChapters.map((g, i) => (
+                    <button
+                      key={g.section?.id ?? 'ungrouped'}
+                      onClick={() => jumpToChapter(g.items[0].index)}
+                      className="flex items-center gap-3 py-2.5 text-left"
+                      style={{ borderTop: i > 0 ? '1px solid rgba(255,255,255,0.08)' : 'none' }}
+                    >
+                      <span
+                        className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                        style={{ background: i === activeChapter ? '#6366F1' : 'rgba(255,255,255,0.12)' }}
+                      >
+                        {i + 1}
+                      </span>
+                      <span className="flex-1 text-sm font-medium">{g.section?.name ?? t('studio.ungrouped')}</span>
+                      <span className="text-xs" style={{ color: 'rgba(255,255,255,0.6)' }}>
+                        {t('studio.stepCount', { count: g.items.length })}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           )}
         </div>
       </div>

@@ -19,7 +19,7 @@ export default function DemoMetaPanel({
   saving: boolean
   dirty: boolean
   otherDemos: DemoListItem[]
-  onChange: (patch: Partial<Pick<Demo, 'title' | 'description' | 'status' | 'intro' | 'outro'>>) => void
+  onChange: (patch: Partial<Pick<Demo, 'title' | 'description' | 'status' | 'intro' | 'outro' | 'tour'>>) => void
   onSave: () => void
 }) {
   const { t } = useTranslation()
@@ -190,6 +190,25 @@ export default function DemoMetaPanel({
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('studio.publishToLink')}</p>
             )}
           </>
+        )}
+      </div>
+
+      {/* Guided tour */}
+      <div className="flex flex-col gap-1 p-2 rounded-lg" style={{ border: '1px solid var(--border)' }}>
+        <button
+          onClick={() => onChange({ tour: { enabled: !demo.tour?.enabled } })}
+          className="flex items-center justify-between text-sm"
+          style={{ color: 'var(--text)' }}
+        >
+          <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+            {t('studio.tour')}
+          </span>
+          <span className="w-9 h-5 rounded-full relative transition-colors" style={{ background: demo.tour?.enabled ? '#6366F1' : 'var(--border)' }}>
+            <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all" style={{ left: demo.tour?.enabled ? '18px' : '2px' }} />
+          </span>
+        </button>
+        {demo.tour?.enabled && demo.sections.length === 0 && (
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('studio.tourHint')}</p>
         )}
       </div>
 

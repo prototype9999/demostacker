@@ -69,6 +69,11 @@ export interface ExitCard {
   cta?: ExitCardCta
 }
 
+/** Per-demo guided-tour setting (surfaces sections as navigable chapters). */
+export interface TourConfig {
+  enabled: boolean
+}
+
 /** Per-step auto-zoom configuration (player focuses the primary element). */
 export interface StepZoom {
   enabled: boolean
@@ -107,6 +112,8 @@ export interface Demo {
   intro?: IntroCard | null
   /** Optional closing card shown after the last step. */
   outro?: ExitCard | null
+  /** Optional guided tour (chapter navigator over sections). */
+  tour?: TourConfig | null
   created_at: string
   updated_at: string
 }
