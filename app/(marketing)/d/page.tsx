@@ -47,7 +47,7 @@ function SharedDemo() {
         <span className="text-white font-semibold">{demo.title}</span>
       </header>
       <div className="flex-1 min-h-0">
-        <DemoPlayer steps={demo.steps} title={demo.title} intro={demo.intro} />
+        <DemoPlayer steps={demo.steps} title={demo.title} intro={demo.intro} outro={demo.outro} />
       </div>
     </div>
   )

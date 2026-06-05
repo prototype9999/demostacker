@@ -2,22 +2,24 @@
 
 import { useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Demo } from '@/lib/studio/types'
+import type { Demo, DemoListItem, ExitCardCta } from '@/lib/studio/types'
 import { shareUrl } from '@/lib/studio/demo-service'
 
 // Right-panel controls for demo-level metadata: title, description, publish
-// toggle, share link, and the save action.
+// toggle, welcome/exit cards, share link, and the save action.
 export default function DemoMetaPanel({
   demo,
   saving,
   dirty,
+  otherDemos,
   onChange,
   onSave,
 }: {
   demo: Demo
   saving: boolean
   dirty: boolean
-  onChange: (patch: Partial<Pick<Demo, 'title' | 'description' | 'status' | 'intro'>>) => void
+  otherDemos: DemoListItem[]
+  onChange: (patch: Partial<Pick<Demo, 'title' | 'description' | 'status' | 'intro' | 'outro'>>) => void
   onSave: () => void
 }) {
   const { t } = useTranslation()
@@ -26,6 +28,17 @@ export default function DemoMetaPanel({
   const introOn = !!intro?.enabled
   const updateIntro = (patch: Partial<NonNullable<Demo['intro']>>) =>
     onChange({ intro: { enabled: introOn, title: intro?.title, body: intro?.body, ...patch } })
+
+  const outro = demo.outro ?? null
+  const outroOn = !!outro?.enabled
+  const cta = outro?.cta ?? {}
+  const ctaType = cta.type ?? 'url'
+  const updateOutro = (patch: Partial<NonNullable<Demo['outro']>>) =>
+    onChange({ outro: { enabled: outroOn, title: outro?.title, body: outro?.body, cta: outro?.cta, ...patch } })
+  const updateCta = (patch: Partial<ExitCardCta>) => updateOutro({ cta: { ...cta, ...patch } })
+
+  // Only published demos (other than this one) are valid link targets.
+  const linkableDemos = otherDemos.filter((d) => d.id !== demo.id && d.status === 'published')
 
   const copy = useCallback(() => {
     navigator.clipboard.writeText(shareUrl(demo.share_token))
@@ -93,6 +106,89 @@ export default function DemoMetaPanel({
               className="w-full px-2 py-1.5 rounded-md text-sm resize-none"
               style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
             />
+          </>
+        )}
+      </div>
+
+      {/* Exit card */}
+      <div className="flex flex-col gap-2 p-2 rounded-lg" style={{ border: '1px solid var(--border)' }}>
+        <button
+          onClick={() => updateOutro({ enabled: !outroOn })}
+          className="flex items-center justify-between text-sm"
+          style={{ color: 'var(--text)' }}
+        >
+          <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+            {t('studio.exitCard')}
+          </span>
+          <span className="w-9 h-5 rounded-full relative transition-colors" style={{ background: outroOn ? '#6366F1' : 'var(--border)' }}>
+            <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all" style={{ left: outroOn ? '18px' : '2px' }} />
+          </span>
+        </button>
+        {outroOn && (
+          <>
+            <input
+              value={outro?.title ?? ''}
+              onChange={(e) => updateOutro({ title: e.target.value })}
+              placeholder={t('studio.exitTitle')}
+              className="w-full px-2 py-1.5 rounded-md text-sm"
+              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
+            />
+            <textarea
+              value={outro?.body ?? ''}
+              onChange={(e) => updateOutro({ body: e.target.value })}
+              placeholder={t('studio.exitBody')}
+              rows={3}
+              className="w-full px-2 py-1.5 rounded-md text-sm resize-none"
+              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
+            />
+
+            {/* CTA */}
+            <input
+              value={cta.label ?? ''}
+              onChange={(e) => updateCta({ label: e.target.value })}
+              placeholder={t('studio.ctaLabel')}
+              className="w-full px-2 py-1.5 rounded-md text-sm"
+              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
+            />
+            <div className="flex gap-1">
+              {(['url', 'demo'] as const).map((typ) => (
+                <button
+                  key={typ}
+                  onClick={() => updateCta({ type: typ })}
+                  className="flex-1 px-2 py-1 rounded-md text-xs font-medium"
+                  style={{
+                    background: ctaType === typ ? '#6366F1' : 'var(--bg)',
+                    color: ctaType === typ ? '#fff' : 'var(--text-muted)',
+                    border: '1px solid var(--border)',
+                  }}
+                >
+                  {typ === 'url' ? t('studio.ctaTypeUrl') : t('studio.ctaTypeDemo')}
+                </button>
+              ))}
+            </div>
+            {ctaType === 'url' ? (
+              <input
+                value={cta.url ?? ''}
+                onChange={(e) => updateCta({ url: e.target.value })}
+                placeholder={t('studio.ctaUrl')}
+                className="w-full px-2 py-1.5 rounded-md text-sm"
+                style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
+              />
+            ) : linkableDemos.length > 0 ? (
+              <select
+                value={cta.demoToken ?? ''}
+                onChange={(e) => updateCta({ demoToken: e.target.value || undefined })}
+                className="w-full px-2 py-1.5 rounded-md text-sm"
+                style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
+              >
+                <option value="">{t('studio.ctaPickDemo')}</option>
+                {linkableDemos.map((d) => (
+                  <option key={d.id} value={d.share_token}>{d.title}</option>
+                ))}
+              </select>
+            ) : (
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('studio.publishToLink')}</p>
+            )}
           </>
         )}
       </div>

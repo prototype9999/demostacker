@@ -53,6 +53,22 @@ export interface IntroCard {
   body?: string
 }
 
+/** Call-to-action on the exit card: a URL or a link to another demo. */
+export interface ExitCardCta {
+  label?: string
+  type?: 'url' | 'demo' | 'none'
+  url?: string // when type === 'url'
+  demoToken?: string // when type === 'demo' → links to /d/?token=<demoToken>
+}
+
+/** An optional closing card shown after the last step in the player. */
+export interface ExitCard {
+  enabled: boolean
+  title?: string
+  body?: string
+  cta?: ExitCardCta
+}
+
 /** Per-step auto-zoom configuration (player focuses the primary element). */
 export interface StepZoom {
   enabled: boolean
@@ -89,6 +105,8 @@ export interface Demo {
   sections: SectionMeta[]
   /** Optional welcome card shown before the first step. */
   intro?: IntroCard | null
+  /** Optional closing card shown after the last step. */
+  outro?: ExitCard | null
   created_at: string
   updated_at: string
 }

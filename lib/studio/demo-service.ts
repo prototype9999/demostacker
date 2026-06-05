@@ -156,7 +156,7 @@ export async function createDemo(
 export async function updateDemo(
   client: SupabaseClient,
   id: string,
-  patch: Partial<Pick<Demo, 'title' | 'description' | 'status' | 'sections' | 'intro'>>,
+  patch: Partial<Pick<Demo, 'title' | 'description' | 'status' | 'sections' | 'intro' | 'outro'>>,
 ): Promise<void> {
   const { error } = await client
     .from('demos')

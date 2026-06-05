@@ -4,9 +4,10 @@ import { Suspense, useEffect, useState, useCallback } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
-import { getDemo, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
+import { getDemo, listDemos, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
 import { reflowSteps } from '@/lib/studio/sections'
-import type { Demo, DemoStep, SectionMeta } from '@/lib/studio/types'
+import { useStudioAuth } from '@/components/studio/StudioAuthGate'
+import type { Demo, DemoStep, DemoListItem, SectionMeta } from '@/lib/studio/types'
 import SectionedStepList from '@/components/studio/editor/SectionedStepList'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
@@ -18,9 +19,11 @@ function Editor() {
   const { t } = useTranslation()
   const router = useRouter()
   const params = useSearchParams()
+  const { user } = useStudioAuth()
   const id = params.get('id')
 
   const [demo, setDemo] = useState<Demo | null>(null)
+  const [otherDemos, setOtherDemos] = useState<DemoListItem[]>([])
   const [steps, setSteps] = useState<DemoStep[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null)
@@ -45,6 +48,12 @@ function Editor() {
       })
       .finally(() => setLoading(false))
   }, [id])
+
+  // Other demos, for the exit-card "link a demo" picker.
+  useEffect(() => {
+    if (!supabase || !user) return
+    listDemos(supabase, user).then(setOtherDemos).catch(() => setOtherDemos([]))
+  }, [user])
 
   const activeStep = steps[activeIndex]
 
@@ -183,7 +192,7 @@ function Editor() {
           </button>
         </div>
         <div className="flex-1 min-h-0">
-          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} />
+          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} />
         </div>
       </div>
     )
@@ -289,7 +298,7 @@ function Editor() {
         )}
 
         <div className="mt-auto pt-4" style={{ borderTop: '1px solid var(--border)' }}>
-          <DemoMetaPanel demo={demo} saving={saving} dirty={dirty} onChange={patchMeta} onSave={save} />
+          <DemoMetaPanel demo={demo} saving={saving} dirty={dirty} otherDemos={otherDemos} onChange={patchMeta} onSave={save} />
         </div>
       </div>
     </div>

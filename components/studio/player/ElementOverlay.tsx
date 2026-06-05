@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslation } from 'react-i18next'
-import type { StepElement, IntroCard } from '@/lib/studio/types'
+import type { StepElement, IntroCard, ExitCard } from '@/lib/studio/types'
 
 // Subtle, static region highlight. The pulsing "alive" cue is carried by the
 // TravelingDot (below) so the highlight itself stays calm and readable.
@@ -162,6 +162,56 @@ export function IntroOverlay({ intro, onStart }: { intro: IntroCard; onStart: ()
         >
           {t('studio.start')} ›
         </button>
+      </div>
+      <style jsx>{`
+        @keyframes studio-card-breathe {
+          0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 0 rgba(99,102,241,0.45); }
+          50% { box-shadow: 0 22px 66px rgba(0,0,0,0.5), 0 0 0 6px rgba(99,102,241,0); }
+        }
+      `}</style>
+    </div>
+  )
+}
+
+/** Centered closing card shown over the last step once the viewer reaches the end. */
+export function ExitOverlay({ outro, onReplay }: { outro: ExitCard; onReplay: () => void }) {
+  const { t } = useTranslation()
+  const cta = outro.cta
+  const ctaHref =
+    cta?.type === 'url' && cta.url
+      ? cta.url
+      : cta?.type === 'demo' && cta.demoToken
+        ? `/d/?token=${cta.demoToken}`
+        : null
+  const ctaExternal = cta?.type === 'url'
+
+  return (
+    <div
+      className="absolute inset-0 z-30 flex items-center justify-center pointer-events-auto"
+      style={{ background: 'rgba(6,10,18,0.6)', backdropFilter: 'blur(2px)' }}
+    >
+      <div
+        className="rounded-2xl p-6 max-w-md text-center mx-4"
+        style={{ background: '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)', animation: 'studio-card-breathe 2.6s ease-in-out infinite' }}
+      >
+        <div className="text-xl font-bold mb-2">{outro.title || t('studio.finish')}</div>
+        {outro.body && <div className="text-sm leading-relaxed mb-5" style={{ color: 'rgba(255,255,255,0.82)' }}>{outro.body}</div>}
+
+        <div className="flex flex-col items-center gap-2">
+          {ctaHref && (
+            <a
+              href={ctaHref}
+              {...(ctaExternal ? { target: '_blank', rel: 'noreferrer' } : {})}
+              className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white inline-block"
+              style={{ background: '#6366F1' }}
+            >
+              {cta?.label || t('studio.finish')} ›
+            </a>
+          )}
+          <button onClick={onReplay} className="text-xs underline" style={{ color: 'rgba(255,255,255,0.7)' }}>
+            ↺ {t('studio.replay')}
+          </button>
+        </div>
       </div>
       <style jsx>{`
         @keyframes studio-card-breathe {
