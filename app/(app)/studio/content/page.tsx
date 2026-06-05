@@ -7,6 +7,8 @@ import type { User } from '@supabase/supabase-js'
 import { AppConfig, ContentType, DemoEvent, Topic, Video } from '@/lib/types'
 import { supabase } from '@/lib/supabase'
 import { loadConfig, saveConfig } from '@/lib/config-service'
+import { listDemos, shareUrl } from '@/lib/studio/demo-service'
+import type { DemoListItem } from '@/lib/studio/types'
 import * as XLSX from 'xlsx'
 import { buildOfflineHTML } from '@/lib/offline-html-template'
 
@@ -32,6 +34,9 @@ export default function AdminPage() {
   const [editingEventId, setEditingEventId] = useState<string>('')
   const [showNewEventInput, setShowNewEventInput] = useState(false)
   const [newEventName, setNewEventName] = useState('')
+  // "Add from demos" picker
+  const [publishedDemos, setPublishedDemos] = useState<DemoListItem[]>([])
+  const [pickerTopicId, setPickerTopicId] = useState<string | null>(null)
 
   // Upload state: videoId → { progress, error, warning }
   const [uploadState, setUploadState] = useState<
@@ -84,6 +89,14 @@ export default function AdminPage() {
       setLoading(false)
     })
   }, [authLoading, user])
+
+  // Load the user's published demos for the "Add from demos" picker.
+  useEffect(() => {
+    if (!supabase || !user) return
+    listDemos(supabase, user)
+      .then((all) => setPublishedDemos(all.filter((d) => d.status === 'published')))
+      .catch(() => setPublishedDemos([]))
+  }, [user])
 
   const handleSignOut = useCallback(async () => {
     if (supabase) await supabase.auth.signOut()
@@ -182,6 +195,23 @@ export default function AdminPage() {
         t.id === topicId ? { ...t, videos: [...t.videos, newVideo] } : t,
       ),
     }))
+  }
+
+  // Add a published demo as an embedded content item.
+  const addDemoItem = (topicId: string, demo: DemoListItem) => {
+    const newVideo: Video = {
+      id: generateId(),
+      title: demo.title,
+      url: shareUrl(demo.share_token),
+      content_type: 'embed',
+    }
+    updateEditingEvent((e) => ({
+      ...e,
+      topics: e.topics.map((t) =>
+        t.id === topicId ? { ...t, videos: [...t.videos, newVideo] } : t,
+      ),
+    }))
+    setPickerTopicId(null)
   }
 
   const updateVideo = (topicId: string, videoId: string, field: keyof Video, value: string | ContentType | undefined) => {
@@ -856,13 +886,22 @@ export default function AdminPage() {
                             )
                           })}
                         </div>
-                        <button
-                          onClick={() => addVideo(topic.id)}
-                          className="mt-3 text-xs transition-colors"
-                          style={{ color: '#6366F1' }}
-                        >
-                          {t('admin.addItem')}
-                        </button>
+                        <div className="mt-3 flex items-center gap-4">
+                          <button
+                            onClick={() => addVideo(topic.id)}
+                            className="text-xs transition-colors"
+                            style={{ color: '#6366F1' }}
+                          >
+                            {t('admin.addItem')}
+                          </button>
+                          <button
+                            onClick={() => setPickerTopicId(topic.id)}
+                            className="text-xs transition-colors"
+                            style={{ color: '#6366F1' }}
+                          >
+                            {t('admin.addFromDemos')}
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -923,6 +962,57 @@ export default function AdminPage() {
           </div>
         )}
       </div>
+
+      {/* Add-from-demos picker */}
+      {pickerTopicId && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.5)' }}
+          onClick={() => setPickerTopicId(null)}
+        >
+          <div
+            className="rounded-xl w-full max-w-lg max-h-[80vh] overflow-auto p-5"
+            style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-semibold">{t('admin.selectDemo')}</h3>
+              <button onClick={() => setPickerTopicId(null)} className="text-sm" style={{ color: 'var(--text-muted)' }}>
+                {t('admin.close')}
+              </button>
+            </div>
+            {publishedDemos.length === 0 ? (
+              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('admin.noPublishedDemos')}</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {publishedDemos.map((d) => (
+                  <button
+                    key={d.id}
+                    onClick={() => addDemoItem(pickerTopicId, d)}
+                    className="rounded-lg overflow-hidden text-left transition-transform hover:-translate-y-0.5"
+                    style={{ border: '1px solid var(--border)', background: 'var(--bg)' }}
+                  >
+                    <div className="aspect-video overflow-hidden" style={{ background: 'var(--surface)' }}>
+                      {d.cover ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={d.cover} alt={d.title} className="w-full h-full object-cover" />
+                      ) : (
+                        <div
+                          className="w-full h-full flex items-center justify-center text-2xl font-bold"
+                          style={{ background: 'linear-gradient(135deg,#6366F1,#14213D)', color: 'rgba(255,255,255,0.9)' }}
+                        >
+                          {(d.title?.trim()?.[0] ?? '?').toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div className="px-2 py-1.5 text-xs font-medium truncate">{d.title}</div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
