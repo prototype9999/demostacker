@@ -1,0 +1,270 @@
+'use client'
+
+import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { DemoStep, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
+import { groupSteps } from '@/lib/studio/sections'
+import { Beacon, ElementCardView, TravelingDot, IntroOverlay, ExitOverlay } from './ElementOverlay'
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
+
+/**
+ * Subtle auto-zoom: a gentle scale (~12%) centered on the step's primary element,
+ * translated so the element is roughly centered but the image still fully covers
+ * the frame (no empty borders).
+ */
+function computeZoom(step: DemoStep): { scale: number; tx: number; ty: number } {
+  const el = step.hotspots[0]
+  if (!step.zoom?.enabled || !el) return { scale: 1, tx: 0, ty: 0 }
+  const scale = step.zoom.scale ?? 1.12
+  const cx = el.x + el.w / 2
+  const cy = el.y + el.h / 2
+  // tx/ty are fractions of the layer; clamp into [1-scale, 0] so edges stay covered.
+  const txf = clamp(0.5 - cx * scale, 1 - scale, 0)
+  const tyf = clamp(0.5 - cy * scale, 1 - scale, 0)
+  return { scale, tx: txf * 100, ty: tyf * 100 }
+}
+
+// Step-through viewer shared by the editor preview and the public share page (/d).
+export default function DemoPlayer({
+  steps,
+  title,
+  intro,
+  outro,
+  sections,
+  tour,
+}: {
+  steps: DemoStep[]
+  title?: string
+  intro?: IntroCard | null
+  outro?: ExitCard | null
+  sections?: SectionMeta[]
+  tour?: TourConfig | null
+}) {
+  const { t } = useTranslation()
+  const [index, setIndex] = useState(0)
+  const [started, setStarted] = useState(false)
+  const [ended, setEnded] = useState(false)
+  const [tourOpen, setTourOpen] = useState(false)
+  const total = steps.length
+  const step = steps[index]
+  const exitEnabled = !!outro?.enabled
+
+  // Tour chapters = sections that contain steps (reuses the editor grouping helper).
+  const tourChapters = useMemo(
+    () => groupSteps(steps, sections ?? []).filter((g) => g.items.length > 0),
+    [steps, sections],
+  )
+  const tourAvailable = !!tour?.enabled && (sections?.length ?? 0) > 0 && tourChapters.length > 0
+  const activeChapter = tourChapters.findIndex((g) => g.items.some((it) => it.index === index))
+  const jumpToChapter = useCallback((firstIndex: number) => {
+    setEnded(false)
+    setStarted(true)
+    setIndex(firstIndex)
+    setTourOpen(false)
+  }, [])
+
+  // Advance forward: step through, then reveal the exit card on the last step.
+  const advance = useCallback(() => {
+    if (index < total - 1) setIndex(index + 1)
+    else if (exitEnabled) setEnded(true)
+  }, [index, total, exitEnabled])
+
+  const back = useCallback(() => {
+    if (ended) setEnded(false)
+    else setIndex((i) => Math.max(i - 1, 0))
+  }, [ended])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') advance()
+      if (e.key === 'ArrowLeft') back()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [advance, back])
+
+  const zoom = useMemo(() => (step ? computeZoom(step) : { scale: 1, tx: 0, ty: 0 }), [step])
+
+  if (total === 0 || !step) {
+    return (
+      <div className="flex items-center justify-center h-full" style={{ color: 'var(--text-muted)' }}>
+        This demo has no steps yet.
+      </div>
+    )
+  }
+
+  const aspect = step.image_width && step.image_height ? `${step.image_width}/${step.image_height}` : undefined
+  const introVisible = !!intro?.enabled && !started && index === 0
+
+  // Anchor (post-zoom, fraction of the frame) of the step's primary element.
+  const primary = step.hotspots[0]
+  const dot = primary
+    ? {
+        ax: clamp((primary.x + primary.w / 2) * zoom.scale + zoom.tx / 100, 0, 1),
+        ay: clamp((primary.y + primary.h / 2) * zoom.scale + zoom.ty / 100, 0, 1),
+      }
+    : null
+
+  return (
+    <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>
+      {/* Stage */}
+      <div className="flex-1 flex items-center justify-center p-4 overflow-hidden">
+        <div className="relative inline-block">
+          {/* Invisible sizer: gives the stage the image's box without being affected by zoom. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={step.image_url}
+            alt=""
+            aria-hidden
+            className="block max-w-full max-h-[calc(100vh-220px)]"
+            style={{ visibility: 'hidden', aspectRatio: aspect }}
+          />
+
+          {/* Clip layer: only the zoomed image + beacons are clipped to the frame. */}
+          <div className="absolute inset-0 overflow-hidden rounded-lg" style={{ boxShadow: '0 8px 32px rgba(0,0,0,0.25)' }}>
+            <div
+              className="absolute inset-0"
+              style={{
+                transformOrigin: '0 0',
+                transform: `translate(${zoom.tx}%, ${zoom.ty}%) scale(${zoom.scale})`,
+                transition: 'transform 600ms cubic-bezier(.4,0,.2,1)',
+                willChange: 'transform',
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={step.image_url} alt={step.title || `Step ${index + 1}`} className="block w-full h-full" />
+              {step.hotspots.map((el) => (
+                <Beacon key={el.id} element={el} onAdvance={advance} />
+              ))}
+            </div>
+          </div>
+
+          {/* Overlay layer: NOT zoomed and NOT clipped — traveling dot + crisp cards. */}
+          <div className="absolute inset-0 pointer-events-none">
+            {dot && !introVisible && !ended && <TravelingDot ax={dot.ax} ay={dot.ay} />}
+            {!introVisible && !ended &&
+              step.hotspots.map((el) => {
+                const ax = clamp((el.x + el.w / 2) * zoom.scale + zoom.tx / 100, 0, 1)
+                const ay = clamp((el.y + el.h / 2) * zoom.scale + zoom.ty / 100, 0, 1)
+                return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} onAdvance={advance} />
+              })}
+          </div>
+
+          {/* Welcome card */}
+          {introVisible && intro && <IntroOverlay intro={intro} onStart={() => setStarted(true)} />}
+
+          {/* Exit card */}
+          {ended && outro && (
+            <ExitOverlay outro={outro} onReplay={() => { setEnded(false); setIndex(0) }} />
+          )}
+
+          {/* Guided tour — Chapters button */}
+          {tourAvailable && !introVisible && !tourOpen && (
+            <button
+              onClick={() => setTourOpen(true)}
+              className="absolute bottom-3 left-3 z-20 flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-white"
+              style={{ background: '#14213D', boxShadow: '0 6px 18px rgba(0,0,0,0.3)' }}
+            >
+              <span>☰ {t('studio.chapters')}</span>
+              {activeChapter >= 0 && (
+                <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px]" style={{ background: '#6366F1' }}>
+                  {activeChapter + 1}
+                </span>
+              )}
+            </button>
+          )}
+
+          {/* Guided tour — chapter panel */}
+          {tourOpen && (
+            <div
+              className="absolute inset-0 z-40 flex items-center justify-center pointer-events-auto p-4"
+              style={{ background: 'rgba(6,10,18,0.6)', backdropFilter: 'blur(2px)' }}
+              onClick={() => setTourOpen(false)}
+            >
+              <div
+                className="rounded-2xl w-[min(100%,26rem)] max-h-[85%] overflow-auto p-5"
+                style={{ background: '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between">
+                  <div className="text-lg font-bold">{title || t('studio.chapters')}</div>
+                  <button onClick={() => setTourOpen(false)} className="text-white/60 text-sm leading-none">✕</button>
+                </div>
+                <div className="text-xs mb-3" style={{ color: 'rgba(255,255,255,0.7)' }}>{t('studio.tourSubtitle')}</div>
+                <div className="flex flex-col">
+                  {tourChapters.map((g, i) => (
+                    <button
+                      key={g.section?.id ?? 'ungrouped'}
+                      onClick={() => jumpToChapter(g.items[0].index)}
+                      className="flex items-center gap-3 py-2.5 text-left"
+                      style={{ borderTop: i > 0 ? '1px solid rgba(255,255,255,0.08)' : 'none' }}
+                    >
+                      <span
+                        className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                        style={{ background: i === activeChapter ? '#6366F1' : 'rgba(255,255,255,0.12)' }}
+                      >
+                        {i + 1}
+                      </span>
+                      <span className="flex-1 text-sm font-medium">{g.section?.name ?? t('studio.ungrouped')}</span>
+                      <span className="text-xs" style={{ color: 'rgba(255,255,255,0.6)' }}>
+                        {t('studio.stepCount', { count: g.items.length })}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Caption */}
+      {(step.title || step.caption) && (
+        <div className="px-6 pb-2 text-center">
+          {step.title && <div className="font-semibold text-base" style={{ color: 'var(--text)' }}>{step.title}</div>}
+          {step.caption && <div className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{step.caption}</div>}
+        </div>
+      )}
+
+      {/* Controls */}
+      <div className="flex items-center justify-center gap-4 py-3 px-6" style={{ borderTop: '1px solid var(--border)' }}>
+        <button
+          onClick={back}
+          disabled={index === 0 && !ended}
+          className="px-4 py-1.5 rounded-md text-sm font-medium disabled:opacity-40"
+          style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)' }}
+        >
+          ‹ Prev
+        </button>
+
+        <div className="flex items-center gap-1.5">
+          {steps.map((s, i) => (
+            <button
+              key={s.id}
+              onClick={() => { setEnded(false); setIndex(i) }}
+              aria-label={`Go to step ${i + 1}`}
+              className="w-2 h-2 rounded-full transition-all"
+              style={{ background: i === index && !ended ? '#6366F1' : 'var(--border)', transform: i === index && !ended ? 'scale(1.4)' : 'none' }}
+            />
+          ))}
+        </div>
+
+        <span className="text-xs tabular-nums" style={{ color: 'var(--text-muted)' }}>
+          {index + 1} / {total}
+        </span>
+
+        <button
+          onClick={advance}
+          disabled={ended || (index === total - 1 && !exitEnabled)}
+          className="px-4 py-1.5 rounded-md text-sm font-semibold text-white disabled:opacity-40"
+          style={{ background: '#6366F1' }}
+        >
+          Next ›
+        </button>
+      </div>
+
+      {title && <span className="sr-only">{title}</span>}
+    </div>
+  )
+}

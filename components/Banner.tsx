@@ -129,10 +129,10 @@ export default function Banner() {
           )}
         </button>
         <Link
-          href="/admin"
+          href="/studio"
           className="text-white/40 text-xs hover:text-white/70 transition-colors px-2 py-1"
         >
-          {t('banner.admin')}
+          {t('banner.studio')}
         </Link>
       </div>
     </header>
