@@ -72,6 +72,7 @@
     "cardTitle": "Titre de la carte",
     "cardBody": "Texte de la carte",
     "showNextButton": "Afficher le bouton Suivant",
+    "editOnCanvasHint": "Modifiez le texte directement sur la carte.",
     "clickToAdvance": "Cliquer pour avancer",
     "next": "Suivant",
     "start": "Commencer",

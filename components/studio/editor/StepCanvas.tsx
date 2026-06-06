@@ -1,8 +1,10 @@
 'use client'
 
 import { useRef, useState, useCallback } from 'react'
-import type { DemoStep, StepElement } from '@/lib/studio/types'
+import type { ReactNode } from 'react'
+import type { DemoStep, StepElement, ElementCard } from '@/lib/studio/types'
 import type { EditorTool } from './EditorToolbar'
+import { ElementCardView } from '@/components/studio/player/ElementOverlay'
 
 type Rect = { x: number; y: number; w: number; h: number }
 type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
@@ -24,12 +26,15 @@ export default function StepCanvas({
   selectedElementId,
   onSelectElement,
   onChange,
+  cardOverlay,
 }: {
   step: DemoStep
   tool: EditorTool
   selectedElementId: string | null
   onSelectElement: (id: string | null) => void
   onChange: (step: DemoStep) => void
+  /** Demo-level card previews (welcome / exit / tour) drawn over the screenshot. */
+  cardOverlay?: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<Rect | null>(null)
@@ -158,6 +163,17 @@ export default function StepCanvas({
     setLive(null)
   }, [draft, live, step, onChange, onSelectElement])
 
+  // Inline-edit the selected beacon's callout text from the on-canvas preview.
+  const updateCard = useCallback(
+    (id: string, patch: Partial<ElementCard>) => {
+      onChange({
+        ...step,
+        hotspots: step.hotspots.map((h) => (h.id === id ? { ...h, card: { ...(h.card ?? {}), ...patch } } : h)),
+      })
+    },
+    [step, onChange],
+  )
+
   return (
     <div className="flex items-center justify-center h-full p-4 overflow-auto" style={{ background: 'var(--bg)' }}>
       <div
@@ -244,6 +260,26 @@ export default function StepCanvas({
             }}
           />
         )}
+
+        {/* Editable callout preview for the selected beacon that has a card. */}
+        {(() => {
+          const sel = selectedElementId ? step.hotspots.find((h) => h.id === selectedElementId) : null
+          if (!sel || !sel.card) return null
+          const r = rectOf(sel)
+          return (
+            <ElementCardView
+              element={{ ...sel, ...r }}
+              ax={r.x + r.w / 2}
+              ay={r.y + r.h / 2}
+              onAdvance={() => {}}
+              editable
+              onChange={(patch) => updateCard(sel.id, patch)}
+            />
+          )
+        })()}
+
+        {/* Demo-level card previews (welcome / exit / tour), aligned to the screenshot. */}
+        {cardOverlay}
       </div>
     </div>
   )

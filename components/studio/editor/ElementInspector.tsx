@@ -76,21 +76,7 @@ export default function ElementInspector({
               ✕
             </button>
           </div>
-          <input
-            value={element.card.title ?? ''}
-            onChange={(e) => updateCard({ title: e.target.value })}
-            placeholder={t('studio.cardTitle')}
-            className={inputCls}
-            style={inputStyle}
-          />
-          <textarea
-            value={element.card.body ?? ''}
-            onChange={(e) => updateCard({ body: e.target.value })}
-            placeholder={t('studio.cardBody')}
-            rows={3}
-            className={`${inputCls} resize-none`}
-            style={inputStyle}
-          />
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('studio.editOnCanvasHint')}</p>
           <Toggle
             label={t('studio.showNextButton')}
             checked={element.card.showNext ?? false}

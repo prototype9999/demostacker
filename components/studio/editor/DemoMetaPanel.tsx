@@ -90,23 +90,7 @@ export default function DemoMetaPanel({
           </span>
         </button>
         {introOn && (
-          <>
-            <input
-              value={intro?.title ?? ''}
-              onChange={(e) => updateIntro({ title: e.target.value })}
-              placeholder={t('studio.welcomeTitle')}
-              className="w-full px-2 py-1.5 rounded-md text-sm"
-              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
-            />
-            <textarea
-              value={intro?.body ?? ''}
-              onChange={(e) => updateIntro({ body: e.target.value })}
-              placeholder={t('studio.welcomeBody')}
-              rows={3}
-              className="w-full px-2 py-1.5 rounded-md text-sm resize-none"
-              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
-            />
-          </>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('studio.editOnCanvasHint')}</p>
         )}
       </div>
 
@@ -126,30 +110,9 @@ export default function DemoMetaPanel({
         </button>
         {outroOn && (
           <>
-            <input
-              value={outro?.title ?? ''}
-              onChange={(e) => updateOutro({ title: e.target.value })}
-              placeholder={t('studio.exitTitle')}
-              className="w-full px-2 py-1.5 rounded-md text-sm"
-              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
-            />
-            <textarea
-              value={outro?.body ?? ''}
-              onChange={(e) => updateOutro({ body: e.target.value })}
-              placeholder={t('studio.exitBody')}
-              rows={3}
-              className="w-full px-2 py-1.5 rounded-md text-sm resize-none"
-              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
-            />
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('studio.editOnCanvasHint')}</p>
 
-            {/* CTA */}
-            <input
-              value={cta.label ?? ''}
-              onChange={(e) => updateCta({ label: e.target.value })}
-              placeholder={t('studio.ctaLabel')}
-              className="w-full px-2 py-1.5 rounded-md text-sm"
-              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
-            />
+            {/* CTA target (the button label is edited on the card) */}
             <div className="flex gap-1">
               {(['url', 'demo'] as const).map((typ) => (
                 <button

@@ -7,13 +7,15 @@ import { supabase } from '@/lib/supabase'
 import { getDemo, listDemos, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
 import { reflowSteps } from '@/lib/studio/sections'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import type { Demo, DemoStep, DemoListItem, SectionMeta } from '@/lib/studio/types'
+import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard } from '@/lib/studio/types'
 import SectionedStepList from '@/components/studio/editor/SectionedStepList'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
 import ElementInspector from '@/components/studio/editor/ElementInspector'
 import DemoMetaPanel from '@/components/studio/editor/DemoMetaPanel'
+import TourPreview from '@/components/studio/editor/TourPreview'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
+import { IntroOverlay, ExitOverlay } from '@/components/studio/player/ElementOverlay'
 
 function Editor() {
   const { t } = useTranslation()
@@ -100,6 +102,18 @@ function Editor() {
 
   const patchMeta = useCallback((patch: Partial<Demo>) => {
     setDemo((prev) => (prev ? { ...prev, ...patch } : prev))
+    setDirty(true)
+  }, [])
+
+  // Inline edits from the on-canvas welcome/exit card previews. Merge into the
+  // existing card so we never drop the enabled flag or sibling fields.
+  const updateIntro = useCallback((patch: Partial<IntroCard>) => {
+    setDemo((prev) => (prev ? { ...prev, intro: { enabled: prev.intro?.enabled ?? false, ...prev.intro, ...patch } } : prev))
+    setDirty(true)
+  }, [])
+
+  const updateOutro = useCallback((patch: Partial<ExitCard>) => {
+    setDemo((prev) => (prev ? { ...prev, outro: { enabled: prev.outro?.enabled ?? false, ...prev.outro, ...patch } } : prev))
     setDirty(true)
   }, [])
 
@@ -229,6 +243,25 @@ function Editor() {
               selectedElementId={selectedElementId}
               onSelectElement={setSelectedElementId}
               onChange={updateStep}
+              cardOverlay={
+                <>
+                  {activeIndex === 0 && demo.intro && demo.intro.enabled && (
+                    <IntroOverlay intro={demo.intro} onStart={() => {}} editable onChange={updateIntro} />
+                  )}
+                  {activeIndex === steps.length - 1 && demo.outro && demo.outro.enabled && (
+                    <ExitOverlay outro={demo.outro} onReplay={() => {}} editable onChange={updateOutro} />
+                  )}
+                  {demo.tour?.enabled && demo.sections.length > 0 && (
+                    <TourPreview
+                      steps={steps}
+                      sections={demo.sections}
+                      title={demo.title}
+                      activeIndex={activeIndex}
+                      onJump={(i) => { setActiveIndex(i); setSelectedElementId(null) }}
+                    />
+                  )}
+                </>
+              }
             />
             <div className="absolute left-3 top-1/2 -translate-y-1/2 z-30">
               <EditorToolbar
