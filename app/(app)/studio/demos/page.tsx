@@ -69,7 +69,7 @@ export default function MyDemosPage() {
         <button
           onClick={() => router.push('/studio/record')}
           className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
-          style={{ background: '#6366F1' }}
+          style={{ background: '#FA7A05' }}
         >
           {t('studio.newDemo')}
         </button>
@@ -95,7 +95,7 @@ export default function MyDemosPage() {
           <button
             onClick={() => router.push('/studio/record')}
             className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
-            style={{ background: '#6366F1' }}
+            style={{ background: '#FA7A05' }}
           >
             {t('studio.recordFirst')}
           </button>
@@ -109,7 +109,7 @@ export default function MyDemosPage() {
                 key={d.id}
                 className="group rounded-xl overflow-hidden flex flex-col transition-all duration-150 hover:-translate-y-0.5"
                 style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-                onMouseEnter={(e) => { e.currentTarget.style.boxShadow = '0 12px 32px rgba(0,0,0,0.18)'; e.currentTarget.style.borderColor = 'rgba(99,102,241,0.5)' }}
+                onMouseEnter={(e) => { e.currentTarget.style.boxShadow = '0 12px 32px rgba(0,0,0,0.18)'; e.currentTarget.style.borderColor = 'rgba(250, 122, 5,0.5)' }}
                 onMouseLeave={(e) => { e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.borderColor = 'var(--border)' }}
               >
                 {/* Cover */}
@@ -125,7 +125,7 @@ export default function MyDemosPage() {
                   ) : (
                     <div
                       className="w-full h-full flex items-center justify-center"
-                      style={{ background: 'linear-gradient(135deg, #6366F1 0%, #14213D 100%)' }}
+                      style={{ background: 'linear-gradient(135deg, #FA7A05 0%, #14213D 100%)' }}
                     >
                       <span className="text-4xl font-bold text-white/90">
                         {(d.title?.trim()?.[0] ?? '?').toUpperCase()}
@@ -164,7 +164,7 @@ export default function MyDemosPage() {
                     <Link
                       href={`/studio/edit?id=${d.id}`}
                       className="px-3 py-1.5 rounded-md text-xs font-semibold text-white"
-                      style={{ background: '#6366F1' }}
+                      style={{ background: '#FA7A05' }}
                     >
                       {t('studio.edit')}
                     </Link>
@@ -172,7 +172,7 @@ export default function MyDemosPage() {
                       <button
                         onClick={() => copyShare(d.share_token)}
                         className="px-3 py-1.5 rounded-md text-xs font-medium"
-                        style={{ background: 'var(--bg)', color: '#6366F1', border: '1px solid var(--border)' }}
+                        style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
                       >
                         {copied === d.share_token ? t('studio.copied') : t('studio.copyLink')}
                       </button>
@@ -200,7 +200,7 @@ export default function MyDemosPage() {
             onClick={() => router.push('/studio/record')}
             className="rounded-xl flex flex-col items-center justify-center gap-2 min-h-[220px] transition-colors"
             style={{ border: '1px dashed var(--border)', color: 'var(--text-muted)' }}
-            onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#6366F1'; e.currentTarget.style.color = '#6366F1' }}
+            onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#FA7A05'; e.currentTarget.style.color = '#FA7A05' }}
             onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-muted)' }}
           >
             <span className="text-3xl leading-none">+</span>

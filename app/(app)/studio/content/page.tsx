@@ -11,6 +11,7 @@ import { listDemos, shareUrl } from '@/lib/studio/demo-service'
 import type { DemoListItem } from '@/lib/studio/types'
 import * as XLSX from 'xlsx'
 import { buildOfflineHTML } from '@/lib/offline-html-template'
+import { Icons } from '@/components/studio/content/icons'
 
 function generateId() {
   return Math.random().toString(36).slice(2, 10)
@@ -18,6 +19,15 @@ function generateId() {
 
 function getLocalFilename(url: string): string {
   return url.replace(/^\/?(?:videos|images|pdfs)\//, '')
+}
+
+// Maps a content type to the redesign's coloured type badge.
+const TYPE_BADGE: Record<string, { cls: string; glyph: keyof typeof Icons }> = {
+  video:  { cls: 'type-video',     glyph: 'play' },
+  image:  { cls: 'type-link',      glyph: 'image' },
+  pdf:    { cls: 'type-storylane', glyph: 'file' },
+  slides: { cls: 'type-storylane', glyph: 'cursor' },
+  embed:  { cls: 'type-link',      glyph: 'link' },
 }
 
 export default function AdminPage() {
@@ -37,6 +47,13 @@ export default function AdminPage() {
   // "Add from demos" picker
   const [publishedDemos, setPublishedDemos] = useState<DemoListItem[]>([])
   const [pickerTopicId, setPickerTopicId] = useState<string | null>(null)
+  // Transient confirmation toast
+  const [toastMsg, setToastMsg] = useState('')
+
+  const toast = useCallback((msg: string) => {
+    setToastMsg(msg)
+    setTimeout(() => setToastMsg(''), 2400)
+  }, [])
 
   // Upload state: videoId → { progress, error, warning }
   const [uploadState, setUploadState] = useState<
@@ -97,11 +114,6 @@ export default function AdminPage() {
       .then((all) => setPublishedDemos(all.filter((d) => d.status === 'published')))
       .catch(() => setPublishedDemos([]))
   }, [user])
-
-  const handleSignOut = useCallback(async () => {
-    if (supabase) await supabase.auth.signOut()
-    router.push('/login')
-  }, [router])
 
   // The event currently being edited
   const editingEvent = config.events.find((e) => e.id === editingEventId) ?? config.events[0]
@@ -291,8 +303,9 @@ export default function AdminPage() {
   const saveToApp = useCallback(async () => {
     await saveConfig(supabase, user, config)
     setSaveStatus('saved')
+    toast(t('content.savedToast'))
     setTimeout(() => setSaveStatus('idle'), 3000)
-  }, [config, user])
+  }, [config, user, toast, t])
 
   const downloadConfig = useCallback(() => {
     const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' })
@@ -453,514 +466,347 @@ export default function AdminPage() {
     )
   }
 
+  const itemsTotal = editingEvent ? editingEvent.topics.reduce((n, tp) => n + tp.videos.length, 0) : 0
+  const online = !offlineMode
+
   return (
-    <div className="min-h-screen font-sans" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
-      <div className="max-w-3xl mx-auto py-10 px-6">
-
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8 gap-4">
+    <div className="cs-app" style={{ minHeight: '100%', background: 'var(--bg)' }}>
+      <div className="page rise">
+        {/* Page head */}
+        <div className="page-head">
           <div>
-            <h1 className="text-2xl font-extrabold">{t('admin.title')}</h1>
-            <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              {t('admin.signedInAs')} <span className="font-medium">{user?.email}</span>
-            </p>
+            <h1>{t('content.title')}</h1>
+            <p>{t('content.subtitle')}</p>
           </div>
+          <div className="spacer" />
 
-          <div className="flex items-center gap-3 shrink-0">
-            {/* Online/Offline toggle */}
-            <button
-              onClick={toggleOfflineMode}
-              className="flex items-center gap-2 text-sm px-3 py-1.5 rounded-lg border transition-all"
-              style={{
-                borderColor: offlineMode ? 'var(--border)' : '#6366F1',
-                color: offlineMode ? 'var(--text-muted)' : '#6366F1',
-                backgroundColor: 'transparent',
-              }}
-            >
-              <span
-                className="w-8 h-4 rounded-full relative flex items-center transition-colors"
-                style={{ backgroundColor: offlineMode ? 'var(--surface-hover)' : '#6366F1' }}
-              >
-                <span
-                  className="absolute w-3 h-3 rounded-full bg-white transition-all"
-                  style={{ left: offlineMode ? '2px' : 'calc(100% - 14px)' }}
-                />
-              </span>
-              {offlineMode ? t('admin.offlineMode') : t('admin.onlineMode')}
-            </button>
+          <span className="saved-chip"><span className="saved-dot" /> {t('content.allSaved')}</span>
 
-            {/* Open DemoStacker (online only) */}
-            {!offlineMode && (
-              <a
-                href="/hub"
-                target="_blank"
-                className="text-xs transition-colors hover:opacity-80"
-                style={{ color: 'var(--text-dim)' }}
-              >
-                {t('admin.viewHub')}
-              </a>
-            )}
+          <button
+            className={`toggle ${online ? 'on' : ''}`}
+            onClick={toggleOfflineMode}
+            title={t('content.modeHint')}
+          >
+            <span className="toggle-track"><span className="toggle-knob" /></span>
+            <Icons.globe size={15} /> {online ? t('admin.onlineMode') : t('admin.offlineMode')}
+          </button>
 
-            {/* Sign out */}
-            <button
-              onClick={handleSignOut}
-              className="text-xs px-2 py-1 rounded transition-colors hover:opacity-80"
-              style={{ color: 'var(--text-dim)' }}
-            >
-              {t('common.signOut')}
-            </button>
+          {online && (
+            <a className="icon-link" href="/hub" target="_blank" rel="noreferrer">
+              {t('admin.viewHub')} <Icons.external />
+            </a>
+          )}
 
-            {/* Primary action */}
-            {offlineMode ? (
-              <>
-                <button
-                  onClick={downloadConfig}
-                  className="text-xs transition-colors hover:opacity-80"
-                  style={{ color: 'var(--text-dim)' }}
-                >
-                  {saveStatus === 'downloaded' ? t('admin.downloaded') : t('admin.configOnly')}
-                </button>
-                <button
-                  onClick={downloadUsbBundle}
-                  disabled={bundleStatus === 'loading'}
-                  className="px-4 py-2 rounded-lg font-semibold text-sm transition-all disabled:opacity-60"
-                  style={{ backgroundColor: bundleStatus === 'error' ? '#7f1d1d' : 'var(--surface-hover)', color: 'var(--text)' }}
-                >
-                  {bundleLabel}
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={saveToApp}
-                className="px-4 py-2 rounded-lg font-semibold text-sm transition-all"
-                style={{ backgroundColor: '#6366F1', color: '#fff' }}
-              >
-                {saveStatus === 'saved' ? t('admin.saved') : t('admin.saveToApp')}
+          {offlineMode ? (
+            <>
+              <button className="btn btn-ghost btn-sm" onClick={downloadConfig}>
+                {saveStatus === 'downloaded' ? t('admin.downloaded') : t('admin.configOnly')}
               </button>
+              <button className="btn btn-primary" onClick={downloadUsbBundle} disabled={bundleStatus === 'loading'}>
+                <Icons.download size={17} /> {bundleLabel}
+              </button>
+            </>
+          ) : (
+            <button className="btn btn-primary" onClick={saveToApp}>
+              <Icons.save size={17} /> {saveStatus === 'saved' ? t('admin.saved') : t('content.saveChanges')}
+            </button>
+          )}
+        </div>
+
+        {/* Events */}
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <div className="card-eyebrow">{t('admin.events')}</div>
+              <div className="card-sub" style={{ marginTop: 2 }}>{t('content.eventsSub')}</div>
+            </div>
+          </div>
+          <div className="card-body">
+            <div className="events-row">
+              {config.events.map((event) => {
+                const active = event.id === editingEventId
+                return (
+                  <div
+                    key={event.id}
+                    role="button"
+                    tabIndex={0}
+                    className={`event-card ${active ? 'active' : ''}`}
+                    onClick={() => selectEvent(event.id)}
+                  >
+                    <span className="event-ic"><Icons.layers size={19} /></span>
+                    <span className="event-info">
+                      <input
+                        className="ev-name"
+                        value={event.name}
+                        onChange={(e) => updateEventName(event.id, e.target.value)}
+                        onClick={(e) => e.stopPropagation()}
+                        spellCheck={false}
+                        title={t('admin.renameTitle')}
+                      />
+                      <span>{event.topics.length} {t('content.topicsWord', { count: event.topics.length })}</span>
+                    </span>
+                    <span className="event-actions">
+                      <button className="ev-act" title={t('admin.exportEventTitle')} onClick={(e) => { e.stopPropagation(); exportEvent(event) }}>
+                        <Icons.download />
+                      </button>
+                      {config.events.length > 1 && (
+                        <button className="ev-act" title={t('admin.deleteEventTitle')} onClick={(e) => { e.stopPropagation(); deleteEvent(event.id) }}>
+                          <Icons.x />
+                        </button>
+                      )}
+                    </span>
+                  </div>
+                )
+              })}
+
+              {showNewEventInput ? (
+                <div className="event-card" style={{ cursor: 'default' }}>
+                  <span className="event-ic"><Icons.layers size={19} /></span>
+                  <span className="event-info">
+                    <input
+                      autoFocus
+                      className="ev-name"
+                      value={newEventName}
+                      onChange={(e) => setNewEventName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') addEvent()
+                        if (e.key === 'Escape') { setShowNewEventInput(false); setNewEventName('') }
+                      }}
+                      placeholder={t('admin.eventNamePlaceholder')}
+                    />
+                  </span>
+                  <span className="event-actions">
+                    <button className="ev-act" onClick={addEvent} title={t('admin.add')}><Icons.check /></button>
+                    <button className="ev-act" onClick={() => { setShowNewEventInput(false); setNewEventName('') }}><Icons.x /></button>
+                  </span>
+                </div>
+              ) : (
+                <button className="event-add" onClick={() => setShowNewEventInput(true)}>
+                  <Icons.plus size={17} /> {t('admin.newEvent')}
+                </button>
+              )}
+
+              <label className="event-add" title={t('admin.importEventTitle')}>
+                <Icons.upload size={16} /> {t('admin.importEvent')}
+                <input type="file" accept=".json" style={{ display: 'none' }} onChange={handleEventImport} />
+              </label>
+            </div>
+
+            {editingEvent && (
+              <div className="events-foot">
+                {t('content.editing')} <b>{editingEvent.name}</b>
+                <span className="dotsep" />
+                <span>{editingEvent.topics.length} {t('content.topicsWord', { count: editingEvent.topics.length })}</span>
+                <span className="dotsep" />
+                <span>{itemsTotal} {t('content.itemsTotal')}</span>
+              </div>
             )}
           </div>
         </div>
 
-        {/* ── Events Panel ── */}
-        <section
-          className="mb-8 p-5 rounded-xl"
-          style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-        >
-          <h2 className="font-bold text-sm uppercase tracking-wider mb-3" style={{ color: 'var(--text-muted)' }}>
-            {t('admin.events')}
-          </h2>
-
-          <div className="flex flex-wrap gap-2 mb-3">
-            {config.events.map((event) => (
-              <div
-                key={event.id}
-                className="relative flex items-center gap-2 rounded-lg px-3 py-2 cursor-pointer transition-all"
-                style={{
-                  background: event.id === editingEventId ? '#6366F1' : 'var(--surface-hover)',
-                  border: `1px solid ${event.id === editingEventId ? '#6366F1' : 'var(--border)'}`,
-                }}
-                onClick={() => selectEvent(event.id)}
-              >
-                <input
-                  type="text"
-                  value={event.name}
-                  onChange={(e) => { e.stopPropagation(); updateEventName(event.id, e.target.value) }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="bg-transparent font-semibold text-sm focus:outline-none w-28"
-                  style={{ color: event.id === editingEventId ? '#fff' : 'var(--text)' }}
-                  title={t('admin.renameTitle')}
-                />
-                <button
-                  onClick={(e) => { e.stopPropagation(); exportEvent(event) }}
-                  className="text-xs opacity-50 hover:opacity-100 transition-opacity leading-none"
-                  style={{ color: event.id === editingEventId ? '#fff' : 'var(--text)' }}
-                  title={t('admin.exportEventTitle')}
-                >
-                  ⬇
-                </button>
-                {config.events.length > 1 && (
-                  <button
-                    onClick={(e) => { e.stopPropagation(); deleteEvent(event.id) }}
-                    className="text-xs opacity-50 hover:opacity-100 transition-opacity leading-none"
-                    style={{ color: event.id === editingEventId ? '#fff' : 'var(--text)' }}
-                    title={t('admin.deleteEventTitle')}
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-            ))}
-
-            {showNewEventInput ? (
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={newEventName}
-                  onChange={(e) => setNewEventName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') addEvent()
-                    if (e.key === 'Escape') { setShowNewEventInput(false); setNewEventName('') }
-                  }}
-                  placeholder={t('admin.eventNamePlaceholder')}
-                  autoFocus
-                  className="rounded-lg px-3 py-2 text-sm focus:outline-none"
-                  style={{ background: 'var(--input-bg)', border: '1px solid #6366F1', color: 'var(--text)', width: 160 }}
-                />
-                <button
-                  onClick={addEvent}
-                  className="px-3 py-2 rounded-lg text-sm font-semibold"
-                  style={{ backgroundColor: '#6366F1', color: '#fff' }}
-                >
-                  {t('admin.add')}
-                </button>
-                <button
-                  onClick={() => { setShowNewEventInput(false); setNewEventName('') }}
-                  className="text-sm px-2"
-                  style={{ color: 'var(--text-dim)' }}
-                >
-                  ✕
-                </button>
-              </div>
-            ) : (
-              <>
-                <button
-                  onClick={() => setShowNewEventInput(true)}
-                  className="rounded-lg px-3 py-2 text-sm font-medium border transition-colors"
-                  style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
-                >
-                  {t('admin.newEvent')}
-                </button>
-                <label
-                  className="rounded-lg px-3 py-2 text-sm font-medium border transition-colors cursor-pointer"
-                  style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
-                  title={t('admin.importEventTitle')}
-                >
-                  {t('admin.importEvent')}
-                  <input type="file" accept=".json" className="hidden" onChange={handleEventImport} />
-                </label>
-              </>
-            )}
-          </div>
-
-          {editingEvent && (
-            <p className="text-xs" style={{ color: 'var(--text-dim)' }}>
-              {t('admin.editing')}{' '}
-              <span className="font-semibold" style={{ color: '#6366F1' }}>
-                {editingEvent.name}
-              </span>{' '}
-              · {editingEvent.topics.length} {t('admin.topicCount')} · {t('admin.editingInfo')}
-            </p>
-          )}
-        </section>
-
-        {/* Offline mode banner */}
+        {/* Offline setup banner */}
         {offlineMode && (
-          <div
-            className="mb-8 p-4 rounded-xl"
-            style={{ border: '1px solid var(--border)', background: 'var(--surface)' }}
-          >
-            <p className="font-semibold mb-2">{t('admin.offlineBannerTitle')}</p>
-            <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>
-              {t('admin.offlineBannerDesc')}
-            </p>
-            <ol className="text-sm list-decimal list-inside space-y-1 mb-4" style={{ color: 'var(--text-muted)' }}>
-              <li>{t('admin.offlineStep1')}</li>
-              <li>{t('admin.offlineStep2')}</li>
-              <li>{t('admin.offlineStep3')} <code className="text-orange-400">demostacker/videos/</code>, <code className="text-orange-400">demostacker/images/</code>, {t('admin.offlineStep3b')} <code className="text-orange-400">demostacker/pdfs/</code></li>
-              <li>{t('admin.offlineStep4')} <code className="text-orange-400">start-windows.bat</code> {t('admin.offlineStep4b')} <code className="text-orange-400">start-mac.sh</code></li>
-            </ol>
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                onClick={downloadUsbBundle}
-                disabled={bundleStatus === 'loading'}
-                className="px-4 py-2 rounded-lg font-semibold text-sm disabled:opacity-60 transition-all"
-                style={{ backgroundColor: bundleStatus === 'error' ? '#7f1d1d' : 'var(--surface-hover)', color: 'var(--text)' }}
-              >
-                {bundleLabel}
+          <div className="card">
+            <div className="card-head"><div>
+              <div className="card-eyebrow">{t('admin.offlineBannerTitle')}</div>
+              <div className="card-sub" style={{ marginTop: 2 }}>{t('admin.offlineBannerDesc')}</div>
+            </div></div>
+            <div className="card-body">
+              <ol style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.7, paddingLeft: 18, margin: '0 0 14px' }}>
+                <li>{t('admin.offlineStep1')}</li>
+                <li>{t('admin.offlineStep2')}</li>
+                <li>{t('admin.offlineStep3')} <code>demostacker/videos/</code>, <code>demostacker/images/</code>, {t('admin.offlineStep3b')} <code>demostacker/pdfs/</code></li>
+                <li>{t('admin.offlineStep4')} <code>start-windows.bat</code> {t('admin.offlineStep4b')} <code>start-mac.sh</code></li>
+              </ol>
+              <button className="btn btn-ghost btn-sm" onClick={downloadUsbBundle} disabled={bundleStatus === 'loading'}>
+                <Icons.download size={15} /> {bundleLabel}
               </button>
+              {bundleStatus === 'error' && (
+                <p style={{ marginTop: 12, fontSize: 12, color: 'var(--rose)' }}>{t('admin.bundleError')}</p>
+              )}
             </div>
-            {bundleStatus === 'error' && (
-              <p className="mt-3 text-xs text-red-400">
-                {t('admin.bundleError')}
-              </p>
-            )}
           </div>
         )}
 
         {editingEvent && (
           <>
-            {/* Loop / Idle Video URL */}
-            <section
-              className="mb-8 p-5 rounded-xl"
-              style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-            >
-              <h2 className="font-bold text-sm uppercase tracking-wider mb-3" style={{ color: 'var(--text-muted)' }}>
-                {t('admin.loopVideoUrl')}
-              </h2>
-              {offlineMode ? (
-                <div
-                  className="w-full flex items-center rounded-lg text-sm"
-                  style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
-                >
-                  <span className="pl-4 pr-1 select-none shrink-0" style={{ color: 'var(--text-muted)' }}>videos/</span>
+            {/* Idle loop video */}
+            <div className="card">
+              <div className="card-head"><div>
+                <div className="card-eyebrow">{t('content.idleTitle')}</div>
+                <div className="card-sub" style={{ marginTop: 2 }}>{t('content.idleSub')}</div>
+              </div></div>
+              <div className="card-body">
+                <div className="field">
+                  <span className="fic"><Icons.video size={18} /></span>
+                  {offlineMode && <span className="field-prefix">videos/</span>}
                   <input
-                    type="text"
-                    value={getLocalFilename(editingEvent.loop_video_url)}
-                    onChange={(e) => updateEditingEvent((ev) => ({ ...ev, loop_video_url: e.target.value ? 'videos/' + e.target.value : '' }))}
-                    placeholder="intro.mp4"
-                    className="flex-1 bg-transparent px-1 py-2.5 focus:outline-none"
+                    value={offlineMode ? getLocalFilename(editingEvent.loop_video_url) : editingEvent.loop_video_url}
+                    onChange={(e) =>
+                      updateEditingEvent((ev) => ({
+                        ...ev,
+                        loop_video_url: offlineMode
+                          ? (e.target.value ? 'videos/' + e.target.value : '')
+                          : e.target.value,
+                      }))
+                    }
+                    placeholder={offlineMode ? 'intro.mp4' : 'https://vimeo.com/…'}
+                    spellCheck={false}
                   />
+                  {editingEvent.loop_video_url && (
+                    <span className="field-tag"><Icons.check size={13} /> {t('content.connected')}</span>
+                  )}
                 </div>
-              ) : (
-                <input
-                  type="text"
-                  value={editingEvent.loop_video_url}
-                  onChange={(e) => updateEditingEvent((ev) => ({ ...ev, loop_video_url: e.target.value }))}
-                  placeholder="https://youtube.com/... or /videos/intro.mp4"
-                  className="w-full rounded-lg px-4 py-2.5 text-sm focus:outline-none"
-                  style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
-                />
-              )}
-            </section>
-
-            <section className="mb-6">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="font-bold text-sm uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  {t('admin.topics')} ({editingEvent.topics.length})
-                </h2>
-                <button
-                  onClick={addTopic}
-                  className="px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors"
-                  style={{ borderColor: '#6366F1', color: '#6366F1' }}
-                >
-                  {t('admin.addTopic')}
-                </button>
               </div>
+            </div>
 
-              <div className="space-y-2">
-                {editingEvent.topics.map((topic, idx) => (
-                  <div
-                    key={topic.id}
-                    className="rounded-xl overflow-hidden"
-                    style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-                  >
-                    {/* Topic header */}
-                    <div className="flex items-center gap-3 px-4 py-3">
-                      <div className="flex flex-col gap-0.5">
-                        <button
-                          onClick={() => moveTopic(topic.id, -1)}
-                          disabled={idx === 0}
-                          className="disabled:opacity-20 text-xs leading-none"
-                          style={{ color: 'var(--text-dim)' }}
-                        >▲</button>
-                        <button
-                          onClick={() => moveTopic(topic.id, 1)}
-                          disabled={idx === editingEvent.topics.length - 1}
-                          className="disabled:opacity-20 text-xs leading-none"
-                          style={{ color: 'var(--text-dim)' }}
-                        >▼</button>
-                      </div>
+            {/* Topics */}
+            <div className="topics-bar">
+              <h2>{t('admin.topics')}</h2>
+              <span className="count-pill">{editingEvent.topics.length}</span>
+              <div className="spacer" />
+              <button className="btn btn-soft btn-sm" onClick={addTopic}><Icons.plus size={16} /> {t('admin.addTopic')}</button>
+            </div>
 
-                      <input
-                        type="text"
-                        value={topic.name}
-                        onChange={(e) => updateTopicName(topic.id, e.target.value)}
-                        className="flex-1 bg-transparent font-semibold text-sm py-0.5 focus:outline-none"
-                        style={{ borderBottom: '1px solid var(--border)', color: 'var(--text)' }}
-                      />
-
-                      <button
-                        onClick={() => setExpandedTopic(expandedTopic === topic.id ? null : topic.id)}
-                        className="text-xs px-2 py-1 rounded transition-colors"
-                        style={{ color: 'var(--text-muted)' }}
-                      >
-                        {expandedTopic === topic.id ? t('admin.hide') : `${t('admin.items')} (${topic.videos.length})`}
-                      </button>
-                      <button
-                        onClick={() => deleteTopic(topic.id)}
-                        className="text-sm px-1"
-                        style={{ color: '#ef4444' }}
-                        title={t('admin.deleteTopicTitle')}
-                      >✕</button>
+            {editingEvent.topics.map((topic, idx) => {
+              const open = expandedTopic === topic.id
+              return (
+                <div key={topic.id} className={`topic ${open ? 'open' : ''}`}>
+                  <div className="topic-row">
+                    <div className="reorder">
+                      <button disabled={idx === 0} onClick={() => moveTopic(topic.id, -1)} title={t('content.moveUp')}><Icons.caretUp /></button>
+                      <button disabled={idx === editingEvent.topics.length - 1} onClick={() => moveTopic(topic.id, 1)} title={t('content.moveDown')}><Icons.caretDown /></button>
                     </div>
+                    <div className="topic-num">{idx + 1}</div>
+                    <div className="topic-name">
+                      <input className="nm" value={topic.name} onChange={(e) => updateTopicName(topic.id, e.target.value)} spellCheck={false} />
+                    </div>
+                    <span className="items-pill">
+                      <Icons.film size={13} /> <b>{topic.videos.length}</b> {topic.videos.length === 1 ? t('content.item') : t('content.items')}
+                    </span>
+                    <div className="topic-tools">
+                      <button className="tool" onClick={() => setExpandedTopic(open ? null : topic.id)} title={open ? t('admin.hide') : t('content.expand')}>
+                        <Icons.chevDown className="chev" size={17} />
+                      </button>
+                      <button className="tool danger" onClick={() => deleteTopic(topic.id)} title={t('admin.deleteTopicTitle')}><Icons.trash /></button>
+                    </div>
+                  </div>
 
-                    {/* Videos list */}
-                    {expandedTopic === topic.id && (
-                      <div
-                        className="px-4 pb-4"
-                        style={{ borderTop: '1px solid var(--border)' }}
-                      >
-                        <div className="space-y-2 mt-3">
-                          {topic.videos.map((video) => {
-                            const localFolder = video.content_type === 'image' ? 'images' : video.content_type === 'pdf' ? 'pdfs' : 'videos'
-                            return (
-                            <div key={video.id} className="flex items-center gap-2">
-                              <input
-                                type="text"
-                                value={video.title}
-                                onChange={(e) => updateVideo(topic.id, video.id, 'title', e.target.value)}
-                                placeholder={t('admin.titlePlaceholder')}
-                                className="w-32 rounded px-2 py-1.5 text-xs focus:outline-none"
-                                style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
-                              />
-                              {offlineMode ? (
-                                <div
-                                  className="flex-1 flex items-center rounded text-xs"
-                                  style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
-                                >
-                                  <span className="pl-2 pr-0.5 select-none shrink-0" style={{ color: 'var(--text-muted)' }}>{localFolder}/</span>
-                                  <input
-                                    type="text"
-                                    value={getLocalFilename(video.url)}
-                                    onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value ? `${localFolder}/` + e.target.value : '')}
-                                    placeholder={`filename.${video.content_type === 'image' ? 'png' : video.content_type === 'pdf' ? 'pdf' : 'mp4'}`}
-                                    className="flex-1 bg-transparent px-1 py-1.5 focus:outline-none"
-                                  />
-                                </div>
-                              ) : (
-                                <div className="flex-1 flex flex-col gap-1">
-                                  <div className="flex items-center gap-1">
+                  {open && (
+                    <div className="items">
+                      {topic.videos.map((video) => {
+                        const localFolder = video.content_type === 'image' ? 'images' : video.content_type === 'pdf' ? 'pdfs' : 'videos'
+                        const us = uploadState[video.id]
+                        const badge = TYPE_BADGE[video.content_type ?? 'video'] ?? TYPE_BADGE.video
+                        return (
+                          <div key={video.id} className="item">
+                            <div className="item-thumb"><Icons.film size={16} /></div>
+                            <div className="item-main">
+                              <div className="it-nm">
+                                <input value={video.title} onChange={(e) => updateVideo(topic.id, video.id, 'title', e.target.value)} placeholder={t('admin.titlePlaceholder')} spellCheck={false} />
+                              </div>
+                              <div className="it-meta" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                {offlineMode ? (
+                                  <>
+                                    <span className="mono">{localFolder}/</span>
                                     <input
-                                      type="text"
+                                      className="mono"
+                                      style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', outline: 'none', color: 'var(--ink-3)', font: 'inherit' }}
+                                      value={getLocalFilename(video.url)}
+                                      onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value ? `${localFolder}/` + e.target.value : '')}
+                                      placeholder={`filename.${video.content_type === 'image' ? 'png' : video.content_type === 'pdf' ? 'pdf' : 'mp4'}`}
+                                    />
+                                  </>
+                                ) : (
+                                  <>
+                                    <input
+                                      className="mono"
+                                      style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', outline: 'none', color: 'var(--ink-3)', font: 'inherit' }}
                                       value={video.url}
                                       onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value)}
                                       placeholder={t('admin.urlPlaceholder')}
-                                      className="flex-1 rounded px-2 py-1.5 text-xs focus:outline-none"
-                                      style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
                                     />
                                     {supabase && user && (
-                                      <label
-                                        className="flex items-center justify-center w-7 h-7 rounded cursor-pointer shrink-0"
-                                        style={{ background: 'var(--surface-hover)', border: '1px solid var(--border)' }}
-                                        title={t('admin.uploadToCloud')}
-                                      >
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-muted)' }}>
-                                          <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
-                                        </svg>
+                                      <label className="ev-act" title={t('admin.uploadToCloud')} style={{ cursor: 'pointer', flexShrink: 0 }}>
+                                        <Icons.upload size={14} />
                                         <input
                                           type="file"
                                           accept="video/mp4,video/webm,video/quicktime,image/png,image/jpeg,image/gif,image/svg+xml,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-                                          className="hidden"
-                                          onChange={(e) => {
-                                            const file = e.target.files?.[0]
-                                            if (file) handleFileUpload(topic.id, video, file)
-                                            e.target.value = ''
-                                          }}
+                                          style={{ display: 'none' }}
+                                          onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(topic.id, video, f); e.target.value = '' }}
                                         />
                                       </label>
                                     )}
-                                  </div>
-                                  {uploadState[video.id] && (
-                                    <div className="text-xs px-1">
-                                      {uploadState[video.id].error ? (
-                                        <span style={{ color: '#f87171' }}>{uploadState[video.id].error}</span>
-                                      ) : uploadState[video.id].warning && uploadState[video.id].progress === 0 ? (
-                                        <span style={{ color: '#f59e0b' }}>{uploadState[video.id].warning}</span>
-                                      ) : (
-                                        <span style={{ color: '#6366F1' }}>{t('admin.uploading')} {uploadState[video.id].progress}%</span>
-                                      )}
-                                    </div>
+                                  </>
+                                )}
+                              </div>
+                              {us && (
+                                <div className="it-meta">
+                                  {us.error ? (
+                                    <span style={{ color: 'var(--rose)' }}>{us.error}</span>
+                                  ) : us.warning && us.progress === 0 ? (
+                                    <span style={{ color: '#f59e0b' }}>{us.warning}</span>
+                                  ) : (
+                                    <span style={{ color: 'var(--primary-ink)' }}>{t('admin.uploading')} {us.progress}%</span>
                                   )}
                                 </div>
                               )}
-                              <select
-                                value={video.content_type ?? ''}
-                                onChange={(e) => updateVideo(topic.id, video.id, 'content_type', (e.target.value as ContentType) || undefined)}
-                                className="rounded px-1 py-1.5 text-xs focus:outline-none"
-                                style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)', width: '88px' }}
-                                title={t('admin.contentTypeTitle')}
-                              >
-                                <option value="">{t('admin.autoDetect')}</option>
-                                <option value="video">Video</option>
-                                <option value="image">Image</option>
-                                <option value="pdf">PDF</option>
-                                <option value="slides">Slides</option>
-                                <option value="embed">Embed</option>
-                              </select>
-                              <button
-                                onClick={() => deleteVideo(topic.id, video.id)}
-                                className="text-sm px-1"
-                                style={{ color: '#ef4444' }}
-                              >✕</button>
                             </div>
-                            )
-                          })}
-                        </div>
-                        <div className="mt-3 flex items-center gap-4">
-                          <button
-                            onClick={() => addVideo(topic.id)}
-                            className="text-xs transition-colors"
-                            style={{ color: '#6366F1' }}
-                          >
-                            {t('admin.addItem')}
-                          </button>
-                          <button
-                            onClick={() => setPickerTopicId(topic.id)}
-                            className="text-xs transition-colors"
-                            style={{ color: '#6366F1' }}
-                          >
-                            {t('admin.addFromDemos')}
-                          </button>
-                        </div>
+                            <select
+                              className={`type-badge ${badge.cls}`}
+                              style={{ appearance: 'none', WebkitAppearance: 'none', border: 'none', cursor: 'pointer' }}
+                              value={video.content_type ?? ''}
+                              onChange={(e) => updateVideo(topic.id, video.id, 'content_type', (e.target.value as ContentType) || undefined)}
+                              title={t('admin.contentTypeTitle')}
+                            >
+                              <option value="">{t('admin.autoDetect')}</option>
+                              <option value="video">Video</option>
+                              <option value="image">Image</option>
+                              <option value="pdf">PDF</option>
+                              <option value="slides">Slides</option>
+                              <option value="embed">Embed</option>
+                            </select>
+                            <button className="tool danger" onClick={() => deleteVideo(topic.id, video.id)} title={t('admin.deleteTopicTitle')}><Icons.x /></button>
+                          </div>
+                        )
+                      })}
+
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <button className="add-item" onClick={() => addVideo(topic.id)}><Icons.plus size={15} /> {t('admin.addItem')}</button>
+                        <button className="add-item" onClick={() => setPickerTopicId(topic.id)}><Icons.plus size={15} /> {t('admin.addFromDemos')}</button>
                       </div>
-                    )}
-                  </div>
-                ))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
 
-                {editingEvent.topics.length === 0 && (
-                  <p className="text-sm text-center py-8" style={{ color: 'var(--text-dim)' }}>
-                    {t('admin.noTopics')}
-                  </p>
-                )}
+            {editingEvent.topics.length === 0 && (
+              <p style={{ textAlign: 'center', padding: '34px 0', color: 'var(--text-dim)', fontSize: 14 }}>{t('admin.noTopics')}</p>
+            )}
+
+            <button className="add-topic-row" onClick={addTopic}><Icons.plus size={18} /> {t('content.addAnother')}</button>
+
+            {/* Bulk import */}
+            <div className="card" style={{ marginTop: 22 }}>
+              <div className="card-head"><div>
+                <div className="card-eyebrow">{t('admin.bulkImport')}</div>
+                <div className="card-sub" style={{ marginTop: 2 }}>{t('content.bulkImportSub')}</div>
+              </div></div>
+              <div className="card-body">
+                <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer' }}>
+                  <Icons.upload size={15} /> {t('admin.chooseFile')}
+                  <input type="file" accept=".xlsx,.xls" style={{ display: 'none' }} onChange={handleExcelUpload} />
+                </label>
               </div>
-            </section>
-
-            {/* Bulk Import from Excel */}
-            <section
-              className="mb-8 p-5 rounded-xl"
-              style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-            >
-              <h2 className="font-bold text-sm uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-                {t('admin.bulkImport')}
-              </h2>
-              <p className="text-xs mb-3" style={{ color: 'var(--text-dim)' }}>
-                {t('admin.bulkImportDesc')}{' '}
-                <code className="text-orange-400">Topic Name</code>,{' '}
-                <code className="text-orange-400">Video Title</code>,{' '}
-                <code className="text-orange-400">Video URL</code>
-                {' '}· {t('admin.bulkImportOptional')}{' '}
-                <code className="text-orange-400">Content Type</code>{' '}
-                <span>{t('admin.bulkImportOptionalValues')}</span>
-              </p>
-              <label
-                className="inline-block cursor-pointer px-4 py-2 rounded-lg text-sm font-medium border transition-colors"
-                style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
-              >
-                {t('admin.chooseFile')}
-                <input type="file" accept=".xlsx,.xls" className="hidden" onChange={handleExcelUpload} />
-              </label>
-            </section>
+            </div>
           </>
         )}
+      </div>
 
-        {/* Bottom save bar */}
-        {!offlineMode && (
-          <div
-            className="p-4 rounded-xl flex items-center justify-between"
-            style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-          >
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              {t('admin.saveBarDesc')}
-            </p>
-            <button
-              onClick={saveToApp}
-              className="ml-4 px-4 py-2 rounded-lg font-semibold text-sm whitespace-nowrap transition-all"
-              style={{ backgroundColor: '#6366F1', color: '#fff' }}
-            >
-              {saveStatus === 'saved' ? t('admin.saved') : t('admin.saveToApp')}
-            </button>
-          </div>
-        )}
+      {/* Toast */}
+      <div className={`toast ${toastMsg ? 'show' : ''}`}>
+        <span className="tc"><Icons.check size={16} /></span> {toastMsg}
       </div>
 
       {/* Add-from-demos picker */}
@@ -971,45 +817,42 @@ export default function AdminPage() {
           onClick={() => setPickerTopicId(null)}
         >
           <div
-            className="rounded-xl w-full max-w-lg max-h-[80vh] overflow-auto p-5"
-            style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text)' }}
+            className="card"
+            style={{ width: '100%', maxWidth: 520, maxHeight: '80vh', overflow: 'auto', margin: 0 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold">{t('admin.selectDemo')}</h3>
-              <button onClick={() => setPickerTopicId(null)} className="text-sm" style={{ color: 'var(--text-muted)' }}>
-                {t('admin.close')}
-              </button>
-            </div>
-            {publishedDemos.length === 0 ? (
-              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('admin.noPublishedDemos')}</p>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                {publishedDemos.map((d) => (
-                  <button
-                    key={d.id}
-                    onClick={() => addDemoItem(pickerTopicId, d)}
-                    className="rounded-lg overflow-hidden text-left transition-transform hover:-translate-y-0.5"
-                    style={{ border: '1px solid var(--border)', background: 'var(--bg)' }}
-                  >
-                    <div className="aspect-video overflow-hidden" style={{ background: 'var(--surface)' }}>
-                      {d.cover ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={d.cover} alt={d.title} className="w-full h-full object-cover" />
-                      ) : (
-                        <div
-                          className="w-full h-full flex items-center justify-center text-2xl font-bold"
-                          style={{ background: 'linear-gradient(135deg,#6366F1,#14213D)', color: 'rgba(255,255,255,0.9)' }}
-                        >
-                          {(d.title?.trim()?.[0] ?? '?').toUpperCase()}
-                        </div>
-                      )}
-                    </div>
-                    <div className="px-2 py-1.5 text-xs font-medium truncate">{d.title}</div>
-                  </button>
-                ))}
+            <div className="card-body">
+              <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
+                <h3 style={{ fontWeight: 800, fontSize: 16 }}>{t('admin.selectDemo')}</h3>
+                <button onClick={() => setPickerTopicId(null)} style={{ color: 'var(--ink-3)' }}><Icons.x /></button>
               </div>
-            )}
+              {publishedDemos.length === 0 ? (
+                <p style={{ fontSize: 13, color: 'var(--ink-2)' }}>{t('admin.noPublishedDemos')}</p>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  {publishedDemos.map((d) => (
+                    <button
+                      key={d.id}
+                      onClick={() => addDemoItem(pickerTopicId, d)}
+                      className="item"
+                      style={{ flexDirection: 'column', alignItems: 'stretch', padding: 0, overflow: 'hidden' }}
+                    >
+                      <div style={{ aspectRatio: '16 / 9', overflow: 'hidden', background: 'var(--cs-card-2)' }}>
+                        {d.cover ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={d.cover} alt={d.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        ) : (
+                          <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', fontSize: 22, fontWeight: 800, background: 'linear-gradient(135deg,var(--primary),var(--brand-bar))', color: 'rgba(255,255,255,0.9)' }}>
+                            {(d.title?.trim()?.[0] ?? '?').toUpperCase()}
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ padding: '8px 10px', fontSize: 12, fontWeight: 700, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.title}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

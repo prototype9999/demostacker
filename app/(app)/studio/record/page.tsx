@@ -160,7 +160,7 @@ export default function RecordPage() {
               onClick={createDemoFromFrames}
               disabled={creating}
               className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white disabled:opacity-50"
-              style={{ background: '#6366F1' }}
+              style={{ background: '#FA7A05' }}
             >
               {creating ? progress || t('common.loading') : t('studio.createDemo')}
             </button>

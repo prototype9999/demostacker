@@ -208,8 +208,8 @@ export default function StepCanvas({
                 top: `${r.y * 100}%`,
                 width: `${r.w * 100}%`,
                 height: `${r.h * 100}%`,
-                border: `2px solid ${selected ? '#F47B20' : '#6366F1'}`,
-                background: selected ? 'rgba(244,123,32,0.15)' : 'rgba(99,102,241,0.12)',
+                border: `2px solid ${selected ? '#F47B20' : '#FA7A05'}`,
+                background: selected ? 'rgba(244,123,32,0.15)' : 'rgba(250, 122, 5,0.12)',
                 cursor: 'move',
                 zIndex: selected ? 10 : 1,
               }}
@@ -218,7 +218,7 @@ export default function StepCanvas({
                 <span
                   data-element={el.id}
                   className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white pointer-events-none"
-                  style={{ background: '#6366F1' }}
+                  style={{ background: '#FA7A05' }}
                 >
                   {el.label}
                 </span>

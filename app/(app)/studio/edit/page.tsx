@@ -188,7 +188,7 @@ function Editor() {
     return (
       <div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>
         {t('studio.demoNotFound')}{' '}
-        <button onClick={() => router.push('/studio/demos')} style={{ color: '#6366F1' }}>
+        <button onClick={() => router.push('/studio/demos')} style={{ color: '#FA7A05' }}>
           {t('studio.backToDemos')}
         </button>
       </div>
@@ -290,7 +290,7 @@ function Editor() {
           <button
             onClick={() => setPreview(true)}
             className="px-3 py-1 rounded-md text-xs font-semibold"
-            style={{ background: 'var(--bg)', color: '#6366F1', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
           >
             ▶ {t('studio.preview')}
           </button>

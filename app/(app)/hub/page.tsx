@@ -230,7 +230,7 @@ export default function HubPage() {
               {annotating && (
                 <div
                   className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold"
-                  style={{ backgroundColor: '#6366F1', color: '#000' }}
+                  style={{ backgroundColor: '#FA7A05', color: '#000' }}
                 >
                   {detectContentType(activeVideo.url, activeVideo.content_type) === 'video'
                     ? t('hub.pausedDraw')
@@ -292,7 +292,7 @@ export default function HubPage() {
                   {annotating && (
                     <div
                       className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold"
-                      style={{ backgroundColor: '#6366F1', color: '#000' }}
+                      style={{ backgroundColor: '#FA7A05', color: '#000' }}
                     >
                       {detectContentType(activeVideo.url, activeVideo.content_type) === 'video'
                         ? t('hub.pausedDraw')
@@ -314,8 +314,8 @@ export default function HubPage() {
                 className="absolute top-3 right-3 z-40 w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all duration-150 focus:outline-none"
                 style={{
                   backgroundColor: 'rgba(13,27,46,0.75)',
-                  color: '#6366F1',
-                  border: '1px solid rgba(99,102,241,0.35)',
+                  color: '#FA7A05',
+                  border: '1px solid rgba(250, 122, 5,0.35)',
                   backdropFilter: 'blur(4px)',
                 }}
                 onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#14213D' }}

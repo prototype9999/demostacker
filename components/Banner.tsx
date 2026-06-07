@@ -64,7 +64,7 @@ export default function Banner() {
               title="Landing View"
               className="w-7 h-7 rounded flex items-center justify-center transition-all duration-150 focus:outline-none"
               style={{
-                backgroundColor: viewMode === 'landing' ? '#6366F1' : 'transparent',
+                backgroundColor: viewMode === 'landing' ? '#FA7A05' : 'transparent',
                 color: viewMode === 'landing' ? '#fff' : 'rgba(255,255,255,0.5)',
               }}
               onMouseEnter={(e) => { if (viewMode !== 'landing') e.currentTarget.style.color = '#fff' }}
@@ -81,7 +81,7 @@ export default function Banner() {
               title="Menu View"
               className="w-7 h-7 rounded flex items-center justify-center text-sm transition-all duration-150 focus:outline-none"
               style={{
-                backgroundColor: viewMode === 'menu' ? '#6366F1' : 'transparent',
+                backgroundColor: viewMode === 'menu' ? '#FA7A05' : 'transparent',
                 color: viewMode === 'menu' ? '#fff' : 'rgba(255,255,255,0.5)',
               }}
               onMouseEnter={(e) => { if (viewMode !== 'menu') e.currentTarget.style.color = '#fff' }}
@@ -94,7 +94,7 @@ export default function Banner() {
               title="Tiles View"
               className="w-7 h-7 rounded flex items-center justify-center text-sm transition-all duration-150 focus:outline-none"
               style={{
-                backgroundColor: viewMode === 'tiles' ? '#6366F1' : 'transparent',
+                backgroundColor: viewMode === 'tiles' ? '#FA7A05' : 'transparent',
                 color: viewMode === 'tiles' ? '#fff' : 'rgba(255,255,255,0.5)',
               }}
               onMouseEnter={(e) => { if (viewMode !== 'tiles') e.currentTarget.style.color = '#fff' }}

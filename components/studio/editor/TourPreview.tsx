@@ -42,7 +42,7 @@ export default function TourPreview({
         >
           <span>☰ {t('studio.chapters')}</span>
           {activeChapter >= 0 && (
-            <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px]" style={{ background: '#6366F1' }}>
+            <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px]" style={{ background: '#FA7A05' }}>
               {activeChapter + 1}
             </span>
           )}
@@ -75,7 +75,7 @@ export default function TourPreview({
                 >
                   <span
                     className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                    style={{ background: i === activeChapter ? '#6366F1' : 'rgba(255,255,255,0.12)' }}
+                    style={{ background: i === activeChapter ? '#FA7A05' : 'rgba(255,255,255,0.12)' }}
                   >
                     {i + 1}
                   </span>

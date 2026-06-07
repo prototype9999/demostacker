@@ -47,7 +47,7 @@ export default function SectionedStepList({
         <h3 className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
           {t('studio.steps')}
         </h3>
-        <button onClick={onAddSection} className="text-xs font-medium" style={{ color: '#6366F1' }}>
+        <button onClick={onAddSection} className="text-xs font-medium" style={{ color: '#FA7A05' }}>
           {t('studio.addSection')}
         </button>
       </div>
@@ -111,7 +111,7 @@ export default function SectionedStepList({
                       key={step.id}
                       onClick={() => onSelect(index)}
                       className="relative rounded-lg overflow-hidden cursor-pointer group/thumb"
-                      style={{ border: `2px solid ${index === activeIndex ? '#6366F1' : 'transparent'}` }}
+                      style={{ border: `2px solid ${index === activeIndex ? '#FA7A05' : 'transparent'}` }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={step.image_url} alt={`Step ${index + 1}`} className="w-full aspect-video object-cover" />

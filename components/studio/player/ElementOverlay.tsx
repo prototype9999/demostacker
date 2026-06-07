@@ -17,15 +17,15 @@ export function Beacon({ element, onAdvance }: { element: StepElement; onAdvance
         top: `${element.y * 100}%`,
         width: `${element.w * 100}%`,
         height: `${element.h * 100}%`,
-        border: '2px solid rgba(99,102,241,0.7)',
-        background: 'rgba(99,102,241,0.08)',
+        border: '2px solid rgba(250, 122, 5,0.7)',
+        background: 'rgba(250, 122, 5,0.08)',
         cursor: clickable ? 'pointer' : 'default',
       }}
     >
       {element.label && (
         <span
           className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white whitespace-nowrap"
-          style={{ background: '#6366F1' }}
+          style={{ background: '#FA7A05' }}
         >
           {element.label}
         </span>
@@ -53,11 +53,11 @@ export function TravelingDot({ ax, ay }: { ax: number; ay: number }) {
       <span className="block relative" style={{ width: 18, height: 18 }}>
         <span
           className="absolute inset-0 rounded-full"
-          style={{ background: '#6366F1', animation: 'studio-dot-ring 1.8s ease-out infinite' }}
+          style={{ background: '#FA7A05', animation: 'studio-dot-ring 1.8s ease-out infinite' }}
         />
         <span
           className="absolute rounded-full"
-          style={{ inset: 4, background: '#6366F1', boxShadow: '0 0 0 3px rgba(255,255,255,0.9)' }}
+          style={{ inset: 4, background: '#FA7A05', boxShadow: '0 0 0 3px rgba(255,255,255,0.9)' }}
         />
       </span>
       <style jsx>{`
@@ -156,15 +156,15 @@ export function ElementCardView({
         <button
           onClick={editable ? undefined : onAdvance}
           className="mt-2.5 px-3 py-1.5 rounded-md text-xs font-semibold text-white"
-          style={{ background: '#6366F1' }}
+          style={{ background: '#FA7A05' }}
         >
           {t('studio.next')} ›
         </button>
       )}
       <style jsx>{`
         @keyframes studio-card-breathe {
-          0%, 100% { box-shadow: 0 8px 24px rgba(0,0,0,0.30), 0 0 0 0 rgba(99,102,241,0.45); }
-          50% { box-shadow: 0 10px 30px rgba(0,0,0,0.38), 0 0 0 5px rgba(99,102,241,0); }
+          0%, 100% { box-shadow: 0 8px 24px rgba(0,0,0,0.30), 0 0 0 0 rgba(250, 122, 5,0.45); }
+          50% { box-shadow: 0 10px 30px rgba(0,0,0,0.38), 0 0 0 5px rgba(250, 122, 5,0); }
         }
       `}</style>
     </div>
@@ -222,15 +222,15 @@ export function IntroOverlay({
         <button
           onClick={editable ? undefined : onStart}
           className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white"
-          style={{ background: '#6366F1' }}
+          style={{ background: '#FA7A05' }}
         >
           {t('studio.start')} ›
         </button>
       </div>
       <style jsx>{`
         @keyframes studio-card-breathe {
-          0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 0 rgba(99,102,241,0.45); }
-          50% { box-shadow: 0 22px 66px rgba(0,0,0,0.5), 0 0 0 6px rgba(99,102,241,0); }
+          0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 0 rgba(250, 122, 5,0.45); }
+          50% { box-shadow: 0 22px 66px rgba(0,0,0,0.5), 0 0 0 6px rgba(250, 122, 5,0); }
         }
       `}</style>
     </div>
@@ -299,7 +299,7 @@ export function ExitOverlay({
           {editable ? (
             <div
               className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white inline-flex items-center"
-              style={{ background: '#6366F1' }}
+              style={{ background: '#FA7A05' }}
             >
               <EditableText
                 value={cta?.label ?? ''}
@@ -317,7 +317,7 @@ export function ExitOverlay({
                 href={ctaHref}
                 {...(ctaExternal ? { target: '_blank', rel: 'noreferrer' } : {})}
                 className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white inline-block"
-                style={{ background: '#6366F1' }}
+                style={{ background: '#FA7A05' }}
               >
                 {ctaLabel} ›
               </a>
@@ -330,8 +330,8 @@ export function ExitOverlay({
       </div>
       <style jsx>{`
         @keyframes studio-card-breathe {
-          0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 0 rgba(99,102,241,0.45); }
-          50% { box-shadow: 0 22px 66px rgba(0,0,0,0.5), 0 0 0 6px rgba(99,102,241,0); }
+          0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 0 rgba(250, 122, 5,0.45); }
+          50% { box-shadow: 0 22px 66px rgba(0,0,0,0.5), 0 0 0 6px rgba(250, 122, 5,0); }
         }
       `}</style>
     </div>

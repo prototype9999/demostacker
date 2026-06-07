@@ -60,7 +60,7 @@ export default function ScreenRecorder({ onRecorded }: { onRecorded: (blob: Blob
         <button
           onClick={start}
           className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white"
-          style={{ background: '#6366F1' }}
+          style={{ background: '#FA7A05' }}
         >
           ● {t('studio.startRecording')}
         </button>

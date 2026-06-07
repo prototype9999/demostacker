@@ -62,7 +62,7 @@ export default function ElementInspector({
         <button
           onClick={() => updateCard({ showNext: true })}
           className="px-3 py-2 rounded-md text-sm font-medium text-left"
-          style={{ background: 'var(--bg)', color: '#6366F1', border: '1px dashed var(--border)' }}
+          style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px dashed var(--border)' }}
         >
           + {t('studio.card')}
         </button>
@@ -102,7 +102,7 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
       style={{ color: 'var(--text)' }}
     >
       <span>{label}</span>
-      <span className="w-9 h-5 rounded-full relative transition-colors" style={{ background: checked ? '#6366F1' : 'var(--border)' }}>
+      <span className="w-9 h-5 rounded-full relative transition-colors" style={{ background: checked ? '#FA7A05' : 'var(--border)' }}>
         <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all" style={{ left: checked ? '18px' : '2px' }} />
       </span>
     </button>

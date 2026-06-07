@@ -85,7 +85,7 @@ export default function DemoMetaPanel({
           <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
             {t('studio.welcomeCard')}
           </span>
-          <span className="w-9 h-5 rounded-full relative transition-colors" style={{ background: introOn ? '#6366F1' : 'var(--border)' }}>
+          <span className="w-9 h-5 rounded-full relative transition-colors" style={{ background: introOn ? '#FA7A05' : 'var(--border)' }}>
             <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all" style={{ left: introOn ? '18px' : '2px' }} />
           </span>
         </button>
@@ -104,7 +104,7 @@ export default function DemoMetaPanel({
           <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
             {t('studio.exitCard')}
           </span>
-          <span className="w-9 h-5 rounded-full relative transition-colors" style={{ background: outroOn ? '#6366F1' : 'var(--border)' }}>
+          <span className="w-9 h-5 rounded-full relative transition-colors" style={{ background: outroOn ? '#FA7A05' : 'var(--border)' }}>
             <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all" style={{ left: outroOn ? '18px' : '2px' }} />
           </span>
         </button>
@@ -120,7 +120,7 @@ export default function DemoMetaPanel({
                   onClick={() => updateCta({ type: typ })}
                   className="flex-1 px-2 py-1 rounded-md text-xs font-medium"
                   style={{
-                    background: ctaType === typ ? '#6366F1' : 'var(--bg)',
+                    background: ctaType === typ ? '#FA7A05' : 'var(--bg)',
                     color: ctaType === typ ? '#fff' : 'var(--text-muted)',
                     border: '1px solid var(--border)',
                   }}
@@ -166,7 +166,7 @@ export default function DemoMetaPanel({
           <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
             {t('studio.tour')}
           </span>
-          <span className="w-9 h-5 rounded-full relative transition-colors" style={{ background: demo.tour?.enabled ? '#6366F1' : 'var(--border)' }}>
+          <span className="w-9 h-5 rounded-full relative transition-colors" style={{ background: demo.tour?.enabled ? '#FA7A05' : 'var(--border)' }}>
             <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all" style={{ left: demo.tour?.enabled ? '18px' : '2px' }} />
           </span>
         </button>
@@ -206,7 +206,7 @@ export default function DemoMetaPanel({
             <button
               onClick={copy}
               className="px-3 rounded-md text-xs font-semibold text-white"
-              style={{ background: '#6366F1' }}
+              style={{ background: '#FA7A05' }}
             >
               {copied ? t('studio.copied') : t('studio.copy')}
             </button>
@@ -218,7 +218,7 @@ export default function DemoMetaPanel({
         onClick={onSave}
         disabled={saving || !dirty}
         className="mt-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white disabled:opacity-50"
-        style={{ background: '#6366F1' }}
+        style={{ background: '#FA7A05' }}
       >
         {saving ? t('studio.saving') : dirty ? t('studio.save') : t('studio.saved')}
       </button>

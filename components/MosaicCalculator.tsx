@@ -217,7 +217,7 @@ function Step1({
                 onClick={() => dispatch({ type: 'SET_SIZE', size: key })}
                 className="flex flex-col items-center gap-1 p-4 rounded-xl text-center transition-all"
                 style={{
-                  background: active ? 'rgba(99,102,241,0.12)' : 'var(--input-bg)',
+                  background: active ? 'rgba(250, 122, 5,0.12)' : 'var(--input-bg)',
                   border: active ? '1.5px solid var(--brand-accent)' : '1px solid var(--border)',
                   color: active ? 'var(--brand-accent)' : 'var(--text-muted)',
                 }}
@@ -243,7 +243,7 @@ function Step1({
                 onClick={() => dispatch({ type: 'TOGGLE_PLATFORM', platform: key })}
                 className="px-3 py-2 rounded-lg text-sm font-medium transition-all"
                 style={{
-                  background: active ? 'rgba(99,102,241,0.12)' : 'var(--input-bg)',
+                  background: active ? 'rgba(250, 122, 5,0.12)' : 'var(--input-bg)',
                   border: active ? '1.5px solid var(--brand-accent)' : '1px solid var(--border)',
                   color: active ? 'var(--brand-accent)' : 'var(--text-muted)',
                 }}
@@ -261,7 +261,7 @@ function Step1({
         {platformInsight && (
           <div
             className="mt-3 p-3 rounded-lg text-xs leading-relaxed"
-            style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.25)', color: 'var(--text-muted)' }}
+            style={{ background: 'rgba(250, 122, 5,0.08)', border: '1px solid rgba(250, 122, 5,0.25)', color: 'var(--text-muted)' }}
             dangerouslySetInnerHTML={{ __html: platformInsight }}
           />
         )}
@@ -319,7 +319,7 @@ function Step2({
         {state.aiPct >= 20 && (
           <div
             className="mt-3 p-3 rounded-lg text-xs leading-relaxed"
-            style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.25)', color: 'var(--text-muted)' }}
+            style={{ background: 'rgba(250, 122, 5,0.08)', border: '1px solid rgba(250, 122, 5,0.25)', color: 'var(--text-muted)' }}
           >
             {state.aiPct >= 50
               ? t('calc.aiHighMixBonus', { pct: state.aiPct, bonus: Math.round(state.aiPct / 100 * 15) })
@@ -364,7 +364,7 @@ function Step2({
                   onClick={() => dispatch({ type: 'SET_SCENARIO', scenario: key })}
                   className="flex-1 py-2 px-3 rounded-lg text-sm font-medium capitalize transition-all"
                   style={{
-                    background: state.scenario === key ? 'rgba(99,102,241,0.12)' : 'var(--input-bg)',
+                    background: state.scenario === key ? 'rgba(250, 122, 5,0.12)' : 'var(--input-bg)',
                     border: state.scenario === key ? '1.5px solid var(--brand-accent)' : '1px solid var(--border)',
                     color: state.scenario === key ? 'var(--brand-accent)' : 'var(--text-muted)',
                   }}
@@ -387,7 +387,7 @@ function Step2({
                   onClick={() => dispatch({ type: 'SET_GROWTH', rate })}
                   className="flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all"
                   style={{
-                    background: state.growthRate === rate ? 'rgba(99,102,241,0.12)' : 'var(--input-bg)',
+                    background: state.growthRate === rate ? 'rgba(250, 122, 5,0.12)' : 'var(--input-bg)',
                     border: state.growthRate === rate ? '1.5px solid var(--brand-accent)' : '1px solid var(--border)',
                     color: state.growthRate === rate ? 'var(--brand-accent)' : 'var(--text-muted)',
                   }}
@@ -495,7 +495,7 @@ function Step3({
               onClick={() => dispatch({ type: 'SET_SCENARIO', scenario: key })}
               className="flex-1 py-2 px-3 rounded-lg text-sm font-medium capitalize transition-all"
               style={{
-                background: state.scenario === key ? 'rgba(99,102,241,0.12)' : 'var(--input-bg)',
+                background: state.scenario === key ? 'rgba(250, 122, 5,0.12)' : 'var(--input-bg)',
                 border: state.scenario === key ? '1.5px solid var(--brand-accent)' : '1px solid var(--border)',
                 color: state.scenario === key ? 'var(--brand-accent)' : 'var(--text-muted)',
               }}
@@ -510,7 +510,7 @@ function Step3({
       {/* Savings hero */}
       <div
         className="rounded-2xl p-8 text-center"
-        style={{ background: 'linear-gradient(135deg, #6366F1 0%, #4338CA 100%)' }}
+        style={{ background: 'linear-gradient(135deg, #FA7A05 0%, #4338CA 100%)' }}
       >
         <div className="flex justify-center gap-3 mb-3">
           <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-white/10 text-white/70">
@@ -600,7 +600,7 @@ function Step3({
                 <div className="flex-1 rounded-full overflow-hidden" style={{ background: 'var(--border)', height: '24px' }}>
                   <div
                     className="h-full rounded-full flex items-center px-2 transition-all duration-500"
-                    style={{ width: `${Math.max(pct, 5)}%`, background: `rgba(99,102,241,${barOpacity})` }}
+                    style={{ width: `${Math.max(pct, 5)}%`, background: `rgba(250, 122, 5,${barOpacity})` }}
                   >
                     <span className="text-xs text-white/70 truncate">{fmt$(yrSpend)} {t('calc.spend')}</span>
                   </div>
@@ -621,7 +621,7 @@ function Step3({
         <SectionLabel>{t('calc.aiImpact')}</SectionLabel>
         <div className="flex gap-2 mb-3">
           <div className="flex-1 rounded-lg overflow-hidden" style={{ height: '8px', background: 'var(--border)' }}>
-            <div style={{ width: `${biPct}%`, height: '100%', background: 'rgba(99,102,241,0.5)' }} />
+            <div style={{ width: `${biPct}%`, height: '100%', background: 'rgba(250, 122, 5,0.5)' }} />
           </div>
           <div className="flex-1 rounded-lg overflow-hidden" style={{ height: '8px', background: 'var(--border)' }}>
             <div style={{ width: `${state.aiPct}%`, height: '100%', background: 'var(--brand-accent)' }} />
@@ -708,7 +708,7 @@ function Step3({
             <button
               onClick={onOpenPanel}
               className="text-xs px-3 py-1 rounded-full font-medium transition-all"
-              style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.3)', color: 'var(--brand-accent)' }}
+              style={{ background: 'rgba(250, 122, 5,0.12)', border: '1px solid rgba(250, 122, 5,0.3)', color: 'var(--brand-accent)' }}
             >
               {t(leads.length === 1 ? 'calc.savedLeadsBtn_one' : 'calc.savedLeadsBtn_other', { count: leads.length })}
             </button>
@@ -773,7 +773,7 @@ function Step3({
       {toast && (
         <div
           className="fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 rounded-xl text-sm font-medium text-white shadow-xl z-50"
-          style={{ background: '#1a1a1a', border: '1px solid rgba(99,102,241,0.35)' }}
+          style={{ background: '#1a1a1a', border: '1px solid rgba(250, 122, 5,0.35)' }}
         >
           {toast}
         </div>
@@ -1276,7 +1276,7 @@ export default function MosaicCalculator() {
             <button
               onClick={() => setPanelOpen(true)}
               className="text-sm px-3 py-1.5 rounded-lg font-medium transition-all flex-none"
-              style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.3)', color: 'var(--brand-accent)' }}
+              style={{ background: 'rgba(250, 122, 5,0.12)', border: '1px solid rgba(250, 122, 5,0.3)', color: 'var(--brand-accent)' }}
             >
               {leads.length} Leads ↗
             </button>
