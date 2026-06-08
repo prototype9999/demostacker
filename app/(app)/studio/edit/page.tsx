@@ -35,7 +35,7 @@ function Editor() {
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
-  const [demoOpen, setDemoOpen] = useState(false)
+  const [demoOpen, setDemoOpen] = useState(true)
 
   useEffect(() => {
     if (!supabase || !id) {
@@ -308,10 +308,12 @@ function Editor() {
               {t('studio.demoSettings')}
             </span>
             <span
-              className="text-xs transition-transform"
-              style={{ color: 'var(--text-muted)', transform: demoOpen ? 'rotate(180deg)' : 'none' }}
+              className="shrink-0 flex items-center justify-center w-6 h-6 rounded-md transition-transform"
+              style={{ color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', transform: demoOpen ? 'rotate(180deg)' : 'none' }}
             >
-              ▾
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
             </span>
           </button>
           {demoOpen && <DemoMetaPanel demo={demo} otherDemos={otherDemos} onChange={patchMeta} />}

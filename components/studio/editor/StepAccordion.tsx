@@ -80,10 +80,16 @@ export default function StepAccordion({
                     {step.title?.trim() || t('studio.stepN', { n: i + 1 })}
                   </span>
                   <span
-                    className="shrink-0 text-xs transition-transform"
-                    style={{ color: 'var(--text-muted)', transform: open ? 'rotate(180deg)' : 'none' }}
+                    className="shrink-0 flex items-center justify-center w-6 h-6 rounded-md transition-transform"
+                    style={{
+                      color: isActive ? '#FA7A05' : 'var(--text)',
+                      background: open ? 'var(--bg)' : 'transparent',
+                      transform: open ? 'rotate(180deg)' : 'none',
+                    }}
                   >
-                    ▾
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
                   </span>
                 </button>
 
