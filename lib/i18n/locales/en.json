@@ -358,7 +358,7 @@
     "bulkImportSub": "Import topics & items in bulk from a spreadsheet (.xlsx)."
   },
   "account": {
-    "back": "Back to Content Stack",
+    "back": "Back",
     "title": "Account",
     "subtitle": "Manage your profile, workspace and demo preferences.",
     "role": "Demo Engineer",

@@ -358,7 +358,7 @@
     "bulkImportSub": "Importa argomenti ed elementi in blocco da un foglio di calcolo (.xlsx)."
   },
   "account": {
-    "back": "Torna allo Stack di contenuti",
+    "back": "Indietro",
     "title": "Account",
     "subtitle": "Gestisci profilo, workspace e preferenze delle demo.",
     "role": "Demo Engineer",

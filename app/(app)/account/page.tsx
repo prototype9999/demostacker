@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
+import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { listDemos } from '@/lib/studio/demo-service'
-import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { Icons } from '@/components/studio/content/icons'
 import { useTheme } from '@/lib/use-theme'
 
@@ -28,10 +28,28 @@ function usePref(key: string, initial: boolean): [boolean, (v: boolean) => void]
   return [on, set]
 }
 
+// Top-level account / preferences page. Its settings (theme, online mode) are
+// app-wide, so it deliberately lives at /account, not under any one section.
 export default function AccountPage() {
   const router = useRouter()
   const { t } = useTranslation()
-  const { user } = useStudioAuth()
+
+  const [user, setUser] = useState<User | null>(null)
+  const [authLoading, setAuthLoading] = useState(true)
+  useEffect(() => {
+    if (!supabase) {
+      setAuthLoading(false)
+      return
+    }
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!user) {
+        router.push('/login?redirect=/account')
+      } else {
+        setUser(user)
+        setAuthLoading(false)
+      }
+    })
+  }, [router])
 
   const [demosBuilt, setDemosBuilt] = useState<number | null>(null)
   const [toastMsg, setToastMsg] = useState('')
@@ -40,7 +58,7 @@ export default function AccountPage() {
     setTimeout(() => setToastMsg(''), 2400)
   }, [])
 
-  // Online mode mirrors the Content Stack setting (shared localStorage flag).
+  // Online mode is an app-wide setting (shared localStorage flag).
   const [online, setOnline] = useState(true)
   useEffect(() => {
     setOnline(localStorage.getItem('demostacker_offline_mode') !== 'true')
@@ -77,10 +95,18 @@ export default function AccountPage() {
     router.push('/login')
   }, [router])
 
+  if (authLoading) {
+    return (
+      <div className="cs-app" style={{ minHeight: '100%', background: 'var(--bg)' }}>
+        <div className="page"><p style={{ color: 'var(--text-muted)' }}>{t('common.checkingAuth')}</p></div>
+      </div>
+    )
+  }
+
   return (
     <div className="cs-app" style={{ minHeight: '100%', background: 'var(--bg)' }}>
       <div className="page rise" style={{ maxWidth: 920 }}>
-        <button className="back-link" onClick={() => router.push('/studio/content')}>
+        <button className="back-link" onClick={() => router.back()}>
           <Icons.back size={17} /> {t('account.back')}
         </button>
 

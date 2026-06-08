@@ -116,7 +116,7 @@ export default function Banner() {
           )}
         </button>
         <Link
-          href="/studio/account"
+          href="/account"
           title={t('banner.account')}
           aria-label={t('banner.account')}
           className="ml-1 flex items-center"

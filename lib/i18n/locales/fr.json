@@ -358,7 +358,7 @@
     "bulkImportSub": "Importez des thèmes et des éléments en masse depuis un tableur (.xlsx)."
   },
   "account": {
-    "back": "Retour à la Pile de contenu",
+    "back": "Retour",
     "title": "Compte",
     "subtitle": "Gérez votre profil, votre espace de travail et vos préférences de démo.",
     "role": "Ingénieur démo",

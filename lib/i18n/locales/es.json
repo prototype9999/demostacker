@@ -358,7 +358,7 @@
     "bulkImportSub": "Importa temas y elementos de forma masiva desde una hoja de cálculo (.xlsx)."
   },
   "account": {
-    "back": "Volver a Pila de contenido",
+    "back": "Volver",
     "title": "Cuenta",
     "subtitle": "Gestiona tu perfil, espacio de trabajo y preferencias de demos.",
     "role": "Ingeniero de demos",
