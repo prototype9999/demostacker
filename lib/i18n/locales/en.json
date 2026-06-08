@@ -35,6 +35,7 @@
     "or": "or",
     "recordUnsupported": "Screen recording isn't supported in this browser. Use desktop Chrome or Edge, or upload media instead.",
     "startRecording": "Record screen",
+    "getReady": "Get ready…",
     "stopRecording": "Stop",
     "uploadMedia": "Upload video / images",
     "extractStep": "Capture screenshots",

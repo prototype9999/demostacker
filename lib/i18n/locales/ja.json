@@ -35,6 +35,7 @@
     "or": "または",
     "recordUnsupported": "このブラウザは画面録画に対応していません。デスクトップ版の Chrome または Edge を使うか、ファイルをアップロードしてください。",
     "startRecording": "画面を録画",
+    "getReady": "準備してください…",
     "stopRecording": "停止",
     "uploadMedia": "動画／画像をアップロード",
     "extractStep": "スクリーンショットを取得",
