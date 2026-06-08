@@ -8,7 +8,8 @@
     "enterFullscreen": "Enter fullscreen",
     "exitFullscreen": "Exit fullscreen",
     "admin": "Admin",
-    "studio": "Studio"
+    "studio": "Studio",
+    "account": "Account"
   },
   "tabs": {
     "hub": "DemoStacker",

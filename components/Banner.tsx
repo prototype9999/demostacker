@@ -8,14 +8,30 @@ import { usePathname } from 'next/navigation'
 import ThemeToggle from './ThemeToggle'
 import LanguageSelector from './LanguageSelector'
 import { useViewMode } from '@/lib/view-mode-context'
+import { supabase } from '@/lib/supabase'
+
+function initialsFrom(value: string): string {
+  const parts = value.trim().split(/[\s@.]+/).filter(Boolean)
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || 'U'
+}
 
 export default function Banner() {
   const { t } = useTranslation()
   const pathname = usePathname()
   const { viewMode, setViewMode } = useViewMode()
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [initials, setInitials] = useState<string | null>(null)
 
   const isHubPage = pathname === '/hub' || pathname.startsWith('/hub/')
+
+  // Keep the profile avatar's initials in sync with the signed-in user.
+  useEffect(() => {
+    if (!supabase) return
+    const apply = (email: string | undefined | null) => setInitials(email ? initialsFrom(email) : null)
+    supabase.auth.getUser().then(({ data }) => apply(data.user?.email))
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => apply(session?.user?.email))
+    return () => sub.subscription.unsubscribe()
+  }, [])
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(!!document.fullscreenElement)
@@ -133,6 +149,24 @@ export default function Banner() {
           className="text-white/40 text-xs hover:text-white/70 transition-colors px-2 py-1"
         >
           {t('banner.studio')}
+        </Link>
+        <Link
+          href="/studio/account"
+          title={t('banner.account')}
+          aria-label={t('banner.account')}
+          className="ml-1 flex items-center"
+        >
+          <span
+            className="flex items-center justify-center rounded-full text-white font-bold transition-transform hover:scale-105"
+            style={{ width: 28, height: 28, fontSize: 11, background: 'linear-gradient(150deg, #FA7A05, #E86A00)' }}
+          >
+            {initials ?? (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
+              </svg>
+            )}
+          </span>
         </Link>
       </div>
     </header>
