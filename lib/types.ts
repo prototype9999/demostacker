@@ -18,7 +18,6 @@ export interface DemoEvent {
   name: string
   loop_video_url: string
   topics: Topic[]
-  tile_favorites?: string[]
 }
 
 export interface AppConfig {
