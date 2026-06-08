@@ -13,6 +13,7 @@ import StepCanvas from '@/components/studio/editor/StepCanvas'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
 import StepAccordion from '@/components/studio/editor/StepAccordion'
 import DemoMetaPanel from '@/components/studio/editor/DemoMetaPanel'
+import DemoPublishBar from '@/components/studio/editor/DemoPublishBar'
 import TourPreview from '@/components/studio/editor/TourPreview'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
 import { IntroOverlay, ExitOverlay } from '@/components/studio/player/ElementOverlay'
@@ -34,6 +35,7 @@ function Editor() {
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
+  const [demoOpen, setDemoOpen] = useState(false)
 
   useEffect(() => {
     if (!supabase || !id) {
@@ -296,12 +298,23 @@ function Editor() {
           </button>
         </div>
 
-        {/* Demo-level settings (general) */}
+        {/* Demo-level settings (general) — collapsible to save space */}
         <div className="flex flex-col gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-            {t('studio.demoSettings')}
-          </span>
-          <DemoMetaPanel demo={demo} saving={saving} dirty={dirty} otherDemos={otherDemos} onChange={patchMeta} onSave={save} />
+          <button
+            onClick={() => setDemoOpen((o) => !o)}
+            className="flex items-center justify-between w-full"
+          >
+            <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+              {t('studio.demoSettings')}
+            </span>
+            <span
+              className="text-xs transition-transform"
+              style={{ color: 'var(--text-muted)', transform: demoOpen ? 'rotate(180deg)' : 'none' }}
+            >
+              ▾
+            </span>
+          </button>
+          {demoOpen && <DemoMetaPanel demo={demo} otherDemos={otherDemos} onChange={patchMeta} />}
         </div>
 
         {/* Per-step settings (collapsible stack) */}
@@ -313,6 +326,11 @@ function Editor() {
           onChangeStep={updateStep}
           onSelectElement={setSelectedElementId}
         />
+
+        {/* Publish + save — always the last thing at the bottom */}
+        <div className="mt-auto pt-4" style={{ borderTop: '1px solid var(--border)' }}>
+          <DemoPublishBar demo={demo} saving={saving} dirty={dirty} onChange={patchMeta} onSave={save} />
+        </div>
       </div>
     </div>
   )
