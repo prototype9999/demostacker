@@ -136,9 +136,7 @@
     "hideMenu": "메뉴 숨기기",
     "showMenu": "메뉴 표시",
     "viewLanding": "랜딩",
-    "viewMenu": "메뉴",
-    "viewGrid": "그리드",
-    "backToTiles": "그리드"
+    "viewMenu": "메뉴"
   },
   "sidebar": {
     "annotate": "주석",

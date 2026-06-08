@@ -136,9 +136,7 @@
     "hideMenu": "Ocultar menú",
     "showMenu": "Mostrar menú",
     "viewLanding": "Inicio",
-    "viewMenu": "Menú",
-    "viewGrid": "Cuadrícula",
-    "backToTiles": "Cuadrícula"
+    "viewMenu": "Menú"
   },
   "sidebar": {
     "annotate": "Anotar",

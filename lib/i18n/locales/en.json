@@ -136,9 +136,7 @@
     "hideMenu": "Hide menu",
     "showMenu": "Show menu",
     "viewLanding": "Landing",
-    "viewMenu": "Menu",
-    "viewGrid": "Grid",
-    "backToTiles": "Tiles"
+    "viewMenu": "Menu"
   },
   "sidebar": {
     "annotate": "Annotate",

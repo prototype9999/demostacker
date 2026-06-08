@@ -136,9 +136,7 @@
     "hideMenu": "メニューを隠す",
     "showMenu": "メニューを表示",
     "viewLanding": "ランディング",
-    "viewMenu": "メニュー",
-    "viewGrid": "グリッド",
-    "backToTiles": "グリッド"
+    "viewMenu": "メニュー"
   },
   "sidebar": {
     "annotate": "注釈",

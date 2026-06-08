@@ -11,7 +11,7 @@ import { useViewMode, type ViewMode } from '@/lib/view-mode-context'
 export default function SubNav() {
   const pathname = usePathname()
   const { t } = useTranslation()
-  const { viewMode, setViewMode, backToTilesHandler } = useViewMode()
+  const { viewMode, setViewMode } = useViewMode()
 
   const isStudio = pathname === '/studio' || pathname.startsWith('/studio/')
   const isHub = pathname === '/hub' || pathname.startsWith('/hub/')
@@ -52,7 +52,6 @@ export default function SubNav() {
     const views: { mode: ViewMode; label: string }[] = [
       { mode: 'landing', label: t('hub.viewLanding') },
       { mode: 'menu', label: t('hub.viewMenu') },
-      { mode: 'tiles', label: t('hub.viewGrid') },
     ]
     return (
       <nav className="flex items-center gap-1 px-4 no-select" style={navStyle}>
@@ -61,17 +60,6 @@ export default function SubNav() {
             {v.label}
           </button>
         ))}
-        {backToTilesHandler && (
-          <button
-            onClick={backToTilesHandler}
-            className="ml-auto flex items-center gap-1.5 px-3 h-7 rounded-md text-xs font-semibold transition-all"
-            style={{ backgroundColor: 'rgba(250, 122, 5,0.12)', color: '#FA7A05', border: '1px solid rgba(250, 122, 5,0.3)' }}
-            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(250, 122, 5,0.25)' }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(250, 122, 5,0.12)' }}
-          >
-            ‹ {t('hub.backToTiles')}
-          </button>
-        )}
       </nav>
     )
   }
