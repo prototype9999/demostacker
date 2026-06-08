@@ -109,6 +109,12 @@ export default function RecordPage() {
         </div>
       )}
 
+      {!videoBlob && (
+        <p className="text-xs text-center -mt-3 mb-6" style={{ color: 'var(--text-muted)' }}>
+          {t('studio.recordRecommend')}
+        </p>
+      )}
+
       {/* Frame extraction from a video */}
       {videoBlob && (
         <div

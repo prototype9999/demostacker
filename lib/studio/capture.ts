@@ -39,7 +39,7 @@ export async function startScreenRecording(): Promise<ScreenRecording> {
   }
 
   const stream = await navigator.mediaDevices.getDisplayMedia({
-    video: { frameRate: 30 },
+    video: { frameRate: 30, aspectRatio: { ideal: 16 / 9 }, width: { ideal: 1920 }, height: { ideal: 1080 } },
     audio: false,
   })
 
