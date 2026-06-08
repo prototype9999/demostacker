@@ -11,7 +11,7 @@ import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard } f
 import SectionedStepList from '@/components/studio/editor/SectionedStepList'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
-import ElementInspector from '@/components/studio/editor/ElementInspector'
+import StepAccordion from '@/components/studio/editor/StepAccordion'
 import DemoMetaPanel from '@/components/studio/editor/DemoMetaPanel'
 import TourPreview from '@/components/studio/editor/TourPreview'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
@@ -296,46 +296,23 @@ function Editor() {
           </button>
         </div>
 
-        {/* Per-step text */}
-        {activeStep && (
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-              {t('studio.stepN', { n: activeIndex + 1 })}
-            </span>
-            <input
-              value={activeStep.title ?? ''}
-              onChange={(e) => updateStep({ ...activeStep, title: e.target.value })}
-              placeholder={t('studio.stepTitle')}
-              className="w-full px-2 py-1.5 rounded-md text-sm"
-              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
-            />
-            <textarea
-              value={activeStep.caption ?? ''}
-              onChange={(e) => updateStep({ ...activeStep, caption: e.target.value })}
-              placeholder={t('studio.stepCaption')}
-              rows={2}
-              className="w-full px-2 py-1.5 rounded-md text-sm resize-none"
-              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
-            />
-          </div>
-        )}
-
-        {/* Selected element */}
-        {activeStep && selectedElementId && (
-          <ElementInspector
-            step={activeStep}
-            elementId={selectedElementId}
-            onChange={updateStep}
-            onSelect={setSelectedElementId}
-          />
-        )}
-        {activeStep && !selectedElementId && (
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('studio.drawHint')}</p>
-        )}
-
-        <div className="mt-auto pt-4" style={{ borderTop: '1px solid var(--border)' }}>
+        {/* Demo-level settings (general) */}
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+            {t('studio.demoSettings')}
+          </span>
           <DemoMetaPanel demo={demo} saving={saving} dirty={dirty} otherDemos={otherDemos} onChange={patchMeta} onSave={save} />
         </div>
+
+        {/* Per-step settings (collapsible stack) */}
+        <StepAccordion
+          steps={steps}
+          activeIndex={activeIndex}
+          selectedElementId={selectedElementId}
+          onSelectStep={(i) => { setActiveIndex(i); setSelectedElementId(null) }}
+          onChangeStep={updateStep}
+          onSelectElement={setSelectedElementId}
+        />
       </div>
     </div>
   )
