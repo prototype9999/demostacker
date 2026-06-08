@@ -266,11 +266,14 @@ export default function StepCanvas({
           const sel = selectedElementId ? step.hotspots.find((h) => h.id === selectedElementId) : null
           if (!sel || !sel.card) return null
           const r = rectOf(sel)
+          const manual = sel.card.x != null && sel.card.y != null
           return (
             <ElementCardView
               element={{ ...sel, ...r }}
-              ax={r.x + r.w / 2}
-              ay={r.y + r.h / 2}
+              ax={manual ? sel.card.x! : r.x + r.w / 2}
+              ay={manual ? sel.card.y! : r.y + r.h / 2}
+              manual={manual}
+              containerRef={ref}
               onAdvance={() => {}}
               editable
               onChange={(patch) => updateCard(sel.id, patch)}

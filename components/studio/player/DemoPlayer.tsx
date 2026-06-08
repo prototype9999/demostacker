@@ -145,9 +145,14 @@ export default function DemoPlayer({
             {dot && !introVisible && !ended && <TravelingDot ax={dot.ax} ay={dot.ay} />}
             {!introVisible && !ended &&
               step.hotspots.map((el) => {
-                const ax = clamp((el.x + el.w / 2) * zoom.scale + zoom.tx / 100, 0, 1)
-                const ay = clamp((el.y + el.h / 2) * zoom.scale + zoom.ty / 100, 0, 1)
-                return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} onAdvance={advance} />
+                const manual = el.card?.x != null && el.card?.y != null
+                const ax = manual
+                  ? clamp(el.card!.x! * zoom.scale + zoom.tx / 100, 0, 1)
+                  : clamp((el.x + el.w / 2) * zoom.scale + zoom.tx / 100, 0, 1)
+                const ay = manual
+                  ? clamp(el.card!.y! * zoom.scale + zoom.ty / 100, 0, 1)
+                  : clamp((el.y + el.h / 2) * zoom.scale + zoom.ty / 100, 0, 1)
+                return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} manual={manual} onAdvance={advance} />
               })}
           </div>
 

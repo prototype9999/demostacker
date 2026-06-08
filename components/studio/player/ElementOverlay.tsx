@@ -1,8 +1,11 @@
 'use client'
 
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { StepElement, IntroCard, ExitCard, ElementCard } from '@/lib/studio/types'
 import EditableText from '@/components/studio/EditableText'
+
+const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
 
 // Subtle, static region highlight. The pulsing "alive" cue is carried by the
 // TravelingDot (below) so the highlight itself stays calm and readable.
@@ -92,6 +95,8 @@ export function ElementCardView({
   onAdvance,
   editable,
   onChange,
+  manual,
+  containerRef,
 }: {
   element: StepElement
   ax: number
@@ -99,8 +104,13 @@ export function ElementCardView({
   onAdvance: () => void
   editable?: boolean
   onChange?: (patch: Partial<ElementCard>) => void
+  /** Card is manually placed: ax/ay are its top-left, not the beacon anchor. */
+  manual?: boolean
+  /** The frame element, used to convert pointer deltas into normalized coords. */
+  containerRef?: { current: HTMLElement | null }
 }) {
   const { t } = useTranslation()
+  const cardRef = useRef<HTMLDivElement>(null)
   const card = element.card
   // In editable mode an empty card must still render so it can be typed into.
   if (!card || (!editable && !card.title && !card.body && !card.showNext)) return null
@@ -113,20 +123,101 @@ export function ElementCardView({
     right: `translate(${gap}px, -50%)`,
     left: `translate(calc(-100% - ${gap}px), -50%)`,
   }
+  const hasWidth = card.w != null
+
+  // Drag the header grip to reposition (switches the card to manual placement).
+  const beginMove = (e: React.MouseEvent) => {
+    if (!editable || !containerRef?.current || !cardRef.current) return
+    e.preventDefault(); e.stopPropagation()
+    const cont = containerRef.current.getBoundingClientRect()
+    const rect = cardRef.current.getBoundingClientRect()
+    const baseX = (rect.left - cont.left) / cont.width
+    const baseY = (rect.top - cont.top) / cont.height
+    const sx = e.clientX, sy = e.clientY
+    const move = (ev: MouseEvent) =>
+      onChange?.({
+        x: clamp01(baseX + (ev.clientX - sx) / cont.width),
+        y: clamp01(baseY + (ev.clientY - sy) / cont.height),
+      })
+    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up) }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+
+  // Drag the corner to resize the card width (keeps the top-left fixed).
+  const beginResize = (e: React.MouseEvent) => {
+    if (!editable || !containerRef?.current || !cardRef.current) return
+    e.preventDefault(); e.stopPropagation()
+    const cont = containerRef.current.getBoundingClientRect()
+    const rect = cardRef.current.getBoundingClientRect()
+    const baseW = rect.width / cont.width
+    const baseX = (rect.left - cont.left) / cont.width
+    const baseY = (rect.top - cont.top) / cont.height
+    const needPos = card.x == null || card.y == null
+    const sx = e.clientX
+    const move = (ev: MouseEvent) => {
+      const w = Math.min(Math.max(baseW + (ev.clientX - sx) / cont.width, 0.12), 0.9)
+      onChange?.(needPos ? { x: baseX, y: baseY, w } : { w })
+    }
+    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up) }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
 
   return (
     <div
-      className="absolute pointer-events-auto rounded-lg p-3 max-w-[260px] z-20"
+      ref={cardRef}
+      className="absolute pointer-events-auto rounded-lg p-3 z-20"
       onMouseDown={editable ? (e) => e.stopPropagation() : undefined}
       style={{
         left: `${ax * 100}%`,
         top: `${ay * 100}%`,
-        transform: transforms[side],
+        transform: manual ? 'none' : transforms[side],
+        width: hasWidth ? `${card.w! * 100}%` : undefined,
+        maxWidth: hasWidth ? 'none' : 260,
         background: '#14213D',
         color: '#fff',
-        animation: 'studio-card-breathe 2.6s ease-in-out infinite',
+        animation: editable ? 'none' : 'studio-card-breathe 2.6s ease-in-out infinite',
       }}
     >
+      {editable && (
+        <>
+          {/* Drag grip + reset-to-auto */}
+          <div
+            onMouseDown={beginMove}
+            title={t('studio.cardMove')}
+            className="absolute left-1/2 -translate-x-1/2 -top-3 flex items-center gap-1.5 px-2 py-1 rounded-md"
+            style={{ background: '#FA7A05', cursor: 'move', zIndex: 30 }}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="#fff" aria-hidden>
+              <circle cx="8" cy="6" r="1.6" /><circle cx="16" cy="6" r="1.6" />
+              <circle cx="8" cy="12" r="1.6" /><circle cx="16" cy="12" r="1.6" />
+              <circle cx="8" cy="18" r="1.6" /><circle cx="16" cy="18" r="1.6" />
+            </svg>
+            {manual && (
+              <button
+                onMouseDown={(e) => { e.stopPropagation(); e.preventDefault() }}
+                onClick={() => onChange?.({ x: undefined, y: undefined, w: undefined })}
+                title={t('studio.cardResetPos')}
+                aria-label={t('studio.cardResetPos')}
+                style={{ display: 'flex', width: 14, height: 14 }}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" />
+                </svg>
+              </button>
+            )}
+          </div>
+          {/* Resize handle */}
+          <div
+            onMouseDown={beginResize}
+            title={t('studio.cardResize')}
+            className="absolute -bottom-1.5 -right-1.5 rounded-sm"
+            style={{ width: 12, height: 12, background: '#fff', border: '1.5px solid #FA7A05', cursor: 'nwse-resize', zIndex: 30 }}
+          />
+        </>
+      )}
+
       {editable ? (
         <EditableText
           value={card.title ?? ''}
