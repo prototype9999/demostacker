@@ -307,21 +307,24 @@ export default function HubPage() {
                 </div>
               )}
 
-              {/* Sidebar toggle button */}
+              {/* Sidebar toggle — a tall, vertically-centered collapse handle */}
               <button
                 onClick={() => setSidebarOpen((v) => !v)}
                 title={sidebarOpen ? t('hub.hideMenu') : t('hub.showMenu')}
-                className="absolute top-3 right-3 z-40 w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all duration-150 focus:outline-none"
+                aria-label={sidebarOpen ? t('hub.hideMenu') : t('hub.showMenu')}
+                className="absolute top-1/2 -translate-y-1/2 right-0 z-40 w-7 h-[72px] rounded-l-xl flex items-center justify-center transition-all duration-150 focus:outline-none"
                 style={{
-                  backgroundColor: 'rgba(13,27,46,0.75)',
+                  backgroundColor: 'var(--hub-sidebar-bg)',
                   color: '#FA7A05',
-                  border: '1px solid rgba(250, 122, 5,0.35)',
-                  backdropFilter: 'blur(4px)',
+                  borderLeft: '3px solid #FA7A05',
+                  boxShadow: '-2px 0 10px rgba(0,0,0,0.25)',
                 }}
-                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#14213D' }}
-                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(13,27,46,0.75)' }}
+                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#FA7A05'; e.currentTarget.style.color = '#fff' }}
+                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'var(--hub-sidebar-bg)'; e.currentTarget.style.color = '#FA7A05' }}
               >
-                {sidebarOpen ? '›' : '‹'}
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={sidebarOpen ? 'm9 6 6 6-6 6' : 'm15 6-6 6 6 6'} />
+                </svg>
               </button>
             </div>
 
