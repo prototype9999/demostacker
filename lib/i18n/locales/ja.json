@@ -14,7 +14,7 @@
   "tabs": {
     "hub": "DemoStacker",
     "calculator": "ROI 計算機",
-    "studio": "デモスタジオ"
+    "studio": "スタジオ"
   },
   "studio": {
     "navDemos": "マイデモ",
@@ -134,7 +134,11 @@
     "pausedDraw": "⏸ 一時停止 — 自由に描画",
     "annotatingDraw": "✏️ 注釈中 — 自由に描画",
     "hideMenu": "メニューを隠す",
-    "showMenu": "メニューを表示"
+    "showMenu": "メニューを表示",
+    "viewLanding": "ランディング",
+    "viewMenu": "メニュー",
+    "viewGrid": "グリッド",
+    "backToTiles": "グリッド"
   },
   "sidebar": {
     "annotate": "注釈",

@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next'
 import { usePathname } from 'next/navigation'
 import ThemeToggle from './ThemeToggle'
 import LanguageSelector from './LanguageSelector'
-import { useViewMode } from '@/lib/view-mode-context'
 import { supabase } from '@/lib/supabase'
 
 function initialsFrom(value: string): string {
@@ -18,11 +17,14 @@ function initialsFrom(value: string): string {
 export default function Banner() {
   const { t } = useTranslation()
   const pathname = usePathname()
-  const { viewMode, setViewMode } = useViewMode()
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [initials, setInitials] = useState<string | null>(null)
 
-  const isHubPage = pathname === '/hub' || pathname.startsWith('/hub/')
+  const tabs = [
+    { label: t('tabs.hub'), href: '/hub' },
+    { label: t('tabs.calculator'), href: '/calculator' },
+    { label: t('tabs.studio'), href: '/studio' },
+  ]
 
   // Keep the profile avatar's initials in sync with the signed-in user.
   useEffect(() => {
@@ -52,8 +54,8 @@ export default function Banner() {
       className="relative flex items-center justify-between px-4 h-12 no-select"
       style={{ backgroundColor: '#14213D' }}
     >
-      {/* Left — logo */}
-      <div className="flex items-center gap-3 z-10">
+      {/* Left — logo + name */}
+      <Link href="/hub" className="flex items-center gap-2.5 z-10" style={{ textDecoration: 'none' }}>
         <Image
           src="/favicon.png"
           alt="DemoStacker"
@@ -62,64 +64,33 @@ export default function Banner() {
           priority
           style={{ height: '36px', width: '36px', objectFit: 'contain', borderRadius: 8 }}
         />
-      </div>
+        <span className="text-white font-semibold tracking-wide text-xl">DemoStacker</span>
+      </Link>
 
-      {/* Center — DemoStacker title (absolutely centered in header) */}
-      <span
-        className="absolute left-1/2 -translate-x-1/2 text-white font-semibold tracking-wide text-xl"
-      >
-        DemoStacker
-      </span>
+      {/* Center — main section tabs (absolutely centered in header) */}
+      <nav className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1">
+        {tabs.map((tab) => {
+          const active = pathname === tab.href || pathname.startsWith(tab.href + '/')
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className="relative px-3 py-1 text-sm font-semibold transition-colors"
+              style={{ color: active ? '#fff' : 'rgba(255,255,255,0.55)', textDecoration: 'none' }}
+              onMouseEnter={(e) => { if (!active) e.currentTarget.style.color = '#fff' }}
+              onMouseLeave={(e) => { if (!active) e.currentTarget.style.color = 'rgba(255,255,255,0.55)' }}
+            >
+              {tab.label}
+              {active && (
+                <span className="absolute -bottom-1.5 left-2 right-2 h-[2px] rounded-t" style={{ backgroundColor: '#FA7A05' }} />
+              )}
+            </Link>
+          )
+        })}
+      </nav>
 
-      {/* Right — view toggle (hub only) + language selector + theme toggle + fullscreen + admin link */}
+      {/* Right — language selector + theme toggle + fullscreen + account avatar */}
       <div className="flex items-center gap-3 z-10">
-        {isHubPage && (
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setViewMode('landing')}
-              title="Landing View"
-              className="w-7 h-7 rounded flex items-center justify-center transition-all duration-150 focus:outline-none"
-              style={{
-                backgroundColor: viewMode === 'landing' ? '#FA7A05' : 'transparent',
-                color: viewMode === 'landing' ? '#fff' : 'rgba(255,255,255,0.5)',
-              }}
-              onMouseEnter={(e) => { if (viewMode !== 'landing') e.currentTarget.style.color = '#fff' }}
-              onMouseLeave={(e) => { if (viewMode !== 'landing') e.currentTarget.style.color = 'rgba(255,255,255,0.5)' }}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2"/>
-                <line x1="8" y1="21" x2="16" y2="21"/>
-                <line x1="12" y1="17" x2="12" y2="21"/>
-              </svg>
-            </button>
-            <button
-              onClick={() => setViewMode('menu')}
-              title="Menu View"
-              className="w-7 h-7 rounded flex items-center justify-center text-sm transition-all duration-150 focus:outline-none"
-              style={{
-                backgroundColor: viewMode === 'menu' ? '#FA7A05' : 'transparent',
-                color: viewMode === 'menu' ? '#fff' : 'rgba(255,255,255,0.5)',
-              }}
-              onMouseEnter={(e) => { if (viewMode !== 'menu') e.currentTarget.style.color = '#fff' }}
-              onMouseLeave={(e) => { if (viewMode !== 'menu') e.currentTarget.style.color = 'rgba(255,255,255,0.5)' }}
-            >
-              ☰
-            </button>
-            <button
-              onClick={() => setViewMode('tiles')}
-              title="Tiles View"
-              className="w-7 h-7 rounded flex items-center justify-center text-sm transition-all duration-150 focus:outline-none"
-              style={{
-                backgroundColor: viewMode === 'tiles' ? '#FA7A05' : 'transparent',
-                color: viewMode === 'tiles' ? '#fff' : 'rgba(255,255,255,0.5)',
-              }}
-              onMouseEnter={(e) => { if (viewMode !== 'tiles') e.currentTarget.style.color = '#fff' }}
-              onMouseLeave={(e) => { if (viewMode !== 'tiles') e.currentTarget.style.color = 'rgba(255,255,255,0.5)' }}
-            >
-              ⊞
-            </button>
-          </div>
-        )}
         <LanguageSelector />
         <ThemeToggle />
         <button
@@ -144,12 +115,6 @@ export default function Banner() {
             </svg>
           )}
         </button>
-        <Link
-          href="/studio"
-          className="text-white/40 text-xs hover:text-white/70 transition-colors px-2 py-1"
-        >
-          {t('banner.studio')}
-        </Link>
         <Link
           href="/studio/account"
           title={t('banner.account')}

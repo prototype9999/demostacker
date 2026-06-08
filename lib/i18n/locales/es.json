@@ -14,7 +14,7 @@
   "tabs": {
     "hub": "DemoStacker",
     "calculator": "Calculadora ROI",
-    "studio": "Studio de demos"
+    "studio": "Studio"
   },
   "studio": {
     "navDemos": "Mis demos",
@@ -134,7 +134,11 @@
     "pausedDraw": "⏸ EN PAUSA — Dibuja libremente",
     "annotatingDraw": "✏️ Anotando — Dibuja libremente",
     "hideMenu": "Ocultar menú",
-    "showMenu": "Mostrar menú"
+    "showMenu": "Mostrar menú",
+    "viewLanding": "Inicio",
+    "viewMenu": "Menú",
+    "viewGrid": "Cuadrícula",
+    "backToTiles": "Cuadrícula"
   },
   "sidebar": {
     "annotate": "Anotar",

@@ -14,7 +14,7 @@
   "tabs": {
     "hub": "DemoStacker",
     "calculator": "ROI 계산기",
-    "studio": "데모 스튜디오"
+    "studio": "스튜디오"
   },
   "studio": {
     "navDemos": "내 데모",
@@ -134,7 +134,11 @@
     "pausedDraw": "⏸ 일시 정지 — 자유롭게 그리기",
     "annotatingDraw": "✏️ 주석 중 — 자유롭게 그리기",
     "hideMenu": "메뉴 숨기기",
-    "showMenu": "메뉴 표시"
+    "showMenu": "메뉴 표시",
+    "viewLanding": "랜딩",
+    "viewMenu": "메뉴",
+    "viewGrid": "그리드",
+    "backToTiles": "그리드"
   },
   "sidebar": {
     "annotate": "주석",

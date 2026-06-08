@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useCallback } from 'react'
 
-type ViewMode = 'menu' | 'tiles' | 'landing'
+export type ViewMode = 'menu' | 'tiles' | 'landing'
 
 interface ViewModeContextValue {
   viewMode: ViewMode
