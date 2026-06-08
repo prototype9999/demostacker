@@ -677,9 +677,9 @@ themeBtn.addEventListener('click', function() { applyTheme(!isDark); });
 // Load saved theme
 try {
   var t = localStorage.getItem('demostacker_theme');
-  if (t === 'light') applyTheme(false);
-  else applyTheme(true);
-} catch(e) { applyTheme(true); }
+  if (t === 'dark') applyTheme(true);
+  else applyTheme(false);
+} catch(e) { applyTheme(false); }
 
 // ── Fullscreen ────────────────────────────────────────────────────
 var FS_ENTER = '${fsEnterIcon.replace(/'/g, "\\'")}';

@@ -368,6 +368,8 @@
     "profileSaved": "Perfil actualizado",
     "preferences": "Preferencias",
     "preferencesSub": "Valores predeterminados del comportamiento de DemoStacker.",
+    "darkMode": "Modo oscuro",
+    "darkModeSub": "Usa el tema de color oscuro en DemoStacker.",
     "onlineMode": "Modo en línea",
     "onlineModeSub": "Transmite actualizaciones de contenido en vivo al stand.",
     "autoplay": "Reproducción automática",

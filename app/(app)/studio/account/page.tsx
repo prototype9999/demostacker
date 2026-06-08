@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { listDemos } from '@/lib/studio/demo-service'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { Icons } from '@/components/studio/content/icons'
+import { useTheme } from '@/lib/use-theme'
 
 function initialsFrom(name: string): string {
   const parts = name.trim().split(/[\s@.]+/).filter(Boolean)
@@ -54,6 +55,8 @@ export default function AccountPage() {
 
   const [autoplay, setAutoplay] = usePref('demostacker_pref_autoplay', true)
   const [captions, setCaptions] = usePref('demostacker_pref_captions', false)
+
+  const { isLight, setLight } = useTheme()
 
   const email = user?.email ?? '—'
   const metaName = (user?.user_metadata?.full_name as string | undefined)?.trim()
@@ -148,6 +151,13 @@ export default function AccountPage() {
                 <div className="card-sub" style={{ marginTop: 2 }}>{t('account.preferencesSub')}</div>
               </div></div>
               <div className="card-body" style={{ paddingTop: 4, paddingBottom: 8 }}>
+                <div className="pref-row">
+                  <div className="pr-txt"><b>{t('account.darkMode')}</b><span>{t('account.darkModeSub')}</span></div>
+                  <button className={`toggle ${!isLight ? 'on' : ''}`} onClick={() => setLight(!isLight)}>
+                    <span className="toggle-track"><span className="toggle-knob" /></span>
+                    {!isLight ? t('account.on') : t('account.off')}
+                  </button>
+                </div>
                 <div className="pref-row">
                   <div className="pr-txt"><b>{t('account.onlineMode')}</b><span>{t('account.onlineModeSub')}</span></div>
                   <button className={`toggle ${online ? 'on' : ''}`} onClick={toggleOnline}>

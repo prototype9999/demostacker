@@ -368,6 +368,8 @@
     "profileSaved": "Profile updated",
     "preferences": "Preferences",
     "preferencesSub": "Defaults for how DemoStacker behaves.",
+    "darkMode": "Dark mode",
+    "darkModeSub": "Use the dark colour theme across DemoStacker.",
     "onlineMode": "Online mode",
     "onlineModeSub": "Stream live content updates to the booth.",
     "autoplay": "Autoplay clips",

@@ -368,6 +368,8 @@
     "profileSaved": "プロフィールを更新しました",
     "preferences": "環境設定",
     "preferencesSub": "DemoStacker の既定の動作。",
+    "darkMode": "ダークモード",
+    "darkModeSub": "DemoStacker 全体でダークテーマを使用します。",
     "onlineMode": "オンラインモード",
     "onlineModeSub": "コンテンツの更新をブースにライブ配信します。",
     "autoplay": "クリップの自動再生",
