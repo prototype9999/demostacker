@@ -89,12 +89,17 @@ export default function LandingPage() {
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <Image src="/demostacker_logo.png" alt="DemoStacker" width={200} height={48} priority style={{ height: 40, width: 'auto' }} />
           </div>
-          <Link href="/login" style={{
-            background: ORANGE, color: '#fff', fontWeight: 600, fontSize: 14,
-            padding: '9px 22px', borderRadius: 999, textDecoration: 'none',
-          }}>
-            Sign In
-          </Link>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
+            <Link href="/whats-new" style={{ color: TEXT, fontWeight: 600, fontSize: 14, textDecoration: 'none' }}>
+              What&apos;s New
+            </Link>
+            <Link href="/login" style={{
+              background: ORANGE, color: '#fff', fontWeight: 600, fontSize: 14,
+              padding: '9px 22px', borderRadius: 999, textDecoration: 'none',
+            }}>
+              Sign In
+            </Link>
+          </div>
         </div>
       </nav>
 

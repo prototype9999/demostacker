@@ -8,12 +8,13 @@
     "enterFullscreen": "전체 화면",
     "exitFullscreen": "전체 화면 종료",
     "admin": "관리",
-    "studio": "스튜디오"
+    "studio": "스튜디오",
+    "account": "계정"
   },
   "tabs": {
     "hub": "DemoStacker",
     "calculator": "ROI 계산기",
-    "studio": "데모 스튜디오"
+    "studio": "스튜디오"
   },
   "studio": {
     "navDemos": "내 데모",
@@ -35,6 +36,10 @@
     "or": "또는",
     "recordUnsupported": "이 브라우저는 화면 녹화를 지원하지 않습니다. 데스크톱 Chrome 또는 Edge를 사용하거나 파일을 업로드하세요.",
     "startRecording": "화면 녹화",
+    "getReady": "준비하세요…",
+    "recordRecommend": "최상의 결과를 위해 16:9 와이드스크린에서 최대화된 창이나 전체 화면을 녹화하세요.",
+    "aspectWarning": "이 영역은 와이드스크린(16:9)이 아닙니다. 최상의 결과를 위해 최대화된 창이나 전체 화면을 녹화하세요.",
+    "recordingThis": "이 영역 녹화 중",
     "stopRecording": "중지",
     "uploadMedia": "동영상 / 이미지 업로드",
     "extractStep": "스크린샷 캡처",
@@ -71,7 +76,11 @@
     "card": "카드",
     "cardTitle": "카드 제목",
     "cardBody": "카드 내용",
+    "cardMove": "드래그하여 카드 이동",
+    "cardResize": "드래그하여 카드 크기 조절",
+    "cardResetPos": "카드 위치를 자동으로 재설정",
     "showNextButton": "다음 버튼 표시",
+    "editOnCanvasHint": "카드에서 텍스트를 직접 편집하세요.",
     "clickToAdvance": "클릭하여 다음으로",
     "next": "다음",
     "start": "시작",
@@ -105,6 +114,7 @@
     "deleteSection": "섹션 삭제",
     "ungrouped": "그룹 없음",
     "addStepHere": "섹션으로 이동",
+    "demoSettings": "데모 설정",
     "demoTitle": "데모 제목",
     "description": "설명",
     "published": "게시됨",
@@ -124,7 +134,9 @@
     "pausedDraw": "⏸ 일시 정지 — 자유롭게 그리기",
     "annotatingDraw": "✏️ 주석 중 — 자유롭게 그리기",
     "hideMenu": "메뉴 숨기기",
-    "showMenu": "메뉴 표시"
+    "showMenu": "메뉴 표시",
+    "viewLanding": "랜딩",
+    "viewMenu": "메뉴"
   },
   "sidebar": {
     "annotate": "주석",
@@ -168,8 +180,7 @@
     "noAccount": "계정이 없으신가요?",
     "hasAccount": "이미 계정이 있으신가요?",
     "accountCreated": "계정이 생성되었습니다! 이메일을 확인하여 인증 후 로그인하세요.",
-    "somethingWrong": "문제가 발생했습니다",
-    "adminPanel": "관리 패널 →"
+    "somethingWrong": "문제가 발생했습니다"
   },
   "admin": {
     "addFromDemos": "+ 데모에서 추가",
@@ -321,5 +332,59 @@
     "remove": "삭제",
     "toastSaved": "✓ {{name}} 저장됨!",
     "toastCSV": "{{count}}건의 리드를 CSV로 내보냈습니다"
+  },
+  "content": {
+    "title": "콘텐츠 스택",
+    "subtitle": "라이브 데모에서 재생되는 내용을 이벤트, 주제, 클립 단위로 구성하세요.",
+    "allSaved": "모든 변경 사항 저장됨",
+    "saveChanges": "변경 사항 저장",
+    "savedToast": "콘텐츠 스택이 저장되었습니다",
+    "modeHint": "라이브 표시 방식",
+    "eventsSub": "강조된 이벤트가 DemoStacker에 라이브로 표시됩니다.",
+    "editing": "편집 중",
+    "topicsWord_one": "주제",
+    "topicsWord_other": "주제",
+    "itemsTotal": "개 항목",
+    "idleTitle": "대기 루프 영상",
+    "idleSub": "부스가 비어 있을 때 반복 재생됩니다.",
+    "connected": "연결됨",
+    "item": "항목",
+    "items": "항목",
+    "expand": "펼치기",
+    "moveUp": "위로",
+    "moveDown": "아래로",
+    "addAnother": "주제 추가",
+    "bulkImportSub": "스프레드시트(.xlsx)에서 주제와 항목을 일괄 가져옵니다."
+  },
+  "account": {
+    "back": "뒤로",
+    "title": "계정",
+    "subtitle": "프로필, 워크스페이스, 데모 환경설정을 관리하세요.",
+    "role": "데모 엔지니어",
+    "roleLabel": "역할",
+    "workspace": "워크스페이스",
+    "workspaceSub": "당신이 대표하여 발표하는 조직입니다.",
+    "workspacePlan": "엔터프라이즈 워크스페이스",
+    "memberSince": "가입일",
+    "demosBuilt": "만든 데모",
+    "profile": "프로필",
+    "profileSub": "개인 정보.",
+    "fullName": "이름",
+    "email": "이메일 주소",
+    "saveProfile": "프로필 저장",
+    "profileSaved": "프로필이 업데이트되었습니다",
+    "preferences": "환경설정",
+    "preferencesSub": "DemoStacker의 기본 동작.",
+    "darkMode": "다크 모드",
+    "darkModeSub": "DemoStacker 전체에 어두운 테마를 사용합니다.",
+    "onlineMode": "온라인 모드",
+    "onlineModeSub": "콘텐츠 업데이트를 부스로 라이브 전송합니다.",
+    "autoplay": "클립 자동 재생",
+    "autoplaySub": "자동으로 다음 클립으로 이동합니다.",
+    "captions": "자막 표시",
+    "captionsSub": "데모 재생 중 자막을 표시합니다.",
+    "on": "켜짐",
+    "off": "꺼짐",
+    "signedInAs": "다음 계정으로 로그인됨:"
   }
 }

@@ -1,7 +1,11 @@
 'use client'
 
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { StepElement, IntroCard, ExitCard } from '@/lib/studio/types'
+import type { StepElement, IntroCard, ExitCard, ElementCard } from '@/lib/studio/types'
+import EditableText from '@/components/studio/EditableText'
+
+const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
 
 // Subtle, static region highlight. The pulsing "alive" cue is carried by the
 // TravelingDot (below) so the highlight itself stays calm and readable.
@@ -16,15 +20,15 @@ export function Beacon({ element, onAdvance }: { element: StepElement; onAdvance
         top: `${element.y * 100}%`,
         width: `${element.w * 100}%`,
         height: `${element.h * 100}%`,
-        border: '2px solid rgba(99,102,241,0.7)',
-        background: 'rgba(99,102,241,0.08)',
+        border: '2px solid rgba(250, 122, 5,0.7)',
+        background: 'rgba(250, 122, 5,0.08)',
         cursor: clickable ? 'pointer' : 'default',
       }}
     >
       {element.label && (
         <span
           className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white whitespace-nowrap"
-          style={{ background: '#6366F1' }}
+          style={{ background: '#FA7A05' }}
         >
           {element.label}
         </span>
@@ -52,11 +56,11 @@ export function TravelingDot({ ax, ay }: { ax: number; ay: number }) {
       <span className="block relative" style={{ width: 18, height: 18 }}>
         <span
           className="absolute inset-0 rounded-full"
-          style={{ background: '#6366F1', animation: 'studio-dot-ring 1.8s ease-out infinite' }}
+          style={{ background: '#FA7A05', animation: 'studio-dot-ring 1.8s ease-out infinite' }}
         />
         <span
           className="absolute rounded-full"
-          style={{ inset: 4, background: '#6366F1', boxShadow: '0 0 0 3px rgba(255,255,255,0.9)' }}
+          style={{ inset: 4, background: '#FA7A05', boxShadow: '0 0 0 3px rgba(255,255,255,0.9)' }}
         />
       </span>
       <style jsx>{`
@@ -89,15 +93,27 @@ export function ElementCardView({
   ax,
   ay,
   onAdvance,
+  editable,
+  onChange,
+  manual,
+  containerRef,
 }: {
   element: StepElement
   ax: number
   ay: number
   onAdvance: () => void
+  editable?: boolean
+  onChange?: (patch: Partial<ElementCard>) => void
+  /** Card is manually placed: ax/ay are its top-left, not the beacon anchor. */
+  manual?: boolean
+  /** The frame element, used to convert pointer deltas into normalized coords. */
+  containerRef?: { current: HTMLElement | null }
 }) {
   const { t } = useTranslation()
+  const cardRef = useRef<HTMLDivElement>(null)
   const card = element.card
-  if (!card || (!card.title && !card.body && !card.showNext)) return null
+  // In editable mode an empty card must still render so it can be typed into.
+  if (!card || (!editable && !card.title && !card.body && !card.showNext)) return null
 
   const side = cardSide(ax, ay)
   const gap = 18
@@ -107,34 +123,139 @@ export function ElementCardView({
     right: `translate(${gap}px, -50%)`,
     left: `translate(calc(-100% - ${gap}px), -50%)`,
   }
+  const hasWidth = card.w != null
+
+  // Drag the header grip to reposition (switches the card to manual placement).
+  const beginMove = (e: React.MouseEvent) => {
+    if (!editable || !containerRef?.current || !cardRef.current) return
+    e.preventDefault(); e.stopPropagation()
+    const cont = containerRef.current.getBoundingClientRect()
+    const rect = cardRef.current.getBoundingClientRect()
+    const baseX = (rect.left - cont.left) / cont.width
+    const baseY = (rect.top - cont.top) / cont.height
+    const sx = e.clientX, sy = e.clientY
+    const move = (ev: MouseEvent) =>
+      onChange?.({
+        x: clamp01(baseX + (ev.clientX - sx) / cont.width),
+        y: clamp01(baseY + (ev.clientY - sy) / cont.height),
+      })
+    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up) }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+
+  // Drag the corner to resize the card width (keeps the top-left fixed).
+  const beginResize = (e: React.MouseEvent) => {
+    if (!editable || !containerRef?.current || !cardRef.current) return
+    e.preventDefault(); e.stopPropagation()
+    const cont = containerRef.current.getBoundingClientRect()
+    const rect = cardRef.current.getBoundingClientRect()
+    const baseW = rect.width / cont.width
+    const baseX = (rect.left - cont.left) / cont.width
+    const baseY = (rect.top - cont.top) / cont.height
+    const needPos = card.x == null || card.y == null
+    const sx = e.clientX
+    const move = (ev: MouseEvent) => {
+      const w = Math.min(Math.max(baseW + (ev.clientX - sx) / cont.width, 0.12), 0.9)
+      onChange?.(needPos ? { x: baseX, y: baseY, w } : { w })
+    }
+    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up) }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
 
   return (
     <div
-      className="absolute pointer-events-auto rounded-lg p-3 max-w-[260px] z-20"
+      ref={cardRef}
+      className="absolute pointer-events-auto rounded-lg p-3 z-20"
+      onMouseDown={editable ? (e) => e.stopPropagation() : undefined}
       style={{
         left: `${ax * 100}%`,
         top: `${ay * 100}%`,
-        transform: transforms[side],
+        transform: manual ? 'none' : transforms[side],
+        width: hasWidth ? `${card.w! * 100}%` : undefined,
+        maxWidth: hasWidth ? 'none' : 260,
         background: '#14213D',
         color: '#fff',
-        animation: 'studio-card-breathe 2.6s ease-in-out infinite',
+        animation: editable ? 'none' : 'studio-card-breathe 2.6s ease-in-out infinite',
       }}
     >
-      {card.title && <div className="font-semibold text-sm mb-1">{card.title}</div>}
-      {card.body && <div className="text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.8)' }}>{card.body}</div>}
+      {editable && (
+        <>
+          {/* Drag grip + reset-to-auto */}
+          <div
+            onMouseDown={beginMove}
+            title={t('studio.cardMove')}
+            className="absolute left-1/2 -translate-x-1/2 -top-3 flex items-center gap-1.5 px-2 py-1 rounded-md"
+            style={{ background: '#FA7A05', cursor: 'move', zIndex: 30 }}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="#fff" aria-hidden>
+              <circle cx="8" cy="6" r="1.6" /><circle cx="16" cy="6" r="1.6" />
+              <circle cx="8" cy="12" r="1.6" /><circle cx="16" cy="12" r="1.6" />
+              <circle cx="8" cy="18" r="1.6" /><circle cx="16" cy="18" r="1.6" />
+            </svg>
+            {manual && (
+              <button
+                onMouseDown={(e) => { e.stopPropagation(); e.preventDefault() }}
+                onClick={() => onChange?.({ x: undefined, y: undefined, w: undefined })}
+                title={t('studio.cardResetPos')}
+                aria-label={t('studio.cardResetPos')}
+                style={{ display: 'flex', width: 14, height: 14 }}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" />
+                </svg>
+              </button>
+            )}
+          </div>
+          {/* Resize handle */}
+          <div
+            onMouseDown={beginResize}
+            title={t('studio.cardResize')}
+            className="absolute -bottom-1.5 -right-1.5 rounded-sm"
+            style={{ width: 12, height: 12, background: '#fff', border: '1.5px solid #FA7A05', cursor: 'nwse-resize', zIndex: 30 }}
+          />
+        </>
+      )}
+
+      {editable ? (
+        <EditableText
+          value={card.title ?? ''}
+          onChange={(v) => onChange?.({ title: v })}
+          placeholder={t('studio.cardTitle')}
+          ariaLabel={t('studio.cardTitle')}
+          className="font-semibold text-sm mb-1"
+        />
+      ) : (
+        card.title && <div className="font-semibold text-sm mb-1">{card.title}</div>
+      )}
+      {editable ? (
+        <div style={{ color: 'rgba(255,255,255,0.8)' }}>
+          <EditableText
+            value={card.body ?? ''}
+            onChange={(v) => onChange?.({ body: v })}
+            placeholder={t('studio.cardBody')}
+            ariaLabel={t('studio.cardBody')}
+            multiline
+            className="text-xs leading-relaxed"
+          />
+        </div>
+      ) : (
+        card.body && <div className="text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.8)' }}>{card.body}</div>
+      )}
       {card.showNext && (
         <button
-          onClick={onAdvance}
+          onClick={editable ? undefined : onAdvance}
           className="mt-2.5 px-3 py-1.5 rounded-md text-xs font-semibold text-white"
-          style={{ background: '#6366F1' }}
+          style={{ background: '#FA7A05' }}
         >
           {t('studio.next')} ›
         </button>
       )}
       <style jsx>{`
         @keyframes studio-card-breathe {
-          0%, 100% { box-shadow: 0 8px 24px rgba(0,0,0,0.30), 0 0 0 0 rgba(99,102,241,0.45); }
-          50% { box-shadow: 0 10px 30px rgba(0,0,0,0.38), 0 0 0 5px rgba(99,102,241,0); }
+          0%, 100% { box-shadow: 0 8px 24px rgba(0,0,0,0.30), 0 0 0 0 rgba(250, 122, 5,0.45); }
+          50% { box-shadow: 0 10px 30px rgba(0,0,0,0.38), 0 0 0 5px rgba(250, 122, 5,0); }
         }
       `}</style>
     </div>
@@ -142,31 +263,65 @@ export function ElementCardView({
 }
 
 /** Centered welcome card shown over the first step until the viewer starts. */
-export function IntroOverlay({ intro, onStart }: { intro: IntroCard; onStart: () => void }) {
+export function IntroOverlay({
+  intro,
+  onStart,
+  editable,
+  onChange,
+}: {
+  intro: IntroCard
+  onStart: () => void
+  editable?: boolean
+  onChange?: (patch: Partial<IntroCard>) => void
+}) {
   const { t } = useTranslation()
   return (
     <div
-      className="absolute inset-0 z-30 flex items-center justify-center pointer-events-auto"
+      className={`absolute inset-0 z-30 flex items-center justify-center ${editable ? 'pointer-events-none' : 'pointer-events-auto'}`}
       style={{ background: 'rgba(6,10,18,0.55)', backdropFilter: 'blur(2px)' }}
     >
       <div
-        className="rounded-2xl p-6 max-w-md text-center mx-4"
+        className={`rounded-2xl p-6 max-w-md text-center mx-4 ${editable ? 'pointer-events-auto' : ''}`}
+        onMouseDown={editable ? (e) => e.stopPropagation() : undefined}
         style={{ background: '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)', animation: 'studio-card-breathe 2.6s ease-in-out infinite' }}
       >
-        {intro.title && <div className="text-xl font-bold mb-2">{intro.title}</div>}
-        {intro.body && <div className="text-sm leading-relaxed mb-5" style={{ color: 'rgba(255,255,255,0.82)' }}>{intro.body}</div>}
+        {editable ? (
+          <EditableText
+            value={intro.title ?? ''}
+            onChange={(v) => onChange?.({ title: v })}
+            placeholder={t('studio.welcomeTitle')}
+            ariaLabel={t('studio.welcomeTitle')}
+            className="text-xl font-bold mb-2"
+          />
+        ) : (
+          intro.title && <div className="text-xl font-bold mb-2">{intro.title}</div>
+        )}
+        {editable ? (
+          <div style={{ color: 'rgba(255,255,255,0.82)' }}>
+            <EditableText
+              value={intro.body ?? ''}
+              onChange={(v) => onChange?.({ body: v })}
+              placeholder={t('studio.welcomeBody')}
+              ariaLabel={t('studio.welcomeBody')}
+              multiline
+              className="text-sm leading-relaxed mb-5"
+            />
+          </div>
+        ) : (
+          intro.body && <div className="text-sm leading-relaxed mb-5" style={{ color: 'rgba(255,255,255,0.82)' }}>{intro.body}</div>
+        )}
         <button
-          onClick={onStart}
+          onClick={editable ? undefined : onStart}
           className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white"
-          style={{ background: '#6366F1' }}
+          style={{ background: '#FA7A05' }}
         >
           {t('studio.start')} ›
         </button>
       </div>
       <style jsx>{`
         @keyframes studio-card-breathe {
-          0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 0 rgba(99,102,241,0.45); }
-          50% { box-shadow: 0 22px 66px rgba(0,0,0,0.5), 0 0 0 6px rgba(99,102,241,0); }
+          0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 0 rgba(250, 122, 5,0.45); }
+          50% { box-shadow: 0 22px 66px rgba(0,0,0,0.5), 0 0 0 6px rgba(250, 122, 5,0); }
         }
       `}</style>
     </div>
@@ -174,7 +329,17 @@ export function IntroOverlay({ intro, onStart }: { intro: IntroCard; onStart: ()
 }
 
 /** Centered closing card shown over the last step once the viewer reaches the end. */
-export function ExitOverlay({ outro, onReplay }: { outro: ExitCard; onReplay: () => void }) {
+export function ExitOverlay({
+  outro,
+  onReplay,
+  editable,
+  onChange,
+}: {
+  outro: ExitCard
+  onReplay: () => void
+  editable?: boolean
+  onChange?: (patch: Partial<ExitCard>) => void
+}) {
   const { t } = useTranslation()
   const cta = outro.cta
   const url = cta?.url?.trim()
@@ -187,36 +352,77 @@ export function ExitOverlay({ outro, onReplay }: { outro: ExitCard; onReplay: ()
 
   return (
     <div
-      className="absolute inset-0 z-30 flex items-center justify-center pointer-events-auto"
+      className={`absolute inset-0 z-30 flex items-center justify-center ${editable ? 'pointer-events-none' : 'pointer-events-auto'}`}
       style={{ background: 'rgba(6,10,18,0.6)', backdropFilter: 'blur(2px)' }}
     >
       <div
-        className="rounded-2xl p-7 max-w-lg text-center mx-4"
+        className={`rounded-2xl p-7 max-w-lg text-center mx-4 ${editable ? 'pointer-events-auto' : ''}`}
+        onMouseDown={editable ? (e) => e.stopPropagation() : undefined}
         style={{ background: '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)', animation: 'studio-card-breathe 2.6s ease-in-out infinite' }}
       >
-        <div className="text-xl font-bold mb-2">{outro.title || t('studio.finish')}</div>
-        {outro.body && <div className="text-sm leading-relaxed mb-5" style={{ color: 'rgba(255,255,255,0.82)' }}>{outro.body}</div>}
+        {editable ? (
+          <EditableText
+            value={outro.title ?? ''}
+            onChange={(v) => onChange?.({ title: v })}
+            placeholder={t('studio.exitTitle')}
+            ariaLabel={t('studio.exitTitle')}
+            className="text-xl font-bold mb-2"
+          />
+        ) : (
+          <div className="text-xl font-bold mb-2">{outro.title || t('studio.finish')}</div>
+        )}
+        {editable ? (
+          <div style={{ color: 'rgba(255,255,255,0.82)' }}>
+            <EditableText
+              value={outro.body ?? ''}
+              onChange={(v) => onChange?.({ body: v })}
+              placeholder={t('studio.exitBody')}
+              ariaLabel={t('studio.exitBody')}
+              multiline
+              className="text-sm leading-relaxed mb-5"
+            />
+          </div>
+        ) : (
+          outro.body && <div className="text-sm leading-relaxed mb-5" style={{ color: 'rgba(255,255,255,0.82)' }}>{outro.body}</div>
+        )}
 
         <div className="flex flex-col items-center gap-2">
-          {ctaHref && (
-            <a
-              href={ctaHref}
-              {...(ctaExternal ? { target: '_blank', rel: 'noreferrer' } : {})}
-              className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white inline-block"
-              style={{ background: '#6366F1' }}
+          {editable ? (
+            <div
+              className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white inline-flex items-center"
+              style={{ background: '#FA7A05' }}
             >
-              {ctaLabel} ›
-            </a>
+              <EditableText
+                value={cta?.label ?? ''}
+                onChange={(v) => onChange?.({ cta: { ...cta, label: v } })}
+                placeholder={t('studio.ctaLabel')}
+                ariaLabel={t('studio.ctaLabel')}
+                className="text-sm font-semibold text-center"
+                fullWidth={false}
+              />
+              <span className="pl-1">›</span>
+            </div>
+          ) : (
+            ctaHref && (
+              <a
+                href={ctaHref}
+                {...(ctaExternal ? { target: '_blank', rel: 'noreferrer' } : {})}
+                className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white inline-block"
+                style={{ background: '#FA7A05' }}
+              >
+                {ctaLabel} ›
+              </a>
+            )
           )}
-          <button onClick={onReplay} className="text-xs underline" style={{ color: 'rgba(255,255,255,0.7)' }}>
+          <button onClick={editable ? undefined : onReplay} className="text-xs underline" style={{ color: 'rgba(255,255,255,0.7)' }}>
             ↺ {t('studio.replay')}
           </button>
         </div>
       </div>
       <style jsx>{`
         @keyframes studio-card-breathe {
-          0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 0 rgba(99,102,241,0.45); }
-          50% { box-shadow: 0 22px 66px rgba(0,0,0,0.5), 0 0 0 6px rgba(99,102,241,0); }
+          0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 0 rgba(250, 122, 5,0.45); }
+          50% { box-shadow: 0 22px 66px rgba(0,0,0,0.5), 0 0 0 6px rgba(250, 122, 5,0); }
         }
       `}</style>
     </div>

@@ -69,9 +69,9 @@ export default function AnnotationToolbar({
             title={t(`toolbar.${td.key}`)}
             className="w-11 h-11 rounded-lg flex items-center justify-center text-lg font-bold transition-all duration-100 focus:outline-none"
             style={{
-              backgroundColor: tool === td.type ? '#6366F1' : 'transparent',
+              backgroundColor: tool === td.type ? '#FA7A05' : 'transparent',
               color: tool === td.type ? '#fff' : '#E5E5E5',
-              border: tool === td.type ? '2px solid #6366F1' : '2px solid transparent',
+              border: tool === td.type ? '2px solid #FA7A05' : '2px solid transparent',
               fontSize: td.type === 'text' ? '16px' : undefined,
             }}
             onMouseEnter={(e) => {
@@ -101,11 +101,11 @@ export default function AnnotationToolbar({
               height: color === c.hex ? 28 : 22,
               backgroundColor: c.hex,
               border: color === c.hex
-                ? '3px solid #6366F1'
+                ? '3px solid #FA7A05'
                 : c.hex === '#FFFFFF'
                 ? '2px solid rgba(255,255,255,0.3)'
                 : '2px solid transparent',
-              boxShadow: color === c.hex ? '0 0 0 1px #6366F1' : 'none',
+              boxShadow: color === c.hex ? '0 0 0 1px #FA7A05' : 'none',
             }}
           />
         ))}
@@ -122,8 +122,8 @@ export default function AnnotationToolbar({
             title={t(`toolbar.${s.key}`)}
             className="w-10 h-11 flex items-center justify-center rounded-lg transition-all duration-100 focus:outline-none"
             style={{
-              backgroundColor: strokeWidth === s.value ? '#6366F1' : 'transparent',
-              border: strokeWidth === s.value ? '2px solid #6366F1' : '2px solid transparent',
+              backgroundColor: strokeWidth === s.value ? '#FA7A05' : 'transparent',
+              border: strokeWidth === s.value ? '2px solid #FA7A05' : '2px solid transparent',
             }}
             onMouseEnter={(e) => {
               if (strokeWidth !== s.value) e.currentTarget.style.backgroundColor = '#1E3460'
@@ -179,7 +179,7 @@ export default function AnnotationToolbar({
         onClick={onStop}
         title={t('toolbar.stopAnnotating')}
         className="h-9 px-3 rounded-lg flex items-center gap-1.5 text-sm font-semibold transition-all duration-100 focus:outline-none"
-        style={{ backgroundColor: '#6366F1', color: '#000' }}
+        style={{ backgroundColor: '#FA7A05', color: '#000' }}
       >
         {t('toolbar.stop')}
       </button>

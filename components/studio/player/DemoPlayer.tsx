@@ -145,9 +145,14 @@ export default function DemoPlayer({
             {dot && !introVisible && !ended && <TravelingDot ax={dot.ax} ay={dot.ay} />}
             {!introVisible && !ended &&
               step.hotspots.map((el) => {
-                const ax = clamp((el.x + el.w / 2) * zoom.scale + zoom.tx / 100, 0, 1)
-                const ay = clamp((el.y + el.h / 2) * zoom.scale + zoom.ty / 100, 0, 1)
-                return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} onAdvance={advance} />
+                const manual = el.card?.x != null && el.card?.y != null
+                const ax = manual
+                  ? clamp(el.card!.x! * zoom.scale + zoom.tx / 100, 0, 1)
+                  : clamp((el.x + el.w / 2) * zoom.scale + zoom.tx / 100, 0, 1)
+                const ay = manual
+                  ? clamp(el.card!.y! * zoom.scale + zoom.ty / 100, 0, 1)
+                  : clamp((el.y + el.h / 2) * zoom.scale + zoom.ty / 100, 0, 1)
+                return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} manual={manual} onAdvance={advance} />
               })}
           </div>
 
@@ -168,7 +173,7 @@ export default function DemoPlayer({
             >
               <span>☰ {t('studio.chapters')}</span>
               {activeChapter >= 0 && (
-                <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px]" style={{ background: '#6366F1' }}>
+                <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px]" style={{ background: '#FA7A05' }}>
                   {activeChapter + 1}
                 </span>
               )}
@@ -202,7 +207,7 @@ export default function DemoPlayer({
                     >
                       <span
                         className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                        style={{ background: i === activeChapter ? '#6366F1' : 'rgba(255,255,255,0.12)' }}
+                        style={{ background: i === activeChapter ? '#FA7A05' : 'rgba(255,255,255,0.12)' }}
                       >
                         {i + 1}
                       </span>
@@ -245,7 +250,7 @@ export default function DemoPlayer({
               onClick={() => { setEnded(false); setIndex(i) }}
               aria-label={`Go to step ${i + 1}`}
               className="w-2 h-2 rounded-full transition-all"
-              style={{ background: i === index && !ended ? '#6366F1' : 'var(--border)', transform: i === index && !ended ? 'scale(1.4)' : 'none' }}
+              style={{ background: i === index && !ended ? '#FA7A05' : 'var(--border)', transform: i === index && !ended ? 'scale(1.4)' : 'none' }}
             />
           ))}
         </div>
@@ -258,7 +263,7 @@ export default function DemoPlayer({
           onClick={advance}
           disabled={ended || (index === total - 1 && !exitEnabled)}
           className="px-4 py-1.5 rounded-md text-sm font-semibold text-white disabled:opacity-40"
-          style={{ background: '#6366F1' }}
+          style={{ background: '#FA7A05' }}
         >
           Next ›
         </button>

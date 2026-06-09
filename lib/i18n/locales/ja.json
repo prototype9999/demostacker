@@ -8,12 +8,13 @@
     "enterFullscreen": "全画面表示",
     "exitFullscreen": "全画面を終了",
     "admin": "管理",
-    "studio": "スタジオ"
+    "studio": "スタジオ",
+    "account": "アカウント"
   },
   "tabs": {
     "hub": "DemoStacker",
     "calculator": "ROI 計算機",
-    "studio": "デモスタジオ"
+    "studio": "スタジオ"
   },
   "studio": {
     "navDemos": "マイデモ",
@@ -35,6 +36,10 @@
     "or": "または",
     "recordUnsupported": "このブラウザは画面録画に対応していません。デスクトップ版の Chrome または Edge を使うか、ファイルをアップロードしてください。",
     "startRecording": "画面を録画",
+    "getReady": "準備してください…",
+    "recordRecommend": "最良の結果を得るには、16:9 のワイド画面で最大化したウィンドウまたは全画面を録画してください。",
+    "aspectWarning": "この領域はワイド画面（16:9）ではありません。最良の結果を得るには、最大化したウィンドウまたは全画面を録画してください。",
+    "recordingThis": "この領域を録画中",
     "stopRecording": "停止",
     "uploadMedia": "動画／画像をアップロード",
     "extractStep": "スクリーンショットを取得",
@@ -71,7 +76,11 @@
     "card": "カード",
     "cardTitle": "カードのタイトル",
     "cardBody": "カードの本文",
+    "cardMove": "ドラッグしてカードを移動",
+    "cardResize": "ドラッグしてカードのサイズを変更",
+    "cardResetPos": "カードの位置を自動に戻す",
     "showNextButton": "「次へ」ボタンを表示",
+    "editOnCanvasHint": "テキストはカード上で直接編集できます。",
     "clickToAdvance": "クリックで次へ",
     "next": "次へ",
     "start": "開始",
@@ -105,6 +114,7 @@
     "deleteSection": "セクションを削除",
     "ungrouped": "未分類",
     "addStepHere": "セクションへ移動",
+    "demoSettings": "デモ設定",
     "demoTitle": "デモのタイトル",
     "description": "説明",
     "published": "公開済み",
@@ -124,7 +134,9 @@
     "pausedDraw": "⏸ 一時停止 — 自由に描画",
     "annotatingDraw": "✏️ 注釈中 — 自由に描画",
     "hideMenu": "メニューを隠す",
-    "showMenu": "メニューを表示"
+    "showMenu": "メニューを表示",
+    "viewLanding": "ランディング",
+    "viewMenu": "メニュー"
   },
   "sidebar": {
     "annotate": "注釈",
@@ -168,8 +180,7 @@
     "noAccount": "アカウントをお持ちでない方は",
     "hasAccount": "すでにアカウントをお持ちの方は",
     "accountCreated": "アカウントが作成されました！メールを確認して確認後、サインインしてください。",
-    "somethingWrong": "問題が発生しました",
-    "adminPanel": "管理パネル →"
+    "somethingWrong": "問題が発生しました"
   },
   "admin": {
     "addFromDemos": "＋ デモから追加",
@@ -321,5 +332,59 @@
     "remove": "削除",
     "toastSaved": "✓ {{name}} を保存しました！",
     "toastCSV": "{{count}} 件のリードをCSVにエクスポートしました"
+  },
+  "content": {
+    "title": "コンテンツスタック",
+    "subtitle": "ライブデモで再生される内容を、イベント・トピック・クリップ単位で厳選します。",
+    "allSaved": "すべての変更を保存しました",
+    "saveChanges": "変更を保存",
+    "savedToast": "コンテンツスタックを保存しました",
+    "modeHint": "ライブでの表示方法",
+    "eventsSub": "ハイライトされたイベントが DemoStacker でライブ表示されます。",
+    "editing": "編集中",
+    "topicsWord_one": "トピック",
+    "topicsWord_other": "トピック",
+    "itemsTotal": "件のアイテム",
+    "idleTitle": "アイドルループ動画",
+    "idleSub": "ブースが無人のときにループ再生されます。",
+    "connected": "接続済み",
+    "item": "アイテム",
+    "items": "アイテム",
+    "expand": "展開",
+    "moveUp": "上へ",
+    "moveDown": "下へ",
+    "addAnother": "トピックを追加",
+    "bulkImportSub": "スプレッドシート（.xlsx）からトピックとアイテムを一括インポートします。"
+  },
+  "account": {
+    "back": "戻る",
+    "title": "アカウント",
+    "subtitle": "プロフィール、ワークスペース、デモの設定を管理します。",
+    "role": "デモエンジニア",
+    "roleLabel": "役割",
+    "workspace": "ワークスペース",
+    "workspaceSub": "あなたが代表して紹介する組織です。",
+    "workspacePlan": "エンタープライズワークスペース",
+    "memberSince": "登録日",
+    "demosBuilt": "作成したデモ",
+    "profile": "プロフィール",
+    "profileSub": "個人情報。",
+    "fullName": "氏名",
+    "email": "メールアドレス",
+    "saveProfile": "プロフィールを保存",
+    "profileSaved": "プロフィールを更新しました",
+    "preferences": "環境設定",
+    "preferencesSub": "DemoStacker の既定の動作。",
+    "darkMode": "ダークモード",
+    "darkModeSub": "DemoStacker 全体でダークテーマを使用します。",
+    "onlineMode": "オンラインモード",
+    "onlineModeSub": "コンテンツの更新をブースにライブ配信します。",
+    "autoplay": "クリップの自動再生",
+    "autoplaySub": "自動的に次のクリップへ進みます。",
+    "captions": "字幕を表示",
+    "captionsSub": "デモ再生中に字幕を表示します。",
+    "on": "オン",
+    "off": "オフ",
+    "signedInAs": "ログイン中のアカウント:"
   }
 }

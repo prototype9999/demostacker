@@ -106,8 +106,8 @@ function ToolButton({
       title={title}
       className="w-11 h-11 rounded-lg flex items-center justify-center transition-all focus:outline-none disabled:opacity-30 disabled:cursor-not-allowed"
       style={{
-        backgroundColor: active ? '#6366F1' : 'transparent',
-        border: active ? '2px solid #6366F1' : '2px solid transparent',
+        backgroundColor: active ? '#FA7A05' : 'transparent',
+        border: active ? '2px solid #FA7A05' : '2px solid transparent',
         color: danger ? '#f87171' : '#fff',
       }}
       onMouseEnter={(e) => {

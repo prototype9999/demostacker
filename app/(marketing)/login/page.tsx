@@ -186,12 +186,6 @@ function LoginForm() {
               </button>
             </div>
           </form>
-
-          <p style={{ marginTop: 28, fontSize: 13, color: 'rgba(22,36,71,0.4)' }}>
-            <a href="/admin" style={{ color: 'rgba(22,36,71,0.5)', textDecoration: 'none' }}>
-              Admin panel →
-            </a>
-          </p>
         </div>
       </div>
 

@@ -8,6 +8,15 @@ export interface ElementCard {
   body?: string
   /** Render a "Next" button inside the card that advances the step. */
   showNext?: boolean
+  /**
+   * Manual placement override, normalized 0..1 relative to the screenshot.
+   * When `x`/`y` are set the card is anchored by its top-left corner here
+   * instead of being auto-positioned beside its beacon.
+   */
+  x?: number
+  y?: number
+  /** Manual card width as a fraction (0..1) of the screenshot width. */
+  w?: number
 }
 
 /**

@@ -1,8 +1,10 @@
 'use client'
 
 import { useRef, useState, useCallback } from 'react'
-import type { DemoStep, StepElement } from '@/lib/studio/types'
+import type { ReactNode } from 'react'
+import type { DemoStep, StepElement, ElementCard } from '@/lib/studio/types'
 import type { EditorTool } from './EditorToolbar'
+import { ElementCardView } from '@/components/studio/player/ElementOverlay'
 
 type Rect = { x: number; y: number; w: number; h: number }
 type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
@@ -24,12 +26,15 @@ export default function StepCanvas({
   selectedElementId,
   onSelectElement,
   onChange,
+  cardOverlay,
 }: {
   step: DemoStep
   tool: EditorTool
   selectedElementId: string | null
   onSelectElement: (id: string | null) => void
   onChange: (step: DemoStep) => void
+  /** Demo-level card previews (welcome / exit / tour) drawn over the screenshot. */
+  cardOverlay?: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<Rect | null>(null)
@@ -158,6 +163,17 @@ export default function StepCanvas({
     setLive(null)
   }, [draft, live, step, onChange, onSelectElement])
 
+  // Inline-edit the selected beacon's callout text from the on-canvas preview.
+  const updateCard = useCallback(
+    (id: string, patch: Partial<ElementCard>) => {
+      onChange({
+        ...step,
+        hotspots: step.hotspots.map((h) => (h.id === id ? { ...h, card: { ...(h.card ?? {}), ...patch } } : h)),
+      })
+    },
+    [step, onChange],
+  )
+
   return (
     <div className="flex items-center justify-center h-full p-4 overflow-auto" style={{ background: 'var(--bg)' }}>
       <div
@@ -192,8 +208,8 @@ export default function StepCanvas({
                 top: `${r.y * 100}%`,
                 width: `${r.w * 100}%`,
                 height: `${r.h * 100}%`,
-                border: `2px solid ${selected ? '#F47B20' : '#6366F1'}`,
-                background: selected ? 'rgba(244,123,32,0.15)' : 'rgba(99,102,241,0.12)',
+                border: `2px solid ${selected ? '#F47B20' : '#FA7A05'}`,
+                background: selected ? 'rgba(244,123,32,0.15)' : 'rgba(250, 122, 5,0.12)',
                 cursor: 'move',
                 zIndex: selected ? 10 : 1,
               }}
@@ -202,7 +218,7 @@ export default function StepCanvas({
                 <span
                   data-element={el.id}
                   className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white pointer-events-none"
-                  style={{ background: '#6366F1' }}
+                  style={{ background: '#FA7A05' }}
                 >
                   {el.label}
                 </span>
@@ -244,6 +260,29 @@ export default function StepCanvas({
             }}
           />
         )}
+
+        {/* Editable callout preview for the selected beacon that has a card. */}
+        {(() => {
+          const sel = selectedElementId ? step.hotspots.find((h) => h.id === selectedElementId) : null
+          if (!sel || !sel.card) return null
+          const r = rectOf(sel)
+          const manual = sel.card.x != null && sel.card.y != null
+          return (
+            <ElementCardView
+              element={{ ...sel, ...r }}
+              ax={manual ? sel.card.x! : r.x + r.w / 2}
+              ay={manual ? sel.card.y! : r.y + r.h / 2}
+              manual={manual}
+              containerRef={ref}
+              onAdvance={() => {}}
+              editable
+              onChange={(patch) => updateCard(sel.id, patch)}
+            />
+          )
+        })()}
+
+        {/* Demo-level card previews (welcome / exit / tour), aligned to the screenshot. */}
+        {cardOverlay}
       </div>
     </div>
   )

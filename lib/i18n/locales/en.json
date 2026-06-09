@@ -8,12 +8,13 @@
     "enterFullscreen": "Enter fullscreen",
     "exitFullscreen": "Exit fullscreen",
     "admin": "Admin",
-    "studio": "Studio"
+    "studio": "Studio",
+    "account": "Account"
   },
   "tabs": {
     "hub": "DemoStacker",
     "calculator": "ROI Calculator",
-    "studio": "Demo Studio"
+    "studio": "Studio"
   },
   "studio": {
     "navDemos": "My Demos",
@@ -35,6 +36,10 @@
     "or": "or",
     "recordUnsupported": "Screen recording isn't supported in this browser. Use desktop Chrome or Edge, or upload media instead.",
     "startRecording": "Record screen",
+    "getReady": "Get ready…",
+    "recordRecommend": "For best results, record a maximized window or full screen on a 16:9 widescreen display.",
+    "aspectWarning": "This area isn't widescreen (16:9). For the best result, record a maximized window or full screen.",
+    "recordingThis": "Recording this area",
     "stopRecording": "Stop",
     "uploadMedia": "Upload video / images",
     "extractStep": "Capture screenshots",
@@ -71,7 +76,11 @@
     "card": "Callout card",
     "cardTitle": "Card title",
     "cardBody": "Card text",
+    "cardMove": "Drag to move the card",
+    "cardResize": "Drag to resize the card",
+    "cardResetPos": "Reset card to automatic position",
     "showNextButton": "Show Next button",
+    "editOnCanvasHint": "Edit text directly on the card.",
     "clickToAdvance": "Click to advance",
     "next": "Next",
     "start": "Start",
@@ -105,6 +114,7 @@
     "deleteSection": "Delete section",
     "ungrouped": "Ungrouped",
     "addStepHere": "Move to section",
+    "demoSettings": "Demo Settings",
     "demoTitle": "Demo title",
     "description": "Description",
     "published": "Published",
@@ -124,7 +134,9 @@
     "pausedDraw": "⏸ PAUSED — Draw freely",
     "annotatingDraw": "✏️ Annotating — Draw freely",
     "hideMenu": "Hide menu",
-    "showMenu": "Show menu"
+    "showMenu": "Show menu",
+    "viewLanding": "Landing",
+    "viewMenu": "Menu"
   },
   "sidebar": {
     "annotate": "Annotate",
@@ -168,8 +180,7 @@
     "noAccount": "Don't have an account?",
     "hasAccount": "Already have an account?",
     "accountCreated": "Account created! Check your email to confirm, then sign in.",
-    "somethingWrong": "Something went wrong",
-    "adminPanel": "Admin panel →"
+    "somethingWrong": "Something went wrong"
   },
   "admin": {
     "title": "DemoStacker Admin",
@@ -321,5 +332,59 @@
     "remove": "Remove",
     "toastSaved": "✓ {{name}} saved!",
     "toastCSV": "Exported {{count}} leads to CSV"
+  },
+  "content": {
+    "title": "Content Stack",
+    "subtitle": "Curate exactly what plays during your live demos — by event, topic, and clip.",
+    "allSaved": "All changes saved",
+    "saveChanges": "Save changes",
+    "savedToast": "Content Stack saved",
+    "modeHint": "How the stack is displayed live",
+    "eventsSub": "The highlighted event is what DemoStacker displays live.",
+    "editing": "Editing",
+    "topicsWord_one": "topic",
+    "topicsWord_other": "topics",
+    "itemsTotal": "items total",
+    "idleTitle": "Idle loop video",
+    "idleSub": "Plays on a loop while the booth is unattended.",
+    "connected": "Connected",
+    "item": "item",
+    "items": "items",
+    "expand": "Expand",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "addAnother": "Add another topic",
+    "bulkImportSub": "Import topics & items in bulk from a spreadsheet (.xlsx)."
+  },
+  "account": {
+    "back": "Back",
+    "title": "Account",
+    "subtitle": "Manage your profile, workspace and demo preferences.",
+    "role": "Demo Engineer",
+    "roleLabel": "Role",
+    "workspace": "Workspace",
+    "workspaceSub": "The organization you present on behalf of.",
+    "workspacePlan": "Enterprise workspace",
+    "memberSince": "Member since",
+    "demosBuilt": "Demos built",
+    "profile": "Profile",
+    "profileSub": "Your personal details.",
+    "fullName": "Full name",
+    "email": "Email address",
+    "saveProfile": "Save profile",
+    "profileSaved": "Profile updated",
+    "preferences": "Preferences",
+    "preferencesSub": "Defaults for how DemoStacker behaves.",
+    "darkMode": "Dark mode",
+    "darkModeSub": "Use the dark colour theme across DemoStacker.",
+    "onlineMode": "Online mode",
+    "onlineModeSub": "Stream live content updates to the booth.",
+    "autoplay": "Autoplay clips",
+    "autoplaySub": "Advance to the next clip automatically.",
+    "captions": "Show captions",
+    "captionsSub": "Display captions during demo playback.",
+    "on": "On",
+    "off": "Off",
+    "signedInAs": "You're signed in as"
   }
 }

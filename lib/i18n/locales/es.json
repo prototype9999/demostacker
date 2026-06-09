@@ -8,12 +8,13 @@
     "enterFullscreen": "Pantalla completa",
     "exitFullscreen": "Salir de pantalla completa",
     "admin": "Admin",
-    "studio": "Studio"
+    "studio": "Studio",
+    "account": "Cuenta"
   },
   "tabs": {
     "hub": "DemoStacker",
     "calculator": "Calculadora ROI",
-    "studio": "Studio de demos"
+    "studio": "Studio"
   },
   "studio": {
     "navDemos": "Mis demos",
@@ -35,6 +36,10 @@
     "or": "o",
     "recordUnsupported": "La grabación de pantalla no es compatible con este navegador. Usa Chrome o Edge de escritorio, o sube archivos.",
     "startRecording": "Grabar pantalla",
+    "getReady": "Prepárate…",
+    "recordRecommend": "Para obtener el mejor resultado, graba una ventana maximizada o la pantalla completa en una pantalla panorámica 16:9.",
+    "aspectWarning": "Esta área no es panorámica (16:9). Para un mejor resultado, graba una ventana maximizada o la pantalla completa.",
+    "recordingThis": "Grabando esta área",
     "stopRecording": "Detener",
     "uploadMedia": "Subir vídeo / imágenes",
     "extractStep": "Capturar pantallas",
@@ -71,7 +76,11 @@
     "card": "Tarjeta",
     "cardTitle": "Título de la tarjeta",
     "cardBody": "Texto de la tarjeta",
+    "cardMove": "Arrastra para mover la tarjeta",
+    "cardResize": "Arrastra para redimensionar la tarjeta",
+    "cardResetPos": "Restablecer la posición automática de la tarjeta",
     "showNextButton": "Mostrar botón Siguiente",
+    "editOnCanvasHint": "Edita el texto directamente en la tarjeta.",
     "clickToAdvance": "Clic para avanzar",
     "next": "Siguiente",
     "start": "Empezar",
@@ -105,6 +114,7 @@
     "deleteSection": "Eliminar sección",
     "ungrouped": "Sin agrupar",
     "addStepHere": "Mover a sección",
+    "demoSettings": "Configuración de la demo",
     "demoTitle": "Título de la demo",
     "description": "Descripción",
     "published": "Publicada",
@@ -124,7 +134,9 @@
     "pausedDraw": "⏸ EN PAUSA — Dibuja libremente",
     "annotatingDraw": "✏️ Anotando — Dibuja libremente",
     "hideMenu": "Ocultar menú",
-    "showMenu": "Mostrar menú"
+    "showMenu": "Mostrar menú",
+    "viewLanding": "Inicio",
+    "viewMenu": "Menú"
   },
   "sidebar": {
     "annotate": "Anotar",
@@ -168,8 +180,7 @@
     "noAccount": "¿No tienes cuenta?",
     "hasAccount": "¿Ya tienes cuenta?",
     "accountCreated": "¡Cuenta creada! Revisa tu correo para confirmar y luego inicia sesión.",
-    "somethingWrong": "Algo salió mal",
-    "adminPanel": "Panel de administración →"
+    "somethingWrong": "Algo salió mal"
   },
   "admin": {
     "addFromDemos": "+ Añadir desde demos",
@@ -321,5 +332,59 @@
     "remove": "Eliminar",
     "toastSaved": "✓ ¡{{name}} guardado!",
     "toastCSV": "{{count}} leads exportados a CSV"
+  },
+  "content": {
+    "title": "Pila de contenido",
+    "subtitle": "Organiza exactamente qué se reproduce durante tus demos en vivo: por evento, tema y clip.",
+    "allSaved": "Todos los cambios guardados",
+    "saveChanges": "Guardar cambios",
+    "savedToast": "Pila de contenido guardada",
+    "modeHint": "Cómo se muestra la pila en vivo",
+    "eventsSub": "El evento resaltado es lo que DemoStacker muestra en vivo.",
+    "editing": "Editando",
+    "topicsWord_one": "tema",
+    "topicsWord_other": "temas",
+    "itemsTotal": "elementos en total",
+    "idleTitle": "Vídeo en bucle inactivo",
+    "idleSub": "Se reproduce en bucle mientras el stand está desatendido.",
+    "connected": "Conectado",
+    "item": "elemento",
+    "items": "elementos",
+    "expand": "Expandir",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "addAnother": "Añadir otro tema",
+    "bulkImportSub": "Importa temas y elementos de forma masiva desde una hoja de cálculo (.xlsx)."
+  },
+  "account": {
+    "back": "Volver",
+    "title": "Cuenta",
+    "subtitle": "Gestiona tu perfil, espacio de trabajo y preferencias de demos.",
+    "role": "Ingeniero de demos",
+    "roleLabel": "Rol",
+    "workspace": "Espacio de trabajo",
+    "workspaceSub": "La organización en cuyo nombre presentas.",
+    "workspacePlan": "Espacio empresarial",
+    "memberSince": "Miembro desde",
+    "demosBuilt": "Demos creadas",
+    "profile": "Perfil",
+    "profileSub": "Tus datos personales.",
+    "fullName": "Nombre completo",
+    "email": "Correo electrónico",
+    "saveProfile": "Guardar perfil",
+    "profileSaved": "Perfil actualizado",
+    "preferences": "Preferencias",
+    "preferencesSub": "Valores predeterminados del comportamiento de DemoStacker.",
+    "darkMode": "Modo oscuro",
+    "darkModeSub": "Usa el tema de color oscuro en DemoStacker.",
+    "onlineMode": "Modo en línea",
+    "onlineModeSub": "Transmite actualizaciones de contenido en vivo al stand.",
+    "autoplay": "Reproducción automática",
+    "autoplaySub": "Avanza al siguiente clip automáticamente.",
+    "captions": "Mostrar subtítulos",
+    "captionsSub": "Muestra subtítulos durante la reproducción.",
+    "on": "Activado",
+    "off": "Desactivado",
+    "signedInAs": "Has iniciado sesión como"
   }
 }

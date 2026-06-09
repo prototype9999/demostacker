@@ -109,6 +109,12 @@ export default function RecordPage() {
         </div>
       )}
 
+      {!videoBlob && (
+        <p className="text-xs text-center -mt-3 mb-6" style={{ color: 'var(--text-muted)' }}>
+          {t('studio.recordRecommend')}
+        </p>
+      )}
+
       {/* Frame extraction from a video */}
       {videoBlob && (
         <div
@@ -160,7 +166,7 @@ export default function RecordPage() {
               onClick={createDemoFromFrames}
               disabled={creating}
               className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white disabled:opacity-50"
-              style={{ background: '#6366F1' }}
+              style={{ background: '#FA7A05' }}
             >
               {creating ? progress || t('common.loading') : t('studio.createDemo')}
             </button>

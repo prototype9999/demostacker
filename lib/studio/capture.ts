@@ -20,14 +20,18 @@ function pickMimeType(): string | undefined {
 }
 
 export interface ScreenRecording {
+  /** Begin encoding. Call after any pre-roll (e.g. a countdown). */
+  start: () => void
   stop: () => Promise<Blob>
   /** Resolves if the user stops sharing from the browser UI. */
   stream: MediaStream
 }
 
 /**
- * Prompt the user to pick a screen/window and start recording.
- * Returns a controller whose `stop()` resolves with the recorded WebM blob.
+ * Prompt the user to pick a screen/window and prepare a recorder.
+ * The screen stream is acquired immediately (inside the user gesture); encoding
+ * begins only when you call `start()`, so a countdown can run in between.
+ * `stop()` resolves with the recorded WebM blob.
  */
 export async function startScreenRecording(): Promise<ScreenRecording> {
   if (!isScreenRecordingSupported()) {
@@ -35,7 +39,7 @@ export async function startScreenRecording(): Promise<ScreenRecording> {
   }
 
   const stream = await navigator.mediaDevices.getDisplayMedia({
-    video: { frameRate: 30 },
+    video: { frameRate: 30, aspectRatio: { ideal: 16 / 9 }, width: { ideal: 1920 }, height: { ideal: 1080 } },
     audio: false,
   })
 
@@ -45,7 +49,10 @@ export async function startScreenRecording(): Promise<ScreenRecording> {
   recorder.ondataavailable = (e) => {
     if (e.data.size > 0) chunks.push(e.data)
   }
-  recorder.start()
+
+  const start = () => {
+    if (recorder.state === 'inactive') recorder.start()
+  }
 
   const stop = () =>
     new Promise<Blob>((resolve) => {
@@ -57,5 +64,5 @@ export async function startScreenRecording(): Promise<ScreenRecording> {
       else resolve(new Blob(chunks, { type: mimeType ?? 'video/webm' }))
     })
 
-  return { stop, stream }
+  return { start, stop, stream }
 }

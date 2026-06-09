@@ -1,30 +1,12 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useTheme } from '@/lib/use-theme'
 
 export default function ThemeToggle() {
   const { t } = useTranslation()
-  const [isDark, setIsDark] = useState(true)
-
-  useEffect(() => {
-    const saved = localStorage.getItem('demostacker_theme')
-    const dark = saved !== 'light'
-    setIsDark(dark)
-  }, [])
-
-  const toggle = useCallback(() => {
-    setIsDark((prev) => {
-      const next = !prev
-      if (next) {
-        document.documentElement.classList.remove('light')
-      } else {
-        document.documentElement.classList.add('light')
-      }
-      localStorage.setItem('demostacker_theme', next ? 'dark' : 'light')
-      return next
-    })
-  }, [])
+  const { isLight, toggle } = useTheme()
+  const isDark = !isLight
 
   return (
     <button

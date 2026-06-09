@@ -7,13 +7,16 @@ import { supabase } from '@/lib/supabase'
 import { getDemo, listDemos, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
 import { reflowSteps } from '@/lib/studio/sections'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import type { Demo, DemoStep, DemoListItem, SectionMeta } from '@/lib/studio/types'
+import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard } from '@/lib/studio/types'
 import SectionedStepList from '@/components/studio/editor/SectionedStepList'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
-import ElementInspector from '@/components/studio/editor/ElementInspector'
+import StepAccordion from '@/components/studio/editor/StepAccordion'
 import DemoMetaPanel from '@/components/studio/editor/DemoMetaPanel'
+import DemoPublishBar from '@/components/studio/editor/DemoPublishBar'
+import TourPreview from '@/components/studio/editor/TourPreview'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
+import { IntroOverlay, ExitOverlay } from '@/components/studio/player/ElementOverlay'
 
 function Editor() {
   const { t } = useTranslation()
@@ -32,6 +35,7 @@ function Editor() {
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
+  const [demoOpen, setDemoOpen] = useState(true)
 
   useEffect(() => {
     if (!supabase || !id) {
@@ -100,6 +104,18 @@ function Editor() {
 
   const patchMeta = useCallback((patch: Partial<Demo>) => {
     setDemo((prev) => (prev ? { ...prev, ...patch } : prev))
+    setDirty(true)
+  }, [])
+
+  // Inline edits from the on-canvas welcome/exit card previews. Merge into the
+  // existing card so we never drop the enabled flag or sibling fields.
+  const updateIntro = useCallback((patch: Partial<IntroCard>) => {
+    setDemo((prev) => (prev ? { ...prev, intro: { enabled: prev.intro?.enabled ?? false, ...prev.intro, ...patch } } : prev))
+    setDirty(true)
+  }, [])
+
+  const updateOutro = useCallback((patch: Partial<ExitCard>) => {
+    setDemo((prev) => (prev ? { ...prev, outro: { enabled: prev.outro?.enabled ?? false, ...prev.outro, ...patch } } : prev))
     setDirty(true)
   }, [])
 
@@ -174,7 +190,7 @@ function Editor() {
     return (
       <div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>
         {t('studio.demoNotFound')}{' '}
-        <button onClick={() => router.push('/studio/demos')} style={{ color: '#6366F1' }}>
+        <button onClick={() => router.push('/studio/demos')} style={{ color: '#FA7A05' }}>
           {t('studio.backToDemos')}
         </button>
       </div>
@@ -229,6 +245,25 @@ function Editor() {
               selectedElementId={selectedElementId}
               onSelectElement={setSelectedElementId}
               onChange={updateStep}
+              cardOverlay={
+                <>
+                  {activeIndex === 0 && demo.intro && demo.intro.enabled && (
+                    <IntroOverlay intro={demo.intro} onStart={() => {}} editable onChange={updateIntro} />
+                  )}
+                  {activeIndex === steps.length - 1 && demo.outro && demo.outro.enabled && (
+                    <ExitOverlay outro={demo.outro} onReplay={() => {}} editable onChange={updateOutro} />
+                  )}
+                  {demo.tour?.enabled && demo.sections.length > 0 && (
+                    <TourPreview
+                      steps={steps}
+                      sections={demo.sections}
+                      title={demo.title}
+                      activeIndex={activeIndex}
+                      onJump={(i) => { setActiveIndex(i); setSelectedElementId(null) }}
+                    />
+                  )}
+                </>
+              }
             />
             <div className="absolute left-3 top-1/2 -translate-y-1/2 z-30">
               <EditorToolbar
@@ -257,51 +292,46 @@ function Editor() {
           <button
             onClick={() => setPreview(true)}
             className="px-3 py-1 rounded-md text-xs font-semibold"
-            style={{ background: 'var(--bg)', color: '#6366F1', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
           >
             ▶ {t('studio.preview')}
           </button>
         </div>
 
-        {/* Per-step text */}
-        {activeStep && (
-          <div className="flex flex-col gap-2">
+        {/* Demo-level settings (general) — collapsible to save space */}
+        <div className="flex flex-col gap-2">
+          <button
+            onClick={() => setDemoOpen((o) => !o)}
+            className="flex items-center justify-between w-full"
+          >
             <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-              {t('studio.stepN', { n: activeIndex + 1 })}
+              {t('studio.demoSettings')}
             </span>
-            <input
-              value={activeStep.title ?? ''}
-              onChange={(e) => updateStep({ ...activeStep, title: e.target.value })}
-              placeholder={t('studio.stepTitle')}
-              className="w-full px-2 py-1.5 rounded-md text-sm"
-              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
-            />
-            <textarea
-              value={activeStep.caption ?? ''}
-              onChange={(e) => updateStep({ ...activeStep, caption: e.target.value })}
-              placeholder={t('studio.stepCaption')}
-              rows={2}
-              className="w-full px-2 py-1.5 rounded-md text-sm resize-none"
-              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
-            />
-          </div>
-        )}
+            <span
+              className="shrink-0 flex items-center justify-center w-6 h-6 rounded-md transition-transform"
+              style={{ color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', transform: demoOpen ? 'rotate(180deg)' : 'none' }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </span>
+          </button>
+          {demoOpen && <DemoMetaPanel demo={demo} otherDemos={otherDemos} onChange={patchMeta} />}
+        </div>
 
-        {/* Selected element */}
-        {activeStep && selectedElementId && (
-          <ElementInspector
-            step={activeStep}
-            elementId={selectedElementId}
-            onChange={updateStep}
-            onSelect={setSelectedElementId}
-          />
-        )}
-        {activeStep && !selectedElementId && (
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('studio.drawHint')}</p>
-        )}
+        {/* Per-step settings (collapsible stack) */}
+        <StepAccordion
+          steps={steps}
+          activeIndex={activeIndex}
+          selectedElementId={selectedElementId}
+          onSelectStep={(i) => { setActiveIndex(i); setSelectedElementId(null) }}
+          onChangeStep={updateStep}
+          onSelectElement={setSelectedElementId}
+        />
 
+        {/* Publish + save — always the last thing at the bottom */}
         <div className="mt-auto pt-4" style={{ borderTop: '1px solid var(--border)' }}>
-          <DemoMetaPanel demo={demo} saving={saving} dirty={dirty} otherDemos={otherDemos} onChange={patchMeta} onSave={save} />
+          <DemoPublishBar demo={demo} saving={saving} dirty={dirty} onChange={patchMeta} onSave={save} />
         </div>
       </div>
     </div>

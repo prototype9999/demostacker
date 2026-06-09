@@ -6,13 +6,12 @@ import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { AppConfig, Topic, Video, Shape, ToolType } from '@/lib/types'
 import { detectContentType } from '@/lib/content-type'
-import { loadConfig, saveConfig } from '@/lib/config-service'
+import { loadConfig } from '@/lib/config-service'
 import { supabase } from '@/lib/supabase'
 import TopicSidebar from '@/components/TopicSidebar'
 import ContentViewer from '@/components/ContentViewer'
 import AnnotationCanvas from '@/components/AnnotationCanvas'
 import AnnotationToolbar from '@/components/AnnotationToolbar'
-import TilesView from '@/components/TilesView'
 import { useViewMode } from '@/lib/view-mode-context'
 
 const DEFAULT_TOOL: ToolType = 'pen'
@@ -32,7 +31,7 @@ export default function HubPage() {
   const [isPaused, setIsPaused] = useState(false)
   const [annotating, setAnnotating] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const { viewMode, setBackToTilesHandler } = useViewMode()
+  const { viewMode } = useViewMode()
 
   // Annotation state
   const [shapes, setShapes] = useState<Shape[]>([])
@@ -146,32 +145,6 @@ export default function HubPage() {
     setShapes((s) => s.slice(0, -1))
   }, [])
 
-  const handleFavoritesChange = useCallback(async (videoIds: string[]) => {
-    if (!config || !activeEvent) return
-    const updatedConfig: AppConfig = {
-      ...config,
-      events: config.events.map((e) =>
-        e.id === activeEvent.id ? { ...e, tile_favorites: videoIds } : e
-      ),
-    }
-    setConfig(updatedConfig)
-    await saveConfig(supabase, user, updatedConfig)
-  }, [config, activeEvent, user])
-
-  // Register "Back to Tiles" handler in TabBar when a tile is expanded
-  useEffect(() => {
-    if (viewMode === 'tiles' && activeVideo) {
-      setBackToTilesHandler(() => {
-        setActiveVideo(null)
-        setActiveTopic(null)
-        setPlaying(false)
-        setShapes([])
-      })
-    } else {
-      setBackToTilesHandler(null)
-    }
-  }, [viewMode, activeVideo, setBackToTilesHandler])
-
   if (authLoading) {
     return (
       <div className="flex h-full items-center justify-center" style={{ background: 'var(--bg)' }}>
@@ -192,79 +165,6 @@ export default function HubPage() {
     <div className="flex h-full overflow-hidden" style={{ background: 'var(--bg)' }}>
       {/* Main content area */}
       <div className="flex-1 flex flex-col relative overflow-hidden">
-
-        {/* Tiles view — full-width grid, no sidebar */}
-        {viewMode === 'tiles' && !activeVideo && (
-          <div className="flex-1 overflow-hidden">
-            <TilesView
-              key={activeEvent?.id}
-              topics={topics}
-              initialFavorites={activeEvent?.tile_favorites ?? []}
-              onFavoritesChange={handleFavoritesChange}
-              onSelect={(topic, video) => { selectTopic(topic); selectVideo(video) }}
-            />
-          </div>
-        )}
-
-        {/* Tiles view — content fullscreen */}
-        {viewMode === 'tiles' && activeVideo && (
-          <>
-            <div className="flex-1 relative">
-              <ContentViewer
-                item={activeVideo}
-                playing={playing}
-                loop={isLooping}
-                onPause={handlePause}
-                onPlay={handlePlay}
-                onEnded={handleEnded}
-              />
-              {annotating && <div className="absolute inset-0 z-10" />}
-              <AnnotationCanvas
-                active={annotating}
-                tool={tool}
-                color={color}
-                strokeWidth={strokeWidth}
-                shapes={shapes}
-                onShapesChange={setShapes}
-              />
-              {annotating && (
-                <div
-                  className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold"
-                  style={{ backgroundColor: '#6366F1', color: '#000' }}
-                >
-                  {detectContentType(activeVideo.url, activeVideo.content_type) === 'video'
-                    ? t('hub.pausedDraw')
-                    : t('hub.annotatingDraw')}
-                </div>
-              )}
-            </div>
-            {annotating && activeVideo && (
-              <div className="flex justify-center py-3 px-4" style={{ backgroundColor: 'var(--hub-bg)' }}>
-                <AnnotationToolbar
-                  tool={tool}
-                  color={color}
-                  strokeWidth={strokeWidth}
-                  shapes={shapes}
-                  onTool={setTool}
-                  onColor={setColor}
-                  onStroke={setStrokeWidth}
-                  onClear={() => setShapes([])}
-                  onUndo={handleUndo}
-                  onStop={handleAnnotate}
-                />
-              </div>
-            )}
-            <div
-              className="px-4 py-2 text-sm font-medium truncate"
-              style={{ backgroundColor: 'var(--hub-bg)', borderTop: '1px solid var(--hub-sidebar-border)', color: 'var(--text-muted)' }}
-            >
-              {activeTopic && (
-                <span className="mr-2" style={{ color: 'var(--text-dim)' }}>{activeTopic.name} /</span>
-              )}
-              {activeVideo.title}
-            </div>
-          </>
-        )}
 
         {/* Menu view */}
         {viewMode === 'menu' && (
@@ -292,7 +192,7 @@ export default function HubPage() {
                   {annotating && (
                     <div
                       className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold"
-                      style={{ backgroundColor: '#6366F1', color: '#000' }}
+                      style={{ backgroundColor: '#FA7A05', color: '#000' }}
                     >
                       {detectContentType(activeVideo.url, activeVideo.content_type) === 'video'
                         ? t('hub.pausedDraw')
@@ -307,21 +207,24 @@ export default function HubPage() {
                 </div>
               )}
 
-              {/* Sidebar toggle button */}
+              {/* Sidebar toggle — a tall, vertically-centered collapse handle */}
               <button
                 onClick={() => setSidebarOpen((v) => !v)}
                 title={sidebarOpen ? t('hub.hideMenu') : t('hub.showMenu')}
-                className="absolute top-3 right-3 z-40 w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all duration-150 focus:outline-none"
+                aria-label={sidebarOpen ? t('hub.hideMenu') : t('hub.showMenu')}
+                className="absolute top-1/2 -translate-y-1/2 right-0 z-40 w-7 h-[72px] rounded-l-xl flex items-center justify-center transition-all duration-150 focus:outline-none"
                 style={{
-                  backgroundColor: 'rgba(13,27,46,0.75)',
-                  color: '#6366F1',
-                  border: '1px solid rgba(99,102,241,0.35)',
-                  backdropFilter: 'blur(4px)',
+                  backgroundColor: 'var(--hub-sidebar-bg)',
+                  color: '#FA7A05',
+                  borderLeft: '3px solid #FA7A05',
+                  boxShadow: '-2px 0 10px rgba(0,0,0,0.25)',
                 }}
-                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#14213D' }}
-                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(13,27,46,0.75)' }}
+                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#FA7A05'; e.currentTarget.style.color = '#fff' }}
+                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'var(--hub-sidebar-bg)'; e.currentTarget.style.color = '#FA7A05' }}
               >
-                {sidebarOpen ? '›' : '‹'}
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={sidebarOpen ? 'm9 6 6 6-6 6' : 'm15 6-6 6 6 6'} />
+                </svg>
               </button>
             </div>
 

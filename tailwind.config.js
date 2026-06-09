@@ -10,12 +10,13 @@ module.exports = {
       colors: {
         brand: {
           bar: '#14213D',
-          accent: '#6366F1',
+          accent: '#FA7A05',
           dark: '#111111',
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
       },
     },
   },
