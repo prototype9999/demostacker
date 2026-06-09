@@ -386,11 +386,5 @@
     "on": "Activado",
     "off": "Desactivado",
     "signedInAs": "Has iniciado sesión como"
-  },
-  "whatsNew": {
-    "title": "Novedades",
-    "subtitle": "Mejoras importantes y nuevas funciones, por versión.",
-    "releaseNotes": "Notas de la versión",
-    "latest": "Más reciente"
   }
 }

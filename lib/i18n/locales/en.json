@@ -386,11 +386,5 @@
     "on": "On",
     "off": "Off",
     "signedInAs": "You're signed in as"
-  },
-  "whatsNew": {
-    "title": "What's New",
-    "subtitle": "Major enhancements and new features, by release.",
-    "releaseNotes": "Release Notes",
-    "latest": "Latest"
   }
 }

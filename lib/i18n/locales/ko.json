@@ -386,11 +386,5 @@
     "on": "켜짐",
     "off": "꺼짐",
     "signedInAs": "다음 계정으로 로그인됨:"
-  },
-  "whatsNew": {
-    "title": "새로운 기능",
-    "subtitle": "릴리스별 주요 개선 사항 및 새 기능.",
-    "releaseNotes": "릴리스 노트",
-    "latest": "최신"
   }
 }

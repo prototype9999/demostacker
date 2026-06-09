@@ -386,11 +386,5 @@
     "on": "Activé",
     "off": "Désactivé",
     "signedInAs": "Vous êtes connecté en tant que"
-  },
-  "whatsNew": {
-    "title": "Nouveautés",
-    "subtitle": "Améliorations majeures et nouvelles fonctionnalités, par version.",
-    "releaseNotes": "Notes de version",
-    "latest": "Dernière"
   }
 }
