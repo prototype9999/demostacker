@@ -387,5 +387,11 @@
     "on": "オン",
     "off": "オフ",
     "signedInAs": "ログイン中のアカウント:"
+  },
+  "whatsNew": {
+    "title": "新着情報",
+    "subtitle": "リリースごとの主な改善と新機能。",
+    "releaseNotes": "リリースノート",
+    "latest": "最新"
   }
 }
