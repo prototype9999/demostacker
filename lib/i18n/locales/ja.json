@@ -180,8 +180,7 @@
     "noAccount": "アカウントをお持ちでない方は",
     "hasAccount": "すでにアカウントをお持ちの方は",
     "accountCreated": "アカウントが作成されました！メールを確認して確認後、サインインしてください。",
-    "somethingWrong": "問題が発生しました",
-    "adminPanel": "管理パネル →"
+    "somethingWrong": "問題が発生しました"
   },
   "admin": {
     "addFromDemos": "＋ デモから追加",

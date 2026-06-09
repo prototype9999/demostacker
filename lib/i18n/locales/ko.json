@@ -180,8 +180,7 @@
     "noAccount": "계정이 없으신가요?",
     "hasAccount": "이미 계정이 있으신가요?",
     "accountCreated": "계정이 생성되었습니다! 이메일을 확인하여 인증 후 로그인하세요.",
-    "somethingWrong": "문제가 발생했습니다",
-    "adminPanel": "관리 패널 →"
+    "somethingWrong": "문제가 발생했습니다"
   },
   "admin": {
     "addFromDemos": "+ 데모에서 추가",

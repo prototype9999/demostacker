@@ -180,8 +180,7 @@
     "noAccount": "Pas encore de compte ?",
     "hasAccount": "Déjà un compte ?",
     "accountCreated": "Compte créé ! Vérifiez votre e-mail pour confirmer, puis connectez-vous.",
-    "somethingWrong": "Une erreur est survenue",
-    "adminPanel": "Panneau d'administration →"
+    "somethingWrong": "Une erreur est survenue"
   },
   "admin": {
     "addFromDemos": "+ Ajouter depuis les démos",

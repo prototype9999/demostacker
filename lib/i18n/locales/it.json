@@ -180,8 +180,7 @@
     "noAccount": "Non hai un account?",
     "hasAccount": "Hai già un account?",
     "accountCreated": "Account creato! Controlla la tua e-mail per confermare, poi accedi.",
-    "somethingWrong": "Qualcosa è andato storto",
-    "adminPanel": "Pannello admin →"
+    "somethingWrong": "Qualcosa è andato storto"
   },
   "admin": {
     "addFromDemos": "+ Aggiungi dalle demo",

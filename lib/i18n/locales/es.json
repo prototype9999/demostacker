@@ -180,8 +180,7 @@
     "noAccount": "¿No tienes cuenta?",
     "hasAccount": "¿Ya tienes cuenta?",
     "accountCreated": "¡Cuenta creada! Revisa tu correo para confirmar y luego inicia sesión.",
-    "somethingWrong": "Algo salió mal",
-    "adminPanel": "Panel de administración →"
+    "somethingWrong": "Algo salió mal"
   },
   "admin": {
     "addFromDemos": "+ Añadir desde demos",
