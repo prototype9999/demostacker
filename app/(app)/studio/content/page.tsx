@@ -151,6 +151,28 @@ export default function AdminPage() {
     }
   }
 
+  const duplicateEvent = (id: string) => {
+    const src = config.events.find((e) => e.id === id)
+    if (!src) return
+    const newEvent: DemoEvent = {
+      id: generateId(),
+      name: t('content.copyOf', { name: src.name }),
+      loop_video_url: src.loop_video_url,
+      topics: src.topics.map((tp) => ({
+        id: generateId(),
+        name: tp.name,
+        videos: tp.videos.map((v) => ({
+          id: generateId(),
+          title: v.title,
+          url: v.url,
+          content_type: v.content_type,
+        })),
+      })),
+    }
+    setConfig((c) => ({ ...c, events: [...c.events, newEvent], activeEventId: newEvent.id }))
+    setEditingEventId(newEvent.id)
+  }
+
   const updateEventName = (id: string, name: string) => {
     setConfig((c) => ({
       ...c,
@@ -548,6 +570,9 @@ export default function AdminPage() {
                     <span className="event-actions">
                       <button className="ev-act" title={t('admin.exportEventTitle')} onClick={(e) => { e.stopPropagation(); exportEvent(event) }}>
                         <Icons.download />
+                      </button>
+                      <button className="ev-act" title={t('admin.duplicateEventTitle')} onClick={(e) => { e.stopPropagation(); duplicateEvent(event.id) }}>
+                        <Icons.copy />
                       </button>
                       {config.events.length > 1 && (
                         <button className="ev-act" title={t('admin.deleteEventTitle')} onClick={(e) => { e.stopPropagation(); deleteEvent(event.id) }}>
