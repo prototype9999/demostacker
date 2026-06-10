@@ -553,10 +553,6 @@ export default function AdminPage() {
             {saveState === 'saving' ? t('content.saving') : t('content.allSaved')}
           </span>
 
-          <a className="icon-link" href="/hub" target="_blank" rel="noreferrer">
-            {t('admin.viewHub')} <Icons.external />
-          </a>
-
           <button className="btn btn-primary" onClick={goLive} disabled={!editingEvent} title={t('content.boothModeHint')}>
             <Icons.broadcast size={16} /> {t('content.boothMode')}
           </button>
