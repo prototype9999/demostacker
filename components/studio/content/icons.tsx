@@ -43,6 +43,12 @@ export const Icons = {
   caretUp: (p: IcProps) => <Ic size={14} {...p}><path d="m6 15 6-6 6 6" /></Ic>,
   back: (p: IcProps) => <Ic {...p}><path d="M15 6l-6 6 6 6" /></Ic>,
   download: (p: IcProps) => <Ic size={15} {...p}><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" /></Ic>,
+  copy: (p: IcProps) => (
+    <Ic size={15} {...p}><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></Ic>
+  ),
+  broadcast: (p: IcProps) => (
+    <Ic {...p}><circle cx="12" cy="12" r="2" /><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14" /></Ic>
+  ),
   upload: (p: IcProps) => <Ic {...p}><path d="M12 16V4m0 0L8 8m4-4 4 4M5 20h14" /></Ic>,
   link: (p: IcProps) => (
     <Ic {...p}><path d="M9 15l6-6M10.5 6.5l1.8-1.8a4 4 0 0 1 5.7 5.7l-2.2 2.2M13.5 17.5l-1.8 1.8a4 4 0 0 1-5.7-5.7l2.2-2.2" /></Ic>

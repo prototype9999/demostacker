@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
@@ -12,6 +12,11 @@ import type { DemoListItem } from '@/lib/studio/types'
 import * as XLSX from 'xlsx'
 import { buildOfflineHTML } from '@/lib/offline-html-template'
 import { Icons } from '@/components/studio/content/icons'
+import { ContentThumb } from '@/components/studio/content/ContentThumb'
+
+// The hosted hub that booth/kiosk machines point at. Booth Mode publishes the
+// selected event live and opens this URL.
+const HOSTED_HUB_URL = 'https://demohub-4t005cd2t-prototype9999s-projects.vercel.app/hub/'
 
 function generateId() {
   return Math.random().toString(36).slice(2, 10)
@@ -38,9 +43,9 @@ export default function AdminPage() {
   const [config, setConfig] = useState<AppConfig>({ events: [], activeEventId: '' })
   const [loading, setLoading] = useState(true)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'downloaded'>('idle')
+  const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved')
   const [bundleStatus, setBundleStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
   const [expandedTopic, setExpandedTopic] = useState<string | null>(null)
-  const [offlineMode, setOfflineMode] = useState(false)
   const [editingEventId, setEditingEventId] = useState<string>('')
   const [showNewEventInput, setShowNewEventInput] = useState(false)
   const [newEventName, setNewEventName] = useState('')
@@ -49,6 +54,13 @@ export default function AdminPage() {
   const [pickerTopicId, setPickerTopicId] = useState<string | null>(null)
   // Transient confirmation toast
   const [toastMsg, setToastMsg] = useState('')
+  // Drag-and-drop topic reordering
+  const [dragTopicId, setDragTopicId] = useState<string | null>(null)
+  const [dragOverTopicId, setDragOverTopicId] = useState<string | null>(null)
+  const [topicDraggable, setTopicDraggable] = useState(false)
+  // Auto-save: skip until initial load completes; debounce writes.
+  const loadedRef = useRef(false)
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const toast = useCallback((msg: string) => {
     setToastMsg(msg)
@@ -98,12 +110,12 @@ export default function AdminPage() {
   // Load config once auth is confirmed
   useEffect(() => {
     if (authLoading) return
-    const offline = localStorage.getItem('demostacker_offline_mode') === 'true'
-    setOfflineMode(offline)
     loadConfig(supabase, user).then((cfg) => {
       setConfig(cfg)
       setEditingEventId(cfg.activeEventId || cfg.events[0]?.id || '')
       setLoading(false)
+      // Allow auto-save only after the initial load has populated state.
+      requestAnimationFrame(() => { loadedRef.current = true })
     })
   }, [authLoading, user])
 
@@ -117,10 +129,11 @@ export default function AdminPage() {
 
   // The event currently being edited
   const editingEvent = config.events.find((e) => e.id === editingEventId) ?? config.events[0]
+  // Online/offline is a per-event property; the toggle edits the active event.
+  const offlineMode = !!editingEvent?.offline
 
   const selectEvent = (id: string) => {
     setEditingEventId(id)
-    setConfig((c) => ({ ...c, activeEventId: id }))
     setExpandedTopic(null)
   }
 
@@ -132,7 +145,7 @@ export default function AdminPage() {
       loop_video_url: '',
       topics: [],
     }
-    setConfig((c) => ({ ...c, events: [...c.events, newEvent], activeEventId: newEvent.id }))
+    setConfig((c) => ({ ...c, events: [...c.events, newEvent], activeEventId: c.activeEventId || newEvent.id }))
     setEditingEventId(newEvent.id)
     setNewEventName('')
     setShowNewEventInput(false)
@@ -149,6 +162,28 @@ export default function AdminPage() {
       const remaining = config.events.filter((e) => e.id !== id)
       setEditingEventId(remaining[0]?.id || '')
     }
+  }
+
+  const duplicateEvent = (id: string) => {
+    const src = config.events.find((e) => e.id === id)
+    if (!src) return
+    const newEvent: DemoEvent = {
+      id: generateId(),
+      name: t('content.copyOf', { name: src.name }),
+      loop_video_url: src.loop_video_url,
+      topics: src.topics.map((tp) => ({
+        id: generateId(),
+        name: tp.name,
+        videos: tp.videos.map((v) => ({
+          id: generateId(),
+          title: v.title,
+          url: v.url,
+          content_type: v.content_type,
+        })),
+      })),
+    }
+    setConfig((c) => ({ ...c, events: [...c.events, newEvent], activeEventId: c.activeEventId || newEvent.id }))
+    setEditingEventId(newEvent.id)
   }
 
   const updateEventName = (id: string, name: string) => {
@@ -196,6 +231,25 @@ export default function AdminPage() {
       ;[topics[idx], topics[newIdx]] = [topics[newIdx], topics[idx]]
       return { ...e, topics }
     })
+  }
+
+  const reorderTopic = (fromId: string | null, toId: string) => {
+    if (!fromId || fromId === toId) return
+    updateEditingEvent((e) => {
+      const topics = [...e.topics]
+      const from = topics.findIndex((t) => t.id === fromId)
+      const to = topics.findIndex((t) => t.id === toId)
+      if (from < 0 || to < 0) return e
+      const [moved] = topics.splice(from, 1)
+      topics.splice(to, 0, moved)
+      return { ...e, topics }
+    })
+  }
+
+  const endTopicDrag = () => {
+    setDragTopicId(null)
+    setDragOverTopicId(null)
+    setTopicDraggable(false)
   }
 
   // Video operations
@@ -293,19 +347,34 @@ export default function AdminPage() {
   )
 
   const toggleOfflineMode = useCallback(() => {
-    setOfflineMode((prev) => {
-      const next = !prev
-      localStorage.setItem('demostacker_offline_mode', String(next))
-      return next
-    })
-  }, [])
+    updateEditingEvent((ev) => ({ ...ev, offline: !ev.offline }))
+  }, [updateEditingEvent])
 
-  const saveToApp = useCallback(async () => {
-    await saveConfig(supabase, user, config)
-    setSaveStatus('saved')
-    toast(t('content.savedToast'))
-    setTimeout(() => setSaveStatus('idle'), 3000)
-  }, [config, user, toast, t])
+  // Auto-save: debounce config changes to localStorage + Supabase.
+  useEffect(() => {
+    if (!loadedRef.current) return
+    setSaveState('saving')
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(async () => {
+      await saveConfig(supabase, user, config)
+      setSaveState('saved')
+    }, 900)
+    return () => { if (saveTimer.current) clearTimeout(saveTimer.current) }
+  }, [config, user])
+
+  // Booth Mode — mark the event being edited as the live event (the one the hub
+  // displays), persist it, then open the hosted hub in a new tab. The hub reads
+  // activeEventId from the saved config, so we persist before navigating.
+  const goLive = useCallback(() => {
+    if (!editingEvent) return
+    const next = { ...config, activeEventId: editingEvent.id }
+    setConfig(next)
+    const tab = window.open('about:blank', '_blank')
+    saveConfig(supabase, user, next).finally(() => {
+      if (tab) tab.location.href = HOSTED_HUB_URL
+      else window.open(HOSTED_HUB_URL, '_blank', 'noopener')
+    })
+  }, [config, editingEvent, user])
 
   const downloadConfig = useCallback(() => {
     const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' })
@@ -480,49 +549,20 @@ export default function AdminPage() {
           </div>
           <div className="spacer" />
 
-          <span className="saved-chip"><span className="saved-dot" /> {t('content.allSaved')}</span>
+          <span className="saved-chip">
+            <span className={`saved-dot ${saveState === 'saving' ? 'busy' : ''}`} />
+            {saveState === 'saving' ? t('content.saving') : t('content.allSaved')}
+          </span>
 
-          <button
-            className={`toggle ${online ? 'on' : ''}`}
-            onClick={toggleOfflineMode}
-            title={t('content.modeHint')}
-          >
-            <span className="toggle-track"><span className="toggle-knob" /></span>
-            <Icons.globe size={15} /> {online ? t('admin.onlineMode') : t('admin.offlineMode')}
+          <button className="btn btn-primary" onClick={goLive} disabled={!editingEvent} title={t('content.boothModeHint')}>
+            <Icons.broadcast size={16} /> {t('content.boothMode')}
           </button>
-
-          {online && (
-            <a className="icon-link" href="/hub" target="_blank" rel="noreferrer">
-              {t('admin.viewHub')} <Icons.external />
-            </a>
-          )}
-
-          {offlineMode ? (
-            <>
-              <button className="btn btn-ghost btn-sm" onClick={downloadConfig}>
-                {saveStatus === 'downloaded' ? t('admin.downloaded') : t('admin.configOnly')}
-              </button>
-              <button className="btn btn-primary" onClick={downloadUsbBundle} disabled={bundleStatus === 'loading'}>
-                <Icons.download size={17} /> {bundleLabel}
-              </button>
-            </>
-          ) : (
-            <button className="btn btn-primary" onClick={saveToApp}>
-              <Icons.save size={17} /> {saveStatus === 'saved' ? t('admin.saved') : t('content.saveChanges')}
-            </button>
-          )}
         </div>
 
-        {/* Events */}
-        <div className="card">
-          <div className="card-head">
-            <div>
-              <div className="card-eyebrow">{t('admin.events')}</div>
-              <div className="card-sub" style={{ marginTop: 2 }}>{t('content.eventsSub')}</div>
-            </div>
-          </div>
-          <div className="card-body">
-            <div className="events-row">
+        {/* Events sidebar + main editing column */}
+        <div className="cs-layout">
+          <aside className="events-rail">
+            <div className="rail-list">
               {config.events.map((event) => {
                 const active = event.id === editingEventId
                 return (
@@ -543,11 +583,19 @@ export default function AdminPage() {
                         spellCheck={false}
                         title={t('admin.renameTitle')}
                       />
-                      <span>{event.topics.length} {t('content.topicsWord', { count: event.topics.length })}</span>
+                      <span className="ev-meta">
+                        {event.topics.length} {t('content.topicsWord', { count: event.topics.length })}
+                        {event.id === config.activeEventId && (
+                          <span className="live-pill"><span className="live-dot" />{t('content.live')}</span>
+                        )}
+                      </span>
                     </span>
                     <span className="event-actions">
                       <button className="ev-act" title={t('admin.exportEventTitle')} onClick={(e) => { e.stopPropagation(); exportEvent(event) }}>
                         <Icons.download />
+                      </button>
+                      <button className="ev-act" title={t('admin.duplicateEventTitle')} onClick={(e) => { e.stopPropagation(); duplicateEvent(event.id) }}>
+                        <Icons.copy />
                       </button>
                       {config.events.length > 1 && (
                         <button className="ev-act" title={t('admin.deleteEventTitle')} onClick={(e) => { e.stopPropagation(); deleteEvent(event.id) }}>
@@ -559,7 +607,7 @@ export default function AdminPage() {
                 )
               })}
 
-              {showNewEventInput ? (
+              {showNewEventInput && (
                 <div className="event-card" style={{ cursor: 'default' }}>
                   <span className="event-ic"><Icons.layers size={19} /></span>
                   <span className="event-info">
@@ -580,20 +628,25 @@ export default function AdminPage() {
                     <button className="ev-act" onClick={() => { setShowNewEventInput(false); setNewEventName('') }}><Icons.x /></button>
                   </span>
                 </div>
-              ) : (
+              )}
+            </div>
+
+            <div className="rail-add">
+              {!showNewEventInput && (
                 <button className="event-add" onClick={() => setShowNewEventInput(true)}>
                   <Icons.plus size={17} /> {t('admin.newEvent')}
                 </button>
               )}
-
               <label className="event-add" title={t('admin.importEventTitle')}>
                 <Icons.upload size={16} /> {t('admin.importEvent')}
                 <input type="file" accept=".json" style={{ display: 'none' }} onChange={handleEventImport} />
               </label>
             </div>
+          </aside>
 
+          <div className="cs-main">
             {editingEvent && (
-              <div className="events-foot">
+              <div className="cs-main-head">
                 {t('content.editing')} <b>{editingEvent.name}</b>
                 <span className="dotsep" />
                 <span>{editingEvent.topics.length} {t('content.topicsWord', { count: editingEvent.topics.length })}</span>
@@ -601,8 +654,21 @@ export default function AdminPage() {
                 <span>{itemsTotal} {t('content.itemsTotal')}</span>
               </div>
             )}
-          </div>
-        </div>
+
+            {/* Online / offline mode for this event */}
+            {editingEvent && (
+              <div className="cs-mode-bar">
+                <button
+                  className={`toggle ${online ? 'on' : ''}`}
+                  onClick={toggleOfflineMode}
+                  title={t('content.modeHint')}
+                >
+                  <span className="toggle-track"><span className="toggle-knob" /></span>
+                  <Icons.globe size={15} /> {online ? t('admin.onlineMode') : t('admin.offlineMode')}
+                </button>
+                <span className="cs-mode-hint">{online ? t('content.onlineModeHint') : t('content.offlineModeHint')}</span>
+              </div>
+            )}
 
         {/* Offline setup banner */}
         {offlineMode && (
@@ -618,9 +684,14 @@ export default function AdminPage() {
                 <li>{t('admin.offlineStep3')} <code>demostacker/videos/</code>, <code>demostacker/images/</code>, {t('admin.offlineStep3b')} <code>demostacker/pdfs/</code></li>
                 <li>{t('admin.offlineStep4')} <code>start-windows.bat</code> {t('admin.offlineStep4b')} <code>start-mac.sh</code></li>
               </ol>
-              <button className="btn btn-ghost btn-sm" onClick={downloadUsbBundle} disabled={bundleStatus === 'loading'}>
-                <Icons.download size={15} /> {bundleLabel}
-              </button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button className="btn btn-primary btn-sm" onClick={downloadUsbBundle} disabled={bundleStatus === 'loading'}>
+                  <Icons.download size={15} /> {bundleLabel}
+                </button>
+                <button className="btn btn-ghost btn-sm" onClick={downloadConfig}>
+                  {saveStatus === 'downloaded' ? t('admin.downloaded') : t('admin.configOnly')}
+                </button>
+              </div>
               {bundleStatus === 'error' && (
                 <p style={{ marginTop: 12, fontSize: 12, color: 'var(--rose)' }}>{t('admin.bundleError')}</p>
               )}
@@ -630,36 +701,6 @@ export default function AdminPage() {
 
         {editingEvent && (
           <>
-            {/* Idle loop video */}
-            <div className="card">
-              <div className="card-head"><div>
-                <div className="card-eyebrow">{t('content.idleTitle')}</div>
-                <div className="card-sub" style={{ marginTop: 2 }}>{t('content.idleSub')}</div>
-              </div></div>
-              <div className="card-body">
-                <div className="field">
-                  <span className="fic"><Icons.video size={18} /></span>
-                  {offlineMode && <span className="field-prefix">videos/</span>}
-                  <input
-                    value={offlineMode ? getLocalFilename(editingEvent.loop_video_url) : editingEvent.loop_video_url}
-                    onChange={(e) =>
-                      updateEditingEvent((ev) => ({
-                        ...ev,
-                        loop_video_url: offlineMode
-                          ? (e.target.value ? 'videos/' + e.target.value : '')
-                          : e.target.value,
-                      }))
-                    }
-                    placeholder={offlineMode ? 'intro.mp4' : 'https://vimeo.com/…'}
-                    spellCheck={false}
-                  />
-                  {editingEvent.loop_video_url && (
-                    <span className="field-tag"><Icons.check size={13} /> {t('content.connected')}</span>
-                  )}
-                </div>
-              </div>
-            </div>
-
             {/* Topics */}
             <div className="topics-bar">
               <h2>{t('admin.topics')}</h2>
@@ -671,8 +712,27 @@ export default function AdminPage() {
             {editingEvent.topics.map((topic, idx) => {
               const open = expandedTopic === topic.id
               return (
-                <div key={topic.id} className={`topic ${open ? 'open' : ''}`}>
+                <div
+                  key={topic.id}
+                  className={`topic ${open ? 'open' : ''}${dragTopicId === topic.id ? ' dragging' : ''}${dragOverTopicId === topic.id && dragTopicId !== topic.id ? ' drag-over' : ''}`}
+                  draggable={topicDraggable}
+                  onDragStart={(e) => { setDragTopicId(topic.id); e.dataTransfer.effectAllowed = 'move' }}
+                  onDragOver={(e) => { if (dragTopicId) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (dragOverTopicId !== topic.id) setDragOverTopicId(topic.id) } }}
+                  onDragLeave={() => setDragOverTopicId((id) => (id === topic.id ? null : id))}
+                  onDrop={(e) => { e.preventDefault(); reorderTopic(dragTopicId, topic.id); endTopicDrag() }}
+                  onDragEnd={endTopicDrag}
+                >
                   <div className="topic-row">
+                    <button
+                      className="topic-grip"
+                      title={t('content.dragToReorder')}
+                      aria-label={t('content.dragToReorder')}
+                      onMouseDown={() => setTopicDraggable(true)}
+                      onMouseUp={() => setTopicDraggable(false)}
+                      onClick={(e) => e.preventDefault()}
+                    >
+                      <Icons.grip />
+                    </button>
                     <div className="reorder">
                       <button disabled={idx === 0} onClick={() => moveTopic(topic.id, -1)} title={t('content.moveUp')}><Icons.caretUp /></button>
                       <button disabled={idx === editingEvent.topics.length - 1} onClick={() => moveTopic(topic.id, 1)} title={t('content.moveDown')}><Icons.caretDown /></button>
@@ -700,7 +760,7 @@ export default function AdminPage() {
                         const badge = TYPE_BADGE[video.content_type ?? 'video'] ?? TYPE_BADGE.video
                         return (
                           <div key={video.id} className="item">
-                            <div className="item-thumb"><Icons.film size={16} /></div>
+                            <ContentThumb item={video} />
                             <div className="item-main">
                               <div className="it-nm">
                                 <input value={video.title} onChange={(e) => updateVideo(topic.id, video.id, 'title', e.target.value)} placeholder={t('admin.titlePlaceholder')} spellCheck={false} />
@@ -787,6 +847,36 @@ export default function AdminPage() {
 
             <button className="add-topic-row" onClick={addTopic}><Icons.plus size={18} /> {t('content.addAnother')}</button>
 
+            {/* Loop video */}
+            <div className="card" style={{ marginTop: 22 }}>
+              <div className="card-head"><div>
+                <div className="card-eyebrow">{t('content.idleTitle')}</div>
+                <div className="card-sub" style={{ marginTop: 2 }}>{t('content.idleSub')}</div>
+              </div></div>
+              <div className="card-body">
+                <div className="field">
+                  <span className="fic"><Icons.video size={18} /></span>
+                  {offlineMode && <span className="field-prefix">videos/</span>}
+                  <input
+                    value={offlineMode ? getLocalFilename(editingEvent.loop_video_url) : editingEvent.loop_video_url}
+                    onChange={(e) =>
+                      updateEditingEvent((ev) => ({
+                        ...ev,
+                        loop_video_url: offlineMode
+                          ? (e.target.value ? 'videos/' + e.target.value : '')
+                          : e.target.value,
+                      }))
+                    }
+                    placeholder={offlineMode ? 'intro.mp4' : 'https://vimeo.com/…'}
+                    spellCheck={false}
+                  />
+                  {editingEvent.loop_video_url && (
+                    <span className="field-tag"><Icons.check size={13} /> {t('content.connected')}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
             {/* Bulk import */}
             <div className="card" style={{ marginTop: 22 }}>
               <div className="card-head"><div>
@@ -802,6 +892,8 @@ export default function AdminPage() {
             </div>
           </>
         )}
+          </div>
+        </div>
       </div>
 
       {/* Toast */}

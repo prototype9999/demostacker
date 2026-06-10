@@ -58,19 +58,6 @@ export default function AccountPage() {
     setTimeout(() => setToastMsg(''), 2400)
   }, [])
 
-  // Online mode is an app-wide setting (shared localStorage flag).
-  const [online, setOnline] = useState(true)
-  useEffect(() => {
-    setOnline(localStorage.getItem('demostacker_offline_mode') !== 'true')
-  }, [])
-  const toggleOnline = useCallback(() => {
-    setOnline((prev) => {
-      const next = !prev
-      localStorage.setItem('demostacker_offline_mode', String(!next))
-      return next
-    })
-  }, [])
-
   const [autoplay, setAutoplay] = usePref('demostacker_pref_autoplay', true)
   const [captions, setCaptions] = usePref('demostacker_pref_captions', false)
 
@@ -182,13 +169,6 @@ export default function AccountPage() {
                   <button className={`toggle ${!isLight ? 'on' : ''}`} onClick={() => setLight(!isLight)}>
                     <span className="toggle-track"><span className="toggle-knob" /></span>
                     {!isLight ? t('account.on') : t('account.off')}
-                  </button>
-                </div>
-                <div className="pref-row">
-                  <div className="pr-txt"><b>{t('account.onlineMode')}</b><span>{t('account.onlineModeSub')}</span></div>
-                  <button className={`toggle ${online ? 'on' : ''}`} onClick={toggleOnline}>
-                    <span className="toggle-track"><span className="toggle-knob" /></span>
-                    {online ? t('account.on') : t('account.off')}
                   </button>
                 </div>
                 <div className="pref-row">
