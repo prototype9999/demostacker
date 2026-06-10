@@ -12,6 +12,7 @@ import type { DemoListItem } from '@/lib/studio/types'
 import * as XLSX from 'xlsx'
 import { buildOfflineHTML } from '@/lib/offline-html-template'
 import { Icons } from '@/components/studio/content/icons'
+import { ContentThumb } from '@/components/studio/content/ContentThumb'
 
 // The hosted hub that booth/kiosk machines point at. Booth Mode publishes the
 // selected event live and opens this URL.
@@ -764,7 +765,7 @@ export default function AdminPage() {
                         const badge = TYPE_BADGE[video.content_type ?? 'video'] ?? TYPE_BADGE.video
                         return (
                           <div key={video.id} className="item">
-                            <div className="item-thumb"><Icons.film size={16} /></div>
+                            <ContentThumb item={video} />
                             <div className="item-main">
                               <div className="it-nm">
                                 <input value={video.title} onChange={(e) => updateVideo(topic.id, video.id, 'title', e.target.value)} placeholder={t('admin.titlePlaceholder')} spellCheck={false} />

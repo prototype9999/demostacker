@@ -297,6 +297,7 @@ body { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
 .cs-app .item { display: flex; align-items: center; gap: 13px; background: var(--cs-card); border: 1px solid var(--border); border-radius: var(--r-md); padding: 9px 12px; transition: 0.14s var(--ease); }
 .cs-app .item:hover { border-color: var(--primary-border); box-shadow: var(--sh-sm); }
 .cs-app .item-thumb { width: 52px; height: 36px; border-radius: 8px; flex-shrink: 0; position: relative; overflow: hidden; background: repeating-linear-gradient(135deg, var(--cs-card-2) 0 7px, var(--input-bg) 7px 14px); border: 1px solid var(--border); display: grid; place-items: center; color: var(--ink-3); }
+.cs-app .item-thumb img, .cs-app .item-thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
 .cs-app .item-main { flex: 1; min-width: 0; }
 .cs-app .item-main .it-nm { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
 .cs-app .item-main .it-nm input { font: inherit; color: inherit; background: none; border: none; outline: none; width: 100%; padding: 0; }
