@@ -215,9 +215,10 @@ body { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
 .cs-app .dotsep { width: 3px; height: 3px; border-radius: 99px; background: var(--border); }
 
 /* Events sidebar rail + main editing column */
-.cs-app .cs-layout { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 22px; align-items: start; }
+.cs-app .cs-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 22px; align-items: start; }
 .cs-app .cs-main { min-width: 0; }
 .cs-app .cs-main-head { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.cs-app .cs-mode-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
 .cs-app .cs-main-head b { color: var(--primary-ink); font-weight: 700; }
 
 .cs-app .events-rail { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; background: var(--cs-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--sh-sm); padding: 14px; max-height: calc(100vh - 40px); }

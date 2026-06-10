@@ -527,15 +527,6 @@ export default function AdminPage() {
 
           <span className="saved-chip"><span className="saved-dot" /> {t('content.allSaved')}</span>
 
-          <button
-            className={`toggle ${online ? 'on' : ''}`}
-            onClick={toggleOfflineMode}
-            title={t('content.modeHint')}
-          >
-            <span className="toggle-track"><span className="toggle-knob" /></span>
-            <Icons.globe size={15} /> {online ? t('admin.onlineMode') : t('admin.offlineMode')}
-          </button>
-
           {online && (
             <a className="icon-link" href="/hub" target="_blank" rel="noreferrer">
               {t('admin.viewHub')} <Icons.external />
@@ -654,6 +645,18 @@ export default function AdminPage() {
               </div>
             )}
 
+            {/* Online / offline mode for this event */}
+            <div className="cs-mode-bar">
+              <button
+                className={`toggle ${online ? 'on' : ''}`}
+                onClick={toggleOfflineMode}
+                title={t('content.modeHint')}
+              >
+                <span className="toggle-track"><span className="toggle-knob" /></span>
+                <Icons.globe size={15} /> {online ? t('admin.onlineMode') : t('admin.offlineMode')}
+              </button>
+            </div>
+
         {/* Offline setup banner */}
         {offlineMode && (
           <div className="card">
@@ -680,36 +683,6 @@ export default function AdminPage() {
 
         {editingEvent && (
           <>
-            {/* Idle loop video */}
-            <div className="card">
-              <div className="card-head"><div>
-                <div className="card-eyebrow">{t('content.idleTitle')}</div>
-                <div className="card-sub" style={{ marginTop: 2 }}>{t('content.idleSub')}</div>
-              </div></div>
-              <div className="card-body">
-                <div className="field">
-                  <span className="fic"><Icons.video size={18} /></span>
-                  {offlineMode && <span className="field-prefix">videos/</span>}
-                  <input
-                    value={offlineMode ? getLocalFilename(editingEvent.loop_video_url) : editingEvent.loop_video_url}
-                    onChange={(e) =>
-                      updateEditingEvent((ev) => ({
-                        ...ev,
-                        loop_video_url: offlineMode
-                          ? (e.target.value ? 'videos/' + e.target.value : '')
-                          : e.target.value,
-                      }))
-                    }
-                    placeholder={offlineMode ? 'intro.mp4' : 'https://vimeo.com/…'}
-                    spellCheck={false}
-                  />
-                  {editingEvent.loop_video_url && (
-                    <span className="field-tag"><Icons.check size={13} /> {t('content.connected')}</span>
-                  )}
-                </div>
-              </div>
-            </div>
-
             {/* Topics */}
             <div className="topics-bar">
               <h2>{t('admin.topics')}</h2>
@@ -855,6 +828,36 @@ export default function AdminPage() {
             )}
 
             <button className="add-topic-row" onClick={addTopic}><Icons.plus size={18} /> {t('content.addAnother')}</button>
+
+            {/* Loop video */}
+            <div className="card" style={{ marginTop: 22 }}>
+              <div className="card-head"><div>
+                <div className="card-eyebrow">{t('content.idleTitle')}</div>
+                <div className="card-sub" style={{ marginTop: 2 }}>{t('content.idleSub')}</div>
+              </div></div>
+              <div className="card-body">
+                <div className="field">
+                  <span className="fic"><Icons.video size={18} /></span>
+                  {offlineMode && <span className="field-prefix">videos/</span>}
+                  <input
+                    value={offlineMode ? getLocalFilename(editingEvent.loop_video_url) : editingEvent.loop_video_url}
+                    onChange={(e) =>
+                      updateEditingEvent((ev) => ({
+                        ...ev,
+                        loop_video_url: offlineMode
+                          ? (e.target.value ? 'videos/' + e.target.value : '')
+                          : e.target.value,
+                      }))
+                    }
+                    placeholder={offlineMode ? 'intro.mp4' : 'https://vimeo.com/…'}
+                    spellCheck={false}
+                  />
+                  {editingEvent.loop_video_url && (
+                    <span className="field-tag"><Icons.check size={13} /> {t('content.connected')}</span>
+                  )}
+                </div>
+              </div>
+            </div>
 
             {/* Bulk import */}
             <div className="card" style={{ marginTop: 22 }}>
