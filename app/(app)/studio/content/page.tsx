@@ -562,11 +562,6 @@ export default function AdminPage() {
         {/* Events sidebar + main editing column */}
         <div className="cs-layout">
           <aside className="events-rail">
-            <div className="rail-head">
-              <div className="card-eyebrow">{t('admin.events')}</div>
-              <div className="card-sub" style={{ marginTop: 2 }}>{t('content.eventsSub')}</div>
-            </div>
-
             <div className="rail-list">
               {config.events.map((event) => {
                 const active = event.id === editingEventId
