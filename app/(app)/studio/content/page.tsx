@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
@@ -38,9 +38,9 @@ export default function AdminPage() {
   const [config, setConfig] = useState<AppConfig>({ events: [], activeEventId: '' })
   const [loading, setLoading] = useState(true)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'downloaded'>('idle')
+  const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved')
   const [bundleStatus, setBundleStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
   const [expandedTopic, setExpandedTopic] = useState<string | null>(null)
-  const [offlineMode, setOfflineMode] = useState(false)
   const [editingEventId, setEditingEventId] = useState<string>('')
   const [showNewEventInput, setShowNewEventInput] = useState(false)
   const [newEventName, setNewEventName] = useState('')
@@ -53,6 +53,9 @@ export default function AdminPage() {
   const [dragTopicId, setDragTopicId] = useState<string | null>(null)
   const [dragOverTopicId, setDragOverTopicId] = useState<string | null>(null)
   const [topicDraggable, setTopicDraggable] = useState(false)
+  // Auto-save: skip until initial load completes; debounce writes.
+  const loadedRef = useRef(false)
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const toast = useCallback((msg: string) => {
     setToastMsg(msg)
@@ -102,12 +105,12 @@ export default function AdminPage() {
   // Load config once auth is confirmed
   useEffect(() => {
     if (authLoading) return
-    const offline = localStorage.getItem('demostacker_offline_mode') === 'true'
-    setOfflineMode(offline)
     loadConfig(supabase, user).then((cfg) => {
       setConfig(cfg)
       setEditingEventId(cfg.activeEventId || cfg.events[0]?.id || '')
       setLoading(false)
+      // Allow auto-save only after the initial load has populated state.
+      requestAnimationFrame(() => { loadedRef.current = true })
     })
   }, [authLoading, user])
 
@@ -121,6 +124,8 @@ export default function AdminPage() {
 
   // The event currently being edited
   const editingEvent = config.events.find((e) => e.id === editingEventId) ?? config.events[0]
+  // Online/offline is a per-event property; the toggle edits the active event.
+  const offlineMode = !!editingEvent?.offline
 
   const selectEvent = (id: string) => {
     setEditingEventId(id)
@@ -338,19 +343,25 @@ export default function AdminPage() {
   )
 
   const toggleOfflineMode = useCallback(() => {
-    setOfflineMode((prev) => {
-      const next = !prev
-      localStorage.setItem('demostacker_offline_mode', String(next))
-      return next
-    })
-  }, [])
+    updateEditingEvent((ev) => ({ ...ev, offline: !ev.offline }))
+  }, [updateEditingEvent])
 
-  const saveToApp = useCallback(async () => {
-    await saveConfig(supabase, user, config)
-    setSaveStatus('saved')
-    toast(t('content.savedToast'))
-    setTimeout(() => setSaveStatus('idle'), 3000)
-  }, [config, user, toast, t])
+  // Auto-save: debounce config changes to localStorage + Supabase.
+  useEffect(() => {
+    if (!loadedRef.current) return
+    setSaveState('saving')
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(async () => {
+      await saveConfig(supabase, user, config)
+      setSaveState('saved')
+    }, 900)
+    return () => { if (saveTimer.current) clearTimeout(saveTimer.current) }
+  }, [config, user])
+
+  // Booth Mode — open the live stack in a new tab as a fullscreen kiosk.
+  const openBoothMode = useCallback(() => {
+    window.open('/hub?booth=1', '_blank', 'noopener')
+  }, [])
 
   const downloadConfig = useCallback(() => {
     const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' })
@@ -525,28 +536,18 @@ export default function AdminPage() {
           </div>
           <div className="spacer" />
 
-          <span className="saved-chip"><span className="saved-dot" /> {t('content.allSaved')}</span>
+          <span className="saved-chip">
+            <span className={`saved-dot ${saveState === 'saving' ? 'busy' : ''}`} />
+            {saveState === 'saving' ? t('content.saving') : t('content.allSaved')}
+          </span>
 
-          {online && (
-            <a className="icon-link" href="/hub" target="_blank" rel="noreferrer">
-              {t('admin.viewHub')} <Icons.external />
-            </a>
-          )}
+          <a className="icon-link" href="/hub" target="_blank" rel="noreferrer">
+            {t('admin.viewHub')} <Icons.external />
+          </a>
 
-          {offlineMode ? (
-            <>
-              <button className="btn btn-ghost btn-sm" onClick={downloadConfig}>
-                {saveStatus === 'downloaded' ? t('admin.downloaded') : t('admin.configOnly')}
-              </button>
-              <button className="btn btn-primary" onClick={downloadUsbBundle} disabled={bundleStatus === 'loading'}>
-                <Icons.download size={17} /> {bundleLabel}
-              </button>
-            </>
-          ) : (
-            <button className="btn btn-primary" onClick={saveToApp}>
-              <Icons.save size={17} /> {saveStatus === 'saved' ? t('admin.saved') : t('content.saveChanges')}
-            </button>
-          )}
+          <button className="btn btn-primary" onClick={openBoothMode} title={t('content.boothModeHint')}>
+            <Icons.maximize size={16} /> {t('content.boothMode')}
+          </button>
         </div>
 
         {/* Events sidebar + main editing column */}
@@ -646,16 +647,19 @@ export default function AdminPage() {
             )}
 
             {/* Online / offline mode for this event */}
-            <div className="cs-mode-bar">
-              <button
-                className={`toggle ${online ? 'on' : ''}`}
-                onClick={toggleOfflineMode}
-                title={t('content.modeHint')}
-              >
-                <span className="toggle-track"><span className="toggle-knob" /></span>
-                <Icons.globe size={15} /> {online ? t('admin.onlineMode') : t('admin.offlineMode')}
-              </button>
-            </div>
+            {editingEvent && (
+              <div className="cs-mode-bar">
+                <button
+                  className={`toggle ${online ? 'on' : ''}`}
+                  onClick={toggleOfflineMode}
+                  title={t('content.modeHint')}
+                >
+                  <span className="toggle-track"><span className="toggle-knob" /></span>
+                  <Icons.globe size={15} /> {online ? t('admin.onlineMode') : t('admin.offlineMode')}
+                </button>
+                <span className="cs-mode-hint">{online ? t('content.onlineModeHint') : t('content.offlineModeHint')}</span>
+              </div>
+            )}
 
         {/* Offline setup banner */}
         {offlineMode && (
@@ -671,9 +675,14 @@ export default function AdminPage() {
                 <li>{t('admin.offlineStep3')} <code>demostacker/videos/</code>, <code>demostacker/images/</code>, {t('admin.offlineStep3b')} <code>demostacker/pdfs/</code></li>
                 <li>{t('admin.offlineStep4')} <code>start-windows.bat</code> {t('admin.offlineStep4b')} <code>start-mac.sh</code></li>
               </ol>
-              <button className="btn btn-ghost btn-sm" onClick={downloadUsbBundle} disabled={bundleStatus === 'loading'}>
-                <Icons.download size={15} /> {bundleLabel}
-              </button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button className="btn btn-primary btn-sm" onClick={downloadUsbBundle} disabled={bundleStatus === 'loading'}>
+                  <Icons.download size={15} /> {bundleLabel}
+                </button>
+                <button className="btn btn-ghost btn-sm" onClick={downloadConfig}>
+                  {saveStatus === 'downloaded' ? t('admin.downloaded') : t('admin.configOnly')}
+                </button>
+              </div>
               {bundleStatus === 'error' && (
                 <p style={{ marginTop: 12, fontSize: 12, color: 'var(--rose)' }}>{t('admin.bundleError')}</p>
               )}

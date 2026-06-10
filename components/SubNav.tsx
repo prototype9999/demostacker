@@ -35,7 +35,7 @@ export default function SubNav() {
       { href: '/studio/content', label: t('studio.navContent') },
     ]
     return (
-      <nav className="flex items-center gap-1 px-4" style={navStyle}>
+      <nav className="app-subnav flex items-center gap-1 px-4" style={navStyle}>
         {items.map((item) => {
           const active = pathname === item.href || pathname.startsWith(item.href + '/')
           return (
@@ -54,7 +54,7 @@ export default function SubNav() {
       { mode: 'menu', label: t('hub.viewMenu') },
     ]
     return (
-      <nav className="flex items-center gap-1 px-4 no-select" style={navStyle}>
+      <nav className="app-subnav flex items-center gap-1 px-4 no-select" style={navStyle}>
         {views.map((v) => (
           <button key={v.mode} onClick={() => setViewMode(v.mode)} className={itemBase} style={itemStyle(viewMode === v.mode)}>
             {v.label}

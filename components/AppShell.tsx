@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import SubNav from '@/components/SubNav'
 import LandingScreen from '@/components/LandingScreen'
@@ -15,7 +15,29 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const isHub = pathname === '/hub' || pathname.startsWith('/hub/')
   const isStudio = pathname === '/studio' || pathname.startsWith('/studio/')
 
-  if (isHub && viewMode === 'landing') {
+  // Booth (kiosk) mode: /hub?booth=1 hides the app chrome, shows the live stack
+  // (never the landing screen), and enters fullscreen on the first interaction.
+  const [booth, setBooth] = useState(false)
+  useEffect(() => {
+    const isBooth = isHub && new URLSearchParams(window.location.search).get('booth') === '1'
+    setBooth(isBooth)
+    if (!isBooth) return
+    document.body.classList.add('booth-mode')
+    const enterFs = () => {
+      document.documentElement.requestFullscreen?.().catch(() => {})
+      window.removeEventListener('pointerdown', enterFs)
+      window.removeEventListener('keydown', enterFs)
+    }
+    window.addEventListener('pointerdown', enterFs)
+    window.addEventListener('keydown', enterFs)
+    return () => {
+      document.body.classList.remove('booth-mode')
+      window.removeEventListener('pointerdown', enterFs)
+      window.removeEventListener('keydown', enterFs)
+    }
+  }, [isHub])
+
+  if (isHub && viewMode === 'landing' && !booth) {
     return (
       <div className="h-[calc(100vh-48px)]">
         <LandingScreen />
@@ -29,7 +51,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
       <SubNav />
-      <main className={hasSub ? 'h-[calc(100vh-88px)]' : 'h-[calc(100vh-48px)]'}>
+      <main className={`app-main ${hasSub ? 'h-[calc(100vh-88px)]' : 'h-[calc(100vh-48px)]'}`}>
         {children}
       </main>
     </>

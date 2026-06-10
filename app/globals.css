@@ -160,7 +160,7 @@ body { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
 .cs-app .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
 .cs-app button { font-family: inherit; cursor: pointer; }
 
-.cs-app .page { max-width: 1180px; margin: 0 auto; width: 100%; padding: 38px 28px 90px; }
+.cs-app .page { max-width: 1440px; margin: 0 auto; width: 100%; padding: 38px 32px 90px; }
 .cs-app .page-head { display: flex; align-items: flex-end; gap: 20px; margin-bottom: 30px; flex-wrap: wrap; }
 .cs-app .page-head h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
 .cs-app .page-head p { margin: 6px 0 0; color: var(--ink-2); font-size: 15px; }
@@ -219,6 +219,14 @@ body { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
 .cs-app .cs-main { min-width: 0; }
 .cs-app .cs-main-head { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
 .cs-app .cs-mode-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+.cs-app .cs-mode-hint { font-size: 12.5px; color: var(--ink-3); }
+.cs-app .saved-dot.busy { background: var(--primary); animation: cs-pulse 1s ease-in-out infinite; }
+@keyframes cs-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+/* Booth (kiosk) mode: hide the app chrome and let the hub fill the screen */
+body.booth-mode .app-banner,
+body.booth-mode .app-subnav { display: none !important; }
+body.booth-mode .app-main { height: 100vh !important; }
 .cs-app .cs-main-head b { color: var(--primary-ink); font-weight: 700; }
 
 .cs-app .events-rail { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; background: var(--cs-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--sh-sm); padding: 14px; max-height: calc(100vh - 40px); }
