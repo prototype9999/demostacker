@@ -558,16 +558,15 @@ export default function AdminPage() {
           )}
         </div>
 
-        {/* Events */}
-        <div className="card">
-          <div className="card-head">
-            <div>
+        {/* Events sidebar + main editing column */}
+        <div className="cs-layout">
+          <aside className="events-rail">
+            <div className="rail-head">
               <div className="card-eyebrow">{t('admin.events')}</div>
               <div className="card-sub" style={{ marginTop: 2 }}>{t('content.eventsSub')}</div>
             </div>
-          </div>
-          <div className="card-body">
-            <div className="events-row">
+
+            <div className="rail-list">
               {config.events.map((event) => {
                 const active = event.id === editingEventId
                 return (
@@ -607,7 +606,7 @@ export default function AdminPage() {
                 )
               })}
 
-              {showNewEventInput ? (
+              {showNewEventInput && (
                 <div className="event-card" style={{ cursor: 'default' }}>
                   <span className="event-ic"><Icons.layers size={19} /></span>
                   <span className="event-info">
@@ -628,20 +627,25 @@ export default function AdminPage() {
                     <button className="ev-act" onClick={() => { setShowNewEventInput(false); setNewEventName('') }}><Icons.x /></button>
                   </span>
                 </div>
-              ) : (
+              )}
+            </div>
+
+            <div className="rail-add">
+              {!showNewEventInput && (
                 <button className="event-add" onClick={() => setShowNewEventInput(true)}>
                   <Icons.plus size={17} /> {t('admin.newEvent')}
                 </button>
               )}
-
               <label className="event-add" title={t('admin.importEventTitle')}>
                 <Icons.upload size={16} /> {t('admin.importEvent')}
                 <input type="file" accept=".json" style={{ display: 'none' }} onChange={handleEventImport} />
               </label>
             </div>
+          </aside>
 
+          <div className="cs-main">
             {editingEvent && (
-              <div className="events-foot">
+              <div className="cs-main-head">
                 {t('content.editing')} <b>{editingEvent.name}</b>
                 <span className="dotsep" />
                 <span>{editingEvent.topics.length} {t('content.topicsWord', { count: editingEvent.topics.length })}</span>
@@ -649,8 +653,6 @@ export default function AdminPage() {
                 <span>{itemsTotal} {t('content.itemsTotal')}</span>
               </div>
             )}
-          </div>
-        </div>
 
         {/* Offline setup banner */}
         {offlineMode && (
@@ -869,6 +871,8 @@ export default function AdminPage() {
             </div>
           </>
         )}
+          </div>
+        </div>
       </div>
 
       {/* Toast */}

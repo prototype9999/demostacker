@@ -214,6 +214,33 @@ body { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
 .cs-app .events-foot b { color: var(--primary-ink); font-weight: 700; }
 .cs-app .dotsep { width: 3px; height: 3px; border-radius: 99px; background: var(--border); }
 
+/* Events sidebar rail + main editing column */
+.cs-app .cs-layout { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 22px; align-items: start; }
+.cs-app .cs-main { min-width: 0; }
+.cs-app .cs-main-head { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.cs-app .cs-main-head b { color: var(--primary-ink); font-weight: 700; }
+
+.cs-app .events-rail { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; background: var(--cs-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--sh-sm); padding: 14px; max-height: calc(100vh - 40px); }
+.cs-app .rail-head { display: flex; flex-direction: column; gap: 2px; }
+.cs-app .rail-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; margin: 0 -4px; padding: 2px 4px; }
+.cs-app .rail-add { display: flex; flex-direction: column; gap: 8px; border-top: 1px dashed var(--border); padding-top: 12px; }
+
+/* Reuse .event-card as a slim row inside the rail (overrides the grid-tile styling) */
+.cs-app .events-rail .event-card { width: 100%; min-width: 0; gap: 11px; padding: 9px 11px; border-width: 1px; }
+.cs-app .events-rail .event-card:hover { transform: none; }
+.cs-app .events-rail .event-ic { width: 30px; height: 30px; border-radius: 9px; }
+.cs-app .events-rail .event-actions { margin-left: 4px; opacity: 0; transition: 0.14s var(--ease); }
+.cs-app .events-rail .event-card:hover .event-actions,
+.cs-app .events-rail .event-card.active .event-actions,
+.cs-app .events-rail .event-card:focus-within .event-actions { opacity: 1; }
+.cs-app .events-rail .event-add { width: 100%; justify-content: flex-start; padding: 10px 12px; font-size: 13px; }
+
+@media (max-width: 880px) {
+  .cs-app .cs-layout { grid-template-columns: 1fr; gap: 16px; }
+  .cs-app .events-rail { position: static; max-height: none; }
+  .cs-app .rail-list { max-height: 300px; }
+}
+
 /* idle field */
 .cs-app .field { display: flex; align-items: center; gap: 12px; border: 1.5px solid var(--border); background: var(--input-bg); border-radius: var(--r-md); padding: 4px 5px 4px 15px; transition: 0.16s var(--ease); }
 .cs-app .field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-softer); }
