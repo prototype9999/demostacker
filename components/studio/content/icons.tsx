@@ -46,8 +46,8 @@ export const Icons = {
   copy: (p: IcProps) => (
     <Ic size={15} {...p}><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></Ic>
   ),
-  maximize: (p: IcProps) => (
-    <Ic {...p}><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M16 21h3a2 2 0 0 0 2-2v-3M8 21H5a2 2 0 0 1-2-2v-3" /></Ic>
+  broadcast: (p: IcProps) => (
+    <Ic {...p}><circle cx="12" cy="12" r="2" /><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14" /></Ic>
   ),
   upload: (p: IcProps) => <Ic {...p}><path d="M12 16V4m0 0L8 8m4-4 4 4M5 20h14" /></Ic>,
   link: (p: IcProps) => (

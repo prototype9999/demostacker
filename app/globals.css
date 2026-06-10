@@ -223,10 +223,10 @@ body { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
 .cs-app .saved-dot.busy { background: var(--primary); animation: cs-pulse 1s ease-in-out infinite; }
 @keyframes cs-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 
-/* Booth (kiosk) mode: hide the app chrome and let the hub fill the screen */
-body.booth-mode .app-banner,
-body.booth-mode .app-subnav { display: none !important; }
-body.booth-mode .app-main { height: 100vh !important; }
+/* "Live" badge on the event currently published to the hub */
+.cs-app .ev-meta { display: inline-flex; align-items: center; }
+.cs-app .live-pill { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: rgba(239, 68, 68, 0.12); color: #ef4444; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.cs-app .live-pill .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #ef4444; animation: cs-pulse 1.4s ease-in-out infinite; }
 .cs-app .cs-main-head b { color: var(--primary-ink); font-weight: 700; }
 
 .cs-app .events-rail { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; background: var(--cs-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--sh-sm); padding: 14px; max-height: calc(100vh - 40px); }

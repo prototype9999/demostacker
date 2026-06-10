@@ -51,7 +51,7 @@ export default function Banner() {
 
   return (
     <header
-      className="app-banner relative flex items-center justify-between px-4 h-12 no-select"
+      className="relative flex items-center justify-between px-4 h-12 no-select"
       style={{ backgroundColor: '#14213D' }}
     >
       {/* Left — logo + name */}

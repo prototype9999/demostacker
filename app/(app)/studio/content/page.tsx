@@ -13,6 +13,10 @@ import * as XLSX from 'xlsx'
 import { buildOfflineHTML } from '@/lib/offline-html-template'
 import { Icons } from '@/components/studio/content/icons'
 
+// The hosted hub that booth/kiosk machines point at. Booth Mode publishes the
+// selected event live and opens this URL.
+const HOSTED_HUB_URL = 'https://demohub-4t005cd2t-prototype9999s-projects.vercel.app/hub/'
+
 function generateId() {
   return Math.random().toString(36).slice(2, 10)
 }
@@ -129,7 +133,6 @@ export default function AdminPage() {
 
   const selectEvent = (id: string) => {
     setEditingEventId(id)
-    setConfig((c) => ({ ...c, activeEventId: id }))
     setExpandedTopic(null)
   }
 
@@ -141,7 +144,7 @@ export default function AdminPage() {
       loop_video_url: '',
       topics: [],
     }
-    setConfig((c) => ({ ...c, events: [...c.events, newEvent], activeEventId: newEvent.id }))
+    setConfig((c) => ({ ...c, events: [...c.events, newEvent], activeEventId: c.activeEventId || newEvent.id }))
     setEditingEventId(newEvent.id)
     setNewEventName('')
     setShowNewEventInput(false)
@@ -178,7 +181,7 @@ export default function AdminPage() {
         })),
       })),
     }
-    setConfig((c) => ({ ...c, events: [...c.events, newEvent], activeEventId: newEvent.id }))
+    setConfig((c) => ({ ...c, events: [...c.events, newEvent], activeEventId: c.activeEventId || newEvent.id }))
     setEditingEventId(newEvent.id)
   }
 
@@ -358,10 +361,19 @@ export default function AdminPage() {
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current) }
   }, [config, user])
 
-  // Booth Mode — open the live stack in a new tab as a fullscreen kiosk.
-  const openBoothMode = useCallback(() => {
-    window.open('/hub?booth=1', '_blank', 'noopener')
-  }, [])
+  // Booth Mode — mark the event being edited as the live event (the one the hub
+  // displays), persist it, then open the hosted hub in a new tab. The hub reads
+  // activeEventId from the saved config, so we persist before navigating.
+  const goLive = useCallback(() => {
+    if (!editingEvent) return
+    const next = { ...config, activeEventId: editingEvent.id }
+    setConfig(next)
+    const tab = window.open('about:blank', '_blank')
+    saveConfig(supabase, user, next).finally(() => {
+      if (tab) tab.location.href = HOSTED_HUB_URL
+      else window.open(HOSTED_HUB_URL, '_blank', 'noopener')
+    })
+  }, [config, editingEvent, user])
 
   const downloadConfig = useCallback(() => {
     const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' })
@@ -545,8 +557,8 @@ export default function AdminPage() {
             {t('admin.viewHub')} <Icons.external />
           </a>
 
-          <button className="btn btn-primary" onClick={openBoothMode} title={t('content.boothModeHint')}>
-            <Icons.maximize size={16} /> {t('content.boothMode')}
+          <button className="btn btn-primary" onClick={goLive} disabled={!editingEvent} title={t('content.boothModeHint')}>
+            <Icons.broadcast size={16} /> {t('content.boothMode')}
           </button>
         </div>
 
@@ -579,7 +591,12 @@ export default function AdminPage() {
                         spellCheck={false}
                         title={t('admin.renameTitle')}
                       />
-                      <span>{event.topics.length} {t('content.topicsWord', { count: event.topics.length })}</span>
+                      <span className="ev-meta">
+                        {event.topics.length} {t('content.topicsWord', { count: event.topics.length })}
+                        {event.id === config.activeEventId && (
+                          <span className="live-pill"><span className="live-dot" />{t('content.live')}</span>
+                        )}
+                      </span>
                     </span>
                     <span className="event-actions">
                       <button className="ev-act" title={t('admin.exportEventTitle')} onClick={(e) => { e.stopPropagation(); exportEvent(event) }}>
