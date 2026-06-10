@@ -355,6 +355,7 @@
     "expand": "Développer",
     "moveUp": "Monter",
     "moveDown": "Descendre",
+    "dragToReorder": "Glisser pour réordonner",
     "addAnother": "Ajouter un thème",
     "bulkImportSub": "Importez des thèmes et des éléments en masse depuis un tableur (.xlsx)."
   },

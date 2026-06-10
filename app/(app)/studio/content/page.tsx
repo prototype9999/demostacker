@@ -49,6 +49,10 @@ export default function AdminPage() {
   const [pickerTopicId, setPickerTopicId] = useState<string | null>(null)
   // Transient confirmation toast
   const [toastMsg, setToastMsg] = useState('')
+  // Drag-and-drop topic reordering
+  const [dragTopicId, setDragTopicId] = useState<string | null>(null)
+  const [dragOverTopicId, setDragOverTopicId] = useState<string | null>(null)
+  const [topicDraggable, setTopicDraggable] = useState(false)
 
   const toast = useCallback((msg: string) => {
     setToastMsg(msg)
@@ -218,6 +222,25 @@ export default function AdminPage() {
       ;[topics[idx], topics[newIdx]] = [topics[newIdx], topics[idx]]
       return { ...e, topics }
     })
+  }
+
+  const reorderTopic = (fromId: string | null, toId: string) => {
+    if (!fromId || fromId === toId) return
+    updateEditingEvent((e) => {
+      const topics = [...e.topics]
+      const from = topics.findIndex((t) => t.id === fromId)
+      const to = topics.findIndex((t) => t.id === toId)
+      if (from < 0 || to < 0) return e
+      const [moved] = topics.splice(from, 1)
+      topics.splice(to, 0, moved)
+      return { ...e, topics }
+    })
+  }
+
+  const endTopicDrag = () => {
+    setDragTopicId(null)
+    setDragOverTopicId(null)
+    setTopicDraggable(false)
   }
 
   // Video operations
@@ -696,8 +719,27 @@ export default function AdminPage() {
             {editingEvent.topics.map((topic, idx) => {
               const open = expandedTopic === topic.id
               return (
-                <div key={topic.id} className={`topic ${open ? 'open' : ''}`}>
+                <div
+                  key={topic.id}
+                  className={`topic ${open ? 'open' : ''}${dragTopicId === topic.id ? ' dragging' : ''}${dragOverTopicId === topic.id && dragTopicId !== topic.id ? ' drag-over' : ''}`}
+                  draggable={topicDraggable}
+                  onDragStart={(e) => { setDragTopicId(topic.id); e.dataTransfer.effectAllowed = 'move' }}
+                  onDragOver={(e) => { if (dragTopicId) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (dragOverTopicId !== topic.id) setDragOverTopicId(topic.id) } }}
+                  onDragLeave={() => setDragOverTopicId((id) => (id === topic.id ? null : id))}
+                  onDrop={(e) => { e.preventDefault(); reorderTopic(dragTopicId, topic.id); endTopicDrag() }}
+                  onDragEnd={endTopicDrag}
+                >
                   <div className="topic-row">
+                    <button
+                      className="topic-grip"
+                      title={t('content.dragToReorder')}
+                      aria-label={t('content.dragToReorder')}
+                      onMouseDown={() => setTopicDraggable(true)}
+                      onMouseUp={() => setTopicDraggable(false)}
+                      onClick={(e) => e.preventDefault()}
+                    >
+                      <Icons.grip />
+                    </button>
                     <div className="reorder">
                       <button disabled={idx === 0} onClick={() => moveTopic(topic.id, -1)} title={t('content.moveUp')}><Icons.caretUp /></button>
                       <button disabled={idx === editingEvent.topics.length - 1} onClick={() => moveTopic(topic.id, 1)} title={t('content.moveDown')}><Icons.caretDown /></button>

@@ -355,6 +355,7 @@
     "expand": "Expand",
     "moveUp": "Move up",
     "moveDown": "Move down",
+    "dragToReorder": "Drag to reorder",
     "addAnother": "Add another topic",
     "bulkImportSub": "Import topics & items in bulk from a spreadsheet (.xlsx)."
   },

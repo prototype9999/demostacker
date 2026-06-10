@@ -355,6 +355,7 @@
     "expand": "展開",
     "moveUp": "上へ",
     "moveDown": "下へ",
+    "dragToReorder": "ドラッグして並べ替え",
     "addAnother": "トピックを追加",
     "bulkImportSub": "スプレッドシート（.xlsx）からトピックとアイテムを一括インポートします。"
   },

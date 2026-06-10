@@ -355,6 +355,7 @@
     "expand": "Espandi",
     "moveUp": "Sposta su",
     "moveDown": "Sposta giù",
+    "dragToReorder": "Trascina per riordinare",
     "addAnother": "Aggiungi un altro argomento",
     "bulkImportSub": "Importa argomenti ed elementi in blocco da un foglio di calcolo (.xlsx)."
   },

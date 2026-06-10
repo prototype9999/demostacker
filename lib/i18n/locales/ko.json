@@ -355,6 +355,7 @@
     "expand": "펼치기",
     "moveUp": "위로",
     "moveDown": "아래로",
+    "dragToReorder": "드래그하여 순서 변경",
     "addAnother": "주제 추가",
     "bulkImportSub": "스프레드시트(.xlsx)에서 주제와 항목을 일괄 가져옵니다."
   },

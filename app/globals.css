@@ -233,6 +233,11 @@ body { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
 .cs-app .topic:hover { box-shadow: var(--sh-md); }
 .cs-app .topic.open { box-shadow: var(--sh-md); border-color: var(--primary-border); }
 .cs-app .topic-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.cs-app .topic-grip { width: 20px; height: 28px; border: none; background: none; color: var(--ink-3); display: grid; place-items: center; border-radius: 5px; cursor: grab; flex-shrink: 0; margin-right: -8px; transition: 0.12s var(--ease); }
+.cs-app .topic-grip:hover { background: var(--primary-soft); color: var(--primary-ink); }
+.cs-app .topic-grip:active { cursor: grabbing; }
+.cs-app .topic.dragging { opacity: 0.5; box-shadow: var(--sh-md); }
+.cs-app .topic.drag-over { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-softer); }
 .cs-app .reorder { display: flex; flex-direction: column; gap: 1px; }
 .cs-app .reorder button { width: 22px; height: 17px; border: none; background: none; color: var(--ink-3); display: grid; place-items: center; border-radius: 5px; transition: 0.12s var(--ease); }
 .cs-app .reorder button:hover:not(:disabled) { background: var(--primary-soft); color: var(--primary-ink); }
