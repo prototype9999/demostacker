@@ -13,10 +13,7 @@ import * as XLSX from 'xlsx'
 import { buildOfflineHTML } from '@/lib/offline-html-template'
 import { Icons } from '@/components/studio/content/icons'
 import { ContentThumb } from '@/components/studio/content/ContentThumb'
-
-// The hosted hub that booth/kiosk machines point at. Booth Mode publishes the
-// selected event live and opens this URL.
-const HOSTED_HUB_URL = 'https://demohub-4t005cd2t-prototype9999s-projects.vercel.app/hub/'
+import { boothUrl } from '@/lib/event-url'
 
 function generateId() {
   return Math.random().toString(36).slice(2, 10)
@@ -369,10 +366,11 @@ export default function AdminPage() {
     if (!editingEvent) return
     const next = { ...config, activeEventId: editingEvent.id }
     setConfig(next)
+    const url = boothUrl(window.location.origin, editingEvent)
     const tab = window.open('about:blank', '_blank')
     saveConfig(supabase, user, next).finally(() => {
-      if (tab) tab.location.href = HOSTED_HUB_URL
-      else window.open(HOSTED_HUB_URL, '_blank', 'noopener')
+      if (tab) tab.location.href = url
+      else window.open(url, '_blank', 'noopener')
     })
   }, [config, editingEvent, user])
 

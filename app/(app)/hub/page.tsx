@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useEffect, useState, useCallback } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { AppConfig, Topic, Video, Shape, ToolType } from '@/lib/types'
 import { detectContentType } from '@/lib/content-type'
 import { loadConfig } from '@/lib/config-service'
+import { resolveEvent } from '@/lib/event-url'
 import { supabase } from '@/lib/supabase'
 import TopicSidebar from '@/components/TopicSidebar'
 import ContentViewer from '@/components/ContentViewer'
@@ -18,8 +19,9 @@ const DEFAULT_TOOL: ToolType = 'pen'
 const DEFAULT_COLOR = '#EF4444'
 const DEFAULT_STROKE = 2
 
-export default function HubPage() {
+function HubInner() {
   const router = useRouter()
+  const eventSlugParam = useSearchParams().get('event')
   const { t } = useTranslation()
   const [authLoading, setAuthLoading] = useState(true)
   const [user, setUser] = useState<User | null>(null)
@@ -61,19 +63,18 @@ export default function HubPage() {
     if (authLoading) return
     loadConfig(supabase, user).then((data) => {
       setConfig(data)
-      const activeEvent =
-        data.events.find((e) => e.id === data.activeEventId) ?? data.events[0]
+      const activeEvent = resolveEvent(data.events, eventSlugParam, data.activeEventId)
       if (activeEvent && activeEvent.topics.length > 0) {
         const first = activeEvent.topics[0]
         setActiveTopic(first)
         if (first.videos.length > 0) setActiveVideo(first.videos[0])
       }
     })
-  }, [authLoading, user])
+  }, [authLoading, user, eventSlugParam])
 
   // Derive active event's topics and loop URL
   const activeEvent = config
-    ? (config.events.find((e) => e.id === config.activeEventId) ?? config.events[0])
+    ? (resolveEvent(config.events, eventSlugParam, config.activeEventId) ?? null)
     : null
   const topics = activeEvent?.topics ?? []
   const loopUrl = activeEvent?.loop_video_url ?? ''
@@ -276,5 +277,19 @@ export default function HubPage() {
         />
       )}
     </div>
+  )
+}
+
+export default function HubPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-full items-center justify-center" style={{ background: 'var(--bg)' }}>
+          <div className="text-sm animate-pulse" style={{ color: 'var(--text-dim)' }} />
+        </div>
+      }
+    >
+      <HubInner />
+    </Suspense>
   )
 }
