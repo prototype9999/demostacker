@@ -1,0 +1,33 @@
+// Multi-tenancy domain types. Manually maintained (consistent with lib/studio/types.ts).
+
+/** Per-organization feature flags. Open-ended; `calculator` is the first one. */
+export interface OrgFeatures {
+  calculator?: boolean
+  [key: string]: boolean | undefined
+}
+
+export interface Organization {
+  id: string
+  name: string
+  join_code: string
+  features: OrgFeatures
+  seat_limit: number // 0 = unlimited license
+  created_at: string
+}
+
+export type ProfileRole = 'member' | 'org_admin'
+
+export interface Profile {
+  id: string
+  organization_id: string | null
+  email: string | null
+  full_name: string | null
+  role: ProfileRole
+  is_superadmin: boolean
+  created_at: string
+}
+
+/** A row for the owner admin UI: a profile joined with its org name + seat usage. */
+export interface OrgWithUsage extends Organization {
+  member_count: number
+}

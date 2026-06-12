@@ -2,6 +2,7 @@ import Banner from '@/components/Banner'
 import AppShell from '@/components/AppShell'
 import { I18nProvider } from '@/components/I18nProvider'
 import { ViewModeProvider } from '@/lib/view-mode-context'
+import { OrgProvider } from '@/lib/org-context'
 
 export default function AppLayout({
   children,
@@ -11,8 +12,10 @@ export default function AppLayout({
   return (
     <I18nProvider>
       <ViewModeProvider>
-        <Banner />
-        <AppShell>{children}</AppShell>
+        <OrgProvider>
+          <Banner />
+          <AppShell>{children}</AppShell>
+        </OrgProvider>
       </ViewModeProvider>
     </I18nProvider>
   )

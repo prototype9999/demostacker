@@ -180,7 +180,11 @@
     "noAccount": "Pas encore de compte ?",
     "hasAccount": "Déjà un compte ?",
     "accountCreated": "Compte créé ! Vérifiez votre e-mail pour confirmer, puis connectez-vous.",
-    "somethingWrong": "Une erreur est survenue"
+    "somethingWrong": "Une erreur est survenue",
+    "companyCode": "Code entreprise",
+    "companyCodePlaceholder": "Saisissez votre code entreprise",
+    "invalidCode": "Code entreprise invalide. Veuillez vérifier auprès de votre administrateur.",
+    "seatsFull": "Cet espace de travail a atteint sa limite de licences. Contactez votre administrateur."
   },
   "admin": {
     "addFromDemos": "+ Ajouter depuis les démos",
@@ -395,5 +399,35 @@
     "on": "Activé",
     "off": "Désactivé",
     "signedInAs": "Vous êtes connecté en tant que"
+  },
+  "calculator": {
+    "notAvailableTitle": "Calculateur de ROI indisponible",
+    "notAvailable": "Cette fonctionnalité n'est pas activée pour votre espace de travail. Contactez votre administrateur si vous avez besoin d'un accès."
+  },
+  "orgAdmin": {
+    "title": "Entreprises et licences",
+    "subtitle": "Gérez les organisations, les codes entreprise, les licences et les fonctionnalités.",
+    "newCompany": "Nouvelle entreprise",
+    "name": "Nom",
+    "code": "Code entreprise",
+    "generate": "Générer",
+    "seats": "Sièges",
+    "featureCalculator": "Calculateur de ROI",
+    "create": "Créer",
+    "created": "Entreprise créée",
+    "companies": "Entreprises",
+    "noCompanies": "Aucune entreprise pour l'instant. Créez-en une ci-dessus.",
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "delete": "Supprimer",
+    "deleted": "Entreprise supprimée",
+    "confirmDelete": "Supprimer {{name}} ? Les membres seront désassignés.",
+    "seatsUsage": "{{used}} sièges sur {{limit}} utilisés",
+    "users": "Utilisateurs",
+    "email": "E-mail",
+    "company": "Entreprise",
+    "owner": "Propriétaire",
+    "noCompany": "— Aucune entreprise —",
+    "offline": "Connectez Supabase pour gérer les entreprises."
   }
 }

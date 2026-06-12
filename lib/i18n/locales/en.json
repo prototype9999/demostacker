@@ -180,7 +180,11 @@
     "noAccount": "Don't have an account?",
     "hasAccount": "Already have an account?",
     "accountCreated": "Account created! Check your email to confirm, then sign in.",
-    "somethingWrong": "Something went wrong"
+    "somethingWrong": "Something went wrong",
+    "companyCode": "Company code",
+    "companyCodePlaceholder": "Enter your company code",
+    "invalidCode": "Invalid company code. Please check with your administrator.",
+    "seatsFull": "This workspace has reached its license limit. Contact your administrator."
   },
   "admin": {
     "title": "DemoStacker Admin",
@@ -395,5 +399,35 @@
     "on": "On",
     "off": "Off",
     "signedInAs": "You're signed in as"
+  },
+  "calculator": {
+    "notAvailableTitle": "ROI Calculator not available",
+    "notAvailable": "This feature isn't enabled for your workspace. Contact your administrator if you need access."
+  },
+  "orgAdmin": {
+    "title": "Companies & Licenses",
+    "subtitle": "Manage organizations, company codes, seat licenses and features.",
+    "newCompany": "New company",
+    "name": "Name",
+    "code": "Company code",
+    "generate": "Generate",
+    "seats": "Seats",
+    "featureCalculator": "ROI Calculator",
+    "create": "Create",
+    "created": "Company created",
+    "companies": "Companies",
+    "noCompanies": "No companies yet. Create one above.",
+    "save": "Save",
+    "saved": "Saved",
+    "delete": "Delete",
+    "deleted": "Company deleted",
+    "confirmDelete": "Delete {{name}}? Members will be unassigned.",
+    "seatsUsage": "{{used}} of {{limit}} seats used",
+    "users": "Users",
+    "email": "Email",
+    "company": "Company",
+    "owner": "Owner",
+    "noCompany": "— No company —",
+    "offline": "Connect Supabase to manage companies."
   }
 }

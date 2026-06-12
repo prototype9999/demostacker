@@ -10,15 +10,21 @@ import Link from 'next/link'
 const NAVY   = '#162447'
 const ORANGE = '#F47B20'
 
+// Only honor same-origin relative paths, never absolute/external URLs (open-redirect guard).
+function safeRedirect(value: string | null): string {
+  return value && value.startsWith('/') && !value.startsWith('//') ? value : '/studio'
+}
+
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirect = searchParams.get('redirect') || '/hub'
+  const redirect = safeRedirect(searchParams.get('redirect'))
   const { t } = useTranslation()
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [companyCode, setCompanyCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState<string | null>(null)
@@ -32,7 +38,18 @@ function LoginForm() {
       try {
         if (!supabase) throw new Error('Auth service not configured. Add Supabase environment variables to Vercel.')
         if (mode === 'signup') {
-          const { error } = await supabase.auth.signUp({ email, password })
+          // A valid company code is required to join a workspace. Pre-check it so we
+          // can show a friendly error; the DB trigger remains the authoritative gate.
+          const code = companyCode.trim()
+          const { data: check, error: checkError } = await supabase.rpc('check_company_code', { code })
+          if (checkError) throw checkError
+          if (!check?.valid) { setError(t('login.invalidCode')); return }
+          if (check.seatsAvailable === false) { setError(t('login.seatsFull')); return }
+          const { error } = await supabase.auth.signUp({
+            email,
+            password,
+            options: { data: { company_code: code } },
+          })
           if (error) throw error
           setSuccess(t('login.accountCreated'))
           setMode('signin')
@@ -50,7 +67,7 @@ function LoginForm() {
         setLoading(false)
       }
     },
-    [mode, email, password, redirect, router, t],
+    [mode, email, password, companyCode, redirect, router, t],
   )
 
   const switchMode = useCallback(() => {
@@ -114,7 +131,7 @@ function LoginForm() {
               />
             </div>
 
-            <div style={{ marginBottom: 36 }}>
+            <div style={{ marginBottom: mode === 'signup' ? 28 : 36 }}>
               <label style={labelStyle}>Password</label>
               <input
                 type="password"
@@ -128,6 +145,22 @@ function LoginForm() {
                 onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
               />
             </div>
+
+            {mode === 'signup' && (
+              <div style={{ marginBottom: 36 }}>
+                <label style={labelStyle}>{t('login.companyCode')}</label>
+                <input
+                  type="text"
+                  value={companyCode}
+                  onChange={e => setCompanyCode(e.target.value)}
+                  required
+                  placeholder={t('login.companyCodePlaceholder')}
+                  style={inputStyle}
+                  onFocus={e => { e.currentTarget.style.borderBottomColor = ORANGE }}
+                  onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
+                />
+              </div>
+            )}
 
             {error && (
               <div style={{

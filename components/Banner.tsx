@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation'
 import ThemeToggle from './ThemeToggle'
 import LanguageSelector from './LanguageSelector'
 import { supabase } from '@/lib/supabase'
+import { useOrg } from '@/lib/org-context'
 
 function initialsFrom(value: string): string {
   const parts = value.trim().split(/[\s@.]+/).filter(Boolean)
@@ -17,13 +18,15 @@ function initialsFrom(value: string): string {
 export default function Banner() {
   const { t } = useTranslation()
   const pathname = usePathname()
+  const { hasFeature, isSuperadmin } = useOrg()
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [initials, setInitials] = useState<string | null>(null)
 
+  // The ROI Calculator is a per-organization feature; only show it when enabled.
   const tabs = [
-    { label: t('tabs.hub'), href: '/hub' },
-    { label: t('tabs.calculator'), href: '/calculator' },
     { label: t('tabs.studio'), href: '/studio' },
+    ...(hasFeature('calculator') ? [{ label: t('tabs.calculator'), href: '/calculator' }] : []),
+    { label: t('tabs.hub'), href: '/hub' },
   ]
 
   // Keep the profile avatar's initials in sync with the signed-in user.
@@ -55,7 +58,7 @@ export default function Banner() {
       style={{ backgroundColor: '#14213D' }}
     >
       {/* Left — logo + name */}
-      <Link href="/hub" className="flex items-center gap-2.5 z-10" style={{ textDecoration: 'none' }}>
+      <Link href="/studio" className="flex items-center gap-2.5 z-10" style={{ textDecoration: 'none' }}>
         <Image
           src="/favicon.png"
           alt="DemoStacker"
@@ -115,6 +118,18 @@ export default function Banner() {
             </svg>
           )}
         </button>
+        {isSuperadmin && (
+          <Link
+            href="/admin"
+            title={t('banner.admin')}
+            className="text-xs font-semibold px-2 py-1 rounded transition-colors"
+            style={{ color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}
+            onMouseEnter={(e) => { e.currentTarget.style.color = '#fff' }}
+            onMouseLeave={(e) => { e.currentTarget.style.color = 'rgba(255,255,255,0.55)' }}
+          >
+            {t('banner.admin')}
+          </Link>
+        )}
         <Link
           href="/account"
           title={t('banner.account')}

@@ -180,7 +180,11 @@
     "noAccount": "Non hai un account?",
     "hasAccount": "Hai già un account?",
     "accountCreated": "Account creato! Controlla la tua e-mail per confermare, poi accedi.",
-    "somethingWrong": "Qualcosa è andato storto"
+    "somethingWrong": "Qualcosa è andato storto",
+    "companyCode": "Codice azienda",
+    "companyCodePlaceholder": "Inserisci il codice della tua azienda",
+    "invalidCode": "Codice azienda non valido. Verifica con il tuo amministratore.",
+    "seatsFull": "Questo spazio di lavoro ha raggiunto il limite di licenze. Contatta il tuo amministratore."
   },
   "admin": {
     "addFromDemos": "+ Aggiungi dalle demo",
@@ -395,5 +399,35 @@
     "on": "Attivo",
     "off": "Disattivo",
     "signedInAs": "Hai effettuato l'accesso come"
+  },
+  "calculator": {
+    "notAvailableTitle": "Calcolatore ROI non disponibile",
+    "notAvailable": "Questa funzione non è abilitata per il tuo spazio di lavoro. Contatta il tuo amministratore se ti serve l'accesso."
+  },
+  "orgAdmin": {
+    "title": "Aziende e licenze",
+    "subtitle": "Gestisci organizzazioni, codici azienda, licenze e funzionalità.",
+    "newCompany": "Nuova azienda",
+    "name": "Nome",
+    "code": "Codice azienda",
+    "generate": "Genera",
+    "seats": "Posti",
+    "featureCalculator": "Calcolatore ROI",
+    "create": "Crea",
+    "created": "Azienda creata",
+    "companies": "Aziende",
+    "noCompanies": "Ancora nessuna azienda. Creane una sopra.",
+    "save": "Salva",
+    "saved": "Salvato",
+    "delete": "Elimina",
+    "deleted": "Azienda eliminata",
+    "confirmDelete": "Eliminare {{name}}? I membri verranno rimossi dall’assegnazione.",
+    "seatsUsage": "{{used}} di {{limit}} posti utilizzati",
+    "users": "Utenti",
+    "email": "E-mail",
+    "company": "Azienda",
+    "owner": "Proprietario",
+    "noCompany": "— Nessuna azienda —",
+    "offline": "Collega Supabase per gestire le aziende."
   }
 }
