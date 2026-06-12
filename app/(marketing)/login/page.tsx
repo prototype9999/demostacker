@@ -49,7 +49,7 @@ function LoginForm() {
           if (checkError) throw checkError
           if (!check?.valid) { setError(t('login.invalidCode')); return }
           if (check.seatsAvailable === false) { setError(t('login.seatsFull')); return }
-          const { error } = await supabase.auth.signUp({
+          const { data: signUpData, error } = await supabase.auth.signUp({
             email,
             password,
             options: {
@@ -62,8 +62,24 @@ function LoginForm() {
             },
           })
           if (error) throw error
+
+          // Supabase returned a session immediately (email confirmation disabled
+          // in Auth settings) — go straight into the app.
+          if (signUpData?.session) {
+            router.push(redirect)
+            return
+          }
+
+          // No immediate session: show success, switch to sign-in tab, then
+          // attempt auto sign-in after 2.5 s. Succeeds once the user confirms
+          // their email; they can also sign in manually after confirming.
           setSuccess(t('login.accountCreated'))
           setMode('signin')
+          const sc = supabase
+          setTimeout(async () => {
+            const { error: siErr } = await sc.auth.signInWithPassword({ email, password })
+            if (!siErr) router.push(redirect)
+          }, 2500)
         } else {
           const { error } = await supabase.auth.signInWithPassword({ email, password })
           if (error) throw error

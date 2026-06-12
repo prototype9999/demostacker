@@ -149,6 +149,18 @@ export default function AccountPage() {
 
           {/* details */}
           <div>
+            {user && !user.email_confirmed_at && (
+              <div className="card" style={{ border: '1.5px solid #f59e0b', background: 'rgba(245,158,11,0.06)', marginBottom: 0 }}>
+                <div className="card-body" style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '16px 20px' }}>
+                  <span style={{ fontSize: 20, lineHeight: 1, marginTop: 1 }}>✉</span>
+                  <div>
+                    <b style={{ fontSize: 14, color: '#92400e', display: 'block' }}>{t('account.verifyEmail')}</b>
+                    <span style={{ fontSize: 13, color: '#78350f' }}>{t('account.verifyEmailSub')}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="card">
               <div className="card-head"><div>
                 <div className="card-eyebrow">{t('account.profile')}</div>
