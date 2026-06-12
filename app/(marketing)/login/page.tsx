@@ -21,10 +21,12 @@ function LoginForm() {
   const redirect = safeRedirect(searchParams.get('redirect'))
   const { t } = useTranslation()
 
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [mode, setMode] = useState<'signin' | 'signup'>(
+    searchParams.get('mode') === 'signup' ? 'signup' : 'signin'
+  )
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [companyCode, setCompanyCode] = useState('')
+  const [companyCode, setCompanyCode] = useState(searchParams.get('code') ?? '')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState<string | null>(null)
@@ -48,7 +50,10 @@ function LoginForm() {
           const { error } = await supabase.auth.signUp({
             email,
             password,
-            options: { data: { company_code: code } },
+            options: {
+              data: { company_code: code },
+              emailRedirectTo: `${window.location.origin}/login`,
+            },
           })
           if (error) throw error
           setSuccess(t('login.accountCreated'))
