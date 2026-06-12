@@ -21,10 +21,14 @@ function LoginForm() {
   const redirect = safeRedirect(searchParams.get('redirect'))
   const { t } = useTranslation()
 
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [mode, setMode] = useState<'signin' | 'signup'>(
+    searchParams.get('mode') === 'signup' ? 'signup' : 'signin'
+  )
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [companyCode, setCompanyCode] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [companyName, setCompanyName] = useState('')
+  const [companyCode, setCompanyCode] = useState(searchParams.get('code') ?? '')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState<string | null>(null)
@@ -45,14 +49,37 @@ function LoginForm() {
           if (checkError) throw checkError
           if (!check?.valid) { setError(t('login.invalidCode')); return }
           if (check.seatsAvailable === false) { setError(t('login.seatsFull')); return }
-          const { error } = await supabase.auth.signUp({
+          const { data: signUpData, error } = await supabase.auth.signUp({
             email,
             password,
-            options: { data: { company_code: code } },
+            options: {
+              data: {
+                company_code: code,
+                full_name: fullName.trim(),
+                company_name: companyName.trim(),
+              },
+              emailRedirectTo: `${window.location.origin}/login`,
+            },
           })
           if (error) throw error
+
+          // Supabase returned a session immediately (email confirmation disabled
+          // in Auth settings) — go straight into the app.
+          if (signUpData?.session) {
+            router.push(redirect)
+            return
+          }
+
+          // No immediate session: show success, switch to sign-in tab, then
+          // attempt auto sign-in after 2.5 s. Succeeds once the user confirms
+          // their email; they can also sign in manually after confirming.
           setSuccess(t('login.accountCreated'))
           setMode('signin')
+          const sc = supabase
+          setTimeout(async () => {
+            const { error: siErr } = await sc.auth.signInWithPassword({ email, password })
+            if (!siErr) router.push(redirect)
+          }, 2500)
         } else {
           const { error } = await supabase.auth.signInWithPassword({ email, password })
           if (error) throw error
@@ -67,7 +94,7 @@ function LoginForm() {
         setLoading(false)
       }
     },
-    [mode, email, password, companyCode, redirect, router, t],
+    [mode, email, password, fullName, companyName, companyCode, redirect, router, t],
   )
 
   const switchMode = useCallback(() => {
@@ -147,19 +174,47 @@ function LoginForm() {
             </div>
 
             {mode === 'signup' && (
-              <div style={{ marginBottom: 36 }}>
-                <label style={labelStyle}>{t('login.companyCode')}</label>
-                <input
-                  type="text"
-                  value={companyCode}
-                  onChange={e => setCompanyCode(e.target.value)}
-                  required
-                  placeholder={t('login.companyCodePlaceholder')}
-                  style={inputStyle}
-                  onFocus={e => { e.currentTarget.style.borderBottomColor = ORANGE }}
-                  onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
-                />
-              </div>
+              <>
+                <div style={{ marginBottom: 28 }}>
+                  <label style={labelStyle}>{t('login.name')}</label>
+                  <input
+                    type="text"
+                    value={fullName}
+                    onChange={e => setFullName(e.target.value)}
+                    required
+                    placeholder={t('login.namePlaceholder')}
+                    style={inputStyle}
+                    onFocus={e => { e.currentTarget.style.borderBottomColor = ORANGE }}
+                    onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
+                  />
+                </div>
+                <div style={{ marginBottom: 28 }}>
+                  <label style={labelStyle}>{t('login.companyName')}</label>
+                  <input
+                    type="text"
+                    value={companyName}
+                    onChange={e => setCompanyName(e.target.value)}
+                    required
+                    placeholder={t('login.companyNamePlaceholder')}
+                    style={inputStyle}
+                    onFocus={e => { e.currentTarget.style.borderBottomColor = ORANGE }}
+                    onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
+                  />
+                </div>
+                <div style={{ marginBottom: 36 }}>
+                  <label style={labelStyle}>{t('login.companyCode')}</label>
+                  <input
+                    type="text"
+                    value={companyCode}
+                    onChange={e => setCompanyCode(e.target.value)}
+                    required
+                    placeholder={t('login.companyCodePlaceholder')}
+                    style={inputStyle}
+                    onFocus={e => { e.currentTarget.style.borderBottomColor = ORANGE }}
+                    onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
+                  />
+                </div>
+              </>
             )}
 
             {error && (
