@@ -22,6 +22,7 @@ export interface Profile {
   organization_id: string | null
   email: string | null
   full_name: string | null
+  company_name: string | null
   role: ProfileRole
   is_superadmin: boolean
   created_at: string
