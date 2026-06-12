@@ -67,15 +67,20 @@ export async function listProfiles(client: SupabaseClient): Promise<Profile[]> {
   return (data ?? []) as Profile[]
 }
 
-/** Move a user into an organization (or clear membership with null). */
+/**
+ * Move a user into an organization (or clear membership with null).
+ * Routed through a SECURITY DEFINER RPC: direct UPDATEs to profiles.organization_id
+ * are blocked for the `authenticated` role (column-level grants prevent privilege
+ * escalation), so the owner reassigns via this owner-checked function.
+ */
 export async function setProfileOrganization(
   client: SupabaseClient,
   userId: string,
   organizationId: string | null,
 ): Promise<void> {
-  const { error } = await client
-    .from('profiles')
-    .update({ organization_id: organizationId })
-    .eq('id', userId)
+  const { error } = await client.rpc('admin_set_user_organization', {
+    target_user: userId,
+    target_org: organizationId,
+  })
   if (error) throw error
 }

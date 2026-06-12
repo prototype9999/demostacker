@@ -41,6 +41,13 @@ interface RequestPayload {
   salespersonEmail?: string
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MAX_PDF_BYTES = 5_000_000 // ~5 MB of base64
+
+function isEmail(v: unknown): v is string {
+  return typeof v === 'string' && EMAIL_RE.test(v)
+}
+
 function fmt(n: number): string {
   if (n >= 1_000_000) return '$' + (n / 1_000_000).toFixed(1) + 'M'
   if (n >= 1_000) return '$' + Math.round(n / 1_000) + 'K'
@@ -117,16 +124,41 @@ serve(async (req) => {
   }
 
   try {
+    // Require an authenticated user — the calculator is auth-gated, so the salesperson's
+    // JWT is always present. This blocks anonymous abuse of the email/lead pipeline.
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401,
+      })
+    }
+    const anonClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    const { data: authData } = await anonClient.auth.getUser(authHeader.replace('Bearer ', ''))
+    const userId = authData?.user?.id ?? null
+    if (!userId) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401,
+      })
+    }
+
     const payload: RequestPayload = await req.json()
     const { lead, pdfBase64, pdfFilename, salespersonEmail } = payload
 
-    // Extract user_id from JWT if the request is authenticated
-    let userId: string | null = null
-    const authHeader = req.headers.get('Authorization')
-    if (authHeader) {
-      const anonClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      const { data } = await anonClient.auth.getUser(authHeader.replace('Bearer ', ''))
-      userId = data?.user?.id ?? null
+    // Input validation.
+    if (!lead || !isEmail(lead.email)) {
+      return new Response(JSON.stringify({ error: 'A valid recipient email is required' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400,
+      })
+    }
+    if (salespersonEmail !== undefined && !isEmail(salespersonEmail)) {
+      return new Response(JSON.stringify({ error: 'Invalid salesperson email' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400,
+      })
+    }
+    if (typeof pdfBase64 !== 'string' || pdfBase64.length > MAX_PDF_BYTES) {
+      return new Response(JSON.stringify({ error: 'Report attachment missing or too large' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 413,
+      })
     }
 
     // Persist lead to Supabase using service-role client (bypasses RLS)
@@ -186,8 +218,11 @@ serve(async (req) => {
     })
 
     if (!resendRes.ok) {
-      const errorBody = await resendRes.text()
-      throw new Error(`Resend API error ${resendRes.status}: ${errorBody}`)
+      // Log details server-side; return a generic message to the client.
+      console.error('Resend API error', resendRes.status, await resendRes.text())
+      return new Response(JSON.stringify({ error: 'Failed to send report' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 502,
+      })
     }
 
     return new Response(JSON.stringify({ success: true }), {
@@ -197,7 +232,7 @@ serve(async (req) => {
   } catch (err) {
     console.error('send-roi-report error:', err)
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : 'Unknown error' }),
+      JSON.stringify({ error: 'Failed to send report' }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
     )
   }

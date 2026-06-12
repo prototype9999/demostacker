@@ -10,10 +10,15 @@ import Link from 'next/link'
 const NAVY   = '#162447'
 const ORANGE = '#F47B20'
 
+// Only honor same-origin relative paths, never absolute/external URLs (open-redirect guard).
+function safeRedirect(value: string | null): string {
+  return value && value.startsWith('/') && !value.startsWith('//') ? value : '/studio'
+}
+
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirect = searchParams.get('redirect') || '/studio'
+  const redirect = safeRedirect(searchParams.get('redirect'))
   const { t } = useTranslation()
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
