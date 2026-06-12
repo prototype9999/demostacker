@@ -21,9 +21,9 @@ export default function Banner() {
   const [initials, setInitials] = useState<string | null>(null)
 
   const tabs = [
-    { label: t('tabs.hub'), href: '/hub' },
-    { label: t('tabs.calculator'), href: '/calculator' },
     { label: t('tabs.studio'), href: '/studio' },
+    { label: t('tabs.calculator'), href: '/calculator' },
+    { label: t('tabs.hub'), href: '/hub' },
   ]
 
   // Keep the profile avatar's initials in sync with the signed-in user.

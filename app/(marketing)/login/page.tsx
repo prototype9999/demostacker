@@ -13,7 +13,7 @@ const ORANGE = '#F47B20'
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirect = searchParams.get('redirect') || '/hub'
+  const redirect = searchParams.get('redirect') || '/studio'
   const { t } = useTranslation()
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
