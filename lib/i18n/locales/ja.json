@@ -180,7 +180,11 @@
     "noAccount": "アカウントをお持ちでない方は",
     "hasAccount": "すでにアカウントをお持ちの方は",
     "accountCreated": "アカウントが作成されました！メールを確認して確認後、サインインしてください。",
-    "somethingWrong": "問題が発生しました"
+    "somethingWrong": "問題が発生しました",
+    "companyCode": "会社コード",
+    "companyCodePlaceholder": "会社コードを入力してください",
+    "invalidCode": "会社コードが無効です。管理者にご確認ください。",
+    "seatsFull": "このワークスペースはライセンスの上限に達しました。管理者にお問い合わせください。"
   },
   "admin": {
     "addFromDemos": "＋ デモから追加",
@@ -395,5 +399,35 @@
     "on": "オン",
     "off": "オフ",
     "signedInAs": "ログイン中のアカウント:"
+  },
+  "calculator": {
+    "notAvailableTitle": "ROI計算ツールは利用できません",
+    "notAvailable": "この機能はお使いのワークスペースで有効になっていません。アクセスが必要な場合は管理者にお問い合わせください。"
+  },
+  "orgAdmin": {
+    "title": "会社とライセンス",
+    "subtitle": "組織、会社コード、シートライセンス、機能を管理します。",
+    "newCompany": "新しい会社",
+    "name": "名前",
+    "code": "会社コード",
+    "generate": "生成",
+    "seats": "シート数",
+    "featureCalculator": "ROI計算ツール",
+    "create": "作成",
+    "created": "会社を作成しました",
+    "companies": "会社",
+    "noCompanies": "まだ会社がありません。上で作成してください。",
+    "save": "保存",
+    "saved": "保存しました",
+    "delete": "削除",
+    "deleted": "会社を削除しました",
+    "confirmDelete": "{{name}} を削除しますか？メンバーの割り当ては解除されます。",
+    "seatsUsage": "{{limit}} 席中 {{used}} 席を使用中",
+    "users": "ユーザー",
+    "email": "メール",
+    "company": "会社",
+    "owner": "オーナー",
+    "noCompany": "— 会社なし —",
+    "offline": "会社を管理するには Supabase に接続してください。"
   }
 }

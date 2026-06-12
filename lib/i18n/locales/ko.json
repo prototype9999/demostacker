@@ -180,7 +180,11 @@
     "noAccount": "계정이 없으신가요?",
     "hasAccount": "이미 계정이 있으신가요?",
     "accountCreated": "계정이 생성되었습니다! 이메일을 확인하여 인증 후 로그인하세요.",
-    "somethingWrong": "문제가 발생했습니다"
+    "somethingWrong": "문제가 발생했습니다",
+    "companyCode": "회사 코드",
+    "companyCodePlaceholder": "회사 코드를 입력하세요",
+    "invalidCode": "회사 코드가 잘못되었습니다. 관리자에게 문의하세요.",
+    "seatsFull": "이 워크스페이스가 라이선스 한도에 도달했습니다. 관리자에게 문의하세요."
   },
   "admin": {
     "addFromDemos": "+ 데모에서 추가",
@@ -395,5 +399,35 @@
     "on": "켜짐",
     "off": "꺼짐",
     "signedInAs": "다음 계정으로 로그인됨:"
+  },
+  "calculator": {
+    "notAvailableTitle": "ROI 계산기를 사용할 수 없습니다",
+    "notAvailable": "이 기능은 워크스페이스에서 활성화되어 있지 않습니다. 액세스가 필요하면 관리자에게 문의하세요."
+  },
+  "orgAdmin": {
+    "title": "회사 및 라이선스",
+    "subtitle": "조직, 회사 코드, 좌석 라이선스 및 기능을 관리합니다.",
+    "newCompany": "새 회사",
+    "name": "이름",
+    "code": "회사 코드",
+    "generate": "생성",
+    "seats": "좌석 수",
+    "featureCalculator": "ROI 계산기",
+    "create": "생성",
+    "created": "회사가 생성되었습니다",
+    "companies": "회사",
+    "noCompanies": "아직 회사가 없습니다. 위에서 만들어 보세요.",
+    "save": "저장",
+    "saved": "저장되었습니다",
+    "delete": "삭제",
+    "deleted": "회사가 삭제되었습니다",
+    "confirmDelete": "{{name}}을(를) 삭제하시겠습니까? 구성원의 할당이 해제됩니다.",
+    "seatsUsage": "{{limit}}석 중 {{used}}석 사용 중",
+    "users": "사용자",
+    "email": "이메일",
+    "company": "회사",
+    "owner": "소유자",
+    "noCompany": "— 회사 없음 —",
+    "offline": "회사를 관리하려면 Supabase를 연결하세요."
   }
 }
