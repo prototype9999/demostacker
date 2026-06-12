@@ -58,7 +58,7 @@ export default function Banner() {
       style={{ backgroundColor: '#14213D' }}
     >
       {/* Left — logo + name */}
-      <Link href="/hub" className="flex items-center gap-2.5 z-10" style={{ textDecoration: 'none' }}>
+      <Link href="/studio" className="flex items-center gap-2.5 z-10" style={{ textDecoration: 'none' }}>
         <Image
           src="/favicon.png"
           alt="DemoStacker"
