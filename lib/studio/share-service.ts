@@ -134,19 +134,34 @@ export async function sendShareInvite(
 
 // ─── Recipient-side: resolve token + render + track ──────────────────────────
 
-/** Read an ACTIVE share directly by its share_token (anon, via public-read RLS). */
+/**
+ * Resolve an ACTIVE share by its token via a token-gated SECURITY DEFINER RPC.
+ * Direct SELECT on `shares` is owner-only (no broad public-read policy), so this
+ * is the sole anon read path and returns only viewer-safe fields (no user_id).
+ */
 export async function getShareByToken(
   client: SupabaseClient,
   token: string,
 ): Promise<Share | null> {
-  const { data, error } = await client
-    .from('shares')
-    .select('*')
-    .eq('share_token', token)
-    .eq('status', 'active')
-    .single()
-  if (error) return null
-  return data as Share
+  const { data, error } = await client.rpc('get_share_by_token', { p_token: token })
+  const row = Array.isArray(data) ? data[0] : data
+  if (error || !row) return null
+  return {
+    id: row.id,
+    title: row.title,
+    target_kind: row.target_kind,
+    audience: row.audience,
+    demo_id: row.demo_id ?? null,
+    stack_snapshot: row.stack_snapshot ?? null,
+    brand_snapshot: row.brand_snapshot ?? null,
+    // Fields not exposed to viewers (kept for type-compatibility only).
+    user_id: '',
+    share_token: token,
+    brand_profile_id: null,
+    status: 'active',
+    created_at: '',
+    updated_at: '',
+  } as Share
 }
 
 /**
