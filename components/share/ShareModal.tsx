@@ -1,13 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import type { DemoEvent } from '@/lib/types'
-import { createShare, shareLink, sendShareInvite } from '@/lib/studio/share-service'
+import { createShare, shareLink, sendShareInvite, listShares, updateShareSnapshot } from '@/lib/studio/share-service'
+import { listBrandProfiles } from '@/lib/studio/brand-service'
 import { errorMessage } from '@/lib/studio/demo-service'
 import type { Share } from '@/lib/studio/share-types'
+import type { BrandProfile } from '@/lib/studio/brand-types'
 
 export type ShareTarget =
   | { kind: 'demo'; demoId: string; title: string }
@@ -38,6 +40,43 @@ export default function ShareModal({
   const [copied, setCopied] = useState(false)
   const [emailsRaw, setEmailsRaw] = useState('')
   const [sentCount, setSentCount] = useState<number | null>(null)
+  const [brands, setBrands] = useState<BrandProfile[]>([])
+  const [brandId, setBrandId] = useState<string>('')
+  const [staleShareIds, setStaleShareIds] = useState<string[]>([])
+  const [refreshed, setRefreshed] = useState(false)
+
+  useEffect(() => {
+    if (!supabase) return
+    listBrandProfiles(supabase, user).then(setBrands).catch(() => setBrands([]))
+    // For stacks, find existing active shares of this stack so their frozen
+    // snapshot can be refreshed to the current content.
+    if (target.kind === 'stack') {
+      listShares(supabase, user)
+        .then((all) =>
+          setStaleShareIds(
+            all
+              .filter((s) => s.status === 'active' && s.target_kind === 'stack' && s.stack_snapshot?.id === target.stack.id)
+              .map((s) => s.id),
+          ),
+        )
+        .catch(() => setStaleShareIds([]))
+    }
+  }, [user, target])
+
+  const refreshSnapshots = async () => {
+    if (!supabase || target.kind !== 'stack') return
+    const client = supabase
+    const stack = target.stack
+    setBusy(true)
+    try {
+      await Promise.all(staleShareIds.map((id) => updateShareSnapshot(client, id, stack)))
+      setRefreshed(true)
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const newShare = (audience: 'public' | 'invite') =>
     createShare(supabase!, user, {
@@ -46,6 +85,7 @@ export default function ShareModal({
       title: target.title,
       demoId: target.kind === 'demo' ? target.demoId : undefined,
       stack: target.kind === 'stack' ? target.stack : undefined,
+      brand: brands.find((b) => b.id === brandId) ?? null,
     })
 
   const createPublic = async () => {
@@ -192,17 +232,41 @@ export default function ShareModal({
 
           {error && <p className="text-xs mt-3" style={{ color: '#dc2626' }}>{error}</p>}
 
-          {/* Phase 2: brand profile picker */}
+          {/* Brand profile picker — personalized landing page */}
           <div className="mt-5 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
             <label className="text-xs font-semibold" style={{ color: 'var(--text-dim)' }}>{t('share.brandLabel')}</label>
             <select
-              disabled
-              className="w-full mt-1 px-3 py-2 rounded-md text-sm opacity-60"
-              style={{ background: 'var(--bg)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}
+              value={brandId}
+              onChange={(e) => setBrandId(e.target.value)}
+              className="w-full mt-1 px-3 py-2 rounded-md text-sm"
+              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
             >
-              <option>{t('share.brandComingSoon')}</option>
+              <option value="">{t('share.brandDefault')}</option>
+              {brands.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
             </select>
+            {brands.length === 0 && (
+              <p className="text-[11px] mt-1" style={{ color: 'var(--text-dim)' }}>{t('share.brandHint')}</p>
+            )}
           </div>
+
+          {/* Stack snapshot refresh — push current content to already-sent links */}
+          {target.kind === 'stack' && staleShareIds.length > 0 && (
+            <div className="mt-4 pt-4 flex items-center justify-between gap-3" style={{ borderTop: '1px solid var(--border)' }}>
+              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                {t('share.refreshHint', { count: staleShareIds.length })}
+              </span>
+              <button
+                onClick={refreshSnapshots}
+                disabled={busy || refreshed}
+                className="px-3 py-1.5 rounded-md text-xs font-medium shrink-0 disabled:opacity-50"
+                style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
+              >
+                {refreshed ? t('share.refreshed') : t('share.refresh')}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

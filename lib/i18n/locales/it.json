@@ -127,7 +127,8 @@
     "backToDemos": "Torna alle demo",
     "preview": "Anteprima",
     "exitPreview": "Esci dall'anteprima",
-    "navAnalytics": "Analisi"
+    "navAnalytics": "Analisi",
+    "navBrand": "Brand"
   },
   "hub": {
     "loadingApp": "Caricamento DemoStacker…",
@@ -509,6 +510,43 @@
     "opensOfTotal": "{{opened}} di {{total}} aperte",
     "views_one": "{{count}} visualizzazione",
     "views_other": "{{count}} visualizzazioni",
-    "totalWatch": "{{time}} totali"
+    "totalWatch": "{{time}} totali",
+    "brandDefault": "Predefinito DemoStacker",
+    "brandHint": "Crea un profilo brand nella scheda Brand per personalizzare la pagina.",
+    "colActions": "Azioni",
+    "copyLink": "Copia link",
+    "revoke": "Revoca",
+    "nudgeSent_one": "Promemoria inviato a {{count}} destinatario.",
+    "nudgeSent_other": "Promemoria inviato a {{count}} destinatari.",
+    "actionFailed": "Impossibile completare l'azione.",
+    "confirmRevoke": "Revocare questa condivisione? Il link smetterà di funzionare.",
+    "refreshHint": "{{count}} link attivi usano una copia precedente.",
+    "refresh": "Aggiorna",
+    "refreshed": "Aggiornato!"
+  },
+  "brand": {
+    "title": "Profili brand",
+    "subtitle": "Branding riutilizzabile per landing page personalizzate.",
+    "newProfile": "+ Nuovo profilo",
+    "untitled": "Brand senza titolo",
+    "noOrg": "Unisciti a un'organizzazione per creare profili brand.",
+    "empty": "Nessun profilo brand. Creane uno per personalizzare le condivisioni.",
+    "name": "Nome del profilo",
+    "logo": "Logo",
+    "uploadLogo": "Carica logo",
+    "uploading": "Caricamento…",
+    "primaryColor": "Colore principale",
+    "headerColor": "Colore dell'intestazione",
+    "welcomeHeadline": "Titolo di benvenuto",
+    "welcomeBody": "Messaggio di benvenuto",
+    "ctaLabel": "Testo del pulsante",
+    "ctaUrl": "Link del pulsante",
+    "bookingUrl": "Link di prenotazione",
+    "previewBody": "Il tuo messaggio di benvenuto appare qui.",
+    "save": "Salva",
+    "saving": "Salvataggio…",
+    "saved": "Salvato!",
+    "delete": "Elimina",
+    "confirmDelete": "Eliminare questo profilo brand?"
   }
 }

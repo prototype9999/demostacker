@@ -22,8 +22,10 @@ interface RecipientInput {
 }
 interface RequestPayload {
   shareId: string
-  recipients: RecipientInput[]
+  recipients?: RecipientInput[]
   message?: string
+  /** When true, re-email existing recipients who haven't opened yet (no new rows). */
+  resend?: boolean
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -88,12 +90,8 @@ serve(async (req) => {
     if (!userId) return json({ error: 'Unauthorized' }, 401)
 
     const payload: RequestPayload = await req.json()
-    const { shareId, recipients, message } = payload
-    if (!shareId || !Array.isArray(recipients) || recipients.length === 0) {
-      return json({ error: 'shareId and recipients are required' }, 400)
-    }
-    const valid = recipients.filter((r) => isEmail(r?.email))
-    if (valid.length === 0) return json({ error: 'No valid recipient emails' }, 400)
+    const { shareId, recipients, message, resend } = payload
+    if (!shareId) return json({ error: 'shareId is required' }, 400)
 
     const service = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
@@ -106,7 +104,42 @@ serve(async (req) => {
     if (shareErr || !share) return json({ error: 'Share not found' }, 404)
     if (share.user_id !== userId) return json({ error: 'Forbidden' }, 403)
 
+    const title = share.title as string
+    const sendTo = async (email: string, token: string) => {
+      const link = `${SITE_URL}/s/?token=${token}`
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: 'DemoStacker <noreply@demostacker.com>',
+          to: [email],
+          subject: `${title} — shared with you`,
+          html: buildEmailHtml(title, link, message),
+        }),
+      })
+      if (res.ok) return true
+      console.error('Resend error', res.status, await res.text())
+      return false
+    }
+
     let sent = 0
+
+    if (resend) {
+      // Nudge: re-email existing recipients who haven't opened yet (no new rows).
+      const { data: pending } = await service
+        .from('share_recipients')
+        .select('email, recipient_token')
+        .eq('share_id', shareId)
+        .is('first_opened_at', null)
+      for (const r of pending ?? []) {
+        if (await sendTo(r.email as string, r.recipient_token as string)) sent += 1
+      }
+      return json({ success: true, sent })
+    }
+
+    const valid = (recipients ?? []).filter((r) => isEmail(r?.email))
+    if (valid.length === 0) return json({ error: 'No valid recipient emails' }, 400)
+
     for (const r of valid) {
       // Create the recipient row to obtain a per-recipient token.
       const { data: rec, error: recErr } = await service
@@ -118,20 +151,7 @@ serve(async (req) => {
         console.error('recipient insert error', recErr)
         continue
       }
-      const link = `${SITE_URL}/s/?token=${rec.recipient_token}`
-
-      const resendRes = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from: 'DemoStacker <noreply@demostacker.com>',
-          to: [r.email],
-          subject: `${share.title} — shared with you`,
-          html: buildEmailHtml(share.title as string, link, message),
-        }),
-      })
-      if (resendRes.ok) sent += 1
-      else console.error('Resend error', resendRes.status, await resendRes.text())
+      if (await sendTo(r.email, rec.recipient_token as string)) sent += 1
     }
 
     return json({ success: true, sent })

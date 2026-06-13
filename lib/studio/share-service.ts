@@ -1,6 +1,7 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import type { DemoEvent } from '@/lib/types'
 import type { DemoWithSteps } from './types'
+import { type BrandProfile, toBrandSnapshot } from './brand-types'
 import {
   type Share,
   type ShareRecipient,
@@ -34,6 +35,8 @@ interface CreateShareInput {
   demoId?: string
   /** Required when targetKind === 'stack' — the resolved DemoEvent to snapshot. */
   stack?: DemoEvent
+  /** Optional brand profile to freeze into the share for a personalized landing page. */
+  brand?: BrandProfile | null
 }
 
 export async function createShare(
@@ -49,9 +52,35 @@ export async function createShare(
   }
   if (input.targetKind === 'demo') row.demo_id = input.demoId
   else row.stack_snapshot = input.stack
+  if (input.brand) {
+    row.brand_profile_id = input.brand.id
+    row.brand_snapshot = toBrandSnapshot(input.brand)
+  }
   const { data, error } = await client.from('shares').insert(row).select('*').single()
   if (error) throw error
   return data as Share
+}
+
+/** Re-snapshot a stack share with the current DemoEvent (closes a Phase-1 deferral). */
+export async function updateShareSnapshot(
+  client: SupabaseClient,
+  id: string,
+  stack: DemoEvent,
+): Promise<void> {
+  const { error } = await client
+    .from('shares')
+    .update({ stack_snapshot: stack, updated_at: new Date().toISOString() })
+    .eq('id', id)
+  if (error) throw error
+}
+
+/** Re-email invited recipients who haven't opened yet (dashboard "nudge" action). */
+export async function resendInvite(client: SupabaseClient, shareId: string): Promise<number> {
+  const { data, error } = await client.functions.invoke('send-share-invite', {
+    body: { shareId, resend: true },
+  })
+  if (error) throw error
+  return (data as { sent?: number })?.sent ?? 0
 }
 
 export async function listShares(client: SupabaseClient, user: User): Promise<Share[]> {

@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import { getShareAnalytics, formatWatch } from '@/lib/studio/share-service'
+import { getShareAnalytics, formatWatch, resendInvite, revokeShare, shareLink } from '@/lib/studio/share-service'
 import type { AnalyticsRange, ShareAnalytics, ShareAnalyticsRow, FollowUpStatus } from '@/lib/studio/share-types'
 
 const STATUS_STYLE: Record<FollowUpStatus, { bg: string; fg: string }> = {
@@ -20,6 +20,10 @@ export default function AnalyticsPage() {
   const [range, setRange] = useState<AnalyticsRange>('7d')
   const [data, setData] = useState<ShareAnalytics | null>(null)
   const [loading, setLoading] = useState(true)
+  const [toast, setToast] = useState('')
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+
+  const flash = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 2400) }
 
   const refresh = useCallback(() => {
     if (!supabase || !user) {
@@ -34,6 +38,34 @@ export default function AnalyticsPage() {
   }, [user, range])
 
   useEffect(refresh, [refresh])
+
+  const nudge = useCallback(async (row: ShareAnalyticsRow) => {
+    if (!supabase) return
+    try {
+      const sent = await resendInvite(supabase, row.share.id)
+      flash(t('share.nudgeSent', { count: sent }))
+    } catch {
+      flash(t('share.actionFailed'))
+    }
+  }, [t])
+
+  const bookCall = useCallback((row: ShareAnalyticsRow) => {
+    const url = row.share.brand_snapshot?.booking_url
+    if (url) window.open(url, '_blank', 'noopener')
+  }, [])
+
+  const copyLink = useCallback((row: ShareAnalyticsRow) => {
+    navigator.clipboard.writeText(shareLink(row.share.share_token))
+    setCopiedId(row.share.id)
+    setTimeout(() => setCopiedId(null), 1500)
+  }, [])
+
+  const revoke = useCallback(async (row: ShareAnalyticsRow) => {
+    if (!supabase) return
+    if (!confirm(t('share.confirmRevoke'))) return
+    await revokeShare(supabase, row.share.id)
+    refresh()
+  }, [t, refresh])
 
   const fmtDate = (iso?: string | null) => {
     if (!iso) return '—'
@@ -92,16 +124,22 @@ export default function AnalyticsPage() {
             <section className="mb-8">
               <h2 className="text-base font-bold mb-3">{t('share.needsAttention')}</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {queue.map((row) => (
-                  <QueueCard key={row.share.id} row={row} statusLabel={statusLabel(row.status)} fmtWatch={formatWatch}
-                    reason={
-                      row.status === 'hot' ? t('share.reasonHot', { pct: row.completionPct })
-                      : row.status === 'stalled' ? (row.opens === 0 ? t('share.reasonUnopened') : t('share.reasonStalled'))
-                      : t('share.reasonEngaged')
-                    }
-                    action={row.status === 'stalled' ? t('share.actionNudge') : t('share.actionBookCall')}
-                  />
-                ))}
+                {queue.map((row) => {
+                  const isStalled = row.status === 'stalled'
+                  const canBook = !!row.share.brand_snapshot?.booking_url
+                  return (
+                    <QueueCard key={row.share.id} row={row} statusLabel={statusLabel(row.status)}
+                      reason={
+                        row.status === 'hot' ? t('share.reasonHot', { pct: row.completionPct })
+                        : isStalled ? (row.opens === 0 ? t('share.reasonUnopened') : t('share.reasonStalled'))
+                        : t('share.reasonEngaged')
+                      }
+                      action={isStalled ? t('share.actionNudge') : t('share.actionBookCall')}
+                      actionDisabled={isStalled ? row.share.audience !== 'invite' : !canBook}
+                      onAction={() => (isStalled ? nudge(row) : bookCall(row))}
+                    />
+                  )
+                })}
               </div>
             </section>
           )}
@@ -119,6 +157,7 @@ export default function AnalyticsPage() {
                     <Th>{t('share.colEngagement')}</Th>
                     <Th>{t('share.colStatus')}</Th>
                     <Th>{t('share.colSent')}</Th>
+                    <Th>{t('share.colActions')}</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -144,6 +183,16 @@ export default function AnalyticsPage() {
                         <td className="px-3 py-3 whitespace-nowrap">{row.completionPct}%</td>
                         <td className="px-3 py-3"><StatusPill status={row.status} label={statusLabel(row.status) || t('share.statusNew')} /></td>
                         <td className="px-3 py-3 whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{fmtDate(row.share.created_at)}</td>
+                        <td className="px-3 py-3 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <button onClick={() => copyLink(row)} className="text-xs font-medium" style={{ color: '#FA7A05' }}>
+                              {copiedId === row.share.id ? t('share.copied') : t('share.copyLink')}
+                            </button>
+                            <button onClick={() => revoke(row)} className="text-xs" style={{ color: 'var(--text-dim)' }}>
+                              {t('share.revoke')}
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     )
                   })}
@@ -152,6 +201,12 @@ export default function AnalyticsPage() {
             </div>
           </section>
         </>
+      )}
+
+      {toast && (
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-lg text-sm text-white shadow-lg" style={{ background: '#14213D' }}>
+          {toast}
+        </div>
       )}
     </div>
   )
@@ -171,13 +226,14 @@ function Kpi({ label, value, delta, note }: { label: string; value: string; delt
 }
 
 function QueueCard({
-  row, statusLabel, reason, action,
+  row, statusLabel, reason, action, actionDisabled, onAction,
 }: {
   row: ShareAnalyticsRow
   statusLabel: string
   reason: string
   action: string
-  fmtWatch: (ms: number) => string
+  actionDisabled?: boolean
+  onAction: () => void
 }) {
   return (
     <div className="rounded-xl p-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
@@ -187,7 +243,7 @@ function QueueCard({
       </div>
       <div className="font-semibold leading-snug mb-1 truncate">{row.share.title}</div>
       <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>{reason}</p>
-      <button className="px-3 py-1.5 rounded-md text-xs font-semibold text-white" style={{ background: '#FA7A05' }}>{action}</button>
+      <button onClick={onAction} disabled={actionDisabled} className="px-3 py-1.5 rounded-md text-xs font-semibold text-white disabled:opacity-40" style={{ background: '#FA7A05' }}>{action}</button>
     </div>
   )
 }

@@ -127,7 +127,8 @@
     "backToDemos": "Retour aux démos",
     "preview": "Aperçu",
     "exitPreview": "Quitter l'aperçu",
-    "navAnalytics": "Analyses"
+    "navAnalytics": "Analyses",
+    "navBrand": "Marque"
   },
   "hub": {
     "loadingApp": "Chargement de DemoStacker…",
@@ -509,6 +510,43 @@
     "opensOfTotal": "{{opened}} sur {{total}} ouverts",
     "views_one": "{{count}} vue",
     "views_other": "{{count}} vues",
-    "totalWatch": "{{time}} au total"
+    "totalWatch": "{{time}} au total",
+    "brandDefault": "Par défaut DemoStacker",
+    "brandHint": "Créez un profil de marque dans l'onglet Marque pour personnaliser la page.",
+    "colActions": "Actions",
+    "copyLink": "Copier le lien",
+    "revoke": "Révoquer",
+    "nudgeSent_one": "Relance envoyée à {{count}} destinataire.",
+    "nudgeSent_other": "Relance envoyée à {{count}} destinataires.",
+    "actionFailed": "Impossible de réaliser cette action.",
+    "confirmRevoke": "Révoquer ce partage ? Le lien cessera de fonctionner.",
+    "refreshHint": "{{count}} lien(s) actifs utilisent une copie plus ancienne.",
+    "refresh": "Actualiser",
+    "refreshed": "Mis à jour !"
+  },
+  "brand": {
+    "title": "Profils de marque",
+    "subtitle": "Image de marque réutilisable pour des pages d'accueil personnalisées.",
+    "newProfile": "+ Nouveau profil",
+    "untitled": "Marque sans titre",
+    "noOrg": "Rejoignez une organisation pour créer des profils de marque.",
+    "empty": "Aucun profil de marque. Créez-en un pour personnaliser vos partages.",
+    "name": "Nom du profil",
+    "logo": "Logo",
+    "uploadLogo": "Téléverser un logo",
+    "uploading": "Téléversement…",
+    "primaryColor": "Couleur principale",
+    "headerColor": "Couleur de l'en-tête",
+    "welcomeHeadline": "Titre d'accueil",
+    "welcomeBody": "Message d'accueil",
+    "ctaLabel": "Texte du bouton",
+    "ctaUrl": "Lien du bouton",
+    "bookingUrl": "Lien de réservation",
+    "previewBody": "Votre message d'accueil apparaît ici.",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré !",
+    "delete": "Supprimer",
+    "confirmDelete": "Supprimer ce profil de marque ?"
   }
 }

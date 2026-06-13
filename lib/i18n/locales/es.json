@@ -127,7 +127,8 @@
     "backToDemos": "Volver a las demos",
     "preview": "Vista previa",
     "exitPreview": "Salir de la vista previa",
-    "navAnalytics": "Analíticas"
+    "navAnalytics": "Analíticas",
+    "navBrand": "Marca"
   },
   "hub": {
     "loadingApp": "Cargando DemoStacker…",
@@ -509,6 +510,43 @@
     "opensOfTotal": "{{opened}} de {{total}} abiertos",
     "views_one": "{{count}} vista",
     "views_other": "{{count}} vistas",
-    "totalWatch": "{{time}} en total"
+    "totalWatch": "{{time}} en total",
+    "brandDefault": "Predeterminado de DemoStacker",
+    "brandHint": "Crea un perfil de marca en la pestaña Marca para personalizar la página.",
+    "colActions": "Acciones",
+    "copyLink": "Copiar enlace",
+    "revoke": "Revocar",
+    "nudgeSent_one": "Recordatorio enviado a {{count}} destinatario.",
+    "nudgeSent_other": "Recordatorio enviado a {{count}} destinatarios.",
+    "actionFailed": "No se pudo completar la acción.",
+    "confirmRevoke": "¿Revocar este recurso compartido? El enlace dejará de funcionar.",
+    "refreshHint": "{{count}} enlace(s) activos usan una copia anterior.",
+    "refresh": "Actualizar",
+    "refreshed": "¡Actualizado!"
+  },
+  "brand": {
+    "title": "Perfiles de marca",
+    "subtitle": "Marca reutilizable para páginas de destino personalizadas.",
+    "newProfile": "+ Nuevo perfil",
+    "untitled": "Marca sin título",
+    "noOrg": "Únete a una organización para crear perfiles de marca.",
+    "empty": "Aún no hay perfiles de marca. Crea uno para personalizar tus compartidos.",
+    "name": "Nombre del perfil",
+    "logo": "Logotipo",
+    "uploadLogo": "Subir logotipo",
+    "uploading": "Subiendo…",
+    "primaryColor": "Color principal",
+    "headerColor": "Color del encabezado",
+    "welcomeHeadline": "Título de bienvenida",
+    "welcomeBody": "Mensaje de bienvenida",
+    "ctaLabel": "Texto del botón",
+    "ctaUrl": "Enlace del botón",
+    "bookingUrl": "Enlace de reserva",
+    "previewBody": "Tu mensaje de bienvenida aparece aquí.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "¡Guardado!",
+    "delete": "Eliminar",
+    "confirmDelete": "¿Eliminar este perfil de marca?"
   }
 }

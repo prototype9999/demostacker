@@ -127,7 +127,8 @@
     "backToDemos": "Back to demos",
     "preview": "Preview",
     "exitPreview": "Exit preview",
-    "navAnalytics": "Analytics"
+    "navAnalytics": "Analytics",
+    "navBrand": "Brand"
   },
   "hub": {
     "loadingApp": "Loading DemoStacker…",
@@ -509,6 +510,43 @@
     "opensOfTotal": "{{opened}} of {{total}} opened",
     "views_one": "{{count}} view",
     "views_other": "{{count}} views",
-    "totalWatch": "{{time}} total"
+    "totalWatch": "{{time}} total",
+    "brandDefault": "DemoStacker default",
+    "brandHint": "Create a brand profile in the Brand tab to personalise the landing page.",
+    "colActions": "Actions",
+    "copyLink": "Copy link",
+    "revoke": "Revoke",
+    "nudgeSent_one": "Nudge sent to {{count}} recipient.",
+    "nudgeSent_other": "Nudge sent to {{count}} recipients.",
+    "actionFailed": "Couldn't complete that action.",
+    "confirmRevoke": "Revoke this share? The link will stop working.",
+    "refreshHint": "{{count}} active link(s) use an older copy.",
+    "refresh": "Refresh",
+    "refreshed": "Updated!"
+  },
+  "brand": {
+    "title": "Brand profiles",
+    "subtitle": "Reusable branding for personalized share landing pages.",
+    "newProfile": "+ New profile",
+    "untitled": "Untitled brand",
+    "noOrg": "Join an organization to create brand profiles.",
+    "empty": "No brand profiles yet. Create one to personalise your shares.",
+    "name": "Profile name",
+    "logo": "Logo",
+    "uploadLogo": "Upload logo",
+    "uploading": "Uploading…",
+    "primaryColor": "Primary color",
+    "headerColor": "Header color",
+    "welcomeHeadline": "Welcome headline",
+    "welcomeBody": "Welcome message",
+    "ctaLabel": "Button label",
+    "ctaUrl": "Button link",
+    "bookingUrl": "Booking link",
+    "previewBody": "Your welcome message appears here.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved!",
+    "delete": "Delete",
+    "confirmDelete": "Delete this brand profile?"
   }
 }

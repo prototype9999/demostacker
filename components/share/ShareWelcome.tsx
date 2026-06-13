@@ -22,6 +22,8 @@ export default function ShareWelcome({
 }) {
   const { t } = useTranslation()
   const isInvite = resolved.share.audience === 'invite'
+  const brand = resolved.share.brand_snapshot
+  const primary = brand?.primary_color || '#FA7A05'
   const [email, setEmail] = useState(resolved.recipient?.email ?? '')
   const [touched, setTouched] = useState(false)
 
@@ -43,10 +45,10 @@ export default function ShareWelcome({
         className="w-full max-w-md rounded-2xl p-8 text-center"
         style={{ background: 'var(--surface)', border: '1px solid var(--border)', boxShadow: '0 20px 60px rgba(0,0,0,0.25)' }}
       >
-        <Image src="/favicon.png" alt="DemoStacker" width={44} height={44} style={{ borderRadius: 10, margin: '0 auto 18px' }} />
-        <h1 className="text-xl font-bold mb-1">{resolved.share.title}</h1>
+        <Image src={brand?.logo_url || '/favicon.png'} alt="" width={44} height={44} style={{ borderRadius: 10, margin: '0 auto 18px', objectFit: 'contain' }} />
+        <h1 className="text-xl font-bold mb-1">{brand?.welcome_headline || resolved.share.title}</h1>
         <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>
-          {isInvite ? t('share.welcomeInviteSub') : t('share.welcomePublicSub')}
+          {brand?.welcome_body || (isInvite ? t('share.welcomeInviteSub') : t('share.welcomePublicSub'))}
         </p>
 
         <label className="block text-left text-xs font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>
@@ -69,9 +71,9 @@ export default function ShareWelcome({
           onClick={submit}
           disabled={!canContinue}
           className="w-full mt-3 px-4 py-2.5 rounded-lg text-sm font-semibold text-white disabled:opacity-50"
-          style={{ background: '#FA7A05' }}
+          style={{ background: primary }}
         >
-          {t('share.continue')}
+          {brand?.cta_label || t('share.continue')}
         </button>
 
         {!isInvite && (

@@ -127,7 +127,8 @@
     "backToDemos": "デモ一覧に戻る",
     "preview": "プレビュー",
     "exitPreview": "プレビューを終了",
-    "navAnalytics": "分析"
+    "navAnalytics": "分析",
+    "navBrand": "ブランド"
   },
   "hub": {
     "loadingApp": "DemoStacker を読み込み中…",
@@ -509,6 +510,43 @@
     "opensOfTotal": "{{total}} 件中 {{opened}} 件開封",
     "views_one": "{{count}} 回視聴",
     "views_other": "{{count}} 回視聴",
-    "totalWatch": "合計 {{time}}"
+    "totalWatch": "合計 {{time}}",
+    "brandDefault": "DemoStacker デフォルト",
+    "brandHint": "ブランドタブでブランドプロフィールを作成すると、ページをカスタマイズできます。",
+    "colActions": "操作",
+    "copyLink": "リンクをコピー",
+    "revoke": "無効化",
+    "nudgeSent_one": "{{count}} 件の宛先にリマインドを送信しました。",
+    "nudgeSent_other": "{{count}} 件の宛先にリマインドを送信しました。",
+    "actionFailed": "操作を完了できませんでした。",
+    "confirmRevoke": "この共有を無効化しますか？リンクは使用できなくなります。",
+    "refreshHint": "{{count}} 件の有効なリンクが古いコピーを使用しています。",
+    "refresh": "更新",
+    "refreshed": "更新しました！"
+  },
+  "brand": {
+    "title": "ブランドプロフィール",
+    "subtitle": "パーソナライズした共有ランディングページ用の再利用可能なブランド設定。",
+    "newProfile": "+ 新規プロフィール",
+    "untitled": "無題のブランド",
+    "noOrg": "ブランドプロフィールを作成するには組織に参加してください。",
+    "empty": "ブランドプロフィールがありません。作成して共有をカスタマイズしましょう。",
+    "name": "プロフィール名",
+    "logo": "ロゴ",
+    "uploadLogo": "ロゴをアップロード",
+    "uploading": "アップロード中…",
+    "primaryColor": "メインカラー",
+    "headerColor": "ヘッダーカラー",
+    "welcomeHeadline": "ウェルカム見出し",
+    "welcomeBody": "ウェルカムメッセージ",
+    "ctaLabel": "ボタンのラベル",
+    "ctaUrl": "ボタンのリンク",
+    "bookingUrl": "予約リンク",
+    "previewBody": "ここにウェルカムメッセージが表示されます。",
+    "save": "保存",
+    "saving": "保存中…",
+    "saved": "保存しました！",
+    "delete": "削除",
+    "confirmDelete": "このブランドプロフィールを削除しますか？"
   }
 }

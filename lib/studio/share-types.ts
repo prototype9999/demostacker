@@ -1,4 +1,5 @@
 import type { DemoEvent } from '@/lib/types'
+import type { BrandSnapshot } from './brand-types'
 
 // Data model for the Sharing & Analytics feature. Mirrors the `shares`,
 // `share_recipients` and `share_events` tables (20260613000001_create_shares.sql).
@@ -19,6 +20,8 @@ export interface Share {
   title: string
   share_token: string
   brand_profile_id?: string | null
+  /** Frozen brand fields rendered by the anon recipient page (Phase 2). */
+  brand_snapshot?: BrandSnapshot | null
   status: ShareStatus
   created_at: string
   updated_at: string

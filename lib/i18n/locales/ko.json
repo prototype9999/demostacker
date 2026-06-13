@@ -127,7 +127,8 @@
     "backToDemos": "데모로 돌아가기",
     "preview": "미리보기",
     "exitPreview": "미리보기 종료",
-    "navAnalytics": "분석"
+    "navAnalytics": "분석",
+    "navBrand": "브랜드"
   },
   "hub": {
     "loadingApp": "DemoStacker 로딩 중…",
@@ -509,6 +510,43 @@
     "opensOfTotal": "{{total}}개 중 {{opened}}개 열람",
     "views_one": "조회 {{count}}회",
     "views_other": "조회 {{count}}회",
-    "totalWatch": "총 {{time}}"
+    "totalWatch": "총 {{time}}",
+    "brandDefault": "DemoStacker 기본",
+    "brandHint": "브랜드 탭에서 브랜드 프로필을 만들어 페이지를 맞춤 설정하세요.",
+    "colActions": "작업",
+    "copyLink": "링크 복사",
+    "revoke": "취소",
+    "nudgeSent_one": "{{count}}명의 수신자에게 리마인더를 보냈습니다.",
+    "nudgeSent_other": "{{count}}명의 수신자에게 리마인더를 보냈습니다.",
+    "actionFailed": "작업을 완료할 수 없습니다.",
+    "confirmRevoke": "이 공유를 취소하시겠습니까? 링크가 작동하지 않습니다.",
+    "refreshHint": "{{count}}개의 활성 링크가 이전 사본을 사용합니다.",
+    "refresh": "새로고침",
+    "refreshed": "업데이트됨!"
+  },
+  "brand": {
+    "title": "브랜드 프로필",
+    "subtitle": "맞춤형 공유 랜딩 페이지를 위한 재사용 가능한 브랜딩.",
+    "newProfile": "+ 새 프로필",
+    "untitled": "제목 없는 브랜드",
+    "noOrg": "브랜드 프로필을 만들려면 조직에 참여하세요.",
+    "empty": "아직 브랜드 프로필이 없습니다. 만들어서 공유를 맞춤 설정하세요.",
+    "name": "프로필 이름",
+    "logo": "로고",
+    "uploadLogo": "로고 업로드",
+    "uploading": "업로드 중…",
+    "primaryColor": "기본 색상",
+    "headerColor": "헤더 색상",
+    "welcomeHeadline": "환영 제목",
+    "welcomeBody": "환영 메시지",
+    "ctaLabel": "버튼 텍스트",
+    "ctaUrl": "버튼 링크",
+    "bookingUrl": "예약 링크",
+    "previewBody": "환영 메시지가 여기에 표시됩니다.",
+    "save": "저장",
+    "saving": "저장 중…",
+    "saved": "저장됨!",
+    "delete": "삭제",
+    "confirmDelete": "이 브랜드 프로필을 삭제하시겠습니까?"
   }
 }

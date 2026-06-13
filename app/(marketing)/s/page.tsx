@@ -65,10 +65,11 @@ function SharedContent() {
     )
   }
 
+  const brand = resolved.share.brand_snapshot
   return (
     <div className="flex flex-col h-screen" style={{ background: 'var(--bg)' }}>
-      <header className="flex items-center gap-3 px-4 h-12 shrink-0" style={{ background: '#14213D' }}>
-        <Image src="/favicon.png" alt="DemoStacker" width={28} height={28} style={{ borderRadius: 6 }} />
+      <header className="flex items-center gap-3 px-4 h-12 shrink-0" style={{ background: brand?.header_color || '#14213D' }}>
+        <Image src={brand?.logo_url || '/favicon.png'} alt="" width={28} height={28} style={{ borderRadius: 6, objectFit: 'contain' }} />
         <span className="text-white font-semibold truncate">{resolved.share.title}</span>
       </header>
       <div className="flex-1 min-h-0">
