@@ -33,6 +33,7 @@ export default function SubNav() {
       { href: '/studio/demos', label: t('studio.navDemos') },
       { href: '/studio/record', label: t('studio.navRecord') },
       { href: '/studio/content', label: t('studio.navContent') },
+      { href: '/studio/analytics', label: t('studio.navAnalytics') },
     ]
     return (
       <nav className="flex items-center gap-1 px-4" style={navStyle}>

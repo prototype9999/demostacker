@@ -14,6 +14,7 @@ import { buildOfflineHTML } from '@/lib/offline-html-template'
 import { Icons } from '@/components/studio/content/icons'
 import { ContentThumb } from '@/components/studio/content/ContentThumb'
 import { boothUrl } from '@/lib/event-url'
+import ShareModal, { type ShareTarget } from '@/components/share/ShareModal'
 
 function generateId() {
   return Math.random().toString(36).slice(2, 10)
@@ -51,6 +52,8 @@ export default function AdminPage() {
   const [pickerTopicId, setPickerTopicId] = useState<string | null>(null)
   // Transient confirmation toast
   const [toastMsg, setToastMsg] = useState('')
+  // Share-this-stack modal target
+  const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null)
   // Drag-and-drop topic reordering
   const [dragTopicId, setDragTopicId] = useState<string | null>(null)
   const [dragOverTopicId, setDragOverTopicId] = useState<string | null>(null)
@@ -552,6 +555,17 @@ export default function AdminPage() {
             {saveState === 'saving' ? t('content.saving') : t('content.allSaved')}
           </span>
 
+          {supabase && user && (
+            <button
+              className="btn btn-ghost"
+              onClick={() => editingEvent && setShareTarget({ kind: 'stack', stack: editingEvent, title: editingEvent.name })}
+              disabled={!editingEvent}
+              title={t('share.shareStackHint')}
+            >
+              <Icons.link size={16} /> {t('share.share')}
+            </button>
+          )}
+
           <button className="btn btn-primary" onClick={goLive} disabled={!editingEvent} title={t('content.boothModeHint')}>
             <Icons.broadcast size={16} /> {t('content.boothMode')}
           </button>
@@ -665,6 +679,18 @@ export default function AdminPage() {
                   <Icons.globe size={15} /> {online ? t('admin.onlineMode') : t('admin.offlineMode')}
                 </button>
                 <span className="cs-mode-hint">{online ? t('content.onlineModeHint') : t('content.offlineModeHint')}</span>
+                <span className="spacer" />
+                <label className="cs-mode-hint" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {t('share.purposeLabel')}
+                  <select
+                    value={editingEvent.purpose ?? 'event'}
+                    onChange={(e) => updateEditingEvent((ev) => ({ ...ev, purpose: e.target.value as 'event' | 'share' }))}
+                    style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 6, padding: '3px 8px', font: 'inherit' }}
+                  >
+                    <option value="event">{t('share.purposeEvent')}</option>
+                    <option value="share">{t('share.purposeShare')}</option>
+                  </select>
+                </label>
               </div>
             )}
 
@@ -945,6 +971,10 @@ export default function AdminPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {shareTarget && user && (
+        <ShareModal target={shareTarget} user={user} onClose={() => setShareTarget(null)} />
       )}
     </div>
   )

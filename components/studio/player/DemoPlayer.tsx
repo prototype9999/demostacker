@@ -33,6 +33,8 @@ export default function DemoPlayer({
   outro,
   sections,
   tour,
+  onStepChange,
+  onComplete,
 }: {
   steps: DemoStep[]
   title?: string
@@ -40,6 +42,10 @@ export default function DemoPlayer({
   outro?: ExitCard | null
   sections?: SectionMeta[]
   tour?: TourConfig | null
+  /** Fired with the current step index whenever it changes (for share tracking). */
+  onStepChange?: (index: number) => void
+  /** Fired once the viewer reaches the end of the demo (for share tracking). */
+  onComplete?: () => void
 }) {
   const { t } = useTranslation()
   const [index, setIndex] = useState(0)
@@ -49,6 +55,12 @@ export default function DemoPlayer({
   const total = steps.length
   const step = steps[index]
   const exitEnabled = !!outro?.enabled
+
+  // Report progress to optional observers (the share-page tracker).
+  useEffect(() => { onStepChange?.(index) }, [index, onStepChange])
+  useEffect(() => { if (ended) onComplete?.() }, [ended, onComplete])
+  // Reaching the last step counts as completion even when no exit card is shown.
+  useEffect(() => { if (total > 0 && index === total - 1) onComplete?.() }, [index, total, onComplete])
 
   // Tour chapters = sections that contain steps (reuses the editor grouping helper).
   const tourChapters = useMemo(

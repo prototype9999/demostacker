@@ -21,6 +21,9 @@ export interface DemoEvent {
   /** When true, this event is authored for offline/USB playback (local file paths
    *  instead of hosted URLs). Persisted per-event in the config. Defaults to online. */
   offline?: boolean
+  /** What the stack is authored for: an in-person 'event' (Booth Mode) or external
+   *  'share'. Drives copy/affordances; defaults to 'event' when unset. */
+  purpose?: 'event' | 'share'
 }
 
 export interface AppConfig {

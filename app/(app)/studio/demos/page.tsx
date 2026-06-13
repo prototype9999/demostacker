@@ -6,8 +6,9 @@ import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import { listDemos, deleteDemo, shareUrl } from '@/lib/studio/demo-service'
+import { listDemos, deleteDemo } from '@/lib/studio/demo-service'
 import type { DemoListItem } from '@/lib/studio/types'
+import ShareModal, { type ShareTarget } from '@/components/share/ShareModal'
 
 export default function MyDemosPage() {
   const { t, i18n } = useTranslation()
@@ -15,7 +16,7 @@ export default function MyDemosPage() {
   const { user, online } = useStudioAuth()
   const [demos, setDemos] = useState<DemoListItem[]>([])
   const [loading, setLoading] = useState(true)
-  const [copied, setCopied] = useState<string | null>(null)
+  const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null)
 
   const refresh = useCallback(() => {
     if (!supabase || !user) {
@@ -39,12 +40,6 @@ export default function MyDemosPage() {
     },
     [refresh],
   )
-
-  const copyShare = useCallback((token: string) => {
-    navigator.clipboard.writeText(shareUrl(token))
-    setCopied(token)
-    setTimeout(() => setCopied(null), 1500)
-  }, [])
 
   const formatDate = useCallback(
     (iso: string) => {
@@ -168,13 +163,13 @@ export default function MyDemosPage() {
                     >
                       {t('studio.edit')}
                     </Link>
-                    {published && (
+                    {published && online && user && (
                       <button
-                        onClick={() => copyShare(d.share_token)}
+                        onClick={() => setShareTarget({ kind: 'demo', demoId: d.id, title: d.title })}
                         className="px-3 py-1.5 rounded-md text-xs font-medium"
                         style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
                       >
-                        {copied === d.share_token ? t('studio.copied') : t('studio.copyLink')}
+                        {t('share.share')}
                       </button>
                     )}
                     <button
@@ -207,6 +202,10 @@ export default function MyDemosPage() {
             <span className="text-sm font-medium">{t('studio.newDemo')}</span>
           </button>
         </div>
+      )}
+
+      {shareTarget && user && (
+        <ShareModal target={shareTarget} user={user} onClose={() => setShareTarget(null)} />
       )}
     </div>
   )
