@@ -19,6 +19,8 @@ export type ShareTarget =
   | { kind: 'stack'; stack: DemoEvent; title: string }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// Radix Select forbids an empty-string item value, so the "no brand" option uses a sentinel.
+const NO_BRAND = 'default'
 
 /**
  * Share modal for a demo or a stack. Two modes: a public link (Booth-style,
@@ -44,7 +46,7 @@ export default function ShareModal({
   const [emailsRaw, setEmailsRaw] = useState('')
   const [sentCount, setSentCount] = useState<number | null>(null)
   const [brands, setBrands] = useState<BrandProfile[]>([])
-  const [brandId, setBrandId] = useState<string>('')
+  const [brandId, setBrandId] = useState<string>(NO_BRAND)
   const [staleShareIds, setStaleShareIds] = useState<string[]>([])
   const [refreshed, setRefreshed] = useState(false)
 
@@ -135,7 +137,7 @@ export default function ShareModal({
   }
 
   const brandOptions = [
-    { value: '', label: t('share.brandDefault') },
+    { value: NO_BRAND, label: t('share.brandDefault') },
     ...brands.map((b) => ({ value: b.id, label: b.name })),
   ]
 
