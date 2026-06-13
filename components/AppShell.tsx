@@ -29,7 +29,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
       <SubNav />
-      <main className={hasSub ? 'h-[calc(100vh-88px)]' : 'h-[calc(100vh-48px)]'}>
+      <main className={hasSub ? 'h-[calc(100vh-96px)]' : 'h-[calc(100vh-48px)]'}>
         {children}
       </main>
     </>

@@ -43,7 +43,7 @@ export default function ShareWelcome({
     >
       <div
         className="w-full max-w-md rounded-2xl p-8 text-center"
-        style={{ background: 'var(--surface)', border: '1px solid var(--border)', boxShadow: '0 20px 60px rgba(0,0,0,0.25)' }}
+        style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-lg)' }}
       >
         <Image src={brand?.logo_url || '/favicon.png'} alt="" width={44} height={44} style={{ borderRadius: 10, margin: '0 auto 18px', objectFit: 'contain' }} />
         <h1 className="text-xl font-bold mb-1">{brand?.welcome_headline || resolved.share.title}</h1>

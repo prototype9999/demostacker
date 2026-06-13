@@ -42,6 +42,13 @@
   --text-dim: rgba(229, 229, 229, 0.28);
   --input-bg: rgba(255, 255, 255, 0.05);
 
+  /* Solid elevated surfaces for floating UI (modals, popovers, dropdowns,
+     welcome cards). Unlike --surface these are fully opaque so they read
+     correctly over a dim overlay. */
+  --panel:        #121A29;
+  --panel-2:      #1A2436;
+  --panel-border: rgba(255, 255, 255, 0.12);
+
   /* DemoStacker dark theme */
   --hub-bg: #000000;
   --hub-sidebar-bg: #0D1B2E;
@@ -56,7 +63,7 @@
 
 /* Light theme overrides */
 html.light {
-  --bg: #E5E5E5;
+  --bg: #F4F5F7;
   --surface: rgba(0, 0, 0, 0.04);
   --surface-hover: rgba(0, 0, 0, 0.08);
   --border: rgba(0, 0, 0, 0.12);
@@ -64,6 +71,11 @@ html.light {
   --text-muted: rgba(20, 33, 61, 0.55);
   --text-dim: rgba(20, 33, 61, 0.32);
   --input-bg: rgba(255, 255, 255, 0.60);
+
+  /* Solid elevated surfaces — crisp white panels on the light page. */
+  --panel:        #FFFFFF;
+  --panel-2:      #F4F5F7;
+  --panel-border: rgba(0, 0, 0, 0.10);
 
   /* Orange primary — light-theme variants (darker ink for contrast on light) */
   --primary-ink:    #B5560A;
@@ -365,6 +377,22 @@ body { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
 @keyframes cs-rise { from { transform: translateY(10px); } to { transform: none; } }
 .cs-app .rise { animation: cs-rise 0.4s var(--ease); }
 @media (prefers-reduced-motion: reduce) { .cs-app .rise { animation: none; } }
+
+/* Radix primitive states (Select / Menu / Segmented) */
+.cs-select-trigger:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-softer); }
+.cs-select-item[data-highlighted],
+.cs-menu-item[data-highlighted] { background: var(--primary-soft); color: var(--primary-ink); }
+.cs-select-item[data-state="checked"] { color: var(--primary-ink); font-weight: 700; }
+.cs-menu-item[data-danger][data-highlighted] { background: var(--rose-soft); color: var(--rose); }
+.cs-seg-item:not(.is-active):hover { color: var(--text); background: var(--surface-hover); }
+
+/* overlay / popover entrances (Radix dialog, select, menu) */
+@keyframes cs-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cs-pop { from { opacity: 0; transform: translate(-50%, -50%) scale(0.97); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes cs-pop-tl { from { opacity: 0; transform: translateY(-4px) scale(0.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  [class].cs-app { animation: none !important; }
+}
 
 @media (max-width: 880px) {
   .cs-app .acct-grid { grid-template-columns: 1fr; }

@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { getShareAnalytics, formatWatch, resendInvite, revokeShare, shareLink } from '@/lib/studio/share-service'
 import type { AnalyticsRange, ShareAnalytics, ShareAnalyticsRow, FollowUpStatus } from '@/lib/studio/share-types'
+import SegmentedNav from '@/components/ui/SegmentedNav'
+import Menu from '@/components/ui/Menu'
 
 const STATUS_STYLE: Record<FollowUpStatus, { bg: string; fg: string }> = {
   hot: { bg: 'rgba(244,63,94,0.14)', fg: '#e11d48' },
@@ -83,24 +85,21 @@ export default function AnalyticsPage() {
   const queue = (data?.rows ?? []).filter((r) => r.status === 'hot' || r.status === 'stalled' || r.status === 'engaged')
 
   return (
-    <div className="p-6 max-w-6xl mx-auto" style={{ color: 'var(--text)' }}>
+    <div className="cs-app p-6 max-w-6xl mx-auto" style={{ color: 'var(--text)' }}>
       <div className="flex items-start justify-between mb-6 flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold">{t('share.analyticsTitle')}</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{t('share.analyticsDesc')}</p>
         </div>
-        <div className="flex gap-1 p-1 rounded-lg" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
-          {(['7d', '30d', 'all'] as const).map((r) => (
-            <button
-              key={r}
-              onClick={() => setRange(r)}
-              className="px-3 py-1.5 rounded-md text-xs font-medium"
-              style={{ background: range === r ? '#FA7A05' : 'transparent', color: range === r ? '#fff' : 'var(--text-muted)' }}
-            >
-              {r === '7d' ? t('share.range7d') : r === '30d' ? t('share.range30d') : t('share.rangeAll')}
-            </button>
-          ))}
-        </div>
+        <SegmentedNav
+          size="sm"
+          activeKey={range}
+          items={[
+            { key: '7d', label: t('share.range7d'), onSelect: () => setRange('7d') },
+            { key: '30d', label: t('share.range30d'), onSelect: () => setRange('30d') },
+            { key: 'all', label: t('share.rangeAll'), onSelect: () => setRange('all') },
+          ]}
+        />
       </div>
 
       {!online ? (
@@ -184,14 +183,17 @@ export default function AnalyticsPage() {
                         <td className="px-3 py-3"><StatusPill status={row.status} label={statusLabel(row.status) || t('share.statusNew')} /></td>
                         <td className="px-3 py-3 whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{fmtDate(row.share.created_at)}</td>
                         <td className="px-3 py-3 whitespace-nowrap">
-                          <div className="flex items-center gap-2">
-                            <button onClick={() => copyLink(row)} className="text-xs font-medium" style={{ color: '#FA7A05' }}>
-                              {copiedId === row.share.id ? t('share.copied') : t('share.copyLink')}
-                            </button>
-                            <button onClick={() => revoke(row)} className="text-xs" style={{ color: 'var(--text-dim)' }}>
-                              {t('share.revoke')}
-                            </button>
-                          </div>
+                          <Menu
+                            trigger={
+                              <button aria-label={t('share.colActions')} className="tool" style={{ width: 30, height: 30 }}>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+                              </button>
+                            }
+                            items={[
+                              { label: copiedId === row.share.id ? t('share.copied') : t('share.copyLink'), onSelect: () => copyLink(row) },
+                              { label: t('share.revoke'), onSelect: () => revoke(row), danger: true },
+                            ]}
+                          />
                         </td>
                       </tr>
                     )

@@ -10,6 +10,9 @@ import { listBrandProfiles } from '@/lib/studio/brand-service'
 import { errorMessage } from '@/lib/studio/demo-service'
 import type { Share } from '@/lib/studio/share-types'
 import type { BrandProfile } from '@/lib/studio/brand-types'
+import Modal from '@/components/ui/Modal'
+import SegmentedNav from '@/components/ui/SegmentedNav'
+import Select from '@/components/ui/Select'
 
 export type ShareTarget =
   | { kind: 'demo'; demoId: string; title: string }
@@ -131,144 +134,88 @@ export default function ShareModal({
     }
   }
 
+  const brandOptions = [
+    { value: '', label: t('share.brandDefault') },
+    ...brands.map((b) => ({ value: b.id, label: b.name })),
+  ]
+
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
-      style={{ background: 'rgba(6,10,18,0.6)', backdropFilter: 'blur(2px)' }}
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md rounded-2xl overflow-hidden"
-        style={{ background: 'var(--surface)', color: 'var(--text)', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Head */}
-        <div className="flex items-start justify-between px-5 pt-5">
-          <div>
-            <h2 className="text-lg font-bold">{t('share.modalTitle')}</h2>
-            <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{target.title}</p>
-          </div>
-          <button onClick={onClose} aria-label={t('share.close')} style={{ color: 'var(--text-muted)' }}>✕</button>
-        </div>
+    <Modal open onClose={onClose} title={t('share.modalTitle')} subtitle={target.title}>
+      {/* Mode tabs */}
+      <SegmentedNav
+        size="sm"
+        activeKey={tab}
+        items={[
+          { key: 'public', label: t('share.tabPublic'), onSelect: () => { setTab('public'); setError(null) } },
+          { key: 'invite', label: t('share.tabInvite'), onSelect: () => { setTab('invite'); setError(null) } },
+        ]}
+      />
 
-        {/* Tabs */}
-        <div className="flex gap-1 px-5 mt-4">
-          {(['public', 'invite'] as const).map((mode) => (
-            <button
-              key={mode}
-              onClick={() => { setTab(mode); setError(null) }}
-              className="px-3 py-1.5 rounded-md text-sm font-medium"
-              style={{
-                background: tab === mode ? '#FA7A05' : 'transparent',
-                color: tab === mode ? '#fff' : 'var(--text-muted)',
-              }}
-            >
-              {mode === 'public' ? t('share.tabPublic') : t('share.tabInvite')}
-            </button>
-          ))}
-        </div>
-
-        <div className="px-5 py-4">
-          {tab === 'public' ? (
-            <>
-              <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>{t('share.publicDesc')}</p>
-              {publicShare ? (
-                <div className="flex items-center gap-2">
-                  <input
-                    readOnly
-                    value={shareLink(publicShare.share_token)}
-                    className="flex-1 px-3 py-2 rounded-md text-xs outline-none"
-                    style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
-                    onFocus={(e) => e.currentTarget.select()}
-                  />
-                  <button
-                    onClick={() => copy(publicShare.share_token)}
-                    className="px-3 py-2 rounded-md text-xs font-semibold text-white shrink-0"
-                    style={{ background: '#FA7A05' }}
-                  >
-                    {copied ? t('share.copied') : t('share.copy')}
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={createPublic}
-                  disabled={busy}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-50"
-                  style={{ background: '#FA7A05' }}
-                >
-                  {busy ? t('share.creating') : t('share.createLink')}
+      <div style={{ marginTop: 16 }}>
+        {tab === 'public' ? (
+          <>
+            <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: '0 0 12px' }}>{t('share.publicDesc')}</p>
+            {publicShare ? (
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  readOnly
+                  value={shareLink(publicShare.share_token)}
+                  className="input"
+                  style={{ flex: 1, fontSize: 12, fontFamily: 'JetBrains Mono, monospace' }}
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+                <button onClick={() => copy(publicShare.share_token)} className="btn btn-primary btn-sm" style={{ flexShrink: 0 }}>
+                  {copied ? t('share.copied') : t('share.copy')}
                 </button>
-              )}
-            </>
-          ) : (
-            <>
-              <p className="text-sm mb-2" style={{ color: 'var(--text-muted)' }}>{t('share.inviteDesc')}</p>
-              {sentCount != null ? (
-                <p className="text-sm font-medium" style={{ color: 'var(--green, #16a34a)' }}>
-                  {t('share.invitesSent', { count: sentCount })}
-                </p>
-              ) : (
-                <>
-                  <textarea
-                    value={emailsRaw}
-                    onChange={(e) => setEmailsRaw(e.target.value)}
-                    placeholder={t('share.emailsPlaceholder')}
-                    rows={3}
-                    className="w-full px-3 py-2 rounded-md text-sm outline-none resize-none mb-3"
-                    style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
-                  />
-                  <button
-                    onClick={sendInvites}
-                    disabled={busy}
-                    className="px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-50"
-                    style={{ background: '#FA7A05' }}
-                  >
-                    {busy ? t('share.sending') : t('share.sendInvites')}
-                  </button>
-                </>
-              )}
-            </>
-          )}
-
-          {error && <p className="text-xs mt-3" style={{ color: '#dc2626' }}>{error}</p>}
-
-          {/* Brand profile picker — personalized landing page */}
-          <div className="mt-5 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
-            <label className="text-xs font-semibold" style={{ color: 'var(--text-dim)' }}>{t('share.brandLabel')}</label>
-            <select
-              value={brandId}
-              onChange={(e) => setBrandId(e.target.value)}
-              className="w-full mt-1 px-3 py-2 rounded-md text-sm"
-              style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
-            >
-              <option value="">{t('share.brandDefault')}</option>
-              {brands.map((b) => (
-                <option key={b.id} value={b.id}>{b.name}</option>
-              ))}
-            </select>
-            {brands.length === 0 && (
-              <p className="text-[11px] mt-1" style={{ color: 'var(--text-dim)' }}>{t('share.brandHint')}</p>
-            )}
-          </div>
-
-          {/* Stack snapshot refresh — push current content to already-sent links */}
-          {target.kind === 'stack' && staleShareIds.length > 0 && (
-            <div className="mt-4 pt-4 flex items-center justify-between gap-3" style={{ borderTop: '1px solid var(--border)' }}>
-              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                {t('share.refreshHint', { count: staleShareIds.length })}
-              </span>
-              <button
-                onClick={refreshSnapshots}
-                disabled={busy || refreshed}
-                className="px-3 py-1.5 rounded-md text-xs font-medium shrink-0 disabled:opacity-50"
-                style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
-              >
-                {refreshed ? t('share.refreshed') : t('share.refresh')}
+              </div>
+            ) : (
+              <button onClick={createPublic} disabled={busy} className="btn btn-primary">
+                {busy ? t('share.creating') : t('share.createLink')}
               </button>
-            </div>
-          )}
+            )}
+          </>
+        ) : (
+          <>
+            <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: '0 0 10px' }}>{t('share.inviteDesc')}</p>
+            {sentCount != null ? (
+              <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--green)' }}>{t('share.invitesSent', { count: sentCount })}</p>
+            ) : (
+              <>
+                <textarea
+                  value={emailsRaw}
+                  onChange={(e) => setEmailsRaw(e.target.value)}
+                  placeholder={t('share.emailsPlaceholder')}
+                  rows={3}
+                  className="input"
+                  style={{ resize: 'none', marginBottom: 12 }}
+                />
+                <button onClick={sendInvites} disabled={busy} className="btn btn-primary">
+                  {busy ? t('share.sending') : t('share.sendInvites')}
+                </button>
+              </>
+            )}
+          </>
+        )}
+
+        {error && <p style={{ fontSize: 12, marginTop: 12, color: 'var(--rose)' }}>{error}</p>}
+
+        {/* Brand profile picker — personalized landing page */}
+        <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
+          <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 6 }}>{t('share.brandLabel')}</label>
+          <Select value={brandId} onValueChange={setBrandId} options={brandOptions} ariaLabel={t('share.brandLabel')} />
+          {brands.length === 0 && <p style={{ fontSize: 11, marginTop: 6, color: 'var(--text-dim)' }}>{t('share.brandHint')}</p>}
         </div>
+
+        {/* Stack snapshot refresh — push current content to already-sent links */}
+        {target.kind === 'stack' && staleShareIds.length > 0 && (
+          <div style={{ marginTop: 16, paddingTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderTop: '1px solid var(--border)' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t('share.refreshHint', { count: staleShareIds.length })}</span>
+            <button onClick={refreshSnapshots} disabled={busy || refreshed} className="btn btn-ghost btn-sm" style={{ flexShrink: 0 }}>
+              {refreshed ? t('share.refreshed') : t('share.refresh')}
+            </button>
+          </div>
+        )}
       </div>
-    </div>
+    </Modal>
   )
 }

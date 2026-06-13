@@ -53,7 +53,7 @@ export default function MyDemosPage() {
   )
 
   return (
-    <div className="p-6 max-w-6xl mx-auto" style={{ color: 'var(--text)' }}>
+    <div className="cs-app p-6 max-w-6xl mx-auto" style={{ color: 'var(--text)' }}>
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">{t('studio.myDemos')}</h1>
