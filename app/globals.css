@@ -384,7 +384,8 @@ body { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
 .cs-menu-item[data-highlighted] { background: var(--primary-soft); color: var(--primary-ink); }
 .cs-select-item[data-state="checked"] { color: var(--primary-ink); font-weight: 700; }
 .cs-menu-item[data-danger][data-highlighted] { background: var(--rose-soft); color: var(--rose); }
-.cs-seg-item:not(.is-active):hover { color: var(--text); background: var(--surface-hover); }
+.cs-seg-item:not(.is-active):not([data-tone="dark"]):hover { color: var(--text); background: var(--surface-hover); }
+.cs-seg-item[data-tone="dark"]:not(.is-active):hover { color: #fff; background: rgba(255,255,255,0.10); }
 
 /* overlay / popover entrances (Radix dialog, select, menu) */
 @keyframes cs-fade { from { opacity: 0; } to { opacity: 1; } }
