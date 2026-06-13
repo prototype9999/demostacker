@@ -548,6 +548,11 @@
     "saving": "Salvataggio…",
     "saved": "Salvato!",
     "delete": "Elimina",
-    "confirmDelete": "Eliminare questo profilo brand?"
+    "confirmDelete": "Eliminare questo profilo brand?",
+    "shareWithOrg": "Condividi con la mia organizzazione",
+    "shareWithOrgHint": "Consenti al tuo team di riutilizzare questo brand.",
+    "sharedByTeam": "Condivise dal tuo team",
+    "sharedByTeamHint": "Profili brand condivisi dal team. Sola lettura per ora.",
+    "sharedBadge": "Condivisa"
   }
 }

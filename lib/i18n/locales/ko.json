@@ -548,6 +548,11 @@
     "saving": "저장 중…",
     "saved": "저장됨!",
     "delete": "삭제",
-    "confirmDelete": "이 브랜드 프로필을 삭제하시겠습니까?"
+    "confirmDelete": "이 브랜드 프로필을 삭제하시겠습니까?",
+    "shareWithOrg": "조직과 공유",
+    "shareWithOrgHint": "같은 조직의 팀원이 이 브랜드를 재사용할 수 있게 합니다.",
+    "sharedByTeam": "팀이 공유함",
+    "sharedByTeamHint": "조직 구성원이 공유한 브랜드 프로필. 현재는 읽기 전용입니다.",
+    "sharedBadge": "공유됨"
   }
 }

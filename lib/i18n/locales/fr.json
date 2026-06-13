@@ -548,6 +548,11 @@
     "saving": "Enregistrement…",
     "saved": "Enregistré !",
     "delete": "Supprimer",
-    "confirmDelete": "Supprimer ce profil de marque ?"
+    "confirmDelete": "Supprimer ce profil de marque ?",
+    "shareWithOrg": "Partager avec mon organisation",
+    "shareWithOrgHint": "Permettez à votre équipe de réutiliser cette marque.",
+    "sharedByTeam": "Partagées par votre équipe",
+    "sharedByTeamHint": "Profils de marque partagés par votre équipe. Lecture seule pour l'instant.",
+    "sharedBadge": "Partagée"
   }
 }

@@ -548,6 +548,11 @@
     "saving": "保存中…",
     "saved": "保存しました！",
     "delete": "削除",
-    "confirmDelete": "このブランドプロフィールを削除しますか？"
+    "confirmDelete": "このブランドプロフィールを削除しますか？",
+    "shareWithOrg": "組織と共有",
+    "shareWithOrgHint": "組織のメンバーがこのブランドを再利用できるようにします。",
+    "sharedByTeam": "チームが共有",
+    "sharedByTeamHint": "組織のメンバーが共有したブランドプロフィール。現在は読み取り専用です。",
+    "sharedBadge": "共有"
   }
 }

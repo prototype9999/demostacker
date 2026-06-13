@@ -548,6 +548,11 @@
     "saving": "Saving…",
     "saved": "Saved!",
     "delete": "Delete",
-    "confirmDelete": "Delete this brand profile?"
+    "confirmDelete": "Delete this brand profile?",
+    "shareWithOrg": "Share with my organization",
+    "shareWithOrgHint": "Let teammates in your org reuse this brand on their shares.",
+    "sharedByTeam": "Shared by your team",
+    "sharedByTeamHint": "Brand profiles your org-mates shared. Read-only for now.",
+    "sharedBadge": "Shared"
   }
 }

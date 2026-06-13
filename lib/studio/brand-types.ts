@@ -13,6 +13,8 @@ export interface BrandProfile {
   cta_label?: string | null
   cta_url?: string | null
   booking_url?: string | null
+  /** When true, visible (read-only) to the creator's org-mates. */
+  shared: boolean
   created_by?: string | null
   created_at: string
   updated_at: string

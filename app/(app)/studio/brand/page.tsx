@@ -27,6 +27,9 @@ export default function BrandPage() {
   const [uploading, setUploading] = useState(false)
 
   const selected = profiles.find((p) => p.id === selectedId) ?? null
+  // Profiles you own (editable) vs. org-mates' profiles shared with you (read-only).
+  const mine = profiles.filter((p) => p.created_by === user?.id)
+  const sharedByTeam = profiles.filter((p) => p.created_by !== user?.id && p.shared)
 
   const refresh = useCallback(() => {
     if (!supabase || !user) {
@@ -36,7 +39,8 @@ export default function BrandPage() {
     listBrandProfiles(supabase, user)
       .then((rows) => {
         setProfiles(rows)
-        setSelectedId((cur) => cur ?? rows[0]?.id ?? null)
+        const mineRows = rows.filter((r) => r.created_by === user.id)
+        setSelectedId((cur) => cur ?? mineRows[0]?.id ?? null)
       })
       .catch(() => setProfiles([]))
       .finally(() => setLoading(false))
@@ -69,7 +73,7 @@ export default function BrandPage() {
     await deleteBrandProfile(supabase, id)
     setProfiles((p) => {
       const next = p.filter((x) => x.id !== id)
-      setSelectedId(next[0]?.id ?? null)
+      setSelectedId(next.filter((x) => x.created_by === user?.id)[0]?.id ?? null)
       return next
     })
   }
@@ -107,23 +111,28 @@ export default function BrandPage() {
         <Notice>{t('brand.noOrg')}</Notice>
       ) : loading ? (
         <p style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</p>
-      ) : profiles.length === 0 ? (
+      ) : mine.length === 0 && sharedByTeam.length === 0 ? (
         <Notice>{t('brand.empty')}</Notice>
       ) : (
+       <>
+        {mine.length === 0 ? (
+          <Notice>{t('brand.empty')}</Notice>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-6">
-          {/* Profile list */}
+          {/* Profile list (mine only — editable) */}
           <div className="flex md:flex-col gap-2">
-            {profiles.map((p) => (
+            {mine.map((p) => (
               <button
                 key={p.id}
                 onClick={() => setSelectedId(p.id)}
-                className="text-left px-3 py-2 rounded-lg text-sm font-medium truncate"
+                className="text-left px-3 py-2 rounded-lg text-sm font-medium truncate flex items-center gap-2"
                 style={{
                   background: p.id === selectedId ? 'var(--surface)' : 'transparent',
                   border: `1px solid ${p.id === selectedId ? '#FA7A05' : 'var(--border)'}`,
                 }}
               >
-                {p.name}
+                <span className="truncate flex-1">{p.name}</span>
+                {p.shared && <span title={t('brand.sharedBadge')} style={{ fontSize: 10, fontWeight: 700, color: 'var(--teal)' }}>●</span>}
               </button>
             ))}
           </div>
@@ -176,7 +185,21 @@ export default function BrandPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 mt-5 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
+              {/* Share with organization */}
+              <label className="flex items-start gap-3 mt-5 pt-4 cursor-pointer" style={{ borderTop: '1px solid var(--border)' }}>
+                <input
+                  type="checkbox"
+                  checked={draft.shared}
+                  onChange={(e) => setDraft({ ...draft, shared: e.target.checked })}
+                  style={{ width: 16, height: 16, marginTop: 2, accentColor: '#FA7A05' }}
+                />
+                <span>
+                  <span className="block text-sm font-semibold">{t('brand.shareWithOrg')}</span>
+                  <span className="block text-xs" style={{ color: 'var(--text-muted)' }}>{t('brand.shareWithOrgHint')}</span>
+                </span>
+              </label>
+
+              <div className="flex items-center gap-3 mt-4 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
                 <button onClick={save} className="px-4 py-2 rounded-lg text-sm font-semibold text-white" style={{ background: '#FA7A05' }}>
                   {saveState === 'saving' ? t('brand.saving') : saveState === 'saved' ? t('brand.saved') : t('brand.save')}
                 </button>
@@ -187,6 +210,36 @@ export default function BrandPage() {
             </div>
           )}
         </div>
+        )}
+
+        {/* Shared by your team — read-only previews of org-mates' shared brands */}
+        {sharedByTeam.length > 0 && (
+          <section className="mt-8">
+            <h2 className="text-base font-bold mb-1">{t('brand.sharedByTeam')}</h2>
+            <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>{t('brand.sharedByTeamHint')}</p>
+            <div className="flex gap-4 overflow-x-auto pb-2">
+              {sharedByTeam.map((p) => (
+                <div key={p.id} className="rounded-xl overflow-hidden shrink-0" style={{ width: 240, border: '1px solid var(--border)', background: 'var(--surface)' }}>
+                  <div className="flex items-center gap-2 px-3 h-10" style={{ background: p.header_color || '#14213D' }}>
+                    {p.logo_url
+                      ? <Image src={p.logo_url} alt="" width={20} height={20} style={{ borderRadius: 4, objectFit: 'contain' }} />
+                      : <div className="w-5 h-5 rounded" style={{ background: p.primary_color || '#FA7A05' }} />}
+                    <span className="text-white text-xs font-semibold truncate">{p.welcome_headline || p.name}</span>
+                  </div>
+                  <div className="p-3">
+                    <div className="text-sm font-semibold truncate">{p.name}</div>
+                    <div className="flex items-center gap-2 mt-2">
+                      <span className="w-4 h-4 rounded" style={{ background: p.primary_color }} title={p.primary_color} />
+                      <span className="w-4 h-4 rounded" style={{ background: p.header_color }} title={p.header_color} />
+                      <span className="ml-auto text-[10px] font-bold uppercase" style={{ color: 'var(--teal)' }}>{t('brand.sharedBadge')}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+       </>
       )}
     </div>
   )

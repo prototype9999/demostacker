@@ -548,6 +548,11 @@
     "saving": "Guardando…",
     "saved": "¡Guardado!",
     "delete": "Eliminar",
-    "confirmDelete": "¿Eliminar este perfil de marca?"
+    "confirmDelete": "¿Eliminar este perfil de marca?",
+    "shareWithOrg": "Compartir con mi organización",
+    "shareWithOrgHint": "Permite que tu equipo reutilice esta marca en sus compartidos.",
+    "sharedByTeam": "Compartidas por tu equipo",
+    "sharedByTeamHint": "Perfiles de marca que compartió tu equipo. Solo lectura por ahora.",
+    "sharedBadge": "Compartida"
   }
 }
