@@ -128,7 +128,8 @@
     "preview": "미리보기",
     "exitPreview": "미리보기 종료",
     "navAnalytics": "분석",
-    "navBrand": "브랜드"
+    "navBrand": "브랜드",
+    "sectionLabel": "데모 스튜디오"
   },
   "hub": {
     "loadingApp": "DemoStacker 로딩 중…",

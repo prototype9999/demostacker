@@ -128,7 +128,8 @@
     "preview": "Anteprima",
     "exitPreview": "Esci dall'anteprima",
     "navAnalytics": "Analisi",
-    "navBrand": "Brand"
+    "navBrand": "Brand",
+    "sectionLabel": "Demo Studio"
   },
   "hub": {
     "loadingApp": "Caricamento DemoStacker…",

@@ -32,7 +32,10 @@ export default function SubNav() {
     ]
     const activeKey = items.find((i) => pathname === i.href || pathname.startsWith(i.href + '/'))?.key ?? ''
     return (
-      <nav className="flex items-center px-4" style={navStyle}>
+      <nav className="flex items-center gap-3 px-4" style={navStyle}>
+        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>
+          {t('studio.sectionLabel')}
+        </span>
         <SegmentedNav size="sm" items={items} activeKey={activeKey} ariaLabel={t('tabs.studio')} />
       </nav>
     )

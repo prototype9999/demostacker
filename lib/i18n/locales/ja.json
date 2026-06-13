@@ -128,7 +128,8 @@
     "preview": "プレビュー",
     "exitPreview": "プレビューを終了",
     "navAnalytics": "分析",
-    "navBrand": "ブランド"
+    "navBrand": "ブランド",
+    "sectionLabel": "デモスタジオ"
   },
   "hub": {
     "loadingApp": "DemoStacker を読み込み中…",
