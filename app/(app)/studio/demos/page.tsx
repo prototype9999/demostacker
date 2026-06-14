@@ -103,9 +103,9 @@ export default function MyDemosPage() {
               <div
                 key={d.id}
                 className="group rounded-xl overflow-hidden flex flex-col transition-all duration-150 hover:-translate-y-0.5"
-                style={{ background: 'var(--panel)', border: '1px solid var(--border)' }}
+                style={{ background: 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}
                 onMouseEnter={(e) => { e.currentTarget.style.boxShadow = '0 12px 32px rgba(0,0,0,0.18)'; e.currentTarget.style.borderColor = 'rgba(250, 122, 5,0.5)' }}
-                onMouseLeave={(e) => { e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.borderColor = 'var(--border)' }}
+                onMouseLeave={(e) => { e.currentTarget.style.boxShadow = 'var(--sh-sm)'; e.currentTarget.style.borderColor = 'var(--border)' }}
               >
                 {/* Cover */}
                 <Link href={`/studio/edit?id=${d.id}`} className="relative block aspect-video overflow-hidden" style={{ background: 'var(--bg)' }}>

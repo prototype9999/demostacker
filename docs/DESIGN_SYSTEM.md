@@ -15,17 +15,22 @@ opt-in (toggle persists to `localStorage` via `lib/use-theme.ts`).
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | `#F4F5F7` | `#060A12` | Page background |
-| `--panel` | `#FFFFFF` | `#121A29` | **Solid surfaces**: cards, modals, dropdowns, popovers, inputs-on-cards |
+| `--bg` | `#FFFFFF` | `#060A12` | App canvas (white in light) |
+| `--surface` | `rgba(0,0,0,.04)` | `rgba(255,255,255,.03)` | **Default card/tile** — faint grey on the white canvas (KPI tiles, secondary cards); also control tracks/hovers |
+| `--surface-hover` | `rgba(0,0,0,.08)` | `rgba(255,255,255,.08)` | Hover state for the above |
+| `--panel` | `#FFFFFF` | `#121A29` | **Elevated / floating** white block (modals, dropdowns, popovers, primary working panels) — pair with `--sh-sm`/`--sh-md` |
 | `--panel-2` | `#F4F5F7` | `#1A2436` | Nested/secondary solid surface (e.g. table header) |
 | `--panel-border` | `rgba(0,0,0,.10)` | `rgba(255,255,255,.12)` | Border for floating panels |
-| `--surface` | `rgba(0,0,0,.04)` | `rgba(255,255,255,.03)` | **Subtle fills only** — segmented-control tracks, faint zones. *Not* solid cards |
-| `--surface-hover` | `rgba(0,0,0,.08)` | `rgba(255,255,255,.08)` | Hover state for the above |
+| `--primary-soft` / `--primary-border` | orange tint | orange tint | **Active / selected** surface highlight |
 | `--border` | `rgba(20,33,61,.12)` | `rgba(255,255,255,.10)` | Default hairline border |
 | `--input-bg` | `#FFFFFF` | `rgba(255,255,255,.05)` | Form fields (`.input`, `.field`, textareas) |
 | `--text` | `#14213D` | `#E5E5E5` | Primary text |
 | `--text-muted` | `…,.55` | `…,.55` | Secondary text |
 | `--text-dim` | `…,.32` | `…,.28` | Tertiary / placeholders |
+
+**Surface roles (light):** white **canvas** → faint-grey **default cards/tiles** (`--surface`)
+→ white **elevated/floating blocks** lifted by `--sh-sm`/`--sh-md` (`--panel`) → **orange-tint
+active/selected** (`--primary-soft` + `--primary-border`). Inputs are white (`--input-bg`).
 
 `.cs-app` maps card tokens onto these: `--cs-card` → `--panel` (light) / `--surface`
 (dark), `--cs-card-2` → `#EEF0F3` (light) / `--surface-hover` (dark). Wrapping a
@@ -81,9 +86,12 @@ bg) · `--primary-soft` / `--primary-softer` (tinted fills) · `--primary-border
 ---
 
 ## Do / Don't
-- ✅ `background: var(--panel)` for cards & floating surfaces; `var(--input-bg)`
-  for fields; `var(--surface)` only for control tracks/subtle fills.
+- ✅ `var(--surface)` for **default** cards/tiles (faint grey on the white canvas);
+  `var(--panel)` + a soft shadow for **elevated/floating** blocks (modals, dropdowns,
+  primary panels); `var(--primary-soft)` + `--primary-border` for the **active/selected**
+  item; `var(--input-bg)` for fields.
+- ✅ Elevate with soft shadows (`--sh-sm`/`--sh-md`), not heavy borders.
 - ✅ Reuse `components/ui/` primitives and `.cs-app` classes.
-- ❌ Don't use translucent `--surface` as a solid card background (greys out in
-  light mode).
+- ❌ Don't fill the page with `--panel` white or large flat borders — keep the white
+  canvas and let grey tiles / shadows create hierarchy.
 - ❌ Don't hardcode colours outside the sanctioned brand constants.
