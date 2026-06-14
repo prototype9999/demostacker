@@ -129,7 +129,8 @@
     "exitPreview": "Esci dall'anteprima",
     "navAnalytics": "Analisi",
     "navBrand": "Brand",
-    "sectionLabel": "Demo Studio"
+    "sectionLabel": "Demo Studio",
+    "navTeams": "Team"
   },
   "hub": {
     "loadingApp": "Caricamento DemoStacker…",
@@ -411,7 +412,10 @@
     "signedInAs": "Hai effettuato l'accesso come",
     "emailNotifications": "Notifiche via email",
     "emailNotificationsSub": "Ricevi un'email quando un collega condivide contenuti con te",
-    "prefSaveError": "Impossibile salvare la preferenza"
+    "prefSaveError": "Impossibile salvare la preferenza",
+    "teams": "Team",
+    "teamsSub": "Crea team per condividere con gruppi di colleghi",
+    "manageTeams": "Gestisci team"
   },
   "calculator": {
     "notAvailableTitle": "Calcolatore ROI non disponibile",
@@ -599,5 +603,42 @@
     "minutesAgo": "{{count}} min fa",
     "hoursAgo": "{{count}} h fa",
     "daysAgo": "{{count}} g fa"
+  },
+  "teams": {
+    "title": "Team",
+    "subtitle": "Raggruppa i colleghi per condividere con un intero team in una volta.",
+    "newTeam": "Nuovo team",
+    "teamNamePlaceholder": "Nome del team (es. Vendite Australia)",
+    "createTeam": "Crea",
+    "cancel": "Annulla",
+    "delete": "Elimina",
+    "confirmDelete": "Eliminare questo team? L'azione non può essere annullata.",
+    "saved": "Salvato",
+    "readOnlyNote": "Solo il creatore del team e gli amministratori dell'organizzazione possono modificarlo.",
+    "memberCount_one": "{{count}} membro",
+    "memberCount_other": "{{count}} membri",
+    "searchMembers": "Aggiungi un collega per nome o email…",
+    "removeMember": "Rimuovi membro",
+    "leave": "Esci",
+    "noMembers": "Ancora nessun membro.",
+    "creatorBadge": "Proprietario",
+    "adminBadge": "Admin",
+    "empty": "Ancora nessun team. Creane uno per iniziare.",
+    "noOrg": "Unisciti a un'organizzazione per creare team.",
+    "selectOrCreate": "Seleziona un team o creane uno.",
+    "untitled": "Team senza titolo",
+    "addTeam": "Aggiungi un team",
+    "expandedNote": "Aggiunti {{count}} da {{team}}",
+    "teamHasNoMembers": "Questo team non ha altri membri da aggiungere."
+  },
+  "search": {
+    "placeholder": "Cerca demo, stack, modelli…",
+    "open": "Cerca",
+    "loading": "Ricerca…",
+    "noResults": "Nessun risultato",
+    "groupDemos": "Le mie demo",
+    "groupStacks": "Stack",
+    "groupTemplates": "Modelli",
+    "groupShared": "Condivisi con me"
   }
 }

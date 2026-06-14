@@ -12,6 +12,13 @@ import {
   createCollabShare,
   searchOrgMembers,
 } from '@/lib/studio/collab-service'
+import {
+  type OrgMemberFull,
+  type Team,
+  getTeam,
+  listOrgMembers,
+  listTeams,
+} from '@/lib/studio/team-service'
 import Modal from '@/components/ui/Modal'
 
 export type CollabTarget =
@@ -54,7 +61,39 @@ export default function CollabShareModal({
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [teams, setTeams] = useState<Team[]>([])
+  const [roster, setRoster] = useState<OrgMemberFull[]>([])
+  const [note, setNote] = useState<string | null>(null)
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Load teams + the org roster so a whole team can be added as recipients at once.
+  useEffect(() => {
+    if (!supabase) return
+    listTeams(supabase).then(setTeams)
+    listOrgMembers(supabase).then(setRoster)
+  }, [])
+
+  const addTeam = async (team: Team) => {
+    if (!supabase) return
+    setNote(null)
+    setError(null)
+    const tm = await getTeam(supabase, team.id)
+    const ids = (tm?.memberIds ?? []).filter((id) => id !== user.id)
+    const members: OrgMember[] = ids
+      .map((id) => roster.find((r) => r.id === id))
+      .filter((r): r is OrgMemberFull => !!r)
+      .map((r) => ({ id: r.id, full_name: r.full_name, email: r.email }))
+    if (members.length === 0) {
+      setNote(t('teams.teamHasNoMembers'))
+      return
+    }
+    setSelected((prev) => {
+      const next = [...prev]
+      for (const m of members) if (!next.some((p) => p.id === m.id)) next.push(m)
+      return next
+    })
+    setNote(t('teams.expandedNote', { team: team.name, count: members.length }))
+  }
 
   // Debounced colleague search. An empty query lists the first colleagues.
   useEffect(() => {
@@ -105,6 +144,30 @@ export default function CollabShareModal({
   return (
     <Modal open onClose={onClose} title={t('collab.modalTitle')} subtitle={target.title}>
       <div>
+        {teams.length > 0 && (
+          <div style={{ marginBottom: 14 }}>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 6 }}>
+              {t('teams.addTeam')}
+            </label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {teams.map((team) => (
+                <button
+                  key={team.id}
+                  onClick={() => addTeam(team)}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 11px',
+                    borderRadius: 'var(--r-pill)', border: '1px solid var(--border)', background: 'var(--surface)',
+                    color: 'var(--text)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
+                  }}
+                >
+                  <span style={{ color: 'var(--primary)' }}>+</span> {team.name}
+                </button>
+              ))}
+            </div>
+            {note && <p style={{ fontSize: 12, marginTop: 8, color: 'var(--text-muted)' }}>{note}</p>}
+          </div>
+        )}
+
         <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 6 }}>
           {t('collab.recipients')}
         </label>

@@ -129,7 +129,8 @@
     "exitPreview": "Quitter l'aperçu",
     "navAnalytics": "Analyses",
     "navBrand": "Marque",
-    "sectionLabel": "Studio de démo"
+    "sectionLabel": "Studio de démo",
+    "navTeams": "Équipes"
   },
   "hub": {
     "loadingApp": "Chargement de DemoStacker…",
@@ -411,7 +412,10 @@
     "signedInAs": "Vous êtes connecté en tant que",
     "emailNotifications": "Notifications par e-mail",
     "emailNotificationsSub": "Recevez un e-mail lorsqu'un collègue partage du contenu avec vous",
-    "prefSaveError": "Impossible d'enregistrer la préférence"
+    "prefSaveError": "Impossible d'enregistrer la préférence",
+    "teams": "Équipes",
+    "teamsSub": "Créez des équipes pour partager avec des groupes de collègues",
+    "manageTeams": "Gérer les équipes"
   },
   "calculator": {
     "notAvailableTitle": "Calculateur de ROI indisponible",
@@ -599,5 +603,42 @@
     "minutesAgo": "il y a {{count}} min",
     "hoursAgo": "il y a {{count}} h",
     "daysAgo": "il y a {{count}} j"
+  },
+  "teams": {
+    "title": "Équipes",
+    "subtitle": "Regroupez des collègues pour partager avec toute une équipe à la fois.",
+    "newTeam": "Nouvelle équipe",
+    "teamNamePlaceholder": "Nom de l'équipe (ex. Ventes Australie)",
+    "createTeam": "Créer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "confirmDelete": "Supprimer cette équipe ? Cette action est irréversible.",
+    "saved": "Enregistré",
+    "readOnlyNote": "Seuls le créateur de l'équipe et les administrateurs de l'organisation peuvent la modifier.",
+    "memberCount_one": "{{count}} membre",
+    "memberCount_other": "{{count}} membres",
+    "searchMembers": "Ajouter un collègue par nom ou e-mail…",
+    "removeMember": "Retirer le membre",
+    "leave": "Quitter",
+    "noMembers": "Aucun membre pour le moment.",
+    "creatorBadge": "Propriétaire",
+    "adminBadge": "Admin",
+    "empty": "Aucune équipe pour le moment. Créez-en une pour commencer.",
+    "noOrg": "Rejoignez une organisation pour créer des équipes.",
+    "selectOrCreate": "Sélectionnez une équipe ou créez-en une.",
+    "untitled": "Équipe sans titre",
+    "addTeam": "Ajouter une équipe",
+    "expandedNote": "{{count}} ajouté(s) depuis {{team}}",
+    "teamHasNoMembers": "Cette équipe n'a aucun autre membre à ajouter."
+  },
+  "search": {
+    "placeholder": "Rechercher démos, stacks, modèles…",
+    "open": "Rechercher",
+    "loading": "Recherche…",
+    "noResults": "Aucun résultat",
+    "groupDemos": "Mes démos",
+    "groupStacks": "Stacks",
+    "groupTemplates": "Modèles",
+    "groupShared": "Partagés avec moi"
   }
 }

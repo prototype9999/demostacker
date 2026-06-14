@@ -42,7 +42,10 @@ export default function BrandPage() {
       .then((rows) => {
         setProfiles(rows)
         const mineRows = rows.filter((r) => r.created_by === user.id)
-        setSelectedId((cur) => cur ?? mineRows[0]?.id ?? null)
+        // A ?brand= deep-link (e.g. from global search) selects that profile if owned.
+        const urlBrand = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('brand') : null
+        const deepLinked = urlBrand && mineRows.some((r) => r.id === urlBrand) ? urlBrand : null
+        setSelectedId((cur) => cur ?? deepLinked ?? mineRows[0]?.id ?? null)
       })
       .catch(() => setProfiles([]))
       .finally(() => setLoading(false))

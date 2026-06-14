@@ -129,7 +129,8 @@
     "exitPreview": "미리보기 종료",
     "navAnalytics": "분석",
     "navBrand": "브랜드",
-    "sectionLabel": "데모 스튜디오"
+    "sectionLabel": "데모 스튜디오",
+    "navTeams": "팀"
   },
   "hub": {
     "loadingApp": "DemoStacker 로딩 중…",
@@ -411,7 +412,10 @@
     "signedInAs": "다음 계정으로 로그인됨:",
     "emailNotifications": "이메일 알림",
     "emailNotificationsSub": "동료가 콘텐츠를 공유하면 이메일을 받습니다",
-    "prefSaveError": "설정을 저장할 수 없습니다"
+    "prefSaveError": "설정을 저장할 수 없습니다",
+    "teams": "팀",
+    "teamsSub": "동료 그룹과 공유할 팀을 만드세요",
+    "manageTeams": "팀 관리"
   },
   "calculator": {
     "notAvailableTitle": "ROI 계산기를 사용할 수 없습니다",
@@ -599,5 +603,42 @@
     "minutesAgo": "{{count}}분 전",
     "hoursAgo": "{{count}}시간 전",
     "daysAgo": "{{count}}일 전"
+  },
+  "teams": {
+    "title": "팀",
+    "subtitle": "동료를 그룹으로 묶어 팀 전체와 한 번에 공유하세요.",
+    "newTeam": "새 팀",
+    "teamNamePlaceholder": "팀 이름 (예: 영업 호주)",
+    "createTeam": "만들기",
+    "cancel": "취소",
+    "delete": "삭제",
+    "confirmDelete": "이 팀을 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.",
+    "saved": "저장됨",
+    "readOnlyNote": "팀 생성자와 조직 관리자만 편집할 수 있습니다.",
+    "memberCount_one": "멤버 {{count}}명",
+    "memberCount_other": "멤버 {{count}}명",
+    "searchMembers": "이름 또는 이메일로 동료 추가…",
+    "removeMember": "멤버 제거",
+    "leave": "나가기",
+    "noMembers": "아직 멤버가 없습니다.",
+    "creatorBadge": "소유자",
+    "adminBadge": "관리자",
+    "empty": "아직 팀이 없습니다. 새로 만들어 시작하세요.",
+    "noOrg": "팀을 만들려면 조직에 참여하세요.",
+    "selectOrCreate": "팀을 선택하거나 새로 만드세요.",
+    "untitled": "제목 없는 팀",
+    "addTeam": "팀 추가",
+    "expandedNote": "{{team}}에서 {{count}}명 추가됨",
+    "teamHasNoMembers": "이 팀에는 추가할 다른 멤버가 없습니다."
+  },
+  "search": {
+    "placeholder": "데모, 스택, 템플릿 검색…",
+    "open": "검색",
+    "loading": "검색 중…",
+    "noResults": "일치 항목 없음",
+    "groupDemos": "내 데모",
+    "groupStacks": "스택",
+    "groupTemplates": "템플릿",
+    "groupShared": "나와 공유됨"
   }
 }

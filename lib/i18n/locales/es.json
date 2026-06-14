@@ -129,7 +129,8 @@
     "exitPreview": "Salir de la vista previa",
     "navAnalytics": "Analíticas",
     "navBrand": "Marca",
-    "sectionLabel": "Estudio de demos"
+    "sectionLabel": "Estudio de demos",
+    "navTeams": "Equipos"
   },
   "hub": {
     "loadingApp": "Cargando DemoStacker…",
@@ -411,7 +412,10 @@
     "signedInAs": "Has iniciado sesión como",
     "emailNotifications": "Notificaciones por correo",
     "emailNotificationsSub": "Recibe un correo cuando un colega comparta contenido contigo",
-    "prefSaveError": "No se pudo guardar la preferencia"
+    "prefSaveError": "No se pudo guardar la preferencia",
+    "teams": "Equipos",
+    "teamsSub": "Crea equipos para compartir con grupos de colegas",
+    "manageTeams": "Gestionar equipos"
   },
   "calculator": {
     "notAvailableTitle": "Calculadora de ROI no disponible",
@@ -599,5 +603,42 @@
     "minutesAgo": "hace {{count}} min",
     "hoursAgo": "hace {{count}} h",
     "daysAgo": "hace {{count}} d"
+  },
+  "teams": {
+    "title": "Equipos",
+    "subtitle": "Agrupa colegas para compartir con todo un equipo a la vez.",
+    "newTeam": "Nuevo equipo",
+    "teamNamePlaceholder": "Nombre del equipo (p. ej. Ventas Australia)",
+    "createTeam": "Crear",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "confirmDelete": "¿Eliminar este equipo? Esta acción no se puede deshacer.",
+    "saved": "Guardado",
+    "readOnlyNote": "Solo el creador del equipo y los administradores de la organización pueden editarlo.",
+    "memberCount_one": "{{count}} miembro",
+    "memberCount_other": "{{count}} miembros",
+    "searchMembers": "Añade un colega por nombre o correo…",
+    "removeMember": "Quitar miembro",
+    "leave": "Salir",
+    "noMembers": "Aún no hay miembros.",
+    "creatorBadge": "Propietario",
+    "adminBadge": "Administrador",
+    "empty": "Aún no hay equipos. Crea uno para empezar.",
+    "noOrg": "Únete a una organización para crear equipos.",
+    "selectOrCreate": "Selecciona un equipo o crea uno.",
+    "untitled": "Equipo sin título",
+    "addTeam": "Añadir un equipo",
+    "expandedNote": "Se añadieron {{count}} de {{team}}",
+    "teamHasNoMembers": "Ese equipo no tiene otros miembros para añadir."
+  },
+  "search": {
+    "placeholder": "Buscar demos, stacks, plantillas…",
+    "open": "Buscar",
+    "loading": "Buscando…",
+    "noResults": "Sin coincidencias",
+    "groupDemos": "Mis demos",
+    "groupStacks": "Stacks",
+    "groupTemplates": "Plantillas",
+    "groupShared": "Compartido conmigo"
   }
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState, useCallback } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
@@ -210,6 +211,12 @@ export default function AccountPage() {
                 <div className="pref-row">
                   <span className="event-ic" style={{ width: 40, height: 40 }}><Icons.building size={20} /></span>
                   <div className="pr-txt"><b>{formCompany || '—'}</b><span>{t('account.workspacePlan')}</span></div>
+                </div>
+                <div className="pref-row">
+                  <div className="pr-txt"><b>{t('account.teams')}</b><span>{t('account.teamsSub')}</span></div>
+                  <Link href="/studio/teams" className="btn btn-ghost btn-sm" style={{ textDecoration: 'none' }}>
+                    {t('account.manageTeams')}
+                  </Link>
                 </div>
               </div>
             </div>

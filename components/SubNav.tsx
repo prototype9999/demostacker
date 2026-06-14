@@ -29,6 +29,7 @@ export default function SubNav() {
       { key: '/studio/content', href: '/studio/content', label: t('studio.navContent') },
       { key: '/studio/analytics', href: '/studio/analytics', label: t('studio.navAnalytics') },
       { key: '/studio/brand', href: '/studio/brand', label: t('studio.navBrand') },
+      { key: '/studio/teams', href: '/studio/teams', label: t('studio.navTeams') },
     ]
     const activeKey = items.find((i) => pathname === i.href || pathname.startsWith(i.href + '/'))?.key ?? ''
     return (

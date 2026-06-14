@@ -129,7 +129,8 @@
     "exitPreview": "Exit preview",
     "navAnalytics": "Analytics",
     "navBrand": "Brand",
-    "sectionLabel": "Demo Studio"
+    "sectionLabel": "Demo Studio",
+    "navTeams": "Teams"
   },
   "hub": {
     "loadingApp": "Loading DemoStacker…",
@@ -411,7 +412,10 @@
     "signedInAs": "You're signed in as",
     "emailNotifications": "Email notifications",
     "emailNotificationsSub": "Get an email when a colleague shares content with you",
-    "prefSaveError": "Couldn't save preference"
+    "prefSaveError": "Couldn't save preference",
+    "teams": "Teams",
+    "teamsSub": "Create teams to share with groups of colleagues",
+    "manageTeams": "Manage teams"
   },
   "calculator": {
     "notAvailableTitle": "ROI Calculator not available",
@@ -599,5 +603,42 @@
     "minutesAgo": "{{count}}m ago",
     "hoursAgo": "{{count}}h ago",
     "daysAgo": "{{count}}d ago"
+  },
+  "teams": {
+    "title": "Teams",
+    "subtitle": "Group colleagues so you can share with a whole team at once.",
+    "newTeam": "New team",
+    "teamNamePlaceholder": "Team name (e.g. Sales Australia)",
+    "createTeam": "Create",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirmDelete": "Delete this team? This cannot be undone.",
+    "saved": "Saved",
+    "readOnlyNote": "Only the team's creator and org admins can edit it.",
+    "memberCount_one": "{{count}} member",
+    "memberCount_other": "{{count}} members",
+    "searchMembers": "Add a colleague by name or email…",
+    "removeMember": "Remove member",
+    "leave": "Leave",
+    "noMembers": "No members yet.",
+    "creatorBadge": "Owner",
+    "adminBadge": "Admin",
+    "empty": "No teams yet. Create one to get started.",
+    "noOrg": "Join an organization to create teams.",
+    "selectOrCreate": "Select a team or create one.",
+    "untitled": "Untitled team",
+    "addTeam": "Add a team",
+    "expandedNote": "Added {{count}} from {{team}}",
+    "teamHasNoMembers": "That team has no other members to add."
+  },
+  "search": {
+    "placeholder": "Search demos, stacks, templates…",
+    "open": "Search",
+    "loading": "Searching…",
+    "noResults": "No matches",
+    "groupDemos": "My demos",
+    "groupStacks": "Stacks",
+    "groupTemplates": "Templates",
+    "groupShared": "Shared with me"
   }
 }

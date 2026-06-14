@@ -114,7 +114,10 @@ export default function AdminPage() {
     if (authLoading) return
     loadConfig(supabase, user).then((cfg) => {
       setConfig(cfg)
-      setEditingEventId(cfg.activeEventId || cfg.events[0]?.id || '')
+      // A ?event= deep-link (e.g. from global search) selects that stack if it exists.
+      const urlEvent = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('event') : null
+      const deepLinked = urlEvent && cfg.events.some((e) => e.id === urlEvent) ? urlEvent : null
+      setEditingEventId(deepLinked || cfg.activeEventId || cfg.events[0]?.id || '')
       setLoading(false)
       // Allow auto-save only after the initial load has populated state.
       requestAnimationFrame(() => { loadedRef.current = true })
