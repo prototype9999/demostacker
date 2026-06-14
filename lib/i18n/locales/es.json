@@ -565,7 +565,7 @@
   "collab": {
     "modalTitle": "Compartir con tu equipo",
     "recipients": "Colegas",
-    "searchPlaceholder": "Buscar por nombre o correo…",
+    "searchPlaceholder": "Busca por nombre, apellido o @etiqueta…",
     "noResults": "No se encontraron colegas",
     "remove": "Quitar",
     "messageLabel": "Añadir una nota (opcional)",

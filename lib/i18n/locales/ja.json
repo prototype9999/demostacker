@@ -565,7 +565,7 @@
   "collab": {
     "modalTitle": "チームと共有",
     "recipients": "同僚",
-    "searchPlaceholder": "名前またはメールで検索…",
+    "searchPlaceholder": "名前、姓、または @タグ で検索…",
     "noResults": "同僚が見つかりません",
     "remove": "削除",
     "messageLabel": "メモを追加（任意）",

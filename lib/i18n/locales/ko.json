@@ -565,7 +565,7 @@
   "collab": {
     "modalTitle": "팀과 공유",
     "recipients": "동료",
-    "searchPlaceholder": "이름 또는 이메일로 검색…",
+    "searchPlaceholder": "이름, 성 또는 @태그로 검색…",
     "noResults": "동료를 찾을 수 없습니다",
     "remove": "제거",
     "messageLabel": "메모 추가 (선택 사항)",

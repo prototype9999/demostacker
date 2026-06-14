@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { useOrg } from '@/lib/org-context'
 import { errorMessage } from '@/lib/studio/demo-service'
+import { filterMembers } from '@/lib/member-search'
 import {
   type OrgMemberFull,
   type Team,
@@ -138,13 +139,10 @@ export default function TeamsPage() {
   // Self-leave is allowed for any member even when they can't edit.
   const canLeave = !!selected && !canEdit && !!user && memberIds.includes(user.id)
 
-  const addCandidates = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return roster
-      .filter((r) => !memberIds.includes(r.id))
-      .filter((r) => !q || r.email.toLowerCase().includes(q) || (r.full_name ?? '').toLowerCase().includes(q))
-      .slice(0, 8)
-  }, [roster, memberIds, query])
+  const addCandidates = useMemo(
+    () => filterMembers(roster.filter((r) => !memberIds.includes(r.id)), query, 8),
+    [roster, memberIds, query],
+  )
 
   const members = memberIds.map((id) => memberById.get(id)).filter((m): m is OrgMemberFull => !!m)
 

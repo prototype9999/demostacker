@@ -1,16 +1,16 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import type { DemoEvent } from '@/lib/types'
 import { errorMessage } from '@/lib/studio/demo-service'
+import { filterMembers } from '@/lib/member-search'
 import {
   type OrgMember,
   createCollabShare,
-  searchOrgMembers,
 } from '@/lib/studio/collab-service'
 import {
   type OrgMemberFull,
@@ -56,7 +56,6 @@ export default function CollabShareModal({
   const { organization } = useOrg()
 
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<OrgMember[]>([])
   const [selected, setSelected] = useState<OrgMember[]>([])
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -64,7 +63,6 @@ export default function CollabShareModal({
   const [teams, setTeams] = useState<Team[]>([])
   const [roster, setRoster] = useState<OrgMemberFull[]>([])
   const [note, setNote] = useState<string | null>(null)
-  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Load teams + the org roster so a whole team can be added as recipients at once.
   useEffect(() => {
@@ -94,16 +92,6 @@ export default function CollabShareModal({
     })
     setNote(t('teams.expandedNote', { team: team.name, count: members.length }))
   }
-
-  // Debounced colleague search. An empty query lists the first colleagues.
-  useEffect(() => {
-    if (!supabase) return
-    if (debounce.current) clearTimeout(debounce.current)
-    debounce.current = setTimeout(() => {
-      searchOrgMembers(supabase, query.trim()).then((r) => setResults(r))
-    }, 250)
-    return () => { if (debounce.current) clearTimeout(debounce.current) }
-  }, [query])
 
   const addRecipient = (m: OrgMember) => {
     setSelected((prev) => (prev.some((p) => p.id === m.id) ? prev : [...prev, m]))
@@ -139,7 +127,15 @@ export default function CollabShareModal({
     }
   }
 
-  const visibleResults = results.filter((m) => !selected.some((s) => s.id === m.id))
+  // Colleague suggestions: client-side tokenized/accent-insensitive filter over the
+  // already-loaded org roster (supports first/last name in any order and "@" tags).
+  // Excludes self and the already-selected; an empty query shows the first few.
+  const visibleResults = useMemo<OrgMember[]>(() => {
+    const candidates = roster
+      .filter((r) => r.id !== user.id && !selected.some((s) => s.id === r.id))
+      .map((r) => ({ id: r.id, full_name: r.full_name, email: r.email }))
+    return filterMembers(candidates, query, 8)
+  }, [roster, selected, query, user.id])
 
   return (
     <Modal open onClose={onClose} title={t('collab.modalTitle')} subtitle={target.title}>
