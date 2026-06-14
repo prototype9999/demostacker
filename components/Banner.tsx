@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { usePathname } from 'next/navigation'
 import ThemeToggle from './ThemeToggle'
 import LanguageSelector from './LanguageSelector'
+import SegmentedNav from './ui/SegmentedNav'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 
@@ -24,10 +25,11 @@ export default function Banner() {
 
   // The ROI Calculator is a per-organization feature; only show it when enabled.
   const tabs = [
-    { label: t('tabs.studio'), href: '/studio' },
-    ...(hasFeature('calculator') ? [{ label: t('tabs.calculator'), href: '/calculator' }] : []),
-    { label: t('tabs.hub'), href: '/hub' },
+    { key: '/studio', label: t('tabs.studio'), href: '/studio' },
+    ...(hasFeature('calculator') ? [{ key: '/calculator', label: t('tabs.calculator'), href: '/calculator' }] : []),
+    { key: '/hub', label: t('tabs.hub'), href: '/hub' },
   ]
+  const activeTab = tabs.find((tab) => pathname === tab.href || pathname.startsWith(tab.href + '/'))?.key ?? ''
 
   // Keep the profile avatar's initials in sync with the signed-in user.
   useEffect(() => {
@@ -71,25 +73,8 @@ export default function Banner() {
       </Link>
 
       {/* Center — main section tabs (absolutely centered in header) */}
-      <nav className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1">
-        {tabs.map((tab) => {
-          const active = pathname === tab.href || pathname.startsWith(tab.href + '/')
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              className="relative px-3 py-1 text-sm font-semibold transition-colors"
-              style={{ color: active ? '#fff' : 'rgba(255,255,255,0.55)', textDecoration: 'none' }}
-              onMouseEnter={(e) => { if (!active) e.currentTarget.style.color = '#fff' }}
-              onMouseLeave={(e) => { if (!active) e.currentTarget.style.color = 'rgba(255,255,255,0.55)' }}
-            >
-              {tab.label}
-              {active && (
-                <span className="absolute -bottom-1.5 left-2 right-2 h-[2px] rounded-t" style={{ backgroundColor: '#FA7A05' }} />
-              )}
-            </Link>
-          )
-        })}
+      <nav className="absolute left-1/2 -translate-x-1/2 flex items-center">
+        <SegmentedNav size="sm" tone="dark" items={tabs} activeKey={activeTab} ariaLabel="DemoStacker" />
       </nav>
 
       {/* Right — language selector + theme toggle + fullscreen + account avatar */}
