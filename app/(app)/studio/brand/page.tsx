@@ -127,7 +127,7 @@ export default function BrandPage() {
                 onClick={() => setSelectedId(p.id)}
                 className="text-left px-3 py-2 rounded-lg text-sm font-medium truncate flex items-center gap-2"
                 style={{
-                  background: p.id === selectedId ? 'var(--surface)' : 'transparent',
+                  background: p.id === selectedId ? 'var(--panel)' : 'transparent',
                   border: `1px solid ${p.id === selectedId ? '#FA7A05' : 'var(--border)'}`,
                 }}
               >
@@ -139,7 +139,7 @@ export default function BrandPage() {
 
           {/* Editor */}
           {draft && (
-            <div className="rounded-xl p-5" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+            <div className="rounded-xl p-5" style={{ background: 'var(--panel)', border: '1px solid var(--border)' }}>
               {/* Live header preview */}
               <div className="rounded-lg overflow-hidden mb-5" style={{ border: '1px solid var(--border)' }}>
                 <div className="flex items-center gap-3 px-4 h-12" style={{ background: draft.header_color || '#14213D' }}>
@@ -162,7 +162,7 @@ export default function BrandPage() {
                 <Text label={t('brand.name')} value={draft.name} onChange={(v) => field('name', v)} />
                 <div>
                   <Label>{t('brand.logo')}</Label>
-                  <label className="flex items-center gap-2 px-3 py-2 rounded-md text-sm cursor-pointer" style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}>
+                  <label className="flex items-center gap-2 px-3 py-2 rounded-md text-sm cursor-pointer" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
                     {uploading ? t('brand.uploading') : t('brand.uploadLogo')}
                     <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) onLogo(f); e.target.value = '' }} />
                   </label>
@@ -180,7 +180,7 @@ export default function BrandPage() {
                     onChange={(e) => field('welcome_body', e.target.value)}
                     rows={2}
                     className="w-full px-3 py-2 rounded-md text-sm outline-none resize-none"
-                    style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
+                    style={{ background: 'var(--input-bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
                   />
                 </div>
               </div>
@@ -219,7 +219,7 @@ export default function BrandPage() {
             <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>{t('brand.sharedByTeamHint')}</p>
             <div className="flex gap-4 overflow-x-auto pb-2">
               {sharedByTeam.map((p) => (
-                <div key={p.id} className="rounded-xl overflow-hidden shrink-0" style={{ width: 240, border: '1px solid var(--border)', background: 'var(--surface)' }}>
+                <div key={p.id} className="rounded-xl overflow-hidden shrink-0" style={{ width: 240, border: '1px solid var(--border)', background: 'var(--panel)' }}>
                   <div className="flex items-center gap-2 px-3 h-10" style={{ background: p.header_color || '#14213D' }}>
                     {p.logo_url
                       ? <Image src={p.logo_url} alt="" width={20} height={20} style={{ borderRadius: 4, objectFit: 'contain' }} />
@@ -257,7 +257,7 @@ function Text({ label, value, onChange, placeholder }: { label: string; value: s
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className="w-full px-3 py-2 rounded-md text-sm outline-none"
-        style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
+        style={{ background: 'var(--input-bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
       />
     </div>
   )
@@ -268,7 +268,7 @@ function Color({ label, value, onChange }: { label: string; value: string; onCha
       <Label>{label}</Label>
       <div className="flex items-center gap-2">
         <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="w-9 h-9 rounded-md cursor-pointer" style={{ border: '1px solid var(--border)', background: 'transparent' }} />
-        <input value={value} onChange={(e) => onChange(e.target.value)} className="flex-1 px-3 py-2 rounded-md text-sm outline-none" style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }} />
+        <input value={value} onChange={(e) => onChange(e.target.value)} className="flex-1 px-3 py-2 rounded-md text-sm outline-none" style={{ background: 'var(--input-bg)', color: 'var(--text)', border: '1px solid var(--border)' }} />
       </div>
     </div>
   )

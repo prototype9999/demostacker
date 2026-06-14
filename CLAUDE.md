@@ -20,6 +20,14 @@ When adding/most editing UI text:
 - Keep purely technical tokens untranslated (e.g. `URL`, `https://…`).
 - Invalid JSON breaks `npm run build`, so a successful build also validates the locale edits.
 
+## Design system
+The visual language (colour tokens, type, radii, shadows, buttons, and the Radix
+primitives in `components/ui/`) is documented in [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
+Style with CSS tokens, not hardcoded hex: `var(--panel)` for solid/floating surfaces
+(cards, modals), `var(--input-bg)` for form fields, `var(--surface)` only for subtle
+control tracks/hovers. Wrap studio pages in `.cs-app` to inherit the `.btn`/`.card`/`.input`
+system. Default theme is light.
+
 ## Build / verify
 - `npm run build` — Next.js static export; this is the type-check + lint + JSON-validation gate.
 - `npm run dev` — local dev; use the in-app language selector to verify translations render

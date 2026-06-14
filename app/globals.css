@@ -70,7 +70,7 @@ html.light {
   --text: #14213D;
   --text-muted: rgba(20, 33, 61, 0.55);
   --text-dim: rgba(20, 33, 61, 0.32);
-  --input-bg: rgba(255, 255, 255, 0.60);
+  --input-bg: #FFFFFF;
 
   /* Solid elevated surfaces — crisp white panels on the light page. */
   --panel:        #FFFFFF;
@@ -170,6 +170,11 @@ body { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
   color: var(--ink);
 }
 .cs-app .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+/* Light mode uses crisp white cards (solid --panel) instead of the translucent
+   --surface fill, which reads grey-on-grey over the light page. Dark mode keeps
+   the translucent look. */
+html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .cs-app button { font-family: inherit; cursor: pointer; }
 
 .cs-app .page { max-width: 1440px; margin: 0 auto; width: 100%; padding: 38px 32px 90px; }

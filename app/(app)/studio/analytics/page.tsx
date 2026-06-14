@@ -146,10 +146,10 @@ export default function AnalyticsPage() {
           {/* All shares table */}
           <section>
             <h2 className="text-base font-bold mb-3">{t('share.allShares')}</h2>
-            <div className="rounded-xl overflow-hidden overflow-x-auto" style={{ border: '1px solid var(--border)' }}>
+            <div className="rounded-xl overflow-hidden overflow-x-auto" style={{ border: '1px solid var(--border)', background: 'var(--panel)' }}>
               <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
                 <thead>
-                  <tr style={{ background: 'var(--surface)', color: 'var(--text-muted)' }}>
+                  <tr style={{ background: 'var(--panel-2)', color: 'var(--text-muted)' }}>
                     <Th>{t('share.colShare')}</Th>
                     <Th>{t('share.colOpens')}</Th>
                     <Th>{t('share.colWatch')}</Th>
@@ -216,7 +216,7 @@ export default function AnalyticsPage() {
 
 function Kpi({ label, value, delta, note }: { label: string; value: string; delta?: string; note?: string }) {
   return (
-    <div className="rounded-xl p-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+    <div className="rounded-xl p-4" style={{ background: 'var(--panel)', border: '1px solid var(--border)' }}>
       <div className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>{label}</div>
       <div className="flex items-end gap-2 mt-1">
         <span className="text-2xl font-bold">{value}</span>
@@ -238,7 +238,7 @@ function QueueCard({
   onAction: () => void
 }) {
   return (
-    <div className="rounded-xl p-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+    <div className="rounded-xl p-4" style={{ background: 'var(--panel)', border: '1px solid var(--border)' }}>
       <div className="flex items-center justify-between mb-1">
         <span className="text-xs font-semibold truncate" style={{ color: 'var(--text-muted)' }}>{row.recipientLabel ?? row.share.title}</span>
         <StatusPill status={row.status} label={statusLabel} />

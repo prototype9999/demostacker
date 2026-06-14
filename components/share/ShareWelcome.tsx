@@ -61,7 +61,7 @@ export default function ShareWelcome({
           onKeyDown={(e) => { if (e.key === 'Enter') submit() }}
           placeholder={t('share.emailPlaceholder')}
           className="w-full px-3 py-2.5 rounded-lg text-sm mb-1 outline-none"
-          style={{ background: 'var(--input-bg, var(--bg))', color: 'var(--text)', border: '1px solid var(--border)' }}
+          style={{ background: 'var(--input-bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
         />
         {touched && isInvite && !valid && (
           <p className="text-left text-xs mb-2" style={{ color: '#dc2626' }}>{t('share.emailInvalid')}</p>

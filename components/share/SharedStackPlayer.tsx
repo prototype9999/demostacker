@@ -40,7 +40,7 @@ export default function SharedStackPlayer({
       {/* Topic / item rail */}
       <aside
         className="w-64 shrink-0 overflow-y-auto p-3"
-        style={{ background: 'var(--surface)', borderRight: '1px solid var(--border)' }}
+        style={{ background: 'var(--panel)', borderRight: '1px solid var(--border)' }}
       >
         {stack.topics.length === 0 && (
           <p className="text-sm p-3" style={{ color: 'var(--text-muted)' }}>{t('share.stackEmpty')}</p>
