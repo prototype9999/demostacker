@@ -408,7 +408,10 @@
     "captionsSub": "Afficher les sous-titres pendant la lecture.",
     "on": "Activé",
     "off": "Désactivé",
-    "signedInAs": "Vous êtes connecté en tant que"
+    "signedInAs": "Vous êtes connecté en tant que",
+    "emailNotifications": "Notifications par e-mail",
+    "emailNotificationsSub": "Recevez un e-mail lorsqu'un collègue partage du contenu avec vous",
+    "prefSaveError": "Impossible d'enregistrer la préférence"
   },
   "calculator": {
     "notAvailableTitle": "Calculateur de ROI indisponible",
@@ -554,5 +557,47 @@
     "sharedByTeam": "Partagées par votre équipe",
     "sharedByTeamHint": "Profils de marque partagés par votre équipe. Lecture seule pour l'instant.",
     "sharedBadge": "Partagée"
+  },
+  "collab": {
+    "modalTitle": "Partager avec votre équipe",
+    "recipients": "Collègues",
+    "searchPlaceholder": "Rechercher par nom ou e-mail…",
+    "noResults": "Aucun collègue trouvé",
+    "remove": "Retirer",
+    "messageLabel": "Ajouter une note (facultatif)",
+    "messagePlaceholder": "Dites un mot sur ce que vous partagez…",
+    "cancel": "Annuler",
+    "send": "Partager",
+    "sending": "Partage…",
+    "selectColleague": "Sélectionnez au moins un collègue",
+    "shareWithTeam": "Partager avec l'équipe",
+    "shareStackHint": "Partager ce stack avec un collègue",
+    "mine": "Les miens",
+    "sharedWithMe": "Partagés avec moi",
+    "noShared": "Rien ne vous a encore été partagé.",
+    "sharedOn": "Partagé le {{date}}",
+    "createCopy": "Créer une copie",
+    "copySuffix": "copie",
+    "sharedToast_one": "Partagé avec {{count}} collègue",
+    "sharedToast_other": "Partagé avec {{count}} collègues"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "Vous êtes à jour.",
+    "markAllRead": "Tout marquer comme lu",
+    "addToMyStacks": "Ajouter à mes stacks",
+    "added": "Ajouté à vos stacks",
+    "view": "Voir",
+    "createCopy": "Créer une copie",
+    "copySuffix": "copie",
+    "someone": "Quelqu'un",
+    "sharedStack": "{{actor}} a partagé un stack : {{title}}",
+    "sharedDemo": "{{actor}} a partagé une démo : {{title}}",
+    "sharedTemplate": "{{actor}} a partagé un modèle : {{title}}",
+    "sharedGeneric": "{{actor}} a partagé : {{title}}",
+    "justNow": "à l'instant",
+    "minutesAgo": "il y a {{count}} min",
+    "hoursAgo": "il y a {{count}} h",
+    "daysAgo": "il y a {{count}} j"
   }
 }

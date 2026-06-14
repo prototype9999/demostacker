@@ -408,7 +408,10 @@
     "captionsSub": "데모 재생 중 자막을 표시합니다.",
     "on": "켜짐",
     "off": "꺼짐",
-    "signedInAs": "다음 계정으로 로그인됨:"
+    "signedInAs": "다음 계정으로 로그인됨:",
+    "emailNotifications": "이메일 알림",
+    "emailNotificationsSub": "동료가 콘텐츠를 공유하면 이메일을 받습니다",
+    "prefSaveError": "설정을 저장할 수 없습니다"
   },
   "calculator": {
     "notAvailableTitle": "ROI 계산기를 사용할 수 없습니다",
@@ -554,5 +557,47 @@
     "sharedByTeam": "팀이 공유함",
     "sharedByTeamHint": "조직 구성원이 공유한 브랜드 프로필. 현재는 읽기 전용입니다.",
     "sharedBadge": "공유됨"
+  },
+  "collab": {
+    "modalTitle": "팀과 공유",
+    "recipients": "동료",
+    "searchPlaceholder": "이름 또는 이메일로 검색…",
+    "noResults": "동료를 찾을 수 없습니다",
+    "remove": "제거",
+    "messageLabel": "메모 추가 (선택 사항)",
+    "messagePlaceholder": "공유하는 내용에 대해 한마디…",
+    "cancel": "취소",
+    "send": "공유",
+    "sending": "공유 중…",
+    "selectColleague": "동료를 한 명 이상 선택하세요",
+    "shareWithTeam": "팀과 공유",
+    "shareStackHint": "이 스택을 동료와 공유",
+    "mine": "내 항목",
+    "sharedWithMe": "나와 공유됨",
+    "noShared": "아직 공유된 항목이 없습니다.",
+    "sharedOn": "{{date}}에 공유됨",
+    "createCopy": "사본 만들기",
+    "copySuffix": "사본",
+    "sharedToast_one": "동료 {{count}}명과 공유했습니다",
+    "sharedToast_other": "동료 {{count}}명과 공유했습니다"
+  },
+  "notifications": {
+    "title": "알림",
+    "empty": "모두 확인했습니다.",
+    "markAllRead": "모두 읽음으로 표시",
+    "addToMyStacks": "내 스택에 추가",
+    "added": "스택에 추가됨",
+    "view": "보기",
+    "createCopy": "사본 만들기",
+    "copySuffix": "사본",
+    "someone": "누군가",
+    "sharedStack": "{{actor}}님이 스택을 공유했습니다: {{title}}",
+    "sharedDemo": "{{actor}}님이 데모를 공유했습니다: {{title}}",
+    "sharedTemplate": "{{actor}}님이 템플릿을 공유했습니다: {{title}}",
+    "sharedGeneric": "{{actor}}님이 공유했습니다: {{title}}",
+    "justNow": "방금",
+    "minutesAgo": "{{count}}분 전",
+    "hoursAgo": "{{count}}시간 전",
+    "daysAgo": "{{count}}일 전"
   }
 }

@@ -408,7 +408,10 @@
     "captionsSub": "Display captions during demo playback.",
     "on": "On",
     "off": "Off",
-    "signedInAs": "You're signed in as"
+    "signedInAs": "You're signed in as",
+    "emailNotifications": "Email notifications",
+    "emailNotificationsSub": "Get an email when a colleague shares content with you",
+    "prefSaveError": "Couldn't save preference"
   },
   "calculator": {
     "notAvailableTitle": "ROI Calculator not available",
@@ -554,5 +557,47 @@
     "sharedByTeam": "Shared by your team",
     "sharedByTeamHint": "Brand profiles your org-mates shared. Read-only for now.",
     "sharedBadge": "Shared"
+  },
+  "collab": {
+    "modalTitle": "Share with your team",
+    "recipients": "Colleagues",
+    "searchPlaceholder": "Search by name or email…",
+    "noResults": "No colleagues found",
+    "remove": "Remove",
+    "messageLabel": "Add a note (optional)",
+    "messagePlaceholder": "Say something about what you're sharing…",
+    "cancel": "Cancel",
+    "send": "Share",
+    "sending": "Sharing…",
+    "selectColleague": "Select at least one colleague",
+    "shareWithTeam": "Share with team",
+    "shareStackHint": "Share this stack with a colleague",
+    "mine": "Mine",
+    "sharedWithMe": "Shared with me",
+    "noShared": "Nothing has been shared with you yet.",
+    "sharedOn": "Shared {{date}}",
+    "createCopy": "Create a copy",
+    "copySuffix": "copy",
+    "sharedToast_one": "Shared with {{count}} colleague",
+    "sharedToast_other": "Shared with {{count}} colleagues"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "You're all caught up.",
+    "markAllRead": "Mark all read",
+    "addToMyStacks": "Add to my stacks",
+    "added": "Added to your stacks",
+    "view": "View",
+    "createCopy": "Create a copy",
+    "copySuffix": "copy",
+    "someone": "Someone",
+    "sharedStack": "{{actor}} shared a stack: {{title}}",
+    "sharedDemo": "{{actor}} shared a demo: {{title}}",
+    "sharedTemplate": "{{actor}} shared a template: {{title}}",
+    "sharedGeneric": "{{actor}} shared: {{title}}",
+    "justNow": "just now",
+    "minutesAgo": "{{count}}m ago",
+    "hoursAgo": "{{count}}h ago",
+    "daysAgo": "{{count}}d ago"
   }
 }
