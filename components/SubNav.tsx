@@ -31,7 +31,7 @@ export default function SubNav() {
       ...(canCreate ? [{ key: '/studio/record', href: '/studio/record', label: t('studio.navRecord') }] : []),
       { key: '/studio/content', href: '/studio/content', label: t('studio.navContent') },
       ...(canCreate ? [{ key: '/studio/analytics', href: '/studio/analytics', label: t('studio.navAnalytics') }] : []),
-      { key: '/studio/brand', href: '/studio/brand', label: t('studio.navBrand') },
+      ...(canCreate ? [{ key: '/studio/brand', href: '/studio/brand', label: t('studio.navBrand') }] : []),
       { key: '/studio/teams', href: '/studio/teams', label: t('studio.navTeams') },
     ]
     const activeKey = items.find((i) => pathname === i.href || pathname.startsWith(i.href + '/'))?.key ?? ''

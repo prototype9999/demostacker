@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
+import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
@@ -18,8 +19,15 @@ import CollabShareModal, { type CollabTarget } from '@/components/collab/CollabS
 
 export default function BrandPage() {
   const { t } = useTranslation()
+  const router = useRouter()
   const { user, online } = useStudioAuth()
-  const { organization } = useOrg()
+  const { organization, canCreate, loading: orgLoading } = useOrg()
+
+  // Brand management is a creator/admin capability; redirect viewers away.
+  useEffect(() => {
+    if (!orgLoading && !canCreate) router.replace('/studio/demos')
+  }, [orgLoading, canCreate, router])
+
   const [profiles, setProfiles] = useState<BrandProfile[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
