@@ -145,7 +145,6 @@ Set these in the Supabase dashboard under **Project → Edge Functions → send-
 | Video Playback | react-player 3 | Supports Vimeo, YouTube |
 | Internationalization | i18next + react-i18next | 6 locale JSON files |
 | PDF Generation | jsPDF 4 | ROI Calculator export |
-| Excel Export | XLSX 0.18 | Lead data export |
 | Email Delivery | [Resend](https://resend.com/) | ROI report distribution via Supabase Edge Function |
 | ZIP Packaging | JSZip 3 | USB bundle generation |
 | Deployment | [Vercel](https://vercel.com/) | Auto-deploy on push |

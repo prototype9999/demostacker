@@ -37,38 +37,35 @@ try {
 }
 
 // ── Resolve config format ────────────────────────────────────────
-// Supports both old format { topics, loop_video_url } and new { events, activeEventId }
+// Supports both old format { topics } and new { events, activeEventId }
 function resolveConfig(raw) {
   if (raw && Array.isArray(raw.events) && raw.events.length > 0) {
     const activeEvent =
       raw.events.find(e => e.id === raw.activeEventId) || raw.events[0]
     return {
       topics: activeEvent.topics || [],
-      loopUrl: activeEvent.loop_video_url || '',
     }
   }
   if (raw && Array.isArray(raw.topics)) {
     return {
       topics: raw.topics,
-      loopUrl: raw.loop_video_url || '',
     }
   }
-  return { topics: [], loopUrl: '' }
+  return { topics: [] }
 }
 
-const { topics, loopUrl } = resolveConfig(config)
+const { topics } = resolveConfig(config)
 
 // ── Build HTML ───────────────────────────────────────────────────
-const html = buildOfflineHTML(topics, loopUrl, logoSvg)
+const html = buildOfflineHTML(topics, logoSvg)
 fs.writeFileSync(OUT_PATH, html, 'utf8')
 console.log('✅ Generated: public/offline.html')
-console.log(`   Topics: ${topics.length}, Loop URL: ${loopUrl ? 'yes' : 'none'}`)
+console.log(`   Topics: ${topics.length}`)
 console.log('   Open offline.html directly in any browser — no server required.')
 
 // ── Template ─────────────────────────────────────────────────────
-function buildOfflineHTML(topics, loopUrl, logoSvg) {
+function buildOfflineHTML(topics, logoSvg) {
   const topicsJson = JSON.stringify(topics).replace(/<\/script/gi, '<\\/script')
-  const safeLoopUrl = JSON.stringify(loopUrl).replace(/<\/script/gi, '<\\/script')
 
   const sunIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>'
   const moonIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
@@ -242,8 +239,7 @@ header{height:48px;background:#14213D;display:flex;align-items:center;justify-co
 (function(){
 'use strict';
 var TOPICS=${topicsJson};
-var LOOP_URL=${safeLoopUrl};
-var activeTopic=null,activeVideo=null,isAnnotating=false,isLooping=false;
+var activeTopic=null,activeVideo=null,isAnnotating=false,isLooping=false,loopQueue=[];
 var shapes=[],currentTool='pen',currentColor='#EF4444',currentStroke=2;
 var isDrawing=false,currentShape=null,textInputPos=null,videoEl=null;
 var expandedTopicId=null,isDark=true;
@@ -276,7 +272,7 @@ function loadVideo(url){
   emptyState.style.display='none';
   var yt=toYTEmbed(url);
   if(yt){var f=document.createElement('iframe');f.src=yt+'?autoplay=1&rel=0';f.allow='autoplay;fullscreen;picture-in-picture';f.allowFullscreen=true;videoWrapper.appendChild(f);}
-  else{var v=document.createElement('video');v.src=url;v.controls=true;v.autoplay=true;v.loop=isLooping;videoWrapper.appendChild(v);videoEl=v;}
+  else{var v=document.createElement('video');v.src=url;v.controls=true;v.autoplay=true;v.loop=isLooping&&loopQueue.length<=1;v.addEventListener('ended',handleEnded);videoWrapper.appendChild(v);videoEl=v;}
 }
 function setAnnotating(on){
   isAnnotating=on;
@@ -284,12 +280,12 @@ function setAnnotating(on){
   else{canvas.classList.remove('active');iframeBlocker.classList.remove('active');pausedBadge.classList.remove('visible');annoToolbar.classList.remove('visible');btnAnnotate.classList.remove('active');btnAnnotate.textContent='\\u270f Annotate';textInputEl.style.display='none';textInputPos=null;}
 }
 function selectTopic(topic){
-  activeTopic=topic;isLooping=false;shapes=[];redrawAll();updateLoopBtn();
+  activeTopic=topic;isLooping=false;loopQueue=[];shapes=[];redrawAll();updateLoopBtn();
   if(topic.videos.length>0){activeVideo=topic.videos[0];loadVideo(topic.videos[0].url);updateTitleBar();}
   btnAnnotate.disabled=!activeVideo;renderTopics();
 }
 function selectVideo(topic,video){
-  activeTopic=topic;activeVideo=video;shapes=[];setAnnotating(false);loadVideo(video.url);updateTitleBar();btnAnnotate.disabled=false;renderTopics();
+  activeTopic=topic;activeVideo=video;isLooping=false;loopQueue=[];shapes=[];setAnnotating(false);loadVideo(video.url);updateTitleBar();updateLoopBtn();btnAnnotate.disabled=false;renderTopics();
 }
 function updateTitleBar(){
   if(!activeVideo){videoTitleBar.classList.remove('visible');return;}
@@ -297,14 +293,20 @@ function updateTitleBar(){
   videoTitleBar.innerHTML=activeTopic?'<span class="title-topic">'+escHtml(activeTopic.name)+' /</span>'+escHtml(activeVideo.title):escHtml(activeVideo.title);
 }
 function toggleLoop(){
-  isLooping=!isLooping;
-  if(isLooping&&LOOP_URL){activeTopic=null;activeVideo={id:'loop',title:'Loop Video',url:LOOP_URL};shapes=[];setAnnotating(false);loadVideo(LOOP_URL);updateTitleBar();btnAnnotate.disabled=false;}
-  else if(videoEl)videoEl.loop=isLooping;
-  updateLoopBtn();renderTopics();
+  if(isLooping){isLooping=false;loopQueue=[];if(videoEl)videoEl.loop=false;updateLoopBtn();renderTopics();return;}
+  var marked=activeTopic?activeTopic.videos.filter(function(v){return v.loop;}):[];
+  if(marked.length>0){loopQueue=marked;activeVideo=marked[0];shapes=[];setAnnotating(false);loadVideo(activeVideo.url);updateTitleBar();btnAnnotate.disabled=false;}
+  else{if(!activeVideo)return;loopQueue=[];if(videoEl)videoEl.loop=true;}
+  isLooping=true;updateLoopBtn();renderTopics();
+}
+function handleEnded(){
+  if(!isLooping||loopQueue.length<=1)return;
+  var i=-1;if(activeVideo){for(var k=0;k<loopQueue.length;k++){if(loopQueue[k].id===activeVideo.id){i=k;break;}}}
+  activeVideo=loopQueue[(i+1)%loopQueue.length];loadVideo(activeVideo.url);updateTitleBar();renderTopics();
 }
 function updateLoopBtn(){btnLoop.classList.toggle('active',isLooping);btnLoop.innerHTML=isLooping?'\\u23f8 Looping\\u2026':'\\u25b6 Play Loop';}
 function reset(){
-  activeTopic=null;activeVideo=null;isLooping=false;shapes=[];setAnnotating(false);
+  activeTopic=null;activeVideo=null;isLooping=false;loopQueue=[];shapes=[];setAnnotating(false);
   videoWrapper.innerHTML='';videoEl=null;emptyState.style.display='flex';
   videoTitleBar.classList.remove('visible');expandedTopicId=null;btnAnnotate.disabled=true;updateLoopBtn();renderTopics();redrawAll();
 }

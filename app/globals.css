@@ -221,7 +221,7 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .cs-app .event-info span { font-size: 12px; color: var(--ink-3); font-weight: 500; }
 .cs-app .event-card.active .event-info span { color: rgba(255,255,255,0.82); }
 .cs-app .event-actions { display: flex; gap: 2px; margin-left: 8px; }
-.cs-app .ev-act { width: 26px; height: 26px; border-radius: 7px; border: none; background: none; color: var(--ink-2); display: grid; place-items: center; transition: 0.14s var(--ease); }
+.cs-app .ev-act { width: 26px; height: 26px; border-radius: 7px; border: none; background: none; color: var(--ink-3); display: grid; place-items: center; transition: 0.14s var(--ease); }
 .cs-app .ev-act:hover { background: var(--cs-card-2); color: var(--ink); }
 .cs-app .event-card.active .ev-act { color: rgba(255,255,255,0.78); }
 .cs-app .event-card.active .ev-act:hover { background: rgba(255,255,255,0.18); color: #fff; }

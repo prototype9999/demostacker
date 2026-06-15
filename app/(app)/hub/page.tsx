@@ -78,7 +78,6 @@ function HubInner() {
     ? (resolveEvent(config.events, eventSlugParam, config.activeEventId) ?? null)
     : null
   const topics = activeEvent?.topics ?? []
-  const loopUrl = activeEvent?.loop_video_url ?? ''
 
   const selectTopic = useCallback((topic: Topic) => {
     setActiveTopic(topic)
@@ -128,11 +127,11 @@ function HubInner() {
     setLoopQueue([])
     setAnnotating(false)
     setActiveTopic(null)
-    setActiveVideo(loopUrl ? { id: 'loop', title: 'Loop Video', url: loopUrl } : null)
-    setPlaying(!!loopUrl)
+    setActiveVideo(null)
+    setPlaying(false)
     setIsPaused(false)
     setShapes([])
-  }, [loopUrl])
+  }, [])
 
   const handlePause = useCallback(() => {
     setIsPaused(true)
