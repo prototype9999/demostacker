@@ -12,7 +12,7 @@ const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-const SITE_URL = Deno.env.get('SITE_URL') ?? 'https://demostacker.com'
+const SITE_URL = Deno.env.get('SITE_URL') ?? 'https://app.demostacker.com'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
