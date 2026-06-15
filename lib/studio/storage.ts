@@ -29,6 +29,25 @@ export async function uploadScreenshot(
   return client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
 }
 
+/**
+ * Upload a profile avatar photo and return its public URL. Namespaced under the
+ * user's id (first path segment) to satisfy the `media` bucket's RLS, the same way
+ * screenshots are. A timestamp in the name busts the CDN cache on re-upload.
+ */
+export async function uploadAvatar(
+  client: SupabaseClient,
+  user: User,
+  blob: Blob,
+): Promise<string> {
+  const path = `${user.id}/avatar/${Date.now()}.jpg`
+  const { error } = await client.storage.from(BUCKET).upload(path, blob, {
+    upsert: true,
+    contentType: blob.type || 'image/jpeg',
+  })
+  if (error) throw error
+  return client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+}
+
 /** Remove all stored screenshots for a demo (best-effort cleanup on delete). */
 export async function removeDemoScreenshots(
   client: SupabaseClient,

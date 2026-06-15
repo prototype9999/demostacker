@@ -1,8 +1,9 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react'
 import { supabase } from '@/lib/supabase'
 import type { Organization, OrgFeatures, ProfileRole } from '@/lib/org-types'
+import { parseAvatar, type AvatarDescriptor } from '@/lib/avatars'
 
 // Loads the signed-in user's profile + organization once and exposes per-org
 // feature gating to the authenticated app. Mirrors the StudioAuthGate pattern:
@@ -15,6 +16,12 @@ interface OrgContextValue {
   role: ProfileRole | null
   isSuperadmin: boolean
   loading: boolean
+  /** Signed-in user's display name (full_name) — drives the Banner avatar fallback. */
+  fullName: string | null
+  /** Signed-in user's chosen avatar, shown app-wide (Banner) and on the profile page. */
+  avatar: AvatarDescriptor | null
+  /** Re-read the profile (e.g. after the user edits their name/avatar on /account). */
+  refreshProfile: () => void
   /** Owner sees every feature; otherwise respect the org's flags. */
   hasFeature: (key: keyof OrgFeatures) => boolean
   /** creator/admin tier (or owner): may create demos and see analytics. */
@@ -29,6 +36,9 @@ const OrgContext = createContext<OrgContextValue>({
   role: null,
   isSuperadmin: false,
   loading: true,
+  fullName: null,
+  avatar: null,
+  refreshProfile: () => {},
   hasFeature: () => false,
   canCreate: false,
   canManageOrg: false,
@@ -43,6 +53,11 @@ export function OrgProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<ProfileRole | null>(null)
   const [isSuperadmin, setIsSuperadmin] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [fullName, setFullName] = useState<string | null>(null)
+  const [avatar, setAvatar] = useState<AvatarDescriptor | null>(null)
+  // Bumped by refreshProfile() to re-run the loader against the current user.
+  const [reloadKey, setReloadKey] = useState(0)
+  const refreshProfile = useCallback(() => setReloadKey((k) => k + 1), [])
 
   useEffect(() => {
     if (!supabase) {
@@ -57,13 +72,15 @@ export function OrgProvider({ children }: { children: ReactNode }) {
           setOrganization(null)
           setRole(null)
           setIsSuperadmin(false)
+          setFullName(null)
+          setAvatar(null)
           setLoading(false)
         }
         return
       }
       const { data } = await supabase!
         .from('profiles')
-        .select('role, is_superadmin, disabled, organizations(*)')
+        .select('role, is_superadmin, disabled, full_name, avatar, organizations(*)')
         .eq('id', uid)
         .single()
       if (cancelled) return
@@ -78,6 +95,8 @@ export function OrgProvider({ children }: { children: ReactNode }) {
       setOrganization(org)
       setRole((data?.role as ProfileRole) ?? null)
       setIsSuperadmin(!!data?.is_superadmin)
+      setFullName((data?.full_name as string | null) ?? null)
+      setAvatar(parseAvatar(data?.avatar))
       setLoading(false)
     }
 
@@ -90,7 +109,7 @@ export function OrgProvider({ children }: { children: ReactNode }) {
       cancelled = true
       sub.subscription.unsubscribe()
     }
-  }, [])
+  }, [reloadKey])
 
   const features: OrgFeatures = organization?.features ?? {}
   const hasFeature = (key: keyof OrgFeatures) => isSuperadmin || !!features[key]
@@ -99,7 +118,7 @@ export function OrgProvider({ children }: { children: ReactNode }) {
 
   return (
     <OrgContext.Provider
-      value={{ organization, features, role, isSuperadmin, loading, hasFeature, canCreate, canManageOrg }}
+      value={{ organization, features, role, isSuperadmin, loading, fullName, avatar, refreshProfile, hasFeature, canCreate, canManageOrg }}
     >
       {children}
     </OrgContext.Provider>

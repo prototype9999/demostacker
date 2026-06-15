@@ -378,6 +378,39 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .cs-app .signout-btn { display: inline-flex; align-items: center; gap: 9px; border: 1.5px solid var(--rose-soft); background: var(--rose-soft); color: var(--rose); font-weight: 700; font-size: 14px; padding: 11px 18px; border-radius: var(--r-md); transition: 0.15s var(--ease); }
 .cs-app .signout-btn:hover { background: var(--rose); color: #fff; border-color: var(--rose); }
 
+/* ----- User Profile: editable avatar ----- */
+.cs-app .pc-avatar-wrap { position: relative; width: 120px; margin: 0 auto; }
+.cs-app .pc-avatar { width: 120px; height: 120px; border-radius: 99px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(150deg, var(--primary), var(--primary-strong)); }
+.cs-app .ph-initials { color: #fff; font-weight: 800; letter-spacing: 0.02em; }
+.cs-app .pc-cam { position: absolute; right: 2px; bottom: 2px; width: 34px; height: 34px; border-radius: 99px; display: grid; place-items: center; border: 1.5px solid var(--border); background: var(--panel); color: var(--ink-2); box-shadow: var(--sh-sm); cursor: pointer; transition: 0.15s var(--ease); }
+.cs-app .pc-cam:hover { border-color: var(--primary-border); color: var(--primary-ink); background: var(--primary-softer); }
+.cs-app .profile-card .pc-role-line { font-size: 13.5px; color: var(--ink-2); font-weight: 500; margin-top: 2px; }
+
+/* ----- User Profile: read-only role field ----- */
+.cs-app .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cs-app .lr-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
+.cs-app .field-static { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--border); background: var(--surface); border-radius: var(--r-md); padding: 11px 14px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.cs-app .fs-lock { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+
+/* ----- User Profile: security / password ----- */
+.cs-app .input-wrap { position: relative; }
+.cs-app .input-wrap .input { padding-right: 44px; }
+.cs-app .reveal-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: none; background: none; color: var(--ink-3); padding: 6px; border-radius: var(--r-sm); cursor: pointer; display: inline-flex; transition: 0.15s var(--ease); }
+.cs-app .reveal-btn:hover { color: var(--ink); background: var(--surface-hover); }
+.cs-app .pw-hint { font-size: 12.5px; color: var(--ink-3); margin: 2px 0 12px; }
+
+/* ----- User Profile: photo modal ----- */
+.cs-app .photo-editor { display: flex; align-items: center; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+.cs-app .photo-preview { width: 96px; height: 96px; border-radius: 99px; overflow: hidden; flex-shrink: 0; display: grid; place-items: center; background: linear-gradient(150deg, var(--primary), var(--primary-strong)); }
+.cs-app .photo-actions { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cs-app .pa-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.cs-app .pa-hint { font-size: 12.5px; color: var(--ink-3); }
+.cs-app .avatar-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 10px; }
+.cs-app .avatar-opt { position: relative; width: 56px; height: 56px; border-radius: 16px; overflow: hidden; border: 2px solid transparent; padding: 0; background: none; cursor: pointer; transition: 0.14s var(--ease); }
+.cs-app .avatar-opt:hover { transform: translateY(-1px); }
+.cs-app .avatar-opt.sel { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.cs-app .avatar-opt .opt-check { position: absolute; right: 2px; bottom: 2px; width: 18px; height: 18px; border-radius: 99px; background: var(--primary); color: #fff; display: grid; place-items: center; box-shadow: var(--sh-sm); }
+
 /* entrance */
 @keyframes cs-rise { from { transform: translateY(10px); } to { transform: none; } }
 .cs-app .rise { animation: cs-rise 0.4s var(--ease); }

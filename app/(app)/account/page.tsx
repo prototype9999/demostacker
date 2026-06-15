@@ -1,14 +1,20 @@
 'use client'
 
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { listDemos } from '@/lib/studio/demo-service'
+import { uploadAvatar } from '@/lib/studio/storage'
 import { Icons } from '@/components/studio/content/icons'
 import { useTheme } from '@/lib/use-theme'
+import { useOrg } from '@/lib/org-context'
+import Modal from '@/components/ui/Modal'
+import UserAvatar from '@/components/account/UserAvatar'
+import AvatarArt from '@/components/account/AvatarArt'
+import { AVATARS, DEFAULT_AVATAR, parseAvatar, type AvatarDescriptor } from '@/lib/avatars'
 
 function initialsFrom(name: string): string {
   const parts = name.trim().split(/[\s@.]+/).filter(Boolean)
@@ -59,22 +65,39 @@ export default function AccountPage() {
     setTimeout(() => setToastMsg(''), 2400)
   }, [])
 
+  const { refreshProfile } = useOrg()
+
   const [formName, setFormName] = useState('')
+  const [formTitle, setFormTitle] = useState('')
   const [formCompany, setFormCompany] = useState('')
   const [saving, setSaving] = useState(false)
   const [notifyEmail, setNotifyEmail] = useState(true)
+
+  // Avatar: { type:'initials' } | { type:'art', id } | { type:'photo', url }.
+  const [avatar, setAvatar] = useState<AvatarDescriptor | null>(null)
+  const [photoOpen, setPhotoOpen] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  // The avatar as it was when the photo modal opened, so Cancel can revert.
+  const avatarBeforeEdit = useRef<AvatarDescriptor | null>(null)
+
+  // Password change (Security card).
+  const [pw, setPw] = useState({ cur: '', next: '', conf: '' })
+  const [showPw, setShowPw] = useState(false)
+  const [pwSaving, setPwSaving] = useState(false)
 
   useEffect(() => {
     if (!supabase || !user) return
     supabase
       .from('profiles')
-      .select('full_name, company_name, notify_by_email')
+      .select('full_name, title, company_name, notify_by_email, avatar')
       .eq('id', user.id)
       .single()
       .then(({ data }) => {
         setFormName(data?.full_name ?? user.user_metadata?.full_name ?? '')
+        setFormTitle(data?.title ?? '')
         setFormCompany(data?.company_name ?? '')
         setNotifyEmail(data?.notify_by_email ?? true)
+        setAvatar(parseAvatar(data?.avatar) ?? DEFAULT_AVATAR)
       })
   }, [user])
 
@@ -94,15 +117,79 @@ export default function AccountPage() {
     if (!supabase || !user) return
     setSaving(true)
     const name = formName.trim()
+    const title = formTitle.trim()
     const company = formCompany.trim()
     const [{ error: e1 }, { error: e2 }] = await Promise.all([
-      supabase.from('profiles').update({ full_name: name, company_name: company }).eq('id', user.id),
+      supabase.from('profiles').update({ full_name: name, title, company_name: company, avatar }).eq('id', user.id),
       supabase.auth.updateUser({ data: { full_name: name } }),
     ])
     setSaving(false)
     if (e1 || e2) toast('Error saving profile')
-    else toast(t('account.profileSaved'))
-  }, [user, formName, formCompany, toast, t])
+    else {
+      toast(t('account.profileSaved'))
+      refreshProfile() // refresh the app-wide Banner name/avatar
+    }
+  }, [user, formName, formTitle, formCompany, avatar, toast, t, refreshProfile])
+
+  // ----- Password (Security card) -----
+  const savePassword = useCallback(async () => {
+    if (!pw.cur || !pw.next) return toast(t('account.passwordEnterBoth'))
+    if (pw.next !== pw.conf) return toast(t('account.passwordMismatch'))
+    if (pw.next.length < 8) return toast(t('account.passwordTooShort'))
+    if (!supabase || !user?.email) return
+    setPwSaving(true)
+    // Re-authenticate with the current password before allowing the change.
+    const { error: signErr } = await supabase.auth.signInWithPassword({ email: user.email, password: pw.cur })
+    if (signErr) {
+      setPwSaving(false)
+      return toast(t('account.currentPasswordWrong'))
+    }
+    const { error } = await supabase.auth.updateUser({ password: pw.next })
+    setPwSaving(false)
+    if (error) return toast(error.message)
+    setPw({ cur: '', next: '', conf: '' })
+    toast(t('account.passwordUpdated'))
+  }, [pw, user, toast, t])
+
+  // ----- Avatar / photo modal -----
+  const openPhoto = useCallback(() => {
+    avatarBeforeEdit.current = avatar
+    setPhotoOpen(true)
+  }, [avatar])
+
+  const cancelPhoto = useCallback(() => {
+    setAvatar(avatarBeforeEdit.current)
+    setPhotoOpen(false)
+  }, [])
+
+  const donePhoto = useCallback(async () => {
+    setPhotoOpen(false)
+    if (supabase && user) {
+      await supabase.from('profiles').update({ avatar }).eq('id', user.id)
+      refreshProfile()
+    }
+    toast(t('account.photoUpdated'))
+  }, [avatar, user, toast, t, refreshProfile])
+
+  const onPickFile = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    e.target.value = '' // allow re-picking the same file
+    if (!f) return
+    if (!supabase || !user) {
+      // No backend configured — preview locally via a data URL.
+      const reader = new FileReader()
+      reader.onload = () => { setAvatar({ type: 'photo', url: String(reader.result) }); toast(t('account.photoUploaded')) }
+      reader.readAsDataURL(f)
+      return
+    }
+    try {
+      const url = await uploadAvatar(supabase, user, f)
+      setAvatar({ type: 'photo', url })
+      toast(t('account.photoUploaded'))
+    } catch {
+      toast('Error uploading photo')
+    }
+  }, [user, toast, t])
 
   const [autoplay, setAutoplay] = usePref('demostacker_pref_autoplay', true)
   const [captions, setCaptions] = usePref('demostacker_pref_captions', false)
@@ -152,9 +239,14 @@ export default function AccountPage() {
         <div className="acct-grid">
           {/* identity */}
           <div className="card profile-card">
-            <div className="avatar lg" style={{ margin: '0 auto' }}>{initials}</div>
+            <div className="pc-avatar-wrap">
+              <div className="pc-avatar"><UserAvatar avatar={avatar} initials={initials} size={120} /></div>
+              <button className="pc-cam" onClick={openPhoto} title={t('account.changePhotoTitle')}>
+                <Icons.camera size={15} />
+              </button>
+            </div>
             <div className="pc-name">{name}</div>
-            <div className="pc-email mono">{email}</div>
+            {formTitle && <div className="pc-role-line">{formTitle}</div>}
             <div className="role-tag"><Icons.sparkle size={13} /> {t('account.role')}</div>
             <div className="pc-sep" />
             <div className="pc-stat"><span>{t('account.workspace')}</span><b>{formCompany || '—'}</b></div>
@@ -188,6 +280,19 @@ export default function AccountPage() {
                     <input className="input" value={formName} onChange={e => setFormName(e.target.value)} />
                   </div>
                   <div className="form-field">
+                    <label>{t('account.jobTitle')}</label>
+                    <input className="input" value={formTitle} onChange={e => setFormTitle(e.target.value)} placeholder={t('account.jobTitlePlaceholder')} />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-field">
+                    <div className="label-row"><label>{t('account.roleLabel')}</label><span className="lr-tag">{t('account.roleReadOnly')}</span></div>
+                    <div className="field-static">
+                      <Icons.sparkle size={15} style={{ color: 'var(--primary-ink)' }} /> {t('account.role')}
+                      <span className="fs-lock"><Icons.lock size={13} /> {t('account.roleLocked')}</span>
+                    </div>
+                  </div>
+                  <div className="form-field">
                     <label>{t('account.companyName')}</label>
                     <input className="input" value={formCompany} onChange={e => setFormCompany(e.target.value)} />
                   </div>
@@ -196,8 +301,46 @@ export default function AccountPage() {
                   <label>{t('account.email')}</label>
                   <input className="input mono" defaultValue={email} disabled />
                 </div>
+                <p className="pw-hint" style={{ marginTop: -4 }}>{t('account.roleNote')}.</p>
                 <button className="btn btn-primary" onClick={saveProfile} disabled={saving} style={{ marginTop: 4 }}>
                   <Icons.check size={17} /> {saving ? '…' : t('account.saveProfile')}
+                </button>
+              </div>
+            </div>
+
+            {/* Security */}
+            <div className="card">
+              <div className="card-head"><div>
+                <div className="card-eyebrow">{t('account.security')}</div>
+                <div className="card-sub" style={{ marginTop: 2 }}>{t('account.securitySub')}</div>
+              </div></div>
+              <div className="card-body">
+                <div className="form-field">
+                  <label>{t('account.currentPassword')}</label>
+                  <div className="input-wrap">
+                    <input className="input" type={showPw ? 'text' : 'password'} value={pw.cur} placeholder="••••••••"
+                      autoComplete="current-password"
+                      onChange={(e) => setPw({ ...pw, cur: e.target.value })} />
+                    <button className="reveal-btn" onClick={() => setShowPw((v) => !v)} title={showPw ? t('account.hide') : t('account.show')}><Icons.eye size={17} /></button>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-field">
+                    <label>{t('account.newPassword')}</label>
+                    <input className="input" type={showPw ? 'text' : 'password'} value={pw.next} placeholder="••••••••"
+                      autoComplete="new-password"
+                      onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+                  </div>
+                  <div className="form-field">
+                    <label>{t('account.confirmPassword')}</label>
+                    <input className="input" type={showPw ? 'text' : 'password'} value={pw.conf} placeholder="••••••••"
+                      autoComplete="new-password"
+                      onChange={(e) => setPw({ ...pw, conf: e.target.value })} />
+                  </div>
+                </div>
+                <p className="pw-hint">{t('account.passwordHint')}</p>
+                <button className="btn btn-ghost" onClick={savePassword} disabled={pwSaving}>
+                  <Icons.key size={17} /> {pwSaving ? '…' : t('account.updatePassword')}
                 </button>
               </div>
             </div>
@@ -272,6 +415,40 @@ export default function AccountPage() {
           </div>
         </div>
       </div>
+
+      {/* Change-photo modal */}
+      <Modal open={photoOpen} onClose={cancelPhoto} title={t('account.profilePhoto')} subtitle={t('account.profilePhotoSub')} maxWidth={520}>
+        <div className="photo-editor">
+          <div className="photo-preview"><UserAvatar avatar={avatar} initials={initials} size={96} /></div>
+          <div className="photo-actions">
+            <div className="pa-btns">
+              <button className="btn btn-ghost btn-sm" onClick={() => fileRef.current?.click()}>
+                <Icons.camera size={16} /> {t('account.uploadPhoto')}
+              </button>
+              {avatar?.type !== 'initials' && (
+                <button className="btn btn-ghost btn-sm" onClick={() => setAvatar({ type: 'initials' })}>{t('account.useInitials')}</button>
+              )}
+            </div>
+            <span className="pa-hint">{t('account.photoHint')}</span>
+          </div>
+          <input ref={fileRef} type="file" accept="image/*" onChange={onPickFile} style={{ display: 'none' }} />
+        </div>
+        <div className="avatar-gallery modal">
+          {AVATARS.map((av) => {
+            const sel = avatar?.type === 'art' && avatar.id === av.id
+            return (
+              <button key={av.id} className={`avatar-opt ${sel ? 'sel' : ''}`} onClick={() => setAvatar({ type: 'art', id: av.id })} title={av.id}>
+                <AvatarArt av={av} size={56} />
+                {sel && <span className="opt-check"><Icons.check size={11} /></span>}
+              </button>
+            )
+          })}
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 18 }}>
+          <button className="btn btn-ghost" onClick={cancelPhoto}>{t('account.cancel')}</button>
+          <button className="btn btn-primary" onClick={donePhoto}><Icons.check size={17} /> {t('account.done')}</button>
+        </div>
+      </Modal>
 
       <div className={`toast ${toastMsg ? 'show' : ''}`}>
         <span className="tc"><Icons.check size={16} /></span> {toastMsg}
