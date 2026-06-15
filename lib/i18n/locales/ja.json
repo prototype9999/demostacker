@@ -14,7 +14,8 @@
   "tabs": {
     "hub": "ブースビュー",
     "calculator": "ROI 計算機",
-    "studio": "スタジオ"
+    "studio": "スタジオ",
+    "orgAdmin": "組織管理"
   },
   "studio": {
     "navDemos": "マイデモ",
@@ -192,7 +193,8 @@
     "companyCode": "会社コード",
     "companyCodePlaceholder": "会社コードを入力してください",
     "invalidCode": "会社コードが無効です。管理者にご確認ください。",
-    "seatsFull": "このワークスペースはライセンスの上限に達しました。管理者にお問い合わせください。"
+    "seatsFull": "このワークスペースはライセンスの上限に達しました。管理者にお問い合わせください。",
+    "accountDisabled": "アカウントが無効化されています。組織の管理者にお問い合わせください。"
   },
   "admin": {
     "addFromDemos": "＋ デモから追加",
@@ -640,5 +642,35 @@
     "groupStacks": "スタック",
     "groupTemplates": "テンプレート",
     "groupShared": "自分への共有"
+  },
+  "orgManage": {
+    "usersTitle": "メンバー",
+    "usersSubtitle": "組織のメンバーと各自の権限を管理します。",
+    "usersSubtitleOrg": "{{org}} のメンバーと各自の権限を管理します。",
+    "colUser": "ユーザー",
+    "colRole": "ロール",
+    "colActions": "操作",
+    "roleViewer": "ビューア",
+    "roleCreator": "クリエイター",
+    "roleAdmin": "管理者",
+    "changeRole": "ロールを変更",
+    "roleChanged": "ロールを更新しました",
+    "invite": "招待",
+    "inviteTitle": "ユーザーを招待",
+    "inviteEmail": "メールアドレス",
+    "inviteSend": "招待を送信",
+    "inviteSent": "招待を送信しました",
+    "inviteError": "招待を送信できませんでした",
+    "inviteCancel": "キャンセル",
+    "inviteCodeNote": "ビューアとして組織に参加するためのメールが届きます。",
+    "noUsers": "まだユーザーがいません。",
+    "selfBadge": "あなた",
+    "offline": "ユーザーを管理するには Supabase を接続してください。",
+    "disableUser": "ユーザーを無効化",
+    "enableUser": "ユーザーを有効化",
+    "confirmDisable": "{{name}} を無効化しますか？再度有効化するまでアクセスできなくなります。",
+    "disabledToast": "ユーザーを無効化しました",
+    "enabledToast": "ユーザーを有効化しました",
+    "disabledBadge": "無効"
   }
 }

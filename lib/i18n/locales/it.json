@@ -14,7 +14,8 @@
   "tabs": {
     "hub": "Vista stand",
     "calculator": "Calcolatore ROI",
-    "studio": "Studio"
+    "studio": "Studio",
+    "orgAdmin": "Admin Org"
   },
   "studio": {
     "navDemos": "Le mie demo",
@@ -192,7 +193,8 @@
     "companyCode": "Codice azienda",
     "companyCodePlaceholder": "Inserisci il codice della tua azienda",
     "invalidCode": "Codice azienda non valido. Verifica con il tuo amministratore.",
-    "seatsFull": "Questo spazio di lavoro ha raggiunto il limite di licenze. Contatta il tuo amministratore."
+    "seatsFull": "Questo spazio di lavoro ha raggiunto il limite di licenze. Contatta il tuo amministratore.",
+    "accountDisabled": "Il tuo account è stato disattivato. Contatta l’amministratore della tua organizzazione."
   },
   "admin": {
     "addFromDemos": "+ Aggiungi dalle demo",
@@ -640,5 +642,35 @@
     "groupStacks": "Stack",
     "groupTemplates": "Modelli",
     "groupShared": "Condivisi con me"
+  },
+  "orgManage": {
+    "usersTitle": "Persone",
+    "usersSubtitle": "Gestisci chi fa parte della tua organizzazione e cosa può fare.",
+    "usersSubtitleOrg": "Gestisci chi fa parte di {{org}} e cosa può fare.",
+    "colUser": "Utente",
+    "colRole": "Ruolo",
+    "colActions": "Azioni",
+    "roleViewer": "Visualizzatore",
+    "roleCreator": "Creatore",
+    "roleAdmin": "Amministratore",
+    "changeRole": "Cambia ruolo",
+    "roleChanged": "Ruolo aggiornato",
+    "invite": "Invita",
+    "inviteTitle": "Invita un utente",
+    "inviteEmail": "Indirizzo email",
+    "inviteSend": "Invia invito",
+    "inviteSent": "Invito inviato",
+    "inviteError": "Impossibile inviare l’invito",
+    "inviteCancel": "Annulla",
+    "inviteCodeNote": "Riceverà un’email per unirsi alla tua organizzazione come visualizzatore.",
+    "noUsers": "Ancora nessun utente.",
+    "selfBadge": "Tu",
+    "offline": "Connetti Supabase per gestire gli utenti.",
+    "disableUser": "Disattiva utente",
+    "enableUser": "Attiva utente",
+    "confirmDisable": "Disattivare {{name}}? Non potrà accedere finché non verrà riattivato.",
+    "disabledToast": "Utente disattivato",
+    "enabledToast": "Utente attivato",
+    "disabledBadge": "Disattivato"
   }
 }
