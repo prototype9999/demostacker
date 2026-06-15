@@ -285,7 +285,7 @@ export default function AdminPage() {
     setPickerTopicId(null)
   }
 
-  const updateVideo = (topicId: string, videoId: string, field: keyof Video, value: string | ContentType | undefined) => {
+  const updateVideo = (topicId: string, videoId: string, field: keyof Video, value: string | ContentType | boolean | undefined) => {
     updateEditingEvent((e) => ({
       ...e,
       topics: e.topics.map((t) =>
@@ -852,6 +852,14 @@ export default function AdminPage() {
                                 </div>
                               )}
                             </div>
+                            <button
+                              className={`tool${video.loop ? ' on' : ''}`}
+                              onClick={() => updateVideo(topic.id, video.id, 'loop', !video.loop)}
+                              title={video.loop ? t('admin.loopOnTitle') : t('admin.loopOffTitle')}
+                              aria-pressed={!!video.loop}
+                            >
+                              <Icons.repeat />
+                            </button>
                             <select
                               className={`type-badge ${badge.cls}`}
                               style={{ appearance: 'none', WebkitAppearance: 'none', border: 'none', cursor: 'pointer' }}

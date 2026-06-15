@@ -5,6 +5,7 @@ export interface Video {
   title: string
   url: string
   content_type?: ContentType
+  loop?: boolean
 }
 
 export interface Topic {

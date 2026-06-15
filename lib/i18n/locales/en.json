@@ -253,6 +253,8 @@
     "contentTypeTitle": "Content type (Auto = detect from URL extension)",
     "saveBarDesc": "Saves to your account and this browser. DemoStacker displays the highlighted stack.",
     "deleteTopicTitle": "Delete topic",
+    "loopOffTitle": "Add to booth loop",
+    "loopOnTitle": "Remove from booth loop",
     "titlePlaceholder": "Title",
     "urlPlaceholder": "YouTube URL, Supabase URL, or upload →"
   },

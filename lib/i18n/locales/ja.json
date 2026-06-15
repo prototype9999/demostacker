@@ -253,6 +253,8 @@
     "contentTypeTitle": "コンテンツタイプ（自動 = URL 拡張子から検出）",
     "saveBarDesc": "アカウントとこのブラウザに保存されます。DemoStacker はハイライトされたスタックを表示します。",
     "deleteTopicTitle": "トピックを削除",
+    "loopOffTitle": "ブースループに追加",
+    "loopOnTitle": "ブースループから削除",
     "titlePlaceholder": "タイトル",
     "urlPlaceholder": "YouTube URL、Supabase URL、またはアップロード →"
   },

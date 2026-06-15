@@ -307,6 +307,7 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .cs-app .tool { width: 32px; height: 32px; border-radius: var(--r-sm); border: 1px solid transparent; background: none; color: var(--ink-3); display: grid; place-items: center; transition: 0.14s var(--ease); }
 .cs-app .tool:hover { background: var(--cs-card-2); color: var(--ink); border-color: var(--border); }
 .cs-app .tool.danger:hover { background: var(--rose-soft); color: var(--rose); border-color: transparent; }
+.cs-app .tool.on { color: var(--primary-ink); background: var(--primary-soft); }
 .cs-app .tool .chev { transition: 0.2s var(--ease); }
 .cs-app .topic.open .tool .chev { transform: rotate(180deg); }
 

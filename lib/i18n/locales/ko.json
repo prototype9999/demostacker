@@ -253,6 +253,8 @@
     "contentTypeTitle": "콘텐츠 유형 (자동 = URL 확장자에서 감지)",
     "saveBarDesc": "계정과 이 브라우저에 저장됩니다. DemoStacker는 강조된 스택을 표시합니다.",
     "deleteTopicTitle": "주제 삭제",
+    "loopOffTitle": "부스 루프에 추가",
+    "loopOnTitle": "부스 루프에서 제거",
     "titlePlaceholder": "제목",
     "urlPlaceholder": "YouTube URL, Supabase URL 또는 업로드 →"
   },

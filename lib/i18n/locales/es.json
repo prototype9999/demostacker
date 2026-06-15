@@ -253,6 +253,8 @@
     "contentTypeTitle": "Tipo de contenido (Auto = detectar por extensión de URL)",
     "saveBarDesc": "Se guarda en tu cuenta y este navegador. DemoStacker muestra el Stack resaltado.",
     "deleteTopicTitle": "Eliminar tema",
+    "loopOffTitle": "Añadir al bucle del stand",
+    "loopOnTitle": "Quitar del bucle del stand",
     "titlePlaceholder": "Título",
     "urlPlaceholder": "URL de YouTube, URL de Supabase o subir →"
   },
