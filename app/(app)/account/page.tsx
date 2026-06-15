@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState, useCallback } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
@@ -61,19 +62,33 @@ export default function AccountPage() {
   const [formName, setFormName] = useState('')
   const [formCompany, setFormCompany] = useState('')
   const [saving, setSaving] = useState(false)
+  const [notifyEmail, setNotifyEmail] = useState(true)
 
   useEffect(() => {
     if (!supabase || !user) return
     supabase
       .from('profiles')
-      .select('full_name, company_name')
+      .select('full_name, company_name, notify_by_email')
       .eq('id', user.id)
       .single()
       .then(({ data }) => {
         setFormName(data?.full_name ?? user.user_metadata?.full_name ?? '')
         setFormCompany(data?.company_name ?? '')
+        setNotifyEmail(data?.notify_by_email ?? true)
       })
   }, [user])
+
+  // Persist the email-notification preference to the profile (read server-side by
+  // the notify-colleague edge function). Optimistic with a revert + toast on error.
+  const toggleNotifyEmail = useCallback(async (v: boolean) => {
+    if (!supabase || !user) return
+    setNotifyEmail(v)
+    const { error } = await supabase.from('profiles').update({ notify_by_email: v }).eq('id', user.id)
+    if (error) {
+      setNotifyEmail(!v)
+      toast(t('account.prefSaveError'))
+    }
+  }, [user, toast, t])
 
   const saveProfile = useCallback(async () => {
     if (!supabase || !user) return
@@ -197,6 +212,12 @@ export default function AccountPage() {
                   <span className="event-ic" style={{ width: 40, height: 40 }}><Icons.building size={20} /></span>
                   <div className="pr-txt"><b>{formCompany || '—'}</b><span>{t('account.workspacePlan')}</span></div>
                 </div>
+                <div className="pref-row">
+                  <div className="pr-txt"><b>{t('account.teams')}</b><span>{t('account.teamsSub')}</span></div>
+                  <Link href="/studio/teams" className="btn btn-ghost btn-sm" style={{ textDecoration: 'none' }}>
+                    {t('account.manageTeams')}
+                  </Link>
+                </div>
               </div>
             </div>
 
@@ -225,6 +246,13 @@ export default function AccountPage() {
                   <button className={`toggle ${captions ? 'on' : ''}`} onClick={() => setCaptions(!captions)}>
                     <span className="toggle-track"><span className="toggle-knob" /></span>
                     {captions ? t('account.on') : t('account.off')}
+                  </button>
+                </div>
+                <div className="pref-row">
+                  <div className="pr-txt"><b>{t('account.emailNotifications')}</b><span>{t('account.emailNotificationsSub')}</span></div>
+                  <button className={`toggle ${notifyEmail ? 'on' : ''}`} onClick={() => toggleNotifyEmail(!notifyEmail)}>
+                    <span className="toggle-track"><span className="toggle-knob" /></span>
+                    {notifyEmail ? t('account.on') : t('account.off')}
                   </button>
                 </div>
               </div>

@@ -14,6 +14,7 @@ import {
   uploadBrandLogo,
 } from '@/lib/studio/brand-service'
 import type { BrandProfile } from '@/lib/studio/brand-types'
+import CollabShareModal, { type CollabTarget } from '@/components/collab/CollabShareModal'
 
 export default function BrandPage() {
   const { t } = useTranslation()
@@ -25,6 +26,7 @@ export default function BrandPage() {
   const [draft, setDraft] = useState<BrandProfile | null>(null)
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [uploading, setUploading] = useState(false)
+  const [collabTarget, setCollabTarget] = useState<CollabTarget | null>(null)
 
   const selected = profiles.find((p) => p.id === selectedId) ?? null
   // Profiles you own (editable) vs. org-mates' profiles shared with you (read-only).
@@ -40,7 +42,10 @@ export default function BrandPage() {
       .then((rows) => {
         setProfiles(rows)
         const mineRows = rows.filter((r) => r.created_by === user.id)
-        setSelectedId((cur) => cur ?? mineRows[0]?.id ?? null)
+        // A ?brand= deep-link (e.g. from global search) selects that profile if owned.
+        const urlBrand = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('brand') : null
+        const deepLinked = urlBrand && mineRows.some((r) => r.id === urlBrand) ? urlBrand : null
+        setSelectedId((cur) => cur ?? deepLinked ?? mineRows[0]?.id ?? null)
       })
       .catch(() => setProfiles([]))
       .finally(() => setLoading(false))
@@ -203,6 +208,13 @@ export default function BrandPage() {
                 <button onClick={save} className="px-4 py-2 rounded-lg text-sm font-semibold text-white" style={{ background: '#FA7A05' }}>
                   {saveState === 'saving' ? t('brand.saving') : saveState === 'saved' ? t('brand.saved') : t('brand.save')}
                 </button>
+                <button
+                  onClick={() => setCollabTarget({ kind: 'brand', brandProfileId: draft.id, title: draft.name })}
+                  className="px-3 py-2 rounded-md text-sm font-medium"
+                  style={{ background: 'var(--bg)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}
+                >
+                  {t('collab.shareWithTeam')}
+                </button>
                 <button onClick={() => remove(draft.id)} className="ml-auto px-3 py-2 rounded-md text-sm" style={{ color: '#dc2626' }}>
                   {t('brand.delete')}
                 </button>
@@ -240,6 +252,10 @@ export default function BrandPage() {
           </section>
         )}
        </>
+      )}
+
+      {collabTarget && user && (
+        <CollabShareModal target={collabTarget} user={user} onClose={() => setCollabTarget(null)} />
       )}
     </div>
   )

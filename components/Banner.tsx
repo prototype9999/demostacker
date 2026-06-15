@@ -8,6 +8,8 @@ import { usePathname } from 'next/navigation'
 import ThemeToggle from './ThemeToggle'
 import LanguageSelector from './LanguageSelector'
 import SegmentedNav from './ui/SegmentedNav'
+import NotificationBell from './collab/NotificationBell'
+import SearchPalette from './search/SearchPalette'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 
@@ -79,6 +81,8 @@ export default function Banner() {
 
       {/* Right — language selector + theme toggle + fullscreen + account avatar */}
       <div className="flex items-center gap-3 z-10">
+        <SearchPalette />
+        <NotificationBell />
         <LanguageSelector />
         <ThemeToggle />
         <button

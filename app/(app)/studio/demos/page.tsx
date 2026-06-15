@@ -6,9 +6,12 @@ import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import { listDemos, deleteDemo } from '@/lib/studio/demo-service'
+import { listDemos, deleteDemo, errorMessage } from '@/lib/studio/demo-service'
 import type { DemoListItem } from '@/lib/studio/types'
 import ShareModal, { type ShareTarget } from '@/components/share/ShareModal'
+import CollabShareModal, { type CollabTarget } from '@/components/collab/CollabShareModal'
+import { type CollabShare, copySharedDemo, listSharedWithMe } from '@/lib/studio/collab-service'
+import SegmentedNav from '@/components/ui/SegmentedNav'
 
 export default function MyDemosPage() {
   const { t, i18n } = useTranslation()
@@ -17,6 +20,37 @@ export default function MyDemosPage() {
   const [demos, setDemos] = useState<DemoListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null)
+  const [collabTarget, setCollabTarget] = useState<CollabTarget | null>(null)
+  const [view, setView] = useState<'mine' | 'shared'>('mine')
+  const [shared, setShared] = useState<CollabShare[]>([])
+  const [busyCopyId, setBusyCopyId] = useState<string | null>(null)
+  const [toast, setToast] = useState('')
+  const flash = useCallback((msg: string) => { setToast(msg); setTimeout(() => setToast(''), 2600) }, [])
+
+  // The notification "View" action deep-links here with ?view=shared.
+  useEffect(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'shared') {
+      setView('shared')
+    }
+  }, [])
+
+  useEffect(() => {
+    if (view !== 'shared' || !supabase || !user) return
+    listSharedWithMe(supabase, user, 'demo').then(setShared).catch(() => setShared([]))
+  }, [view, user])
+
+  const copyShared = useCallback(async (demoId: string) => {
+    if (!supabase || !user) return
+    setBusyCopyId(demoId)
+    try {
+      const copy = await copySharedDemo(supabase, user, demoId, t('collab.copySuffix'))
+      router.push(`/studio/edit?id=${copy.id}`)
+    } catch (e) {
+      flash(errorMessage(e))
+    } finally {
+      setBusyCopyId(null)
+    }
+  }, [user, router, t, flash])
 
   const refresh = useCallback(() => {
     if (!supabase || !user) {
@@ -79,7 +113,57 @@ export default function MyDemosPage() {
         </div>
       )}
 
-      {loading ? (
+      {online && user && (
+        <div className="mb-6">
+          <SegmentedNav
+            size="sm"
+            activeKey={view}
+            items={[
+              { key: 'mine', label: t('collab.mine'), onSelect: () => setView('mine') },
+              { key: 'shared', label: t('collab.sharedWithMe'), onSelect: () => setView('shared') },
+            ]}
+          />
+        </div>
+      )}
+
+      {view === 'shared' ? (
+        shared.length === 0 ? (
+          <div className="rounded-xl p-10 text-center" style={{ border: '1px dashed var(--border)', color: 'var(--text-muted)' }}>
+            <p>{t('collab.noShared')}</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {shared.map((s) => (
+              <div
+                key={s.id}
+                className="rounded-xl overflow-hidden flex flex-col"
+                style={{ background: 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}
+              >
+                <div className="aspect-video flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #FA7A05 0%, #14213D 100%)' }}>
+                  <span className="text-4xl font-bold text-white/90">{(s.title?.trim()?.[0] ?? '?').toUpperCase()}</span>
+                </div>
+                <div className="flex flex-col gap-1 p-4 flex-1">
+                  <h3 className="font-semibold leading-snug truncate">{s.title}</h3>
+                  <div className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
+                    {t('collab.sharedOn', { date: formatDate(s.created_at) })}
+                  </div>
+                  {s.message && <p className="text-xs italic mt-1" style={{ color: 'var(--text-muted)' }}>“{s.message}”</p>}
+                  <div className="flex items-center gap-2 mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+                    <button
+                      onClick={() => s.demo_id && copyShared(s.demo_id)}
+                      disabled={busyCopyId === s.demo_id}
+                      className="px-3 py-1.5 rounded-md text-xs font-semibold text-white"
+                      style={{ background: '#FA7A05' }}
+                    >
+                      {busyCopyId === s.demo_id ? '…' : t('collab.createCopy')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : loading ? (
         <p style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</p>
       ) : demos.length === 0 ? (
         <div
@@ -172,6 +256,16 @@ export default function MyDemosPage() {
                         {t('share.share')}
                       </button>
                     )}
+                    {online && user && (
+                      <button
+                        onClick={() => setCollabTarget({ kind: 'demo', demoId: d.id, title: d.title })}
+                        className="px-3 py-1.5 rounded-md text-xs font-medium"
+                        style={{ background: 'var(--bg)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}
+                        title={t('collab.shareWithTeam')}
+                      >
+                        {t('collab.shareWithTeam')}
+                      </button>
+                    )}
                     <button
                       onClick={() => remove(d.id)}
                       className="ml-auto p-1.5 rounded-md opacity-60 hover:opacity-100 transition-opacity"
@@ -206,6 +300,27 @@ export default function MyDemosPage() {
 
       {shareTarget && user && (
         <ShareModal target={shareTarget} user={user} onClose={() => setShareTarget(null)} />
+      )}
+
+      {collabTarget && user && (
+        <CollabShareModal
+          target={collabTarget}
+          user={user}
+          onClose={() => setCollabTarget(null)}
+          onSent={(n) => flash(t('collab.sharedToast', { count: n }))}
+        />
+      )}
+
+      {toast && (
+        <div
+          style={{
+            position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
+            background: '#14213D', color: '#fff', padding: '12px 20px', borderRadius: 13,
+            border: '1px solid rgba(250,122,5,0.45)', fontSize: 13.5, fontWeight: 600, zIndex: 300,
+          }}
+        >
+          {toast}
+        </div>
       )}
     </div>
   )
