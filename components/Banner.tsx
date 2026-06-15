@@ -10,6 +10,7 @@ import LanguageSelector from './LanguageSelector'
 import SegmentedNav from './ui/SegmentedNav'
 import NotificationBell from './collab/NotificationBell'
 import SearchPalette from './search/SearchPalette'
+import UserAvatar from './account/UserAvatar'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 
@@ -21,9 +22,9 @@ function initialsFrom(value: string): string {
 export default function Banner() {
   const { t } = useTranslation()
   const pathname = usePathname()
-  const { hasFeature, isSuperadmin, canManageOrg } = useOrg()
+  const { hasFeature, isSuperadmin, canManageOrg, fullName, avatar } = useOrg()
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const [initials, setInitials] = useState<string | null>(null)
+  const [email, setEmail] = useState<string | null>(null)
 
   // The ROI Calculator is a per-organization feature; only show it when enabled.
   const tabs = [
@@ -34,14 +35,18 @@ export default function Banner() {
   ]
   const activeTab = tabs.find((tab) => pathname === tab.href || pathname.startsWith(tab.href + '/'))?.key ?? ''
 
-  // Keep the profile avatar's initials in sync with the signed-in user.
+  // Keep the profile avatar in sync with the signed-in user (email backs the
+  // initials fallback; the chosen avatar comes from the org context).
   useEffect(() => {
     if (!supabase) return
-    const apply = (email: string | undefined | null) => setInitials(email ? initialsFrom(email) : null)
+    const apply = (e: string | undefined | null) => setEmail(e ?? null)
     supabase.auth.getUser().then(({ data }) => apply(data.user?.email))
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => apply(session?.user?.email))
     return () => sub.subscription.unsubscribe()
   }, [])
+
+  // Prefer the display name for initials, falling back to the email local-part.
+  const initials = fullName || email ? initialsFrom(fullName || email || '') : null
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(!!document.fullscreenElement)
@@ -127,10 +132,12 @@ export default function Banner() {
           className="ml-1 flex items-center"
         >
           <span
-            className="flex items-center justify-center rounded-full text-white font-bold transition-transform hover:scale-105"
+            className="flex items-center justify-center rounded-full text-white font-bold transition-transform hover:scale-105 overflow-hidden"
             style={{ width: 28, height: 28, fontSize: 11, background: 'linear-gradient(150deg, #FA7A05, #E86A00)' }}
           >
-            {initials ?? (
+            {avatar || initials ? (
+              <UserAvatar avatar={avatar} initials={initials ?? ''} size={28} />
+            ) : (
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="8" r="4" />
                 <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />

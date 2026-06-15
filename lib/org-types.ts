@@ -25,6 +25,9 @@ export interface Profile {
   email: string | null
   full_name: string | null
   company_name: string | null
+  title: string | null
+  /** jsonb AvatarDescriptor — see lib/avatars.ts (initials | art | photo). */
+  avatar: unknown | null
   role: ProfileRole
   is_superadmin: boolean
   created_at: string
