@@ -33,7 +33,7 @@ export default function TeamsPage() {
   const { t } = useTranslation()
   const router = useRouter()
   const { user, online } = useStudioAuth()
-  const { organization, role, isSuperadmin, canManageOrg, canCreate, loading: orgLoading } = useOrg()
+  const { organization, role, isSuperadmin, canCreate, loading: orgLoading } = useOrg()
 
   // Teams is a creator/admin surface (creators see it read-only; admins manage).
   // Viewers don't have this tab — redirect them to their Content Stacks home.
@@ -207,7 +207,7 @@ export default function TeamsPage() {
                     <button className="btn btn-ghost btn-sm" onClick={() => { setCreating(false); setNewName('') }}>{t('teams.cancel')}</button>
                   </div>
                 </div>
-              ) : canManageOrg ? (
+              ) : canCreate ? (
                 <button
                   onClick={() => setCreating(true)}
                   className="px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2"

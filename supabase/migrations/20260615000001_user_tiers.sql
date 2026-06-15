@@ -69,17 +69,19 @@ create policy "demos_insert_creator"
   with check (auth.uid() = user_id and public.can_create());
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 4. RLS: gate team creation on the admin tier (only admins manage teams).
--- teams_update_editor / teams_delete_editor already route through can_edit_team()
--- → is_org_admin(), which now means admin, so they need no change.
+-- 4. RLS: gate team creation on the creator/admin tiers (creators are "team
+-- leads": they create teams and manage the ones they create). The creator becomes
+-- the team's owner (created_by), and can_edit_team() already lets the owner — or
+-- any org admin — rename it and manage membership, so teams_update_editor /
+-- teams_delete_editor / team_members_* need no change.
 -- ─────────────────────────────────────────────────────────────────────────────
 drop policy if exists "teams_insert_member" on public.teams;
-create policy "teams_insert_admin"
+create policy "teams_insert_team_lead"
   on public.teams for insert
   with check (
     created_by = auth.uid()
     and organization_id = (select organization_id from public.profiles where id = auth.uid())
-    and (public.is_org_admin() or public.is_superadmin())
+    and public.can_create()
   );
 
 -- ─────────────────────────────────────────────────────────────────────────────
