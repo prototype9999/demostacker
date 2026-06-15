@@ -24,6 +24,7 @@ export interface OrgMemberFull {
   full_name: string | null
   email: string
   role: ProfileRole
+  disabled?: boolean
 }
 
 // ─── Reads ───────────────────────────────────────────────────────────────────

@@ -28,6 +28,10 @@ alter table public.profiles drop constraint if exists profiles_role_check;
 alter table public.profiles add  constraint profiles_role_check
   check (role in ('viewer', 'creator', 'admin'));
 
+-- A disabled user is locked out of the org: the invite-user edge function bans
+-- their auth account and flips this flag. Disabling is reversible (unlike deletion).
+alter table public.profiles add column if not exists disabled boolean not null default false;
+
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 2. Helper functions.
 -- is_org_admin() now means "admin tier". This single change re-points
@@ -115,29 +119,20 @@ end; $$;
 revoke execute on function public.admin_set_user_role(uuid, text) from public, anon;
 grant  execute on function public.admin_set_user_role(uuid, text) to authenticated;
 
--- Soft-remove: unassign a user from the caller's org (no service role needed).
--- True auth-account deletion is performed by the invite-user edge function.
-create or replace function public.admin_delete_user(target_user uuid)
-returns void
-language plpgsql security definer set search_path = public as $$
-declare
-  caller_org uuid;
-begin
-  if not (public.is_org_admin() or public.is_superadmin()) then
-    raise exception 'NOT_AUTHORIZED';
-  end if;
-
-  select organization_id into caller_org from public.profiles where id = auth.uid();
-
-  update public.profiles
-     set organization_id = null
-   where id = target_user
-     and is_superadmin = false
-     and (public.is_superadmin() or organization_id = caller_org);
-
-  if not found then
-    raise exception 'NOT_AUTHORIZED';
-  end if;
-end; $$;
-revoke execute on function public.admin_delete_user(uuid) from public, anon;
-grant  execute on function public.admin_delete_user(uuid) to authenticated;
+-- ─────────────────────────────────────────────────────────────────────────────
+-- 6. Re-expose the org roster including the new `disabled` flag so the Org Admin
+-- table can render and toggle the disabled state. Same SECURITY DEFINER scoping as
+-- the original (caller's own org, derived from auth.uid()). A column added to the
+-- RETURNS TABLE requires dropping the function first.
+-- ─────────────────────────────────────────────────────────────────────────────
+drop function if exists public.list_org_members();
+create function public.list_org_members()
+returns table (id uuid, full_name text, email text, role text, disabled boolean)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.full_name, p.email, p.role, p.disabled
+  from public.profiles p
+  where p.organization_id = (select organization_id from public.profiles where id = auth.uid())
+    and p.organization_id is not null
+  order by coalesce(p.full_name, p.email);
+$$;
+grant execute on function public.list_org_members() to authenticated;

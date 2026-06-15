@@ -63,10 +63,17 @@ export function OrgProvider({ children }: { children: ReactNode }) {
       }
       const { data } = await supabase!
         .from('profiles')
-        .select('role, is_superadmin, organizations(*)')
+        .select('role, is_superadmin, disabled, organizations(*)')
         .eq('id', uid)
         .single()
       if (cancelled) return
+      // A disabled user is locked out: end the session immediately (the auth ban
+      // already prevents re-login) and bounce to the sign-in screen.
+      if (data?.disabled) {
+        await supabase!.auth.signOut()
+        if (typeof window !== 'undefined') window.location.href = '/login?disabled=1'
+        return
+      }
       const org = (data?.organizations ?? null) as Organization | null
       setOrganization(org)
       setRole((data?.role as ProfileRole) ?? null)

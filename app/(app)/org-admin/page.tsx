@@ -9,7 +9,7 @@ import Select from '@/components/ui/Select'
 import Menu from '@/components/ui/Menu'
 import Modal from '@/components/ui/Modal'
 import {
-  listOrgUsers, setUserRole, deleteOrgUser, inviteUser, type OrgMemberFull,
+  listOrgUsers, setUserRole, setUserDisabled, inviteUser, type OrgMemberFull,
 } from '@/lib/studio/org-admin-service'
 import type { ProfileRole } from '@/lib/org-types'
 
@@ -71,12 +71,14 @@ export default function OrgAdminPage() {
     }
   }
 
-  const handleDelete = async (user: OrgMemberFull) => {
+  const handleToggleDisabled = async (user: OrgMemberFull) => {
     if (!supabase) return
-    if (!confirm(t('orgManage.confirmRemove', { name: user.full_name || user.email }))) return
+    const next = !user.disabled
+    const name = user.full_name || user.email
+    if (next && !confirm(t('orgManage.confirmDisable', { name }))) return
     try {
-      await deleteOrgUser(supabase, user.id)
-      flash(t('orgManage.removed'))
+      await setUserDisabled(supabase, user.id, next)
+      flash(next ? t('orgManage.disabledToast') : t('orgManage.enabledToast'))
       refresh()
     } catch (err) {
       flash(err instanceof Error ? err.message : 'Error')
@@ -147,7 +149,7 @@ export default function OrgAdminPage() {
                 const isSelf = u.id === selfId
                 const label = u.full_name || u.email
                 return (
-                  <tr key={u.id} style={{ borderTop: '1px solid var(--border)' }}>
+                  <tr key={u.id} style={{ borderTop: '1px solid var(--border)', opacity: u.disabled ? 0.55 : 1 }}>
                     <td style={td}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <span style={avatar}>{initialsFrom(label)}</span>
@@ -155,6 +157,7 @@ export default function OrgAdminPage() {
                           <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
                             {label}
                             {isSelf && <span style={selfPill}>{t('orgManage.selfBadge')}</span>}
+                            {u.disabled && <span style={disabledPill}>{t('orgManage.disabledBadge')}</span>}
                           </div>
                           {u.full_name && (
                             <div style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>{u.email}</div>
@@ -167,7 +170,7 @@ export default function OrgAdminPage() {
                         value={u.role}
                         onValueChange={(v) => handleRole(u.id, v as ProfileRole)}
                         options={roleOptions}
-                        disabled={isSelf}
+                        disabled={isSelf || u.disabled}
                         ariaLabel={t('orgManage.changeRole')}
                       />
                     </td>
@@ -175,10 +178,10 @@ export default function OrgAdminPage() {
                       <Menu
                         trigger={<button style={iconBtn} aria-label={t('orgManage.colActions')}>⋯</button>}
                         items={[{
-                          label: t('orgManage.removeUser'),
-                          danger: true,
+                          label: u.disabled ? t('orgManage.enableUser') : t('orgManage.disableUser'),
+                          danger: !u.disabled,
                           disabled: isSelf,
-                          onSelect: () => handleDelete(u),
+                          onSelect: () => handleToggleDisabled(u),
                         }]}
                       />
                     </td>
@@ -253,4 +256,8 @@ const avatar: React.CSSProperties = {
 const selfPill: React.CSSProperties = {
   fontSize: 10.5, fontWeight: 700, color: '#FA7A05',
   border: '1px solid rgba(250,122,5,0.4)', borderRadius: 999, padding: '1px 7px',
+}
+const disabledPill: React.CSSProperties = {
+  fontSize: 10.5, fontWeight: 700, color: '#dc2626',
+  border: '1px solid rgba(220,38,38,0.4)', borderRadius: 999, padding: '1px 7px',
 }

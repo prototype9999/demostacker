@@ -2,8 +2,9 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 // Org-admin user management that needs the service role: email-inviting a new user
-// into the caller's organization, and hard-deleting a user's auth account. Modeled
-// on notify-colleague: authenticate the caller, verify they are an admin (or the
+// into the caller's organization, and disabling/enabling a user (a reversible lock
+// that bans the auth account and flips profiles.disabled). Modeled on
+// notify-colleague: authenticate the caller, verify they are an admin (or the
 // platform owner) of the relevant org, then use the service role to do what the
 // caller's own RLS / privileges cannot.
 
@@ -19,11 +20,15 @@ const corsHeaders = {
 }
 
 interface RequestPayload {
-  action: 'invite' | 'delete'
+  action: 'invite' | 'setDisabled'
   email?: string
   fullName?: string | null
   userId?: string
+  disabled?: boolean
 }
+
+// Effectively-forever ban; Supabase needs a finite duration string, so use ~100 years.
+const FOREVER = '876000h'
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -81,10 +86,11 @@ serve(async (req) => {
       return json({ success: true })
     }
 
-    if (payload.action === 'delete') {
+    if (payload.action === 'setDisabled') {
       const userId = payload.userId
+      const disabled = !!payload.disabled
       if (!userId) return json({ error: 'userId is required' }, 400)
-      if (userId === callerId) return json({ error: 'Cannot delete self' }, 400)
+      if (userId === callerId) return json({ error: 'Cannot disable self' }, 400)
 
       // The target must be in the caller's org (owner may act across orgs) and never
       // be a platform owner.
@@ -99,10 +105,19 @@ serve(async (req) => {
         return json({ error: 'Forbidden' }, 403)
       }
 
-      const { error: delErr } = await service.auth.admin.deleteUser(userId)
-      if (delErr) {
-        console.error('deleteUser error', delErr)
-        return json({ error: delErr.message ?? 'Delete failed' }, 400)
+      // Ban (or lift the ban on) the auth account so a disabled user can't log in or
+      // refresh a session, then mirror the state on the profile for the roster UI.
+      const { error: banErr } = await service.auth.admin.updateUserById(userId, {
+        ban_duration: disabled ? FOREVER : 'none',
+      })
+      if (banErr) {
+        console.error('updateUserById error', banErr)
+        return json({ error: banErr.message ?? 'Update failed' }, 400)
+      }
+      const { error: flagErr } = await service.from('profiles').update({ disabled }).eq('id', userId)
+      if (flagErr) {
+        console.error('profile disabled update error', flagErr)
+        return json({ error: 'Update failed' }, 400)
       }
       return json({ success: true })
     }

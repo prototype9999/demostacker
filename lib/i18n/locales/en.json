@@ -194,7 +194,8 @@
     "companyCode": "Company code",
     "companyCodePlaceholder": "Enter your company code",
     "invalidCode": "Invalid company code. Please check with your administrator.",
-    "seatsFull": "This workspace has reached its license limit. Contact your administrator."
+    "seatsFull": "This workspace has reached its license limit. Contact your administrator.",
+    "accountDisabled": "Your account has been disabled. Contact your organization admin."
   },
   "admin": {
     "title": "DemoStacker Admin",
@@ -655,9 +656,6 @@
     "roleAdmin": "Admin",
     "changeRole": "Change role",
     "roleChanged": "Role updated",
-    "removeUser": "Remove user",
-    "confirmRemove": "Remove {{name}}? This permanently deletes their account.",
-    "removed": "User removed",
     "invite": "Invite",
     "inviteTitle": "Invite a user",
     "inviteEmail": "Email address",
@@ -668,6 +666,12 @@
     "inviteCodeNote": "They'll get an email to join your organization as a viewer.",
     "noUsers": "No users yet.",
     "selfBadge": "You",
-    "offline": "Connect Supabase to manage users."
+    "offline": "Connect Supabase to manage users.",
+    "disableUser": "Disable user",
+    "enableUser": "Enable user",
+    "confirmDisable": "Disable {{name}}? They will be locked out until re-enabled.",
+    "disabledToast": "User disabled",
+    "enabledToast": "User enabled",
+    "disabledBadge": "Disabled"
   }
 }

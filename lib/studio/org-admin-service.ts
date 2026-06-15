@@ -24,10 +24,14 @@ export async function setUserRole(
   if (error) throw error
 }
 
-/** Delete a user's auth account (service-role edge function), removing them from the org. */
-export async function deleteOrgUser(client: SupabaseClient, userId: string): Promise<void> {
+/** Disable or re-enable a user (service-role edge function bans/unbans + flags them). */
+export async function setUserDisabled(
+  client: SupabaseClient,
+  userId: string,
+  disabled: boolean,
+): Promise<void> {
   const { error } = await client.functions.invoke('invite-user', {
-    body: { action: 'delete', userId },
+    body: { action: 'setDisabled', userId, disabled },
   })
   if (error) throw error
 }

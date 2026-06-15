@@ -29,7 +29,9 @@ function LoginForm() {
   const [fullName, setFullName] = useState('')
   const [companyName, setCompanyName] = useState('')
   const [companyCode, setCompanyCode] = useState(searchParams.get('code') ?? '')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(
+    searchParams.get('disabled') === '1' ? t('login.accountDisabled') : null,
+  )
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState<string | null>(null)
 

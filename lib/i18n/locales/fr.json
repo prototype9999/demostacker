@@ -194,7 +194,8 @@
     "companyCode": "Code entreprise",
     "companyCodePlaceholder": "Saisissez votre code entreprise",
     "invalidCode": "Code entreprise invalide. Veuillez vérifier auprès de votre administrateur.",
-    "seatsFull": "Cet espace de travail a atteint sa limite de licences. Contactez votre administrateur."
+    "seatsFull": "Cet espace de travail a atteint sa limite de licences. Contactez votre administrateur.",
+    "accountDisabled": "Votre compte a été désactivé. Contactez l’administrateur de votre organisation."
   },
   "admin": {
     "addFromDemos": "+ Ajouter depuis les démos",
@@ -655,9 +656,6 @@
     "roleAdmin": "Administrateur",
     "changeRole": "Changer de rôle",
     "roleChanged": "Rôle mis à jour",
-    "removeUser": "Supprimer l’utilisateur",
-    "confirmRemove": "Supprimer {{name}} ? Cela supprime définitivement son compte.",
-    "removed": "Utilisateur supprimé",
     "invite": "Inviter",
     "inviteTitle": "Inviter un utilisateur",
     "inviteEmail": "Adresse e-mail",
@@ -668,6 +666,12 @@
     "inviteCodeNote": "Il recevra un e-mail pour rejoindre votre organisation en tant que lecteur.",
     "noUsers": "Aucun utilisateur pour l’instant.",
     "selfBadge": "Vous",
-    "offline": "Connectez Supabase pour gérer les utilisateurs."
+    "offline": "Connectez Supabase pour gérer les utilisateurs.",
+    "disableUser": "Désactiver l’utilisateur",
+    "enableUser": "Activer l’utilisateur",
+    "confirmDisable": "Désactiver {{name}} ? Il sera bloqué jusqu’à réactivation.",
+    "disabledToast": "Utilisateur désactivé",
+    "enabledToast": "Utilisateur activé",
+    "disabledBadge": "Désactivé"
   }
 }

@@ -194,7 +194,8 @@
     "companyCode": "会社コード",
     "companyCodePlaceholder": "会社コードを入力してください",
     "invalidCode": "会社コードが無効です。管理者にご確認ください。",
-    "seatsFull": "このワークスペースはライセンスの上限に達しました。管理者にお問い合わせください。"
+    "seatsFull": "このワークスペースはライセンスの上限に達しました。管理者にお問い合わせください。",
+    "accountDisabled": "アカウントが無効化されています。組織の管理者にお問い合わせください。"
   },
   "admin": {
     "addFromDemos": "＋ デモから追加",
@@ -655,9 +656,6 @@
     "roleAdmin": "管理者",
     "changeRole": "ロールを変更",
     "roleChanged": "ロールを更新しました",
-    "removeUser": "ユーザーを削除",
-    "confirmRemove": "{{name}} を削除しますか？このアカウントは完全に削除されます。",
-    "removed": "ユーザーを削除しました",
     "invite": "招待",
     "inviteTitle": "ユーザーを招待",
     "inviteEmail": "メールアドレス",
@@ -668,6 +666,12 @@
     "inviteCodeNote": "ビューアとして組織に参加するためのメールが届きます。",
     "noUsers": "まだユーザーがいません。",
     "selfBadge": "あなた",
-    "offline": "ユーザーを管理するには Supabase を接続してください。"
+    "offline": "ユーザーを管理するには Supabase を接続してください。",
+    "disableUser": "ユーザーを無効化",
+    "enableUser": "ユーザーを有効化",
+    "confirmDisable": "{{name}} を無効化しますか？再度有効化するまでアクセスできなくなります。",
+    "disabledToast": "ユーザーを無効化しました",
+    "enabledToast": "ユーザーを有効化しました",
+    "disabledBadge": "無効"
   }
 }
