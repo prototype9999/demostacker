@@ -3,7 +3,7 @@
 // simply gets empty reads and rejected writes. Mirrors lib/studio/demo-service.ts.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Organization, OrgFeatures, OrgWithUsage, Profile } from '@/lib/org-types'
+import type { Organization, OrgFeatures, OrgWithUsage, Profile, ProfileRole } from '@/lib/org-types'
 
 /** Short, human-friendly join code, e.g. "ACME-7Q2K". */
 export function generateCode(name = ''): string {
@@ -81,6 +81,24 @@ export async function setProfileOrganization(
   const { error } = await client.rpc('admin_set_user_organization', {
     target_user: userId,
     target_org: organizationId,
+  })
+  if (error) throw error
+}
+
+/**
+ * Promote a user to org admin (or demote back to member). Routed through a
+ * SECURITY DEFINER RPC for the same reason as setProfileOrganization: column-level
+ * grants block direct UPDATEs to profiles.role, so the owner sets it via this
+ * owner-checked function.
+ */
+export async function setProfileRole(
+  client: SupabaseClient,
+  userId: string,
+  role: ProfileRole,
+): Promise<void> {
+  const { error } = await client.rpc('admin_set_user_role', {
+    target_user: userId,
+    target_role: role,
   })
   if (error) throw error
 }

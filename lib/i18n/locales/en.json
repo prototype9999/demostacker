@@ -444,6 +444,10 @@
     "email": "Email",
     "company": "Company",
     "owner": "Owner",
+    "role": "Role",
+    "roleMember": "Member",
+    "roleAdmin": "Admin",
+    "roleNeedsCompany": "Assign a company before promoting to Admin.",
     "noCompany": "— No company —",
     "offline": "Connect Supabase to manage companies."
   },

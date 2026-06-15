@@ -444,6 +444,10 @@
     "email": "이메일",
     "company": "회사",
     "owner": "소유자",
+    "role": "역할",
+    "roleMember": "구성원",
+    "roleAdmin": "관리자",
+    "roleNeedsCompany": "관리자로 승격하기 전에 회사를 지정하세요.",
     "noCompany": "— 회사 없음 —",
     "offline": "회사를 관리하려면 Supabase를 연결하세요."
   },

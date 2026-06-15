@@ -444,6 +444,10 @@
     "email": "メール",
     "company": "会社",
     "owner": "オーナー",
+    "role": "ロール",
+    "roleMember": "メンバー",
+    "roleAdmin": "管理者",
+    "roleNeedsCompany": "管理者に昇格する前に会社を割り当ててください。",
     "noCompany": "— 会社なし —",
     "offline": "会社を管理するには Supabase に接続してください。"
   },

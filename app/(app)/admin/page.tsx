@@ -7,9 +7,9 @@ import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import {
   listOrganizations, listProfiles, createOrganization, updateOrganization,
-  deleteOrganization, setProfileOrganization, generateCode,
+  deleteOrganization, setProfileOrganization, setProfileRole, generateCode,
 } from '@/lib/org-service'
-import type { OrgWithUsage, Profile } from '@/lib/org-types'
+import type { OrgWithUsage, Profile, ProfileRole } from '@/lib/org-types'
 
 // Platform-owner dashboard: manage companies (codes, seat licenses, features) and
 // the users that roll up to them. Real access control is enforced by RLS; the
@@ -101,6 +101,17 @@ export default function AdminPage() {
     if (!supabase) return
     try {
       await setProfileOrganization(supabase, userId, orgId || null)
+      flash(t('orgAdmin.saved'))
+      refresh()
+    } catch (err) {
+      flash(err instanceof Error ? err.message : 'Error')
+    }
+  }
+
+  const handleSetRole = async (userId: string, role: ProfileRole) => {
+    if (!supabase) return
+    try {
+      await setProfileRole(supabase, userId, role)
       flash(t('orgAdmin.saved'))
       refresh()
     } catch (err) {
@@ -204,6 +215,7 @@ export default function AdminPage() {
               <tr style={{ textAlign: 'left', color: 'var(--text-muted)' }}>
                 <th style={th}>{t('orgAdmin.email')}</th>
                 <th style={th}>{t('orgAdmin.company')}</th>
+                <th style={th}>{t('orgAdmin.role')}</th>
               </tr>
             </thead>
             <tbody>
@@ -221,6 +233,19 @@ export default function AdminPage() {
                       <option value="">{t('orgAdmin.noCompany')}</option>
                       {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                     </select>
+                  </td>
+                  <td style={td}>
+                    {p.is_superadmin ? (
+                      <span style={{ color: 'var(--text-muted)' }}>—</span>
+                    ) : (
+                      <select style={{ ...input, width: 150 }} value={p.role}
+                        disabled={!p.organization_id}
+                        title={!p.organization_id ? t('orgAdmin.roleNeedsCompany') : undefined}
+                        onChange={(e) => handleSetRole(p.id, e.target.value as ProfileRole)}>
+                        <option value="member">{t('orgAdmin.roleMember')}</option>
+                        <option value="org_admin">{t('orgAdmin.roleAdmin')}</option>
+                      </select>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -444,6 +444,10 @@
     "email": "E-mail",
     "company": "Azienda",
     "owner": "Proprietario",
+    "role": "Ruolo",
+    "roleMember": "Membro",
+    "roleAdmin": "Amministratore",
+    "roleNeedsCompany": "Assegna un'azienda prima di promuovere ad Amministratore.",
     "noCompany": "— Nessuna azienda —",
     "offline": "Collega Supabase per gestire le aziende."
   },
