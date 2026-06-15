@@ -102,7 +102,7 @@ function buildEmailHtml(lead: LeadPayload): string {
         The full 2-page report with methodology, a 3-year projection, and suggested next steps is attached as a PDF.
       </p>
 
-      <a href="https://demostacker.com/calculator/" style="display:inline-block;background:#fa660f;color:#ffffff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px">
+      <a href="https://app.demostacker.com/calculator/" style="display:inline-block;background:#fa660f;color:#ffffff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px">
         Recalculate your savings →
       </a>
     </div>
