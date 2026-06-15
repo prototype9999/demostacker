@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
+import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { listDemos, deleteDemo, errorMessage } from '@/lib/studio/demo-service'
 import type { DemoListItem } from '@/lib/studio/types'
@@ -17,6 +18,14 @@ export default function MyDemosPage() {
   const { t, i18n } = useTranslation()
   const router = useRouter()
   const { user, online } = useStudioAuth()
+  const { canCreate, loading: orgLoading } = useOrg()
+
+  // Demos are a creator/admin surface; viewers don't have this tab — redirect them
+  // to their Content Stacks home if they deep-link here.
+  useEffect(() => {
+    if (!orgLoading && !canCreate) router.replace('/studio/content')
+  }, [orgLoading, canCreate, router])
+
   const [demos, setDemos] = useState<DemoListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null)

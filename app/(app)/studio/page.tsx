@@ -2,12 +2,16 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useOrg } from '@/lib/org-context'
 
-// Studio landing → straight to "My Demos".
+// Studio landing → "My Demos" for creators/admins, "Content Stacks" for viewers
+// (who don't have a Demos tab).
 export default function StudioIndex() {
   const router = useRouter()
+  const { canCreate, loading } = useOrg()
   useEffect(() => {
-    router.replace('/studio/demos')
-  }, [router])
+    if (loading) return
+    router.replace(canCreate ? '/studio/demos' : '/studio/content')
+  }, [router, canCreate, loading])
   return null
 }
