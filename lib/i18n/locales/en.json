@@ -14,8 +14,7 @@
   "tabs": {
     "hub": "Booth View",
     "calculator": "ROI Calculator",
-    "studio": "Studio",
-    "orgAdmin": "Org Admin"
+    "studio": "Studio"
   },
   "studio": {
     "navDemos": "My Demos",
@@ -193,8 +192,7 @@
     "companyCode": "Company code",
     "companyCodePlaceholder": "Enter your company code",
     "invalidCode": "Invalid company code. Please check with your administrator.",
-    "seatsFull": "This workspace has reached its license limit. Contact your administrator.",
-    "accountDisabled": "Your account has been disabled. Contact your organization admin."
+    "seatsFull": "This workspace has reached its license limit. Contact your administrator."
   },
   "admin": {
     "title": "DemoStacker Admin",
@@ -642,35 +640,5 @@
     "groupStacks": "Stacks",
     "groupTemplates": "Templates",
     "groupShared": "Shared with me"
-  },
-  "orgManage": {
-    "usersTitle": "People",
-    "usersSubtitle": "Manage who's in your organization and what they can do.",
-    "usersSubtitleOrg": "Manage who's in {{org}} and what they can do.",
-    "colUser": "User",
-    "colRole": "Role",
-    "colActions": "Actions",
-    "roleViewer": "Viewer",
-    "roleCreator": "Creator",
-    "roleAdmin": "Admin",
-    "changeRole": "Change role",
-    "roleChanged": "Role updated",
-    "invite": "Invite",
-    "inviteTitle": "Invite a user",
-    "inviteEmail": "Email address",
-    "inviteSend": "Send invite",
-    "inviteSent": "Invitation sent",
-    "inviteError": "Couldn't send the invite",
-    "inviteCancel": "Cancel",
-    "inviteCodeNote": "They'll get an email to join your organization as a viewer.",
-    "noUsers": "No users yet.",
-    "selfBadge": "You",
-    "offline": "Connect Supabase to manage users.",
-    "disableUser": "Disable user",
-    "enableUser": "Enable user",
-    "confirmDisable": "Disable {{name}}? They will be locked out until re-enabled.",
-    "disabledToast": "User disabled",
-    "enabledToast": "User enabled",
-    "disabledBadge": "Disabled"
   }
 }

@@ -21,7 +21,7 @@ function initialsFrom(value: string): string {
 export default function Banner() {
   const { t } = useTranslation()
   const pathname = usePathname()
-  const { hasFeature, isSuperadmin, canManageOrg } = useOrg()
+  const { hasFeature, isSuperadmin } = useOrg()
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [initials, setInitials] = useState<string | null>(null)
 
@@ -30,7 +30,6 @@ export default function Banner() {
     { key: '/studio', label: t('tabs.studio'), href: '/studio' },
     ...(hasFeature('calculator') ? [{ key: '/calculator', label: t('tabs.calculator'), href: '/calculator' }] : []),
     { key: '/hub', label: t('tabs.hub'), href: '/hub' },
-    ...(canManageOrg ? [{ key: '/org-admin', label: t('tabs.orgAdmin'), href: '/org-admin' }] : []),
   ]
   const activeTab = tabs.find((tab) => pathname === tab.href || pathname.startsWith(tab.href + '/'))?.key ?? ''
 

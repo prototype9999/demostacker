@@ -15,9 +15,7 @@ export interface Organization {
   created_at: string
 }
 
-/** Org-scoped tier. viewer = view/share only; creator = + create demos/analytics;
- *  admin = + manage teams and the org (users, roles, invites). */
-export type ProfileRole = 'viewer' | 'creator' | 'admin'
+export type ProfileRole = 'member' | 'org_admin'
 
 export interface Profile {
   id: string
