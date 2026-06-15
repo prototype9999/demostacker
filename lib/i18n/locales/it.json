@@ -14,7 +14,8 @@
   "tabs": {
     "hub": "Vista stand",
     "calculator": "Calcolatore ROI",
-    "studio": "Studio"
+    "studio": "Studio",
+    "orgAdmin": "Admin Org"
   },
   "studio": {
     "navDemos": "Le mie demo",
@@ -130,7 +131,8 @@
     "navAnalytics": "Analisi",
     "navBrand": "Brand",
     "sectionLabel": "Demo Studio",
-    "navTeams": "Team"
+    "navTeams": "Team",
+    "noDemosViewer": "Ancora nessuna demo qui. I contenuti condivisi con te appaiono in «Condivisi con me»."
   },
   "hub": {
     "loadingApp": "Caricamento DemoStacker…",
@@ -640,5 +642,32 @@
     "groupStacks": "Stack",
     "groupTemplates": "Modelli",
     "groupShared": "Condivisi con me"
+  },
+  "orgManage": {
+    "usersTitle": "Persone",
+    "usersSubtitle": "Gestisci chi fa parte della tua organizzazione e cosa può fare.",
+    "usersSubtitleOrg": "Gestisci chi fa parte di {{org}} e cosa può fare.",
+    "colUser": "Utente",
+    "colRole": "Ruolo",
+    "colActions": "Azioni",
+    "roleViewer": "Visualizzatore",
+    "roleCreator": "Creatore",
+    "roleAdmin": "Amministratore",
+    "changeRole": "Cambia ruolo",
+    "roleChanged": "Ruolo aggiornato",
+    "removeUser": "Rimuovi utente",
+    "confirmRemove": "Rimuovere {{name}}? L’account verrà eliminato definitivamente.",
+    "removed": "Utente rimosso",
+    "invite": "Invita",
+    "inviteTitle": "Invita un utente",
+    "inviteEmail": "Indirizzo email",
+    "inviteSend": "Invia invito",
+    "inviteSent": "Invito inviato",
+    "inviteError": "Impossibile inviare l’invito",
+    "inviteCancel": "Annulla",
+    "inviteCodeNote": "Riceverà un’email per unirsi alla tua organizzazione come visualizzatore.",
+    "noUsers": "Ancora nessun utente.",
+    "selfBadge": "Tu",
+    "offline": "Connetti Supabase per gestire gli utenti."
   }
 }

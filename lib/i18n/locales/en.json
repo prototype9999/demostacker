@@ -14,7 +14,8 @@
   "tabs": {
     "hub": "Booth View",
     "calculator": "ROI Calculator",
-    "studio": "Studio"
+    "studio": "Studio",
+    "orgAdmin": "Org Admin"
   },
   "studio": {
     "navDemos": "My Demos",
@@ -130,7 +131,8 @@
     "navAnalytics": "Analytics",
     "navBrand": "Brand",
     "sectionLabel": "Demo Studio",
-    "navTeams": "Teams"
+    "navTeams": "Teams",
+    "noDemosViewer": "No demos here yet. Content shared with you appears under “Shared with me”."
   },
   "hub": {
     "loadingApp": "Loading DemoStacker…",
@@ -640,5 +642,32 @@
     "groupStacks": "Stacks",
     "groupTemplates": "Templates",
     "groupShared": "Shared with me"
+  },
+  "orgManage": {
+    "usersTitle": "People",
+    "usersSubtitle": "Manage who's in your organization and what they can do.",
+    "usersSubtitleOrg": "Manage who's in {{org}} and what they can do.",
+    "colUser": "User",
+    "colRole": "Role",
+    "colActions": "Actions",
+    "roleViewer": "Viewer",
+    "roleCreator": "Creator",
+    "roleAdmin": "Admin",
+    "changeRole": "Change role",
+    "roleChanged": "Role updated",
+    "removeUser": "Remove user",
+    "confirmRemove": "Remove {{name}}? This permanently deletes their account.",
+    "removed": "User removed",
+    "invite": "Invite",
+    "inviteTitle": "Invite a user",
+    "inviteEmail": "Email address",
+    "inviteSend": "Send invite",
+    "inviteSent": "Invitation sent",
+    "inviteError": "Couldn't send the invite",
+    "inviteCancel": "Cancel",
+    "inviteCodeNote": "They'll get an email to join your organization as a viewer.",
+    "noUsers": "No users yet.",
+    "selfBadge": "You",
+    "offline": "Connect Supabase to manage users."
   }
 }

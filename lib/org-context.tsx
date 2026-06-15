@@ -17,6 +17,10 @@ interface OrgContextValue {
   loading: boolean
   /** Owner sees every feature; otherwise respect the org's flags. */
   hasFeature: (key: keyof OrgFeatures) => boolean
+  /** creator/admin tier (or owner): may create demos and see analytics. */
+  canCreate: boolean
+  /** admin tier (or owner): may manage teams and the Org Admin page. */
+  canManageOrg: boolean
 }
 
 const OrgContext = createContext<OrgContextValue>({
@@ -26,6 +30,8 @@ const OrgContext = createContext<OrgContextValue>({
   isSuperadmin: false,
   loading: true,
   hasFeature: () => false,
+  canCreate: false,
+  canManageOrg: false,
 })
 
 export function useOrg(): OrgContextValue {
@@ -81,9 +87,13 @@ export function OrgProvider({ children }: { children: ReactNode }) {
 
   const features: OrgFeatures = organization?.features ?? {}
   const hasFeature = (key: keyof OrgFeatures) => isSuperadmin || !!features[key]
+  const canCreate = isSuperadmin || role === 'creator' || role === 'admin'
+  const canManageOrg = isSuperadmin || role === 'admin'
 
   return (
-    <OrgContext.Provider value={{ organization, features, role, isSuperadmin, loading, hasFeature }}>
+    <OrgContext.Provider
+      value={{ organization, features, role, isSuperadmin, loading, hasFeature, canCreate, canManageOrg }}
+    >
       {children}
     </OrgContext.Provider>
   )

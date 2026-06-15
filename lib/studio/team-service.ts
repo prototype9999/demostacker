@@ -1,4 +1,5 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
+import type { ProfileRole } from '@/lib/org-types'
 
 // CRUD for org-shared Teams (groupings of colleagues). Reads/writes are governed
 // by the RLS in 20260614000002_teams.sql; a user with no organization simply gets
@@ -22,7 +23,7 @@ export interface OrgMemberFull {
   id: string
   full_name: string | null
   email: string
-  role: 'member' | 'org_admin'
+  role: ProfileRole
 }
 
 // ─── Reads ───────────────────────────────────────────────────────────────────

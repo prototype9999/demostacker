@@ -14,7 +14,8 @@
   "tabs": {
     "hub": "부스 뷰",
     "calculator": "ROI 계산기",
-    "studio": "스튜디오"
+    "studio": "스튜디오",
+    "orgAdmin": "조직 관리"
   },
   "studio": {
     "navDemos": "내 데모",
@@ -130,7 +131,8 @@
     "navAnalytics": "분석",
     "navBrand": "브랜드",
     "sectionLabel": "데모 스튜디오",
-    "navTeams": "팀"
+    "navTeams": "팀",
+    "noDemosViewer": "아직 데모가 없습니다. 공유된 콘텐츠는 ‘나와 공유됨’에 표시됩니다."
   },
   "hub": {
     "loadingApp": "DemoStacker 로딩 중…",
@@ -640,5 +642,32 @@
     "groupStacks": "스택",
     "groupTemplates": "템플릿",
     "groupShared": "나와 공유됨"
+  },
+  "orgManage": {
+    "usersTitle": "사용자",
+    "usersSubtitle": "조직 구성원과 각자의 권한을 관리합니다.",
+    "usersSubtitleOrg": "{{org}}의 구성원과 각자의 권한을 관리합니다.",
+    "colUser": "사용자",
+    "colRole": "역할",
+    "colActions": "작업",
+    "roleViewer": "뷰어",
+    "roleCreator": "크리에이터",
+    "roleAdmin": "관리자",
+    "changeRole": "역할 변경",
+    "roleChanged": "역할이 업데이트되었습니다",
+    "removeUser": "사용자 삭제",
+    "confirmRemove": "{{name}}님을 삭제하시겠습니까? 계정이 영구적으로 삭제됩니다.",
+    "removed": "사용자가 삭제되었습니다",
+    "invite": "초대",
+    "inviteTitle": "사용자 초대",
+    "inviteEmail": "이메일 주소",
+    "inviteSend": "초대 보내기",
+    "inviteSent": "초대를 보냈습니다",
+    "inviteError": "초대를 보내지 못했습니다",
+    "inviteCancel": "취소",
+    "inviteCodeNote": "뷰어로 조직에 참여하라는 이메일을 받게 됩니다.",
+    "noUsers": "아직 사용자가 없습니다.",
+    "selfBadge": "나",
+    "offline": "사용자를 관리하려면 Supabase를 연결하세요."
   }
 }

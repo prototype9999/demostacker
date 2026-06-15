@@ -31,7 +31,7 @@ function initialsFrom(value: string): string {
 export default function TeamsPage() {
   const { t } = useTranslation()
   const { user, online } = useStudioAuth()
-  const { organization, role, isSuperadmin } = useOrg()
+  const { organization, role, isSuperadmin, canManageOrg } = useOrg()
 
   const [teams, setTeams] = useState<Team[]>([])
   const [roster, setRoster] = useState<OrgMemberFull[]>([])
@@ -46,7 +46,7 @@ export default function TeamsPage() {
   const flash = useCallback((m: string) => { setToast(m); setTimeout(() => setToast(''), 2400) }, [])
 
   const selected = teams.find((t) => t.id === selectedId) ?? null
-  const canEdit = !!selected && (selected.created_by === user?.id || role === 'org_admin' || isSuperadmin)
+  const canEdit = !!selected && (selected.created_by === user?.id || role === 'admin' || isSuperadmin)
 
   const memberById = useMemo(() => {
     const m = new Map<string, OrgMemberFull>()
@@ -199,7 +199,7 @@ export default function TeamsPage() {
                     <button className="btn btn-ghost btn-sm" onClick={() => { setCreating(false); setNewName('') }}>{t('teams.cancel')}</button>
                   </div>
                 </div>
-              ) : (
+              ) : canManageOrg ? (
                 <button
                   onClick={() => setCreating(true)}
                   className="px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2"
@@ -207,7 +207,7 @@ export default function TeamsPage() {
                 >
                   <span style={{ fontSize: 16, lineHeight: 1 }}>+</span> {t('teams.newTeam')}
                 </button>
-              )}
+              ) : null}
 
               {teams.length === 0 && !creating && (
                 <p className="text-xs mt-1" style={{ color: 'var(--text-dim)' }}>{t('teams.empty')}</p>
@@ -291,7 +291,7 @@ export default function TeamsPage() {
                               {m.full_name && <span className="block text-xs truncate" style={{ color: 'var(--text-muted)' }}>{m.email}</span>}
                             </span>
                             {isCreator && <Badge tone="primary">{t('teams.creatorBadge')}</Badge>}
-                            {!isCreator && m.role === 'org_admin' && <Badge tone="teal">{t('teams.adminBadge')}</Badge>}
+                            {!isCreator && m.role === 'admin' && <Badge tone="teal">{t('teams.adminBadge')}</Badge>}
                             {canEdit && (
                               <button onClick={() => drop(m.id)} aria-label={t('teams.removeMember')} className="p-1" style={{ color: 'var(--text-muted)' }}>✕</button>
                             )}

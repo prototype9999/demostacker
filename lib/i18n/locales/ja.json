@@ -14,7 +14,8 @@
   "tabs": {
     "hub": "ブースビュー",
     "calculator": "ROI 計算機",
-    "studio": "スタジオ"
+    "studio": "スタジオ",
+    "orgAdmin": "組織管理"
   },
   "studio": {
     "navDemos": "マイデモ",
@@ -130,7 +131,8 @@
     "navAnalytics": "分析",
     "navBrand": "ブランド",
     "sectionLabel": "デモスタジオ",
-    "navTeams": "チーム"
+    "navTeams": "チーム",
+    "noDemosViewer": "まだデモはありません。共有されたコンテンツは「自分と共有」に表示されます。"
   },
   "hub": {
     "loadingApp": "DemoStacker を読み込み中…",
@@ -640,5 +642,32 @@
     "groupStacks": "スタック",
     "groupTemplates": "テンプレート",
     "groupShared": "自分への共有"
+  },
+  "orgManage": {
+    "usersTitle": "メンバー",
+    "usersSubtitle": "組織のメンバーと各自の権限を管理します。",
+    "usersSubtitleOrg": "{{org}} のメンバーと各自の権限を管理します。",
+    "colUser": "ユーザー",
+    "colRole": "ロール",
+    "colActions": "操作",
+    "roleViewer": "ビューア",
+    "roleCreator": "クリエイター",
+    "roleAdmin": "管理者",
+    "changeRole": "ロールを変更",
+    "roleChanged": "ロールを更新しました",
+    "removeUser": "ユーザーを削除",
+    "confirmRemove": "{{name}} を削除しますか？このアカウントは完全に削除されます。",
+    "removed": "ユーザーを削除しました",
+    "invite": "招待",
+    "inviteTitle": "ユーザーを招待",
+    "inviteEmail": "メールアドレス",
+    "inviteSend": "招待を送信",
+    "inviteSent": "招待を送信しました",
+    "inviteError": "招待を送信できませんでした",
+    "inviteCancel": "キャンセル",
+    "inviteCodeNote": "ビューアとして組織に参加するためのメールが届きます。",
+    "noUsers": "まだユーザーがいません。",
+    "selfBadge": "あなた",
+    "offline": "ユーザーを管理するには Supabase を接続してください。"
   }
 }

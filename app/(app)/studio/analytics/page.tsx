@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
+import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { getShareAnalytics, formatWatch, resendInvite, revokeShare, shareLink } from '@/lib/studio/share-service'
 import type { AnalyticsRange, ShareAnalytics, ShareAnalyticsRow, FollowUpStatus } from '@/lib/studio/share-types'
@@ -18,7 +20,15 @@ const STATUS_STYLE: Record<FollowUpStatus, { bg: string; fg: string }> = {
 
 export default function AnalyticsPage() {
   const { t, i18n } = useTranslation()
+  const router = useRouter()
   const { user, online } = useStudioAuth()
+  const { canCreate, loading: orgLoading } = useOrg()
+
+  // Analytics is a creator/admin capability; redirect viewers away.
+  useEffect(() => {
+    if (!orgLoading && !canCreate) router.replace('/studio/demos')
+  }, [orgLoading, canCreate, router])
+
   const [range, setRange] = useState<AnalyticsRange>('7d')
   const [data, setData] = useState<ShareAnalytics | null>(null)
   const [loading, setLoading] = useState(true)

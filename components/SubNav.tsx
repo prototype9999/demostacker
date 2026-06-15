@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { useViewMode, type ViewMode } from '@/lib/view-mode-context'
+import { useOrg } from '@/lib/org-context'
 import SegmentedNav from '@/components/ui/SegmentedNav'
 
 // The single, context-sensitive second bar. It shows the sub-options for the
@@ -12,6 +13,7 @@ export default function SubNav() {
   const pathname = usePathname()
   const { t } = useTranslation()
   const { viewMode, setViewMode } = useViewMode()
+  const { canCreate } = useOrg()
 
   const isStudio = pathname === '/studio' || pathname.startsWith('/studio/')
   const isHub = pathname === '/hub' || pathname.startsWith('/hub/')
@@ -23,11 +25,12 @@ export default function SubNav() {
   }
 
   if (isStudio) {
+    // Record + Analytics are creator-only; viewers see the consume/share surfaces.
     const items = [
       { key: '/studio/demos', href: '/studio/demos', label: t('studio.navDemos') },
-      { key: '/studio/record', href: '/studio/record', label: t('studio.navRecord') },
+      ...(canCreate ? [{ key: '/studio/record', href: '/studio/record', label: t('studio.navRecord') }] : []),
       { key: '/studio/content', href: '/studio/content', label: t('studio.navContent') },
-      { key: '/studio/analytics', href: '/studio/analytics', label: t('studio.navAnalytics') },
+      ...(canCreate ? [{ key: '/studio/analytics', href: '/studio/analytics', label: t('studio.navAnalytics') }] : []),
       { key: '/studio/brand', href: '/studio/brand', label: t('studio.navBrand') },
       { key: '/studio/teams', href: '/studio/teams', label: t('studio.navTeams') },
     ]
