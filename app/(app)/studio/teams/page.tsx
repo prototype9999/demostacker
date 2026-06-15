@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
@@ -30,8 +31,15 @@ function initialsFrom(value: string): string {
 // read-only UI just reflects it). Members can remove themselves (leave).
 export default function TeamsPage() {
   const { t } = useTranslation()
+  const router = useRouter()
   const { user, online } = useStudioAuth()
-  const { organization, role, isSuperadmin, canManageOrg } = useOrg()
+  const { organization, role, isSuperadmin, canManageOrg, canCreate, loading: orgLoading } = useOrg()
+
+  // Teams is a creator/admin surface (creators see it read-only; admins manage).
+  // Viewers don't have this tab — redirect them to their Content Stacks home.
+  useEffect(() => {
+    if (!orgLoading && !canCreate) router.replace('/studio/content')
+  }, [orgLoading, canCreate, router])
 
   const [teams, setTeams] = useState<Team[]>([])
   const [roster, setRoster] = useState<OrgMemberFull[]>([])

@@ -25,7 +25,7 @@ export default function BrandPage() {
 
   // Brand management is a creator/admin capability; redirect viewers away.
   useEffect(() => {
-    if (!orgLoading && !canCreate) router.replace('/studio/demos')
+    if (!orgLoading && !canCreate) router.replace('/studio/content')
   }, [orgLoading, canCreate, router])
 
   const [profiles, setProfiles] = useState<BrandProfile[]>([])

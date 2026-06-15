@@ -131,8 +131,7 @@
     "navAnalytics": "분석",
     "navBrand": "브랜드",
     "sectionLabel": "데모 스튜디오",
-    "navTeams": "팀",
-    "noDemosViewer": "아직 데모가 없습니다. 공유된 콘텐츠는 ‘나와 공유됨’에 표시됩니다."
+    "navTeams": "팀"
   },
   "hub": {
     "loadingApp": "DemoStacker 로딩 중…",

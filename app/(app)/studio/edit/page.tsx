@@ -29,7 +29,7 @@ function Editor() {
 
   // Editing demos is a creator/admin capability; redirect viewers away.
   useEffect(() => {
-    if (!orgLoading && !canCreate) router.replace('/studio/demos')
+    if (!orgLoading && !canCreate) router.replace('/studio/content')
   }, [orgLoading, canCreate, router])
 
   const [demo, setDemo] = useState<Demo | null>(null)

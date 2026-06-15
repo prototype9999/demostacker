@@ -131,8 +131,7 @@
     "navAnalytics": "Analytics",
     "navBrand": "Brand",
     "sectionLabel": "Demo Studio",
-    "navTeams": "Teams",
-    "noDemosViewer": "No demos here yet. Content shared with you appears under “Shared with me”."
+    "navTeams": "Teams"
   },
   "hub": {
     "loadingApp": "Loading DemoStacker…",

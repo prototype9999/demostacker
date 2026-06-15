@@ -21,7 +21,7 @@ export default function RecordPage() {
 
   // Creating demos is a creator/admin capability; redirect viewers away.
   useEffect(() => {
-    if (!orgLoading && !canCreate) router.replace('/studio/demos')
+    if (!orgLoading && !canCreate) router.replace('/studio/content')
   }, [orgLoading, canCreate, router])
 
   const [videoBlob, setVideoBlob] = useState<Blob | null>(null)

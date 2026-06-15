@@ -131,8 +131,7 @@
     "navAnalytics": "Analíticas",
     "navBrand": "Marca",
     "sectionLabel": "Estudio de demos",
-    "navTeams": "Equipos",
-    "noDemosViewer": "Aún no hay demos aquí. El contenido compartido contigo aparece en «Compartido conmigo»."
+    "navTeams": "Equipos"
   },
   "hub": {
     "loadingApp": "Cargando DemoStacker…",

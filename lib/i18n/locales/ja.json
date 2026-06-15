@@ -131,8 +131,7 @@
     "navAnalytics": "分析",
     "navBrand": "ブランド",
     "sectionLabel": "デモスタジオ",
-    "navTeams": "チーム",
-    "noDemosViewer": "まだデモはありません。共有されたコンテンツは「自分と共有」に表示されます。"
+    "navTeams": "チーム"
   },
   "hub": {
     "loadingApp": "DemoStacker を読み込み中…",

@@ -18,7 +18,14 @@ export default function MyDemosPage() {
   const { t, i18n } = useTranslation()
   const router = useRouter()
   const { user, online } = useStudioAuth()
-  const { canCreate } = useOrg()
+  const { canCreate, loading: orgLoading } = useOrg()
+
+  // Demos are a creator/admin surface; viewers don't have this tab — redirect them
+  // to their Content Stacks home if they deep-link here.
+  useEffect(() => {
+    if (!orgLoading && !canCreate) router.replace('/studio/content')
+  }, [orgLoading, canCreate, router])
+
   const [demos, setDemos] = useState<DemoListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null)
@@ -97,15 +104,13 @@ export default function MyDemosPage() {
             {t('studio.myDemosDesc')}
           </p>
         </div>
-        {canCreate && (
-          <button
-            onClick={() => router.push('/studio/record')}
-            className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
-            style={{ background: '#FA7A05' }}
-          >
-            {t('studio.newDemo')}
-          </button>
-        )}
+        <button
+          onClick={() => router.push('/studio/record')}
+          className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
+          style={{ background: '#FA7A05' }}
+        >
+          {t('studio.newDemo')}
+        </button>
       </div>
 
       {!online && (
@@ -174,16 +179,14 @@ export default function MyDemosPage() {
           className="rounded-xl p-10 text-center"
           style={{ border: '1px dashed var(--border)', color: 'var(--text-muted)' }}
         >
-          <p className={canCreate ? 'mb-4' : ''}>{canCreate ? t('studio.noDemos') : t('studio.noDemosViewer')}</p>
-          {canCreate && (
-            <button
-              onClick={() => router.push('/studio/record')}
-              className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
-              style={{ background: '#FA7A05' }}
-            >
-              {t('studio.recordFirst')}
-            </button>
-          )}
+          <p className="mb-4">{t('studio.noDemos')}</p>
+          <button
+            onClick={() => router.push('/studio/record')}
+            className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
+            style={{ background: '#FA7A05' }}
+          >
+            {t('studio.recordFirst')}
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -291,18 +294,16 @@ export default function MyDemosPage() {
           })}
 
           {/* Ghost "new demo" tile */}
-          {canCreate && (
-            <button
-              onClick={() => router.push('/studio/record')}
-              className="rounded-xl flex flex-col items-center justify-center gap-2 min-h-[220px] transition-colors"
-              style={{ border: '1px dashed var(--border)', color: 'var(--text-muted)' }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#FA7A05'; e.currentTarget.style.color = '#FA7A05' }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-muted)' }}
-            >
-              <span className="text-3xl leading-none">+</span>
-              <span className="text-sm font-medium">{t('studio.newDemo')}</span>
-            </button>
-          )}
+          <button
+            onClick={() => router.push('/studio/record')}
+            className="rounded-xl flex flex-col items-center justify-center gap-2 min-h-[220px] transition-colors"
+            style={{ border: '1px dashed var(--border)', color: 'var(--text-muted)' }}
+            onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#FA7A05'; e.currentTarget.style.color = '#FA7A05' }}
+            onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-muted)' }}
+          >
+            <span className="text-3xl leading-none">+</span>
+            <span className="text-sm font-medium">{t('studio.newDemo')}</span>
+          </button>
         </div>
       )}
 
