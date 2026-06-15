@@ -8,6 +8,11 @@
 
 create extension if not exists pgcrypto;
 
+-- can_edit_team()'s body references public.teams, which is created further down in
+-- this same migration; defer SQL-function body validation so the in-file creation
+-- order (helpers first, then the table) does not trip check_function_bodies.
+set local check_function_bodies = off;
+
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Helpers (SECURITY DEFINER, mirroring is_superadmin) — used inside RLS so the
 -- cross-user reads they need (role + team ownership) bypass profiles' own-row RLS
