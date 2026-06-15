@@ -87,6 +87,9 @@ export const Icons = {
   repeat: (p: IcProps) => (
     <Ic size={16} {...p}><path d="M17 2l4 4-4 4" /><path d="M3 11V9a4 4 0 0 1 4-4h14" /><path d="M7 22l-4-4 4-4" /><path d="M21 13v2a4 4 0 0 1-4 4H3" /></Ic>
   ),
+  cloudUpload: (p: IcProps) => (
+    <Ic {...p}><path d="M7 18a4 4 0 0 1-.5-7.97 5.5 5.5 0 0 1 10.6-1.2A3.75 3.75 0 0 1 17 18" /><path d="M12 13v7m0-7-2.5 2.5M12 13l2.5 2.5" /></Ic>
+  ),
 }
 
 export type IconKey = keyof typeof Icons

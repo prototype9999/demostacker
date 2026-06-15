@@ -60,6 +60,11 @@ export default function AdminPage() {
   const [dragTopicId, setDragTopicId] = useState<string | null>(null)
   const [dragOverTopicId, setDragOverTopicId] = useState<string | null>(null)
   const [topicDraggable, setTopicDraggable] = useState(false)
+  // Drag-and-drop item (video) reordering — within a topic only
+  const [dragVideo, setDragVideo] = useState<{ topicId: string; videoId: string } | null>(null)
+  const [dragOverVideoId, setDragOverVideoId] = useState<string | null>(null)
+  const [videoDraggable, setVideoDraggable] = useState(false)
+  const endVideoDrag = () => { setDragVideo(null); setDragOverVideoId(null); setVideoDraggable(false) }
   // Auto-save: skip until initial load completes; debounce writes.
   const loadedRef = useRef(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -302,6 +307,23 @@ export default function AdminPage() {
       topics: e.topics.map((t) =>
         t.id === topicId ? { ...t, videos: t.videos.filter((v) => v.id !== videoId) } : t,
       ),
+    }))
+  }
+
+  const reorderVideo = (topicId: string, fromId: string, toId: string) => {
+    if (!fromId || fromId === toId) return
+    updateEditingEvent((e) => ({
+      ...e,
+      topics: e.topics.map((t) => {
+        if (t.id !== topicId) return t
+        const videos = [...t.videos]
+        const from = videos.findIndex((v) => v.id === fromId)
+        const to = videos.findIndex((v) => v.id === toId)
+        if (from < 0 || to < 0) return t
+        const [moved] = videos.splice(from, 1)
+        videos.splice(to, 0, moved)
+        return { ...t, videos }
+      }),
     }))
   }
 
@@ -799,7 +821,26 @@ export default function AdminPage() {
                         const us = uploadState[video.id]
                         const badge = TYPE_BADGE[video.content_type ?? 'video'] ?? TYPE_BADGE.video
                         return (
-                          <div key={video.id} className="item">
+                          <div
+                            key={video.id}
+                            className={`item${dragVideo?.videoId === video.id ? ' dragging' : ''}${dragOverVideoId === video.id && dragVideo?.videoId !== video.id ? ' drag-over' : ''}`}
+                            draggable={videoDraggable}
+                            onDragStart={(e) => { setDragVideo({ topicId: topic.id, videoId: video.id }); e.dataTransfer.effectAllowed = 'move' }}
+                            onDragOver={(e) => { if (dragVideo?.topicId === topic.id) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (dragOverVideoId !== video.id) setDragOverVideoId(video.id) } }}
+                            onDragLeave={() => setDragOverVideoId((id) => (id === video.id ? null : id))}
+                            onDrop={(e) => { e.preventDefault(); if (dragVideo) reorderVideo(topic.id, dragVideo.videoId, video.id); endVideoDrag() }}
+                            onDragEnd={endVideoDrag}
+                          >
+                            <button
+                              className="item-drag"
+                              title={t('content.dragToReorder')}
+                              aria-label={t('content.dragToReorder')}
+                              onMouseDown={() => setVideoDraggable(true)}
+                              onMouseUp={() => setVideoDraggable(false)}
+                              onClick={(e) => e.preventDefault()}
+                            >
+                              <Icons.grip size={16} />
+                            </button>
                             <ContentThumb item={video} />
                             <div className="item-main">
                               <div className="it-nm">
@@ -828,7 +869,7 @@ export default function AdminPage() {
                                     />
                                     {supabase && user && (
                                       <label className="ev-act" title={t('admin.uploadToCloud')} style={{ cursor: 'pointer', flexShrink: 0 }}>
-                                        <Icons.upload size={14} />
+                                        <Icons.cloudUpload size={16} />
                                         <input
                                           type="file"
                                           accept="video/mp4,video/webm,video/quicktime,image/png,image/jpeg,image/gif,image/svg+xml,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
