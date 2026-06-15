@@ -447,7 +447,9 @@
     "company": "会社",
     "owner": "オーナー",
     "noCompany": "— 会社なし —",
-    "offline": "会社を管理するには Supabase に接続してください。"
+    "offline": "会社を管理するには Supabase に接続してください。",
+    "role": "ロール",
+    "roleChanged": "ロールを更新しました"
   },
   "share": {
     "share": "共有",

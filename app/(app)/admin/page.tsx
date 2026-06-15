@@ -7,9 +7,9 @@ import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import {
   listOrganizations, listProfiles, createOrganization, updateOrganization,
-  deleteOrganization, setProfileOrganization, generateCode,
+  deleteOrganization, setProfileOrganization, setProfileRole, generateCode,
 } from '@/lib/org-service'
-import type { OrgWithUsage, Profile } from '@/lib/org-types'
+import type { OrgWithUsage, Profile, ProfileRole } from '@/lib/org-types'
 
 // Platform-owner dashboard: manage companies (codes, seat licenses, features) and
 // the users that roll up to them. Real access control is enforced by RLS; the
@@ -102,6 +102,17 @@ export default function AdminPage() {
     try {
       await setProfileOrganization(supabase, userId, orgId || null)
       flash(t('orgAdmin.saved'))
+      refresh()
+    } catch (err) {
+      flash(err instanceof Error ? err.message : 'Error')
+    }
+  }
+
+  const handleRole = async (userId: string, role: ProfileRole) => {
+    if (!supabase) return
+    try {
+      await setProfileRole(supabase, userId, role)
+      flash(t('orgAdmin.roleChanged'))
       refresh()
     } catch (err) {
       flash(err instanceof Error ? err.message : 'Error')
@@ -203,6 +214,7 @@ export default function AdminPage() {
             <thead>
               <tr style={{ textAlign: 'left', color: 'var(--text-muted)' }}>
                 <th style={th}>{t('orgAdmin.email')}</th>
+                <th style={th}>{t('orgAdmin.role')}</th>
                 <th style={th}>{t('orgAdmin.company')}</th>
               </tr>
             </thead>
@@ -214,6 +226,15 @@ export default function AdminPage() {
                     {p.is_superadmin && (
                       <span style={ownerPill}>{t('orgAdmin.owner')}</span>
                     )}
+                  </td>
+                  <td style={td}>
+                    <select style={{ ...input, width: 150 }} value={p.role}
+                      disabled={p.is_superadmin}
+                      onChange={(e) => handleRole(p.id, e.target.value as ProfileRole)}>
+                      <option value="viewer">{t('orgManage.roleViewer')}</option>
+                      <option value="creator">{t('orgManage.roleCreator')}</option>
+                      <option value="admin">{t('orgManage.roleAdmin')}</option>
+                    </select>
                   </td>
                   <td style={td}>
                     <select style={{ ...input, width: 220 }} value={p.organization_id ?? ''}

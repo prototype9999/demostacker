@@ -447,7 +447,9 @@
     "company": "Azienda",
     "owner": "Proprietario",
     "noCompany": "— Nessuna azienda —",
-    "offline": "Collega Supabase per gestire le aziende."
+    "offline": "Collega Supabase per gestire le aziende.",
+    "role": "Ruolo",
+    "roleChanged": "Ruolo aggiornato"
   },
   "share": {
     "share": "Condividi",

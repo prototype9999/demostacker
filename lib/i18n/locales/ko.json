@@ -447,7 +447,9 @@
     "company": "회사",
     "owner": "소유자",
     "noCompany": "— 회사 없음 —",
-    "offline": "회사를 관리하려면 Supabase를 연결하세요."
+    "offline": "회사를 관리하려면 Supabase를 연결하세요.",
+    "role": "역할",
+    "roleChanged": "역할이 업데이트되었습니다"
   },
   "share": {
     "share": "공유",
