@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
+import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import ScreenRecorder from '@/components/studio/capture/ScreenRecorder'
 import MediaUploader from '@/components/studio/capture/MediaUploader'
@@ -16,6 +17,12 @@ export default function RecordPage() {
   const { t } = useTranslation()
   const router = useRouter()
   const { user, online } = useStudioAuth()
+  const { canCreate, loading: orgLoading } = useOrg()
+
+  // Creating demos is a creator/admin capability; redirect viewers away.
+  useEffect(() => {
+    if (!orgLoading && !canCreate) router.replace('/studio/content')
+  }, [orgLoading, canCreate, router])
 
   const [videoBlob, setVideoBlob] = useState<Blob | null>(null)
   const [frames, setFrames] = useState<DraftFrame[]>([])

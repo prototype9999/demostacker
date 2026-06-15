@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { getDemo, listDemos, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
 import { reflowSteps } from '@/lib/studio/sections'
+import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard } from '@/lib/studio/types'
 import SectionedStepList from '@/components/studio/editor/SectionedStepList'
@@ -23,7 +24,13 @@ function Editor() {
   const router = useRouter()
   const params = useSearchParams()
   const { user } = useStudioAuth()
+  const { canCreate, loading: orgLoading } = useOrg()
   const id = params.get('id')
+
+  // Editing demos is a creator/admin capability; redirect viewers away.
+  useEffect(() => {
+    if (!orgLoading && !canCreate) router.replace('/studio/content')
+  }, [orgLoading, canCreate, router])
 
   const [demo, setDemo] = useState<Demo | null>(null)
   const [otherDemos, setOtherDemos] = useState<DemoListItem[]>([])

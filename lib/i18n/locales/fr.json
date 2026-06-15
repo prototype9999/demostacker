@@ -14,7 +14,8 @@
   "tabs": {
     "hub": "Vue stand",
     "calculator": "Calculateur ROI",
-    "studio": "Studio"
+    "studio": "Studio",
+    "orgAdmin": "Admin Org"
   },
   "studio": {
     "navDemos": "Mes démos",
@@ -192,7 +193,8 @@
     "companyCode": "Code entreprise",
     "companyCodePlaceholder": "Saisissez votre code entreprise",
     "invalidCode": "Code entreprise invalide. Veuillez vérifier auprès de votre administrateur.",
-    "seatsFull": "Cet espace de travail a atteint sa limite de licences. Contactez votre administrateur."
+    "seatsFull": "Cet espace de travail a atteint sa limite de licences. Contactez votre administrateur.",
+    "accountDisabled": "Votre compte a été désactivé. Contactez l’administrateur de votre organisation."
   },
   "admin": {
     "addFromDemos": "+ Ajouter depuis les démos",
@@ -640,5 +642,35 @@
     "groupStacks": "Stacks",
     "groupTemplates": "Modèles",
     "groupShared": "Partagés avec moi"
+  },
+  "orgManage": {
+    "usersTitle": "Personnes",
+    "usersSubtitle": "Gérez les membres de votre organisation et leurs autorisations.",
+    "usersSubtitleOrg": "Gérez les membres de {{org}} et leurs autorisations.",
+    "colUser": "Utilisateur",
+    "colRole": "Rôle",
+    "colActions": "Actions",
+    "roleViewer": "Lecteur",
+    "roleCreator": "Créateur",
+    "roleAdmin": "Administrateur",
+    "changeRole": "Changer de rôle",
+    "roleChanged": "Rôle mis à jour",
+    "invite": "Inviter",
+    "inviteTitle": "Inviter un utilisateur",
+    "inviteEmail": "Adresse e-mail",
+    "inviteSend": "Envoyer l’invitation",
+    "inviteSent": "Invitation envoyée",
+    "inviteError": "Impossible d’envoyer l’invitation",
+    "inviteCancel": "Annuler",
+    "inviteCodeNote": "Il recevra un e-mail pour rejoindre votre organisation en tant que lecteur.",
+    "noUsers": "Aucun utilisateur pour l’instant.",
+    "selfBadge": "Vous",
+    "offline": "Connectez Supabase pour gérer les utilisateurs.",
+    "disableUser": "Désactiver l’utilisateur",
+    "enableUser": "Activer l’utilisateur",
+    "confirmDisable": "Désactiver {{name}} ? Il sera bloqué jusqu’à réactivation.",
+    "disabledToast": "Utilisateur désactivé",
+    "enabledToast": "Utilisateur activé",
+    "disabledBadge": "Désactivé"
   }
 }
