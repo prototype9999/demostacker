@@ -17,10 +17,6 @@ interface OrgContextValue {
   loading: boolean
   /** Owner sees every feature; otherwise respect the org's flags. */
   hasFeature: (key: keyof OrgFeatures) => boolean
-  /** creator/admin tier (or owner): may create demos and see analytics. */
-  canCreate: boolean
-  /** admin tier (or owner): may manage teams and the Org Admin page. */
-  canManageOrg: boolean
 }
 
 const OrgContext = createContext<OrgContextValue>({
@@ -30,8 +26,6 @@ const OrgContext = createContext<OrgContextValue>({
   isSuperadmin: false,
   loading: true,
   hasFeature: () => false,
-  canCreate: false,
-  canManageOrg: false,
 })
 
 export function useOrg(): OrgContextValue {
@@ -63,17 +57,10 @@ export function OrgProvider({ children }: { children: ReactNode }) {
       }
       const { data } = await supabase!
         .from('profiles')
-        .select('role, is_superadmin, disabled, organizations(*)')
+        .select('role, is_superadmin, organizations(*)')
         .eq('id', uid)
         .single()
       if (cancelled) return
-      // A disabled user is locked out: end the session immediately (the auth ban
-      // already prevents re-login) and bounce to the sign-in screen.
-      if (data?.disabled) {
-        await supabase!.auth.signOut()
-        if (typeof window !== 'undefined') window.location.href = '/login?disabled=1'
-        return
-      }
       const org = (data?.organizations ?? null) as Organization | null
       setOrganization(org)
       setRole((data?.role as ProfileRole) ?? null)
@@ -94,13 +81,9 @@ export function OrgProvider({ children }: { children: ReactNode }) {
 
   const features: OrgFeatures = organization?.features ?? {}
   const hasFeature = (key: keyof OrgFeatures) => isSuperadmin || !!features[key]
-  const canCreate = isSuperadmin || role === 'creator' || role === 'admin'
-  const canManageOrg = isSuperadmin || role === 'admin'
 
   return (
-    <OrgContext.Provider
-      value={{ organization, features, role, isSuperadmin, loading, hasFeature, canCreate, canManageOrg }}
-    >
+    <OrgContext.Provider value={{ organization, features, role, isSuperadmin, loading, hasFeature }}>
       {children}
     </OrgContext.Provider>
   )
