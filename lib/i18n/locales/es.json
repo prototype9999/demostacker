@@ -587,7 +587,8 @@
     "createCopy": "Crear una copia",
     "copySuffix": "copia",
     "sharedToast_one": "Compartido con {{count}} colega",
-    "sharedToast_other": "Compartido con {{count}} colegas"
+    "sharedToast_other": "Compartido con {{count}} colegas",
+    "notifyWarning": "Compartido, pero es posible que tus colegas aún no hayan recibido la notificación. Vuelve a intentarlo en breve."
   },
   "notifications": {
     "title": "Notificaciones",

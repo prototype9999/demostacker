@@ -60,6 +60,7 @@ export default function CollabShareModal({
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [warn, setWarn] = useState<string | null>(null)
   const [teams, setTeams] = useState<Team[]>([])
   const [roster, setRoster] = useState<OrgMemberFull[]>([])
   const [note, setNote] = useState<string | null>(null)
@@ -107,8 +108,9 @@ export default function CollabShareModal({
     }
     setBusy(true)
     setError(null)
+    setWarn(null)
     try {
-      const { shareIds } = await createCollabShare(supabase, user, {
+      const { shareIds, notified } = await createCollabShare(supabase, user, {
         organizationId: organization.id,
         recipientIds: selected.map((m) => m.id),
         targetKind: target.kind,
@@ -118,6 +120,12 @@ export default function CollabShareModal({
         stack: target.kind === 'stack' ? target.stack : undefined,
         brandProfileId: target.kind === 'brand' ? target.brandProfileId : undefined,
       })
+      // The share rows are saved, but the notify-colleague invoke failed — keep the
+      // modal open with a warning rather than silently reporting success.
+      if (!notified) {
+        setWarn(t('collab.notifyWarning'))
+        return
+      }
       onSent?.(shareIds.length)
       onClose()
     } catch (e) {
@@ -245,6 +253,7 @@ export default function CollabShareModal({
         />
 
         {error && <p style={{ fontSize: 12, marginTop: 12, color: 'var(--rose)' }}>{error}</p>}
+        {warn && <p style={{ fontSize: 12, marginTop: 12, color: 'var(--primary)' }}>{warn}</p>}
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 18 }}>
           <button onClick={onClose} className="btn btn-ghost">{t('collab.cancel')}</button>

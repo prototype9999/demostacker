@@ -587,7 +587,8 @@
     "createCopy": "사본 만들기",
     "copySuffix": "사본",
     "sharedToast_one": "동료 {{count}}명과 공유했습니다",
-    "sharedToast_other": "동료 {{count}}명과 공유했습니다"
+    "sharedToast_other": "동료 {{count}}명과 공유했습니다",
+    "notifyWarning": "공유했지만 동료에게 아직 알림이 전달되지 않았을 수 있습니다. 잠시 후 다시 시도해 주세요."
   },
   "notifications": {
     "title": "알림",

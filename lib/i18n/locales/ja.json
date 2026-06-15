@@ -587,7 +587,8 @@
     "createCopy": "コピーを作成",
     "copySuffix": "コピー",
     "sharedToast_one": "{{count}} 人の同僚と共有しました",
-    "sharedToast_other": "{{count}} 人の同僚と共有しました"
+    "sharedToast_other": "{{count}} 人の同僚と共有しました",
+    "notifyWarning": "共有しましたが、同僚にまだ通知が届いていない可能性があります。しばらくしてからもう一度お試しください。"
   },
   "notifications": {
     "title": "通知",
