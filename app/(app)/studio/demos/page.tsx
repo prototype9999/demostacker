@@ -27,7 +27,7 @@ export default function MyDemosPage() {
 
   const [demos, setDemos] = useState<DemoListItem[]>([])
   const [loading, setLoading] = useState(true)
-  const [shareDialog, setShareDialog] = useState<{ target: ShareDialogTarget; initialTab: 'colleagues' | 'external' } | null>(null)
+  const [shareDialog, setShareDialog] = useState<{ target: ShareDialogTarget; initialTab: 'colleagues' | 'external'; allowExternal: boolean } | null>(null)
   const [view, setView] = useState<'mine' | 'shared'>('mine')
   const [shared, setShared] = useState<CollabShare[]>([])
   const [busyCopyId, setBusyCopyId] = useState<string | null>(null)
@@ -254,23 +254,13 @@ export default function MyDemosPage() {
                     >
                       {t('studio.edit')}
                     </Link>
-                    {published && online && user && (
+                    {online && user && (
                       <button
-                        onClick={() => setShareDialog({ target: { kind: 'demo', demoId: d.id, title: d.title }, initialTab: 'external' })}
+                        onClick={() => setShareDialog({ target: { kind: 'demo', demoId: d.id, title: d.title }, initialTab: published ? 'external' : 'colleagues', allowExternal: published })}
                         className="px-3 py-1.5 rounded-md text-xs font-medium"
                         style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
                       >
                         {t('share.share')}
-                      </button>
-                    )}
-                    {online && user && (
-                      <button
-                        onClick={() => setShareDialog({ target: { kind: 'demo', demoId: d.id, title: d.title }, initialTab: 'colleagues' })}
-                        className="px-3 py-1.5 rounded-md text-xs font-medium"
-                        style={{ background: 'var(--bg)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}
-                        title={t('collab.shareWithTeam')}
-                      >
-                        {t('collab.shareWithTeam')}
                       </button>
                     )}
                     <button
@@ -310,6 +300,7 @@ export default function MyDemosPage() {
           target={shareDialog.target}
           user={user}
           initialTab={shareDialog.initialTab}
+          allowExternal={shareDialog.allowExternal}
           onClose={() => setShareDialog(null)}
           onSent={(n) => flash(t('collab.sharedToast', { count: n }))}
         />

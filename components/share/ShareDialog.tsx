@@ -74,15 +74,17 @@ export default function ShareDialog({
   onClose,
   onSent,
   initialTab = 'colleagues',
+  allowExternal = true,
 }: {
   target: ShareDialogTarget
   user: User
   onClose: () => void
   onSent?: (count: number) => void
   initialTab?: TabKey
+  allowExternal?: boolean
 }) {
   const { t } = useTranslation()
-  const externalAllowed = target.kind !== 'brand'
+  const externalAllowed = target.kind !== 'brand' && allowExternal
   const [tab, setTab] = useState<TabKey>(externalAllowed ? initialTab : 'colleagues')
 
   return (

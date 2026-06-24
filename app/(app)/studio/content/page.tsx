@@ -540,17 +540,6 @@ export default function AdminPage() {
             </button>
           )}
 
-          {supabase && user && (
-            <button
-              className="btn btn-ghost"
-              onClick={() => editingEvent && setShareDialog({ target: { kind: 'stack', stack: editingEvent, title: editingEvent.name }, initialTab: 'colleagues' })}
-              disabled={!editingEvent}
-              title={t('collab.shareStackHint')}
-            >
-              <Icons.broadcast size={16} /> {t('collab.shareWithTeam')}
-            </button>
-          )}
-
           <button className="btn btn-primary" onClick={goLive} disabled={!editingEvent} title={t('content.boothModeHint')}>
             <Icons.broadcast size={16} /> {t('content.boothMode')}
           </button>
