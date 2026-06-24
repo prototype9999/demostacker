@@ -9,8 +9,7 @@ import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { listDemos, deleteDemo, errorMessage } from '@/lib/studio/demo-service'
 import type { DemoListItem } from '@/lib/studio/types'
-import ShareModal, { type ShareTarget } from '@/components/share/ShareModal'
-import CollabShareModal, { type CollabTarget } from '@/components/collab/CollabShareModal'
+import ShareDialog, { type ShareDialogTarget } from '@/components/share/ShareDialog'
 import { type CollabShare, copySharedDemo, listSharedWithMe } from '@/lib/studio/collab-service'
 import SegmentedNav from '@/components/ui/SegmentedNav'
 
@@ -28,8 +27,7 @@ export default function MyDemosPage() {
 
   const [demos, setDemos] = useState<DemoListItem[]>([])
   const [loading, setLoading] = useState(true)
-  const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null)
-  const [collabTarget, setCollabTarget] = useState<CollabTarget | null>(null)
+  const [shareDialog, setShareDialog] = useState<{ target: ShareDialogTarget; initialTab: 'colleagues' | 'external' } | null>(null)
   const [view, setView] = useState<'mine' | 'shared'>('mine')
   const [shared, setShared] = useState<CollabShare[]>([])
   const [busyCopyId, setBusyCopyId] = useState<string | null>(null)
@@ -258,7 +256,7 @@ export default function MyDemosPage() {
                     </Link>
                     {published && online && user && (
                       <button
-                        onClick={() => setShareTarget({ kind: 'demo', demoId: d.id, title: d.title })}
+                        onClick={() => setShareDialog({ target: { kind: 'demo', demoId: d.id, title: d.title }, initialTab: 'external' })}
                         className="px-3 py-1.5 rounded-md text-xs font-medium"
                         style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
                       >
@@ -267,7 +265,7 @@ export default function MyDemosPage() {
                     )}
                     {online && user && (
                       <button
-                        onClick={() => setCollabTarget({ kind: 'demo', demoId: d.id, title: d.title })}
+                        onClick={() => setShareDialog({ target: { kind: 'demo', demoId: d.id, title: d.title }, initialTab: 'colleagues' })}
                         className="px-3 py-1.5 rounded-md text-xs font-medium"
                         style={{ background: 'var(--bg)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}
                         title={t('collab.shareWithTeam')}
@@ -307,15 +305,12 @@ export default function MyDemosPage() {
         </div>
       )}
 
-      {shareTarget && user && (
-        <ShareModal target={shareTarget} user={user} onClose={() => setShareTarget(null)} />
-      )}
-
-      {collabTarget && user && (
-        <CollabShareModal
-          target={collabTarget}
+      {shareDialog && user && (
+        <ShareDialog
+          target={shareDialog.target}
           user={user}
-          onClose={() => setCollabTarget(null)}
+          initialTab={shareDialog.initialTab}
+          onClose={() => setShareDialog(null)}
           onSent={(n) => flash(t('collab.sharedToast', { count: n }))}
         />
       )}

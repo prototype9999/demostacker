@@ -13,8 +13,7 @@ import { buildOfflineHTML } from '@/lib/offline-html-template'
 import { Icons } from '@/components/studio/content/icons'
 import { ContentThumb } from '@/components/studio/content/ContentThumb'
 import { boothUrl } from '@/lib/event-url'
-import ShareModal, { type ShareTarget } from '@/components/share/ShareModal'
-import CollabShareModal, { type CollabTarget } from '@/components/collab/CollabShareModal'
+import ShareDialog, { type ShareDialogTarget } from '@/components/share/ShareDialog'
 
 function generateId() {
   return Math.random().toString(36).slice(2, 10)
@@ -53,8 +52,7 @@ export default function AdminPage() {
   // Transient confirmation toast
   const [toastMsg, setToastMsg] = useState('')
   // Share-this-stack modal target
-  const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null)
-  const [collabTarget, setCollabTarget] = useState<CollabTarget | null>(null)
+  const [shareDialog, setShareDialog] = useState<{ target: ShareDialogTarget; initialTab: 'colleagues' | 'external' } | null>(null)
   // Drag-and-drop topic reordering
   const [dragTopicId, setDragTopicId] = useState<string | null>(null)
   const [dragOverTopicId, setDragOverTopicId] = useState<string | null>(null)
@@ -534,7 +532,7 @@ export default function AdminPage() {
           {supabase && user && (
             <button
               className="btn btn-ghost"
-              onClick={() => editingEvent && setShareTarget({ kind: 'stack', stack: editingEvent, title: editingEvent.name })}
+              onClick={() => editingEvent && setShareDialog({ target: { kind: 'stack', stack: editingEvent, title: editingEvent.name }, initialTab: 'external' })}
               disabled={!editingEvent}
               title={t('share.shareStackHint')}
             >
@@ -545,7 +543,7 @@ export default function AdminPage() {
           {supabase && user && (
             <button
               className="btn btn-ghost"
-              onClick={() => editingEvent && setCollabTarget({ kind: 'stack', stack: editingEvent, title: editingEvent.name })}
+              onClick={() => editingEvent && setShareDialog({ target: { kind: 'stack', stack: editingEvent, title: editingEvent.name }, initialTab: 'colleagues' })}
               disabled={!editingEvent}
               title={t('collab.shareStackHint')}
             >
@@ -943,12 +941,13 @@ export default function AdminPage() {
         </div>
       )}
 
-      {shareTarget && user && (
-        <ShareModal target={shareTarget} user={user} onClose={() => setShareTarget(null)} />
-      )}
-
-      {collabTarget && user && (
-        <CollabShareModal target={collabTarget} user={user} onClose={() => setCollabTarget(null)} />
+      {shareDialog && user && (
+        <ShareDialog
+          target={shareDialog.target}
+          user={user}
+          initialTab={shareDialog.initialTab}
+          onClose={() => setShareDialog(null)}
+        />
       )}
     </div>
   )
