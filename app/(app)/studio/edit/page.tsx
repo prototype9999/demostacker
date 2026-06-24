@@ -8,16 +8,16 @@ import { getDemo, listDemos, replaceSteps, updateDemo } from '@/lib/studio/demo-
 import { reflowSteps } from '@/lib/studio/sections'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard } from '@/lib/studio/types'
-import SectionedStepList from '@/components/studio/editor/SectionedStepList'
+import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard, StepElement } from '@/lib/studio/types'
+import SectionedStepList, { type PageMode, type AddStepKind } from '@/components/studio/editor/SectionedStepList'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
-import StepAccordion from '@/components/studio/editor/StepAccordion'
-import DemoMetaPanel from '@/components/studio/editor/DemoMetaPanel'
+import EditorTopBar, { type AddElementKind } from '@/components/studio/editor/EditorTopBar'
+import PropertiesPanel from '@/components/studio/editor/PropertiesPanel'
+import { PagePreview, PageSettings } from '@/components/studio/editor/PageEditor'
 import DemoPublishBar from '@/components/studio/editor/DemoPublishBar'
 import TourPreview from '@/components/studio/editor/TourPreview'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
-import { IntroOverlay, ExitOverlay } from '@/components/studio/player/ElementOverlay'
 
 function Editor() {
   const { t } = useTranslation()
@@ -38,11 +38,12 @@ function Editor() {
   const [activeIndex, setActiveIndex] = useState(0)
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null)
   const [tool, setTool] = useState<EditorTool>('select')
+  const [pageMode, setPageMode] = useState<PageMode>(null)
+  const [guides, setGuides] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
-  const [demoOpen, setDemoOpen] = useState(true)
 
   useEffect(() => {
     if (!supabase || !id) {
@@ -67,6 +68,12 @@ function Editor() {
   }, [user])
 
   const activeStep = steps[activeIndex]
+
+  const selectStep = useCallback((i: number) => {
+    setActiveIndex(i)
+    setSelectedElementId(null)
+    setPageMode(null)
+  }, [])
 
   const updateStep = useCallback(
     (next: DemoStep) => {
@@ -114,8 +121,7 @@ function Editor() {
     setDirty(true)
   }, [])
 
-  // Inline edits from the on-canvas welcome/exit card previews. Merge into the
-  // existing card so we never drop the enabled flag or sibling fields.
+  // Inline edits from the on-canvas welcome/exit previews + the Page settings panel.
   const updateIntro = useCallback((patch: Partial<IntroCard>) => {
     setDemo((prev) => (prev ? { ...prev, intro: { enabled: prev.intro?.enabled ?? false, ...prev.intro, ...patch } } : prev))
     setDirty(true)
@@ -168,6 +174,47 @@ function Editor() {
     setSelectedElementId(null)
   }, [activeStep, selectedElementId, updateStep])
 
+  // Add element from the top-bar dropdown. Hotspot arms the draw tool; the
+  // callout-bearing types drop a centered beacon with an editable card.
+  const addElement = useCallback(
+    (kind: AddElementKind) => {
+      setPageMode(null)
+      if (kind === 'hotspot') {
+        setTool('addHotspot')
+        return
+      }
+      if (!activeStep) return
+      const el: StepElement = {
+        type: 'beacon',
+        id: crypto.randomUUID(),
+        x: 0.4, y: 0.4, w: 0.18, h: 0.12,
+        label: '',
+        clickAdvance: false,
+        card: { showNext: true, title: '', body: '' },
+      }
+      updateStep({ ...activeStep, hotspots: [...activeStep.hotspots, el] })
+      setSelectedElementId(el.id)
+    },
+    [activeStep, updateStep],
+  )
+
+  const selectPage = useCallback((mode: 'intro' | 'outro') => {
+    setPageMode(mode)
+    setSelectedElementId(null)
+  }, [])
+
+  const addStep = useCallback(
+    (kind: AddStepKind) => {
+      if (kind === 'page') {
+        selectPage('intro')
+        return
+      }
+      // Library / Upload / Import all route to the capture flow for this demo.
+      if (id) router.push(`/studio/record?id=${id}`)
+    },
+    [id, router, selectPage],
+  )
+
   const save = useCallback(async () => {
     if (!supabase || !demo) return
     setSaving(true)
@@ -189,6 +236,13 @@ function Editor() {
       setSaving(false)
     }
   }, [demo, steps])
+
+  // Top-bar Publish: flip to published and persist in one go.
+  const publish = useCallback(async () => {
+    if (!demo) return
+    if (demo.status !== 'published') patchMeta({ status: 'published' })
+    await save()
+  }, [demo, patchMeta, save])
 
   if (loading) {
     return <div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</div>
@@ -225,120 +279,120 @@ function Editor() {
   }
 
   return (
-    <div className="flex h-full" style={{ color: 'var(--text)' }}>
-      {/* Steps + sections rail */}
-      <div className="w-48 shrink-0 h-full">
-        <SectionedStepList
-          steps={steps}
-          sections={demo.sections}
-          activeIndex={activeIndex}
-          onSelect={(i) => { setActiveIndex(i); setSelectedElementId(null) }}
-          onReorder={reorder}
-          onDelete={deleteStep}
-          onAddSection={addSection}
-          onRenameSection={renameSection}
-          onDeleteSection={deleteSection}
-          onAssignStep={assignStep}
-        />
-      </div>
+    <div className="flex flex-col h-full" style={{ color: 'var(--text)' }}>
+      <EditorTopBar
+        title={demo.title}
+        onBack={() => router.push('/studio/demos')}
+        onAddElement={addElement}
+        guides={guides}
+        onToggleGuides={() => setGuides((g) => !g)}
+        onPreview={() => setPreview(true)}
+        published={demo.status === 'published'}
+        saving={saving}
+        onPublish={publish}
+      />
 
-      {/* Canvas with floating left toolbar */}
-      <div className="flex-1 min-w-0 h-full relative">
-        {activeStep ? (
-          <>
-            <StepCanvas
-              step={activeStep}
-              tool={tool}
-              selectedElementId={selectedElementId}
-              onSelectElement={setSelectedElementId}
-              onChange={updateStep}
-              cardOverlay={
-                <>
-                  {activeIndex === 0 && demo.intro && demo.intro.enabled && (
-                    <IntroOverlay intro={demo.intro} onStart={() => {}} editable onChange={updateIntro} />
-                  )}
-                  {activeIndex === steps.length - 1 && demo.outro && demo.outro.enabled && (
-                    <ExitOverlay outro={demo.outro} onReplay={() => {}} editable onChange={updateOutro} />
-                  )}
-                  {demo.tour?.enabled && demo.sections.length > 0 && (
-                    <TourPreview
-                      steps={steps}
-                      sections={demo.sections}
-                      title={demo.title}
-                      activeIndex={activeIndex}
-                      onJump={(i) => { setActiveIndex(i); setSelectedElementId(null) }}
-                    />
-                  )}
-                </>
-              }
-            />
-            <div className="absolute left-3 top-1/2 -translate-y-1/2 z-30">
-              <EditorToolbar
+      <div className="flex flex-1 min-h-0">
+        {/* Steps + sections rail */}
+        <div className="w-60 shrink-0 h-full">
+          <SectionedStepList
+            steps={steps}
+            sections={demo.sections}
+            activeIndex={activeIndex}
+            pageMode={pageMode}
+            introEnabled={!!demo.intro?.enabled}
+            outroEnabled={!!demo.outro?.enabled}
+            onSelect={selectStep}
+            onSelectPage={selectPage}
+            onReorder={reorder}
+            onDelete={deleteStep}
+            onAddSection={addSection}
+            onRenameSection={renameSection}
+            onDeleteSection={deleteSection}
+            onAssignStep={assignStep}
+            onAddStep={addStep}
+          />
+        </div>
+
+        {/* Center: page editor or annotation canvas */}
+        <div className="flex-1 min-w-0 h-full relative">
+          {pageMode ? (
+            <PagePreview mode={pageMode} demo={demo} />
+          ) : activeStep ? (
+            <>
+              <StepCanvas
+                step={activeStep}
                 tool={tool}
-                onTool={setTool}
-                zoomEnabled={activeStep.zoom?.enabled ?? false}
-                onToggleZoom={toggleZoom}
-                canDelete={!!selectedElementId}
-                onDelete={deleteSelected}
+                selectedElementId={selectedElementId}
+                onSelectElement={setSelectedElementId}
+                onChange={updateStep}
+                cardOverlay={
+                  <>
+                    {demo.tour?.enabled && demo.sections.length > 0 && (
+                      <TourPreview
+                        steps={steps}
+                        sections={demo.sections}
+                        title={demo.title}
+                        activeIndex={activeIndex}
+                        onJump={selectStep}
+                      />
+                    )}
+                  </>
+                }
               />
+              {guides && (
+                <div className="absolute inset-0 pointer-events-none z-20" aria-hidden>
+                  <div className="absolute top-0 bottom-0 left-1/2 w-px" style={{ background: 'var(--primary-border)' }} />
+                  <div className="absolute left-0 right-0 top-1/2 h-px" style={{ background: 'var(--primary-border)' }} />
+                  <div className="absolute top-0 bottom-0 left-1/3 w-px" style={{ background: 'var(--border)' }} />
+                  <div className="absolute top-0 bottom-0 left-2/3 w-px" style={{ background: 'var(--border)' }} />
+                  <div className="absolute left-0 right-0 top-1/3 h-px" style={{ background: 'var(--border)' }} />
+                  <div className="absolute left-0 right-0 top-2/3 h-px" style={{ background: 'var(--border)' }} />
+                </div>
+              )}
+              <div className="absolute left-3 top-1/2 -translate-y-1/2 z-30">
+                <EditorToolbar
+                  tool={tool}
+                  onTool={setTool}
+                  zoomEnabled={activeStep.zoom?.enabled ?? false}
+                  onToggleZoom={toggleZoom}
+                  canDelete={!!selectedElementId}
+                  onDelete={deleteSelected}
+                />
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center justify-center h-full text-sm" style={{ color: 'var(--text-muted)' }}>
+              {t('studio.noSteps')}
             </div>
-          </>
-        ) : (
-          <div className="flex items-center justify-center h-full text-sm" style={{ color: 'var(--text-muted)' }}>
-            {t('studio.noSteps')}
+          )}
+        </div>
+
+        {/* Right: properties or page settings + save/share footer */}
+        <div className="w-80 shrink-0 h-full flex flex-col" style={{ borderLeft: '1px solid var(--border)', background: 'var(--panel)' }}>
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            {pageMode ? (
+              <PageSettings
+                mode={pageMode}
+                demo={demo}
+                otherDemos={otherDemos}
+                onUpdateIntro={updateIntro}
+                onUpdateOutro={updateOutro}
+              />
+            ) : (
+              <PropertiesPanel
+                demo={demo}
+                step={activeStep}
+                selectedElementId={selectedElementId}
+                onChangeStep={updateStep}
+                onSelectElement={setSelectedElementId}
+                onPatchMeta={patchMeta}
+              />
+            )}
           </div>
-        )}
-      </div>
-
-      {/* Inspector */}
-      <div className="w-72 shrink-0 h-full overflow-auto p-4 flex flex-col gap-5" style={{ borderLeft: '1px solid var(--border)', background: 'var(--surface)' }}>
-        <div className="flex items-center justify-between">
-          <button onClick={() => router.push('/studio/demos')} className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            ‹ {t('studio.backToDemos')}
-          </button>
-          <button
-            onClick={() => setPreview(true)}
-            className="px-3 py-1 rounded-md text-xs font-semibold"
-            style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
-          >
-            ▶ {t('studio.preview')}
-          </button>
-        </div>
-
-        {/* Demo-level settings (general) — collapsible to save space */}
-        <div className="flex flex-col gap-2">
-          <button
-            onClick={() => setDemoOpen((o) => !o)}
-            className="flex items-center justify-between w-full"
-          >
-            <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-              {t('studio.demoSettings')}
-            </span>
-            <span
-              className="shrink-0 flex items-center justify-center w-6 h-6 rounded-md transition-transform"
-              style={{ color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', transform: demoOpen ? 'rotate(180deg)' : 'none' }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </span>
-          </button>
-          {demoOpen && <DemoMetaPanel demo={demo} otherDemos={otherDemos} onChange={patchMeta} />}
-        </div>
-
-        {/* Per-step settings (collapsible stack) */}
-        <StepAccordion
-          steps={steps}
-          activeIndex={activeIndex}
-          selectedElementId={selectedElementId}
-          onSelectStep={(i) => { setActiveIndex(i); setSelectedElementId(null) }}
-          onChangeStep={updateStep}
-          onSelectElement={setSelectedElementId}
-        />
-
-        {/* Publish + save — always the last thing at the bottom */}
-        <div className="mt-auto pt-4" style={{ borderTop: '1px solid var(--border)' }}>
-          <DemoPublishBar demo={demo} saving={saving} dirty={dirty} onChange={patchMeta} onSave={save} />
+          <div className="p-4" style={{ borderTop: '1px solid var(--border)' }}>
+            <DemoPublishBar demo={demo} saving={saving} dirty={dirty} onChange={patchMeta} onSave={save} />
+          </div>
         </div>
       </div>
     </div>

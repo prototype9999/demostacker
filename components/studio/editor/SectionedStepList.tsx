@@ -5,33 +5,48 @@ import { useTranslation } from 'react-i18next'
 import type { DemoStep, SectionMeta } from '@/lib/studio/types'
 import { groupSteps } from '@/lib/studio/sections'
 
-// Left rail: step thumbnails grouped into collapsible, editor-only sections.
+export type PageMode = 'intro' | 'outro' | null
+export type AddStepKind = 'page' | 'library' | 'upload' | 'import'
+
+// Left rail: Intro / Outro page cards (always present, selectable), step
+// thumbnails grouped into editor-only sections, and a prominent Add-step menu.
 export default function SectionedStepList({
   steps,
   sections,
   activeIndex,
+  pageMode,
+  introEnabled,
+  outroEnabled,
   onSelect,
+  onSelectPage,
   onReorder,
   onDelete,
   onAddSection,
   onRenameSection,
   onDeleteSection,
   onAssignStep,
+  onAddStep,
 }: {
   steps: DemoStep[]
   sections: SectionMeta[]
   activeIndex: number
+  pageMode: PageMode
+  introEnabled: boolean
+  outroEnabled: boolean
   onSelect: (index: number) => void
+  onSelectPage: (mode: 'intro' | 'outro') => void
   onReorder: (index: number, delta: number) => void
   onDelete: (index: number) => void
   onAddSection: () => void
   onRenameSection: (id: string, name: string) => void
   onDeleteSection: (id: string) => void
   onAssignStep: (index: number, sectionId: string | undefined) => void
+  onAddStep: (kind: AddStepKind) => void
 }) {
   const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [renaming, setRenaming] = useState<string | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
 
   const groups = groupSteps(steps, sections)
   const toggle = (id: string) =>
@@ -41,110 +56,306 @@ export default function SectionedStepList({
       return next
     })
 
-  return (
-    <div className="flex flex-col h-full overflow-auto" style={{ borderRight: '1px solid var(--border)' }}>
-      <div className="flex items-center justify-between p-3 pb-2">
-        <h3 className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-          {t('studio.steps')}
-        </h3>
-        <button onClick={onAddSection} className="text-xs font-medium" style={{ color: '#FA7A05' }}>
-          {t('studio.addSection')}
-        </button>
-      </div>
+  const stepActive = (i: number) => pageMode === null && i === activeIndex
 
-      <div className="flex flex-col gap-1 px-2 pb-3">
+  return (
+    <div className="flex flex-col h-full" style={{ background: 'var(--panel)', borderRight: '1px solid var(--border)' }}>
+      <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3.5">
+        {/* Intro page card */}
+        <PageCard
+          title={t('studio.introPage')}
+          sub={t('studio.introHero')}
+          tone="intro"
+          active={pageMode === 'intro'}
+          muted={!introEnabled}
+          onClick={() => onSelectPage('intro')}
+        />
+
+        {/* Sections + ungrouped steps */}
         {groups.map((group) => {
           const key = group.section?.id ?? '__ungrouped__'
           const isCollapsed = group.section ? collapsed.has(group.section.id) : false
           return (
-            <div key={key} className="flex flex-col">
-              {/* Section header */}
-              <div
-                className="flex items-center gap-1 px-1 py-1.5 rounded"
-                style={{ color: 'var(--text-muted)' }}
-              >
+            <div key={key} className="flex flex-col gap-2">
+              <div className="flex items-center gap-1 px-0.5" style={{ color: 'var(--text-muted)' }}>
                 {group.section ? (
                   <>
-                    <button onClick={() => toggle(group.section!.id)} className="text-xs w-4">
-                      {isCollapsed ? '▸' : '▾'}
-                    </button>
+                    <button onClick={() => toggle(group.section!.id)} className="text-[11px] w-4">{isCollapsed ? '▸' : '▾'}</button>
                     {renaming === group.section.id ? (
                       <input
                         autoFocus
                         defaultValue={group.section.name}
                         onBlur={(e) => { onRenameSection(group.section!.id, e.target.value || group.section!.name); setRenaming(null) }}
                         onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
-                        className="flex-1 px-1 py-0.5 rounded text-xs"
-                        style={{ background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
+                        className="flex-1 px-1 py-0.5 rounded text-[11px]"
+                        style={{ background: 'var(--input-bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
                       />
                     ) : (
                       <button
                         onClick={() => setRenaming(group.section!.id)}
-                        className="flex-1 text-left text-xs font-semibold truncate"
-                        style={{ color: 'var(--text)' }}
+                        className="flex-1 text-left text-[11px] font-bold uppercase tracking-wide truncate"
+                        style={{ color: 'var(--text-muted)' }}
                         title={t('studio.renameSection')}
                       >
                         {group.section.name}
                       </button>
                     )}
-                    <span className="text-[10px]">{group.items.length}</span>
-                    <button
-                      onClick={() => onDeleteSection(group.section!.id)}
-                      className="text-xs px-1"
-                      title={t('studio.deleteSection')}
-                    >
-                      ✕
-                    </button>
+                    <span className="text-[10px] font-semibold" style={{ color: 'var(--text-dim)' }}>{group.items.length}</span>
+                    <button onClick={() => onDeleteSection(group.section!.id)} className="text-xs px-1" title={t('studio.deleteSection')}>✕</button>
                   </>
                 ) : (
-                  <span className="flex-1 text-xs font-semibold pl-1" style={{ color: 'var(--text-muted)' }}>
-                    {t('studio.ungrouped')}
-                  </span>
+                  <div className="flex items-center justify-between w-full">
+                    <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>{t('studio.ungrouped')}</span>
+                    <span className="text-[10px] font-semibold" style={{ color: 'var(--text-dim)' }}>{group.items.length}</span>
+                  </div>
                 )}
               </div>
 
-              {/* Thumbnails */}
               {!isCollapsed && (
-                <div className="flex flex-col gap-2 pl-2">
+                <div className="flex flex-col gap-1.5">
                   {group.items.map(({ step, index }, posInGroup) => (
-                    <div
+                    <StepThumb
                       key={step.id}
-                      onClick={() => onSelect(index)}
-                      className="relative rounded-lg overflow-hidden cursor-pointer group/thumb"
-                      style={{ border: `2px solid ${index === activeIndex ? '#FA7A05' : 'transparent'}` }}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={step.image_url} alt={`Step ${index + 1}`} className="w-full aspect-video object-cover" />
-                      <span className="absolute top-1 left-1 text-[10px] font-bold text-white px-1.5 rounded" style={{ background: 'rgba(0,0,0,0.6)' }}>
-                        {index + 1}
-                      </span>
-
-                      {/* Hover controls */}
-                      <div className="absolute inset-x-0 bottom-0 flex justify-between items-center px-1 py-0.5 opacity-0 group-hover/thumb:opacity-100 transition-opacity" style={{ background: 'rgba(0,0,0,0.6)' }}>
-                        <button onClick={(e) => { e.stopPropagation(); onReorder(index, -1) }} disabled={posInGroup === 0} className="text-white text-xs px-1 disabled:opacity-30">↑</button>
-                        <select
-                          value={group.section?.id ?? ''}
-                          onClick={(e) => e.stopPropagation()}
-                          onChange={(e) => onAssignStep(index, e.target.value || undefined)}
-                          className="text-[10px] bg-transparent text-white outline-none max-w-[70px]"
-                          title={t('studio.addStepHere')}
-                        >
-                          <option value="" style={{ color: '#000' }}>{t('studio.ungrouped')}</option>
-                          {sections.map((s) => (
-                            <option key={s.id} value={s.id} style={{ color: '#000' }}>{s.name}</option>
-                          ))}
-                        </select>
-                        <button onClick={(e) => { e.stopPropagation(); onDelete(index) }} className="text-white text-xs px-1">✕</button>
-                        <button onClick={(e) => { e.stopPropagation(); onReorder(index, 1) }} disabled={posInGroup === group.items.length - 1} className="text-white text-xs px-1 disabled:opacity-30">↓</button>
-                      </div>
-                    </div>
+                      step={step}
+                      index={index}
+                      active={stepActive(index)}
+                      sections={sections}
+                      sectionId={group.section?.id}
+                      canUp={posInGroup > 0}
+                      canDown={posInGroup < group.items.length - 1}
+                      onSelect={() => onSelect(index)}
+                      onReorder={onReorder}
+                      onDelete={() => onDelete(index)}
+                      onAssign={(sid) => onAssignStep(index, sid)}
+                    />
                   ))}
                 </div>
               )}
             </div>
           )
         })}
+
+        {/* + Section */}
+        <button
+          onClick={onAddSection}
+          className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-[12px] font-semibold transition-colors"
+          style={{ color: 'var(--text-muted)', border: '1px dashed var(--border)' }}
+          onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text)'; e.currentTarget.style.borderColor = 'var(--text-dim)' }}
+          onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.borderColor = 'var(--border)' }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5v14" /></svg>
+          {t('studio.section')}
+        </button>
+
+        {/* Outro page card */}
+        <PageCard
+          title={t('studio.outroPage')}
+          sub={t('studio.outroCta')}
+          tone="outro"
+          active={pageMode === 'outro'}
+          muted={!outroEnabled}
+          onClick={() => onSelectPage('outro')}
+        />
+      </div>
+
+      {/* Add step */}
+      <div className="p-3 relative" style={{ borderTop: '1px solid var(--border)' }}>
+        {addOpen && (
+          <>
+            <div className="fixed inset-0" style={{ zIndex: 50 }} onClick={() => setAddOpen(false)} />
+            <div
+              className="absolute left-3 right-3 bottom-full mb-2 p-1.5 rounded-xl"
+              style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-lg)', zIndex: 60 }}
+            >
+              <AddMenuItem icon={<PageIcon />} title={t('studio.addStepIntroOutro')} sub={t('studio.addStepIntroOutroDesc')} onClick={() => { onAddStep('page'); setAddOpen(false) }} />
+              <AddMenuItem icon={<FormIcon />} title={t('studio.elemLeadForm')} sub={t('studio.elemLeadFormDesc')} soon />
+              <AddMenuItem icon={<LibraryIcon />} title={t('studio.addStepLibrary')} sub={t('studio.addStepLibraryDesc')} onClick={() => { onAddStep('library'); setAddOpen(false) }} />
+              <AddMenuItem icon={<UploadIcon />} title={t('studio.addStepUpload')} sub={t('studio.addStepUploadDesc')} onClick={() => { onAddStep('upload'); setAddOpen(false) }} />
+              <AddMenuItem icon={<ImportIcon />} title={t('studio.addStepImport')} sub={t('studio.addStepImportDesc')} onClick={() => { onAddStep('import'); setAddOpen(false) }} />
+              <div className="px-2.5 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-dim)' }}>{t('studio.record')}</div>
+              <AddMenuItem icon={<ChromeIcon />} title={t('studio.chromeExtension')} sub={t('studio.chromeExtensionDesc')} soon />
+              <AddMenuItem icon={<DesktopIcon />} title={t('studio.desktopApp')} sub={t('studio.desktopAppDesc')} soon />
+            </div>
+          </>
+        )}
+        <button
+          onClick={() => setAddOpen((o) => !o)}
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white"
+          style={{ background: 'var(--primary)', boxShadow: 'var(--sh-primary)' }}
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5v14" /></svg>
+          {t('studio.addStep')}
+        </button>
       </div>
     </div>
   )
 }
+
+function PageCard({
+  title, sub, tone, active, muted, onClick,
+}: {
+  title: string
+  sub: string
+  tone: 'intro' | 'outro'
+  active: boolean
+  muted: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex items-center gap-2.5 p-2.5 rounded-xl text-left transition-colors"
+      style={{
+        background: active ? 'var(--primary-soft)' : 'var(--bg)',
+        border: `1px solid ${active ? 'var(--primary-border)' : 'var(--border)'}`,
+        opacity: muted && !active ? 0.7 : 1,
+      }}
+      onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = 'var(--surface)' }}
+      onMouseLeave={(e) => { if (!active) e.currentTarget.style.background = 'var(--bg)' }}
+    >
+      <span
+        className="shrink-0 w-9 h-7 rounded-md grid place-items-center text-white"
+        style={{ background: tone === 'intro' ? 'linear-gradient(135deg,#FA7A05,#E86A00)' : 'linear-gradient(135deg,#14213D,#2b3d63)' }}
+      >
+        {tone === 'intro' ? (
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M9 22V12h6v10" /></svg>
+        ) : (
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5M21 12H9" /></svg>
+        )}
+      </span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[12.5px] font-bold truncate" style={{ color: active ? 'var(--primary-ink)' : 'var(--text)' }}>{title}</span>
+        <span className="block text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>{sub}</span>
+      </span>
+    </button>
+  )
+}
+
+function StepThumb({
+  step, index, active, sections, sectionId, canUp, canDown, onSelect, onReorder, onDelete, onAssign,
+}: {
+  step: DemoStep
+  index: number
+  active: boolean
+  sections: SectionMeta[]
+  sectionId: string | undefined
+  canUp: boolean
+  canDown: boolean
+  onSelect: () => void
+  onReorder: (index: number, delta: number) => void
+  onDelete: () => void
+  onAssign: (sectionId: string | undefined) => void
+}) {
+  const { t } = useTranslation()
+  const count = step.hotspots.length
+  return (
+    <div
+      onClick={onSelect}
+      className="group/thumb relative flex items-center gap-2.5 p-1.5 rounded-lg cursor-pointer transition-colors"
+      style={{
+        background: active ? 'var(--primary-soft)' : 'transparent',
+        border: `1px solid ${active ? 'var(--primary-border)' : 'transparent'}`,
+      }}
+      onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = 'var(--surface)' }}
+      onMouseLeave={(e) => { if (!active) e.currentTarget.style.background = 'transparent' }}
+    >
+      <span className="w-4 text-center text-[11px] font-bold shrink-0" style={{ color: active ? 'var(--primary-ink)' : 'var(--text-muted)' }}>{index + 1}</span>
+      <span className="shrink-0 w-14 h-10 rounded-md overflow-hidden" style={{ border: '1px solid var(--border)', background: 'var(--panel-2)' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={step.image_url} alt={`Step ${index + 1}`} className="w-full h-full object-cover" draggable={false} />
+      </span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[12px] font-semibold truncate" style={{ color: 'var(--text)' }}>
+          {step.title?.trim() || t('studio.stepN', { n: index + 1 })}
+        </span>
+        <span className="flex items-center gap-1 text-[10.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="8" /></svg>
+          {count > 0 ? `${count} ${t('studio.element')}` : '—'}
+        </span>
+      </span>
+
+      {/* hover controls */}
+      <span className="absolute right-1 top-1 flex items-center gap-0.5 opacity-0 group-hover/thumb:opacity-100 transition-opacity">
+        <CtrlBtn disabled={!canUp} onClick={(e) => { e.stopPropagation(); onReorder(index, -1) }} title={t('studio.moveLeft')}>↑</CtrlBtn>
+        <CtrlBtn disabled={!canDown} onClick={(e) => { e.stopPropagation(); onReorder(index, 1) }} title={t('studio.moveRight')}>↓</CtrlBtn>
+        {sections.length > 0 && (
+          <select
+            value={sectionId ?? ''}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => onAssign(e.target.value || undefined)}
+            className="text-[10px] rounded px-0.5 py-0.5 max-w-[64px]"
+            style={{ background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--border)' }}
+            title={t('studio.addStepHere')}
+          >
+            <option value="">{t('studio.ungrouped')}</option>
+            {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        )}
+        <CtrlBtn onClick={(e) => { e.stopPropagation(); onDelete() }} title={t('studio.delete')} danger>✕</CtrlBtn>
+      </span>
+    </div>
+  )
+}
+
+function CtrlBtn({
+  children, onClick, disabled, danger, title,
+}: {
+  children: React.ReactNode
+  onClick: (e: React.MouseEvent) => void
+  disabled?: boolean
+  danger?: boolean
+  title: string
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      className="w-5 h-5 rounded grid place-items-center text-[11px] disabled:opacity-30"
+      style={{ background: 'var(--panel)', border: '1px solid var(--border)', color: danger ? '#dc2626' : 'var(--text)' }}
+    >
+      {children}
+    </button>
+  )
+}
+
+function AddMenuItem({
+  icon, title, sub, onClick, soon,
+}: {
+  icon: React.ReactNode
+  title: string
+  sub: string
+  onClick?: () => void
+  soon?: boolean
+}) {
+  const { t } = useTranslation()
+  return (
+    <button
+      onClick={soon ? undefined : onClick}
+      disabled={soon}
+      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors disabled:opacity-55"
+      onMouseEnter={(e) => { if (!soon) e.currentTarget.style.background = 'var(--surface)' }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
+    >
+      <span className="shrink-0 w-7 h-7 rounded-md grid place-items-center" style={{ background: 'var(--surface)', color: 'var(--text)' }}>{icon}</span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[12.5px] font-semibold truncate" style={{ color: 'var(--text)' }}>{title}</span>
+        <span className="block text-[10.5px] truncate" style={{ color: 'var(--text-muted)' }}>{sub}</span>
+      </span>
+      {soon && (
+        <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full shrink-0" style={{ background: 'var(--surface)', color: 'var(--text-dim)', border: '1px solid var(--border)' }}>
+          {t('studio.soon')}
+        </span>
+      )}
+    </button>
+  )
+}
+
+/* icons */
+const PageIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+const FormIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 5h18M3 12h18M3 19h10" /></svg>
+const LibraryIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h18v13H3z" /><path d="M8 7V4h8v3" /></svg>
+const UploadIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
+const ImportIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v12H4z" /><path d="M2 20h20M10 9l4 1-4 1z" /></svg>
+const ChromeIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" /></svg>
+const DesktopIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></svg>

@@ -41,6 +41,10 @@ interface ElementBase {
 export interface BeaconElement extends ElementBase {
   type: 'beacon'
   label?: string // short pill label shown on the beacon
+  /** Accent colour for the beacon outline/fill (hex). Defaults to brand orange. */
+  color?: string
+  /** Visual treatment of the beacon. Defaults to 'pulse'. */
+  beaconStyle?: 'pulse' | 'ring' | 'marker'
 }
 
 export type StepElement = BeaconElement

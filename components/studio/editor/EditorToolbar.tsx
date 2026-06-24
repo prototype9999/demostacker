@@ -25,8 +25,8 @@ export default function EditorToolbar({
 
   return (
     <div
-      className="flex flex-col items-center gap-2 p-2 rounded-xl shadow-2xl border border-white/10 self-start"
-      style={{ backgroundColor: 'rgba(20, 10, 0, 0.92)', backdropFilter: 'blur(8px)' }}
+      className="flex flex-col items-center gap-1 p-1.5 rounded-xl self-start"
+      style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-md)' }}
     >
       <ToolButton
         active={tool === 'select'}
@@ -51,7 +51,7 @@ export default function EditorToolbar({
         </svg>
       </ToolButton>
 
-      <div className="w-7 h-px bg-white/10 my-0.5" />
+      <div className="w-7 h-px my-0.5" style={{ background: 'var(--border)' }} />
 
       <ToolButton
         active={zoomEnabled}
@@ -104,14 +104,14 @@ function ToolButton({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className="w-11 h-11 rounded-lg flex items-center justify-center transition-all focus:outline-none disabled:opacity-30 disabled:cursor-not-allowed"
+      className="w-10 h-10 rounded-lg flex items-center justify-center transition-all focus:outline-none disabled:opacity-30 disabled:cursor-not-allowed"
       style={{
-        backgroundColor: active ? '#FA7A05' : 'transparent',
-        border: active ? '2px solid #FA7A05' : '2px solid transparent',
-        color: danger ? '#f87171' : '#fff',
+        backgroundColor: active ? 'var(--primary-soft)' : 'transparent',
+        border: active ? '1px solid var(--primary-border)' : '1px solid transparent',
+        color: danger ? '#dc2626' : active ? 'var(--primary-ink)' : 'var(--text)',
       }}
       onMouseEnter={(e) => {
-        if (!active && !disabled) e.currentTarget.style.backgroundColor = '#1E3460'
+        if (!active && !disabled) e.currentTarget.style.backgroundColor = 'var(--surface)'
       }}
       onMouseLeave={(e) => {
         if (!active) e.currentTarget.style.backgroundColor = 'transparent'

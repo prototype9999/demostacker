@@ -198,18 +198,22 @@ export default function StepCanvas({
           const r = rectOf(el)
           const selected = el.id === selectedElementId
           const hasCard = !!(el.card?.title || el.card?.body)
+          const accent = el.color || '#FA7A05'
+          const round = el.beaconStyle === 'marker' ? 999 : 6
           return (
             <div
               key={el.id}
               data-element={el.id}
-              className="absolute rounded-md"
+              className="absolute"
               style={{
                 left: `${r.x * 100}%`,
                 top: `${r.y * 100}%`,
                 width: `${r.w * 100}%`,
                 height: `${r.h * 100}%`,
-                border: `2px solid ${selected ? '#F47B20' : '#FA7A05'}`,
-                background: selected ? 'rgba(244,123,32,0.15)' : 'rgba(250, 122, 5,0.12)',
+                borderRadius: round,
+                border: `2px solid ${accent}`,
+                background: hexToRgba(accent, selected ? 0.18 : 0.12),
+                boxShadow: selected ? `0 0 0 4px ${hexToRgba(accent, 0.18)}` : 'none',
                 cursor: 'move',
                 zIndex: selected ? 10 : 1,
               }}
@@ -218,7 +222,7 @@ export default function StepCanvas({
                 <span
                   data-element={el.id}
                   className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white pointer-events-none"
-                  style={{ background: '#FA7A05' }}
+                  style={{ background: accent }}
                 >
                   {el.label}
                 </span>
@@ -286,6 +290,14 @@ export default function StepCanvas({
       </div>
     </div>
   )
+}
+
+// Tint a hex colour to an rgba() string. Falls back to brand orange on bad input.
+function hexToRgba(hex: string, alpha: number): string {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
+  if (!m) return `rgba(250,122,5,${alpha})`
+  const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16))
+  return `rgba(${r},${g},${b},${alpha})`
 }
 
 function handlePosition(h: Handle): React.CSSProperties {
