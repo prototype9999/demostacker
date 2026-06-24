@@ -30,6 +30,7 @@ function HubInner() {
   const [activeVideo, setActiveVideo] = useState<Video | null>(null)
   const [playing, setPlaying] = useState(false)
   const [isLooping, setIsLooping] = useState(false)
+  const [loopQueue, setLoopQueue] = useState<Video[]>([])
   const [isPaused, setIsPaused] = useState(false)
   const [annotating, setAnnotating] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(true)
@@ -77,11 +78,11 @@ function HubInner() {
     ? (resolveEvent(config.events, eventSlugParam, config.activeEventId) ?? null)
     : null
   const topics = activeEvent?.topics ?? []
-  const loopUrl = activeEvent?.loop_video_url ?? ''
 
   const selectTopic = useCallback((topic: Topic) => {
     setActiveTopic(topic)
     setIsLooping(false)
+    setLoopQueue([])
     setAnnotating(false)
     if (topic.videos.length > 0) {
       setActiveVideo(topic.videos[0])
@@ -93,6 +94,8 @@ function HubInner() {
 
   const selectVideo = useCallback((video: Video) => {
     setActiveVideo(video)
+    setIsLooping(false)
+    setLoopQueue([])
     setAnnotating(false)
     setPlaying(true)
     setIsPaused(false)
@@ -100,21 +103,35 @@ function HubInner() {
   }, [])
 
   const handleToggleLoop = useCallback(() => {
-    if (!activeVideo) return
-    setIsLooping((l) => !l)
+    if (isLooping) {
+      setIsLooping(false)
+      return
+    }
+    const marked = activeTopic?.videos.filter((v) => v.loop) ?? []
+    if (marked.length > 0) {
+      setLoopQueue(marked)
+      setActiveVideo(marked[0])
+      setShapes([])
+    } else {
+      if (!activeVideo) return
+      setLoopQueue([])
+    }
+    setIsLooping(true)
+    setAnnotating(false)
     setPlaying(true)
     setIsPaused(false)
-  }, [activeVideo])
+  }, [isLooping, activeTopic, activeVideo])
 
   const handleReset = useCallback(() => {
     setIsLooping(false)
+    setLoopQueue([])
     setAnnotating(false)
     setActiveTopic(null)
-    setActiveVideo(loopUrl ? { id: 'loop', title: 'Loop Video', url: loopUrl } : null)
-    setPlaying(!!loopUrl)
+    setActiveVideo(null)
+    setPlaying(false)
     setIsPaused(false)
     setShapes([])
-  }, [loopUrl])
+  }, [])
 
   const handlePause = useCallback(() => {
     setIsPaused(true)
@@ -127,8 +144,19 @@ function HubInner() {
   }, [])
 
   const handleEnded = useCallback(() => {
-    if (!isLooping) setPlaying(false)
-  }, [isLooping])
+    if (!isLooping) {
+      setPlaying(false)
+      return
+    }
+    if (loopQueue.length > 1) {
+      setActiveVideo((cur) => {
+        const i = cur ? loopQueue.findIndex((v) => v.id === cur.id) : -1
+        return loopQueue[(i + 1) % loopQueue.length]
+      })
+      setPlaying(true)
+    }
+    // single-video loop is handled natively via the loop prop
+  }, [isLooping, loopQueue])
 
   const handleAnnotate = useCallback(() => {
     const isVid = activeVideo &&
@@ -176,7 +204,7 @@ function HubInner() {
                   <ContentViewer
                     item={activeVideo}
                     playing={playing}
-                    loop={isLooping}
+                    loop={isLooping && loopQueue.length <= 1}
                     onPause={handlePause}
                     onPlay={handlePlay}
                     onEnded={handleEnded}

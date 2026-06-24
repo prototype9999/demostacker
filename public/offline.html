@@ -15,7 +15,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:Inter,-appl
 }
 html.light{
   --hub-bg:#D8D8D8;--hub-sidebar-bg:#CACACA;--hub-sidebar-border:rgba(0,0,0,0.15);
-  --hub-sidebar-hover:rgba(0,0,0,0.10);--hub-sidebar-active-expanded:rgba(252,163,17,0.12);
+  --hub-sidebar-hover:rgba(0,0,0,0.10);--hub-sidebar-active-expanded:rgba(99,102,241,0.12);
   --hub-sidebar-subtopic-bg:rgba(0,0,0,0.04);--hub-text-warm:#14213D;
   --hub-text-warm-dim:rgba(20,33,61,0.65);--text-dim:rgba(0,0,0,0.30);
 }
@@ -36,7 +36,7 @@ header{height:48px;background:#14213D;display:flex;align-items:center;justify-co
 #iframe-blocker.active{display:block}
 #annotation-canvas{position:absolute;inset:0;z-index:20;pointer-events:none;touch-action:none;cursor:crosshair}
 #annotation-canvas.active{pointer-events:auto}
-#paused-badge{position:absolute;top:12px;left:12px;z-index:30;padding:6px 12px;border-radius:9999px;background:#FCA311;color:#fff;font-size:12px;font-weight:600;display:none}
+#paused-badge{position:absolute;top:12px;left:12px;z-index:30;padding:6px 12px;border-radius:9999px;background:#6366F1;color:#fff;font-size:12px;font-weight:600;display:none}
 #paused-badge.visible{display:block}
 #text-input{position:absolute;z-index:31;background:transparent;border:none;border-bottom:2px solid #fff;color:#fff;font-weight:700;min-width:120px;outline:none;display:none;font-family:Inter,sans-serif;padding:0 2px}
 #empty-state{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
@@ -49,15 +49,15 @@ header{height:48px;background:#14213D;display:flex;align-items:center;justify-co
 .tb-tools,.tb-colors,.tb-strokes,.tb-actions{display:flex;align-items:center;gap:4px}
 .tool-btn{width:44px;height:44px;border:2px solid transparent;border-radius:8px;background:transparent;color:#E5E5E5;cursor:pointer;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:all .1s;padding:0}
 .tool-btn:hover{background:#1E3460}
-.tool-btn.active{background:#FCA311;color:#fff;border-color:#FCA311}
+.tool-btn.active{background:#6366F1;color:#fff;border-color:#6366F1}
 .tool-btn[data-tool="text"]{font-size:16px}
 .color-btn{border-radius:50%;border:2px solid transparent;cursor:pointer;transition:all .1s;width:22px;height:22px;padding:0;flex-shrink:0}
-.color-btn.active{width:28px;height:28px;border-color:#FCA311;box-shadow:0 0 0 1px #FCA311}
+.color-btn.active{width:28px;height:28px;border-color:#6366F1;box-shadow:0 0 0 1px #6366F1}
 .color-btn[data-color="#FFFFFF"]{border-color:rgba(255,255,255,.3)}
-.color-btn[data-color="#FFFFFF"].active{border-color:#FCA311}
+.color-btn[data-color="#FFFFFF"].active{border-color:#6366F1}
 .stroke-btn{width:40px;height:44px;border:2px solid transparent;border-radius:8px;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .1s;padding:0}
 .stroke-btn:hover{background:#1E3460}
-.stroke-btn.active{background:#FCA311;border-color:#FCA311}
+.stroke-btn.active{background:#6366F1;border-color:#6366F1}
 .stroke-dot{border-radius:9999px;background:#E5E5E5;transition:background .1s}
 .stroke-btn.active .stroke-dot{background:#fff}
 .action-btn{width:44px;height:44px;border:none;border-radius:8px;background:transparent;color:#E5E5E5;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background .1s;padding:0}
@@ -68,29 +68,29 @@ header{height:48px;background:#14213D;display:flex;align-items:center;justify-co
 #video-title-bar.visible{display:block}
 .title-topic{color:rgba(229,201,160,.25);margin-right:8px}
 #sidebar{width:256px;flex-shrink:0;display:flex;flex-direction:column;background:var(--hub-sidebar-bg);border-left:1px solid var(--hub-sidebar-border);height:100%;user-select:none;-webkit-user-select:none}
-#topic-list{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#FCA311 #1E3460}
+#topic-list{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#6366F1 #1E3460}
 .topic-btn{width:100%;text-align:left;padding:16px 20px;border:none;border-bottom:1px solid rgba(255,255,255,.05);cursor:pointer;background:transparent;color:var(--hub-text-warm);font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:space-between;transition:background .15s;font-family:inherit}
 .topic-btn:hover{background:var(--hub-sidebar-hover)}
-.topic-btn.active{background:#FCA311;color:#fff}
+.topic-btn.active{background:#6366F1;color:#fff}
 .topic-btn.active-exp{background:var(--hub-sidebar-active-expanded);color:#fff}
-.topic-chevron{font-size:11px;color:#FCA311;transition:transform .15s;flex-shrink:0;margin-left:8px;display:inline-block}
+.topic-chevron{font-size:11px;color:#6366F1;transition:transform .15s;flex-shrink:0;margin-left:8px;display:inline-block}
 .topic-btn.active .topic-chevron,.topic-btn.active-exp .topic-chevron{color:#fff}
 .topic-chevron.open{transform:rotate(90deg)}
 .subtopic-list{background:var(--hub-sidebar-subtopic-bg)}
 .subtopic-btn{width:100%;text-align:left;padding:10px 16px 10px 28px;border:none;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;background:transparent;color:var(--hub-text-warm-dim);font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;transition:background .15s;font-family:inherit}
 .subtopic-btn:last-child{border-bottom:none}
 .subtopic-btn:hover{background:var(--hub-sidebar-hover)}
-.subtopic-btn.active{background:#FCA311;color:#fff}
-.subtopic-tree{font-size:12px;color:#FCA311;opacity:.7;flex-shrink:0}
+.subtopic-btn.active{background:#6366F1;color:#fff}
+.subtopic-tree{font-size:12px;color:#6366F1;opacity:.7;flex-shrink:0}
 .subtopic-btn.active .subtopic-tree{color:#fff;opacity:1}
 .subtopic-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #controls{padding:12px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:8px}
 .ctrl-btn{width:100%;border-radius:4px;font-weight:600;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit}
-#btn-annotate{background:transparent;color:#FCA311;border:2px solid #FCA311;font-size:14px;padding:10px 16px}
-#btn-annotate.active{background:#FCA311;color:#fff}
+#btn-annotate{background:transparent;color:#6366F1;border:2px solid #6366F1;font-size:14px;padding:10px 16px}
+#btn-annotate.active{background:#6366F1;color:#fff}
 #btn-annotate:disabled{opacity:.3;cursor:default}
-#btn-loop{background:transparent;color:#FCA311;border:2px solid #FCA311;font-size:18px;padding:12px 16px}
-#btn-loop.active{background:#FCA311;color:#fff}
+#btn-loop{background:transparent;color:#6366F1;border:2px solid #6366F1;font-size:18px;padding:12px 16px}
+#btn-loop.active{background:#6366F1;color:#fff}
 #btn-reset{background:transparent;color:var(--hub-text-warm);border:1px solid var(--hub-sidebar-border);font-size:18px;padding:10px 16px}
 #btn-reset:hover{background:var(--hub-sidebar-hover)}
 </style>
@@ -175,9 +175,8 @@ header{height:48px;background:#14213D;display:flex;align-items:center;justify-co
 <script>
 (function(){
 'use strict';
-var TOPICS=[{"id":"topic-1","name":"Retail Demo","videos":[{"id":"v1","title":"Retail Sales Overview","url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ"}]},{"id":"topic-2","name":"Customer Tickets","videos":[{"id":"v2","title":"Customer Ticket Agent","url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ"}]},{"id":"topic-3","name":"Global Banking","videos":[{"id":"v3","title":"Global Transaction Banking","url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ"}]},{"id":"topic-4","name":"Fleet Events","videos":[{"id":"v4","title":"Fleet Events Analysis","url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ"}]},{"id":"topic-5","name":"Employee Benefits","videos":[{"id":"v5","title":"Employee Benefits Oracle","url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ"}]},{"id":"topic-6","name":"Client Calls","videos":[{"id":"v6","title":"Client Relationship Calls","url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ"}]},{"id":"topic-7","name":"SLA Insights","videos":[{"id":"v7","title":"SLA Performance","url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ"}]}];
-var LOOP_URL="https://www.youtube.com/watch?v=dQw4w9WgXcQ";
-var activeTopic=null,activeVideo=null,isAnnotating=false,isLooping=false;
+var TOPICS=[{"id":"topic-1","name":"1. Mosaic Demos","videos":[{"id":"v1","url":"https://vimeo.com/1175325358?share=copy&fl=sv&fe=ci","title":"Key Value Propositions"},{"id":"w04w7125","url":"https://vimeo.com/1175324082?fl=tl&fe=ec","title":"Finance Demo"}]},{"id":"topic-3","name":"2. Mosaic Features","videos":[{"id":"v3","url":"https://www.youtube.com/watch?v=cBGFs7Eo-pg","title":"Complex Relationships"},{"id":"lkx7y7g6","url":"https://vimeo.com/1175835115?fl=ip&fe=ec","title":"Strategy Analytics"}]},{"id":"topic-2","name":"3. Customer Stories","videos":[{"id":"v2","url":"https://www.youtube.com/watch?v=M7X9vyoItUc","title":"Porsche"},{"id":"va49s0qw","url":"https://www.youtube.com/watch?v=ro4v127OCik","title":"Pfizer"},{"id":"q6qs9l32","url":"https://www.youtube.com/watch?v=aaE8MEBPy6g","title":"Cisco"}]},{"id":"topic-4","name":"4. AI Agents","videos":[{"id":"v4","url":"https://www.youtube.com/watch?v=fYK_H4KAZr8","title":"Auto Answers"},{"id":"at8xgodr","url":"https://www.youtube.com/watch?v=VLqMBl8Oe_w","title":"Using AI Agents"},{"id":"fwf6symo","url":"https://vimeo.com/1175369543?fl=tl&fe=ec","title":"Mosaic & Gemini"}]},{"id":"oc9i9jba","name":"5. Library Demos","videos":[{"id":"mebqmyvu","url":"https://demo.microstrategy.com/MicroStrategyLibrary/app/EC70648611E7A2F962E90080EFD58751/E45EFE3C60455CC49012A691490E64BA/share","title":"Store Performance","content_type":"embed"},{"id":"ea10ofre","url":"https://demo.microstrategy.com/MicroStrategyLibrary/app/EC70648611E7A2F962E90080EFD58751/668FF98EDB4582E8CF244282E6522F12/share","title":"Retail Omni channel","content_type":"embed"},{"id":"x3ui554q","url":"https://demo.microstrategy.com/MicroStrategyLibrary/app/38328E048D427571975C388F7C402AD8/1DC776FB20744B85AFEE148D7C11C842/share","title":"Sommelier Agent","content_type":"embed"}]},{"id":"ixk0xi9a","name":"6. Storylane","videos":[{"id":"v246dost","url":"https://app.storylane.io/share/vkw9pr9butfr","title":"MCP w/ Claude","content_type":"embed"},{"id":"ooqcuowo","url":"https://app.storylane.io/share/y0xnoap6xb9a","title":"Building a Mosaic Model","content_type":"embed"}]},{"id":"cucdfg11","name":"7. Other Presentations","videos":[{"id":"pnnoba86","url":"https://kiehephveflkiixaqbnv.supabase.co/storage/v1/object/public/media/bc2ed62d-53bf-4667-8e43-f579a96a68af/pnnoba86-gartner-fin-slidesipad27screen-1.pdf","title":"Mosaic Preso","content_type":"pdf"}]}];
+var activeTopic=null,activeVideo=null,isAnnotating=false,isLooping=false,loopQueue=[];
 var shapes=[],currentTool='pen',currentColor='#EF4444',currentStroke=2;
 var isDrawing=false,currentShape=null,textInputPos=null,videoEl=null;
 var expandedTopicId=null,isDark=true;
@@ -210,7 +209,7 @@ function loadVideo(url){
   emptyState.style.display='none';
   var yt=toYTEmbed(url);
   if(yt){var f=document.createElement('iframe');f.src=yt+'?autoplay=1&rel=0';f.allow='autoplay;fullscreen;picture-in-picture';f.allowFullscreen=true;videoWrapper.appendChild(f);}
-  else{var v=document.createElement('video');v.src=url;v.controls=true;v.autoplay=true;v.loop=isLooping;videoWrapper.appendChild(v);videoEl=v;}
+  else{var v=document.createElement('video');v.src=url;v.controls=true;v.autoplay=true;v.loop=isLooping&&loopQueue.length<=1;v.addEventListener('ended',handleEnded);videoWrapper.appendChild(v);videoEl=v;}
 }
 function setAnnotating(on){
   isAnnotating=on;
@@ -218,12 +217,12 @@ function setAnnotating(on){
   else{canvas.classList.remove('active');iframeBlocker.classList.remove('active');pausedBadge.classList.remove('visible');annoToolbar.classList.remove('visible');btnAnnotate.classList.remove('active');btnAnnotate.textContent='\u270f Annotate';textInputEl.style.display='none';textInputPos=null;}
 }
 function selectTopic(topic){
-  activeTopic=topic;isLooping=false;shapes=[];redrawAll();updateLoopBtn();
+  activeTopic=topic;isLooping=false;loopQueue=[];shapes=[];redrawAll();updateLoopBtn();
   if(topic.videos.length>0){activeVideo=topic.videos[0];loadVideo(topic.videos[0].url);updateTitleBar();}
   btnAnnotate.disabled=!activeVideo;renderTopics();
 }
 function selectVideo(topic,video){
-  activeTopic=topic;activeVideo=video;shapes=[];setAnnotating(false);loadVideo(video.url);updateTitleBar();btnAnnotate.disabled=false;renderTopics();
+  activeTopic=topic;activeVideo=video;isLooping=false;loopQueue=[];shapes=[];setAnnotating(false);loadVideo(video.url);updateTitleBar();updateLoopBtn();btnAnnotate.disabled=false;renderTopics();
 }
 function updateTitleBar(){
   if(!activeVideo){videoTitleBar.classList.remove('visible');return;}
@@ -231,14 +230,20 @@ function updateTitleBar(){
   videoTitleBar.innerHTML=activeTopic?'<span class="title-topic">'+escHtml(activeTopic.name)+' /</span>'+escHtml(activeVideo.title):escHtml(activeVideo.title);
 }
 function toggleLoop(){
-  isLooping=!isLooping;
-  if(isLooping&&LOOP_URL){activeTopic=null;activeVideo={id:'loop',title:'Loop Video',url:LOOP_URL};shapes=[];setAnnotating(false);loadVideo(LOOP_URL);updateTitleBar();btnAnnotate.disabled=false;}
-  else if(videoEl)videoEl.loop=isLooping;
-  updateLoopBtn();renderTopics();
+  if(isLooping){isLooping=false;loopQueue=[];if(videoEl)videoEl.loop=false;updateLoopBtn();renderTopics();return;}
+  var marked=activeTopic?activeTopic.videos.filter(function(v){return v.loop;}):[];
+  if(marked.length>0){loopQueue=marked;activeVideo=marked[0];shapes=[];setAnnotating(false);loadVideo(activeVideo.url);updateTitleBar();btnAnnotate.disabled=false;}
+  else{if(!activeVideo)return;loopQueue=[];if(videoEl)videoEl.loop=true;}
+  isLooping=true;updateLoopBtn();renderTopics();
+}
+function handleEnded(){
+  if(!isLooping||loopQueue.length<=1)return;
+  var i=-1;if(activeVideo){for(var k=0;k<loopQueue.length;k++){if(loopQueue[k].id===activeVideo.id){i=k;break;}}}
+  activeVideo=loopQueue[(i+1)%loopQueue.length];loadVideo(activeVideo.url);updateTitleBar();renderTopics();
 }
 function updateLoopBtn(){btnLoop.classList.toggle('active',isLooping);btnLoop.innerHTML=isLooping?'\u23f8 Looping\u2026':'\u25b6 Play Loop';}
 function reset(){
-  activeTopic=null;activeVideo=null;isLooping=false;shapes=[];setAnnotating(false);
+  activeTopic=null;activeVideo=null;isLooping=false;loopQueue=[];shapes=[];setAnnotating(false);
   videoWrapper.innerHTML='';videoEl=null;emptyState.style.display='flex';
   videoTitleBar.classList.remove('visible');expandedTopicId=null;btnAnnotate.disabled=true;updateLoopBtn();renderTopics();redrawAll();
 }

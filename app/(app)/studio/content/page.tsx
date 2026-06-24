@@ -9,7 +9,6 @@ import { supabase } from '@/lib/supabase'
 import { loadConfig, saveConfig } from '@/lib/config-service'
 import { listDemos, shareUrl } from '@/lib/studio/demo-service'
 import type { DemoListItem } from '@/lib/studio/types'
-import * as XLSX from 'xlsx'
 import { buildOfflineHTML } from '@/lib/offline-html-template'
 import { Icons } from '@/components/studio/content/icons'
 import { ContentThumb } from '@/components/studio/content/ContentThumb'
@@ -60,6 +59,11 @@ export default function AdminPage() {
   const [dragTopicId, setDragTopicId] = useState<string | null>(null)
   const [dragOverTopicId, setDragOverTopicId] = useState<string | null>(null)
   const [topicDraggable, setTopicDraggable] = useState(false)
+  // Drag-and-drop item (video) reordering — within a topic only
+  const [dragVideo, setDragVideo] = useState<{ topicId: string; videoId: string } | null>(null)
+  const [dragOverVideoId, setDragOverVideoId] = useState<string | null>(null)
+  const [videoDraggable, setVideoDraggable] = useState(false)
+  const endVideoDrag = () => { setDragVideo(null); setDragOverVideoId(null); setVideoDraggable(false) }
   // Auto-save: skip until initial load completes; debounce writes.
   const loadedRef = useRef(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -147,7 +151,6 @@ export default function AdminPage() {
     const newEvent: DemoEvent = {
       id: generateId(),
       name: newEventName.trim(),
-      loop_video_url: '',
       topics: [],
     }
     setConfig((c) => ({ ...c, events: [...c.events, newEvent], activeEventId: c.activeEventId || newEvent.id }))
@@ -175,7 +178,6 @@ export default function AdminPage() {
     const newEvent: DemoEvent = {
       id: generateId(),
       name: t('content.copyOf', { name: src.name }),
-      loop_video_url: src.loop_video_url,
       topics: src.topics.map((tp) => ({
         id: generateId(),
         name: tp.name,
@@ -285,7 +287,7 @@ export default function AdminPage() {
     setPickerTopicId(null)
   }
 
-  const updateVideo = (topicId: string, videoId: string, field: keyof Video, value: string | ContentType | undefined) => {
+  const updateVideo = (topicId: string, videoId: string, field: keyof Video, value: string | ContentType | boolean | undefined) => {
     updateEditingEvent((e) => ({
       ...e,
       topics: e.topics.map((t) =>
@@ -305,51 +307,22 @@ export default function AdminPage() {
     }))
   }
 
-  // Excel import (into the editing event)
-  const handleExcelUpload = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0]
-      if (!file) return
-      const reader = new FileReader()
-      reader.onload = (evt) => {
-        const wb = XLSX.read(evt.target?.result, { type: 'array' })
-        const ws = wb.Sheets[wb.SheetNames[0]]
-        const rows: Record<string, string>[] = XLSX.utils.sheet_to_json(ws)
-        const topicMap = new Map<string, Video[]>()
-        for (const row of rows) {
-          const topicName = String(row['Topic Name'] || '').trim()
-          const videoTitle = String(row['Video Title'] || '').trim()
-          const videoUrl = String(row['Video URL'] || '').trim()
-          const contentTypeRaw = String(row['Content Type'] || '').trim().toLowerCase() as ContentType
-          if (!topicName) continue
-          if (!topicMap.has(topicName)) topicMap.set(topicName, [])
-          if (videoUrl) {
-            topicMap.get(topicName)!.push({
-              id: generateId(),
-              title: videoTitle || videoUrl,
-              url: videoUrl,
-              content_type: contentTypeRaw || undefined,
-            })
-          }
-        }
-        updateEditingEvent((ev) => {
-          const existing = [...ev.topics]
-          topicMap.forEach((videos, name) => {
-            const found = existing.find((t) => t.name === name)
-            if (found) {
-              found.videos = [...found.videos, ...videos]
-            } else {
-              existing.push({ id: generateId(), name, videos })
-            }
-          })
-          return { ...ev, topics: existing }
-        })
-      }
-      reader.readAsArrayBuffer(file)
-      e.target.value = ''
-    },
-    [updateEditingEvent],
-  )
+  const reorderVideo = (topicId: string, fromId: string, toId: string) => {
+    if (!fromId || fromId === toId) return
+    updateEditingEvent((e) => ({
+      ...e,
+      topics: e.topics.map((t) => {
+        if (t.id !== topicId) return t
+        const videos = [...t.videos]
+        const from = videos.findIndex((v) => v.id === fromId)
+        const to = videos.findIndex((v) => v.id === toId)
+        if (from < 0 || to < 0) return t
+        const [moved] = videos.splice(from, 1)
+        videos.splice(to, 0, moved)
+        return { ...t, videos }
+      }),
+    }))
+  }
 
   const toggleOfflineMode = useCallback(() => {
     updateEditingEvent((ev) => ({ ...ev, offline: !ev.offline }))
@@ -417,7 +390,6 @@ export default function AdminPage() {
         const newEvent: DemoEvent = {
           id: generateId(),
           name: src.name,
-          loop_video_url: src.loop_video_url || '',
           topics: (src.topics || []).map((t) => ({
             id: generateId(),
             name: t.name,
@@ -502,13 +474,12 @@ export default function AdminPage() {
       const activeEvent =
         config.events.find((e) => e.id === config.activeEventId) ?? config.events[0]
       const topics = activeEvent?.topics ?? []
-      const loopUrl = activeEvent?.loop_video_url ?? ''
       let logoSvg = ''
       try {
         const logoRes = await fetch('/strategy-logo.svg')
         if (logoRes.ok) logoSvg = await logoRes.text()
       } catch {}
-      zip.file('offline.html', buildOfflineHTML(topics, loopUrl, logoSvg))
+      zip.file('offline.html', buildOfflineHTML(topics, logoSvg))
 
       const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } })
       const url = URL.createObjectURL(blob)
@@ -799,7 +770,26 @@ export default function AdminPage() {
                         const us = uploadState[video.id]
                         const badge = TYPE_BADGE[video.content_type ?? 'video'] ?? TYPE_BADGE.video
                         return (
-                          <div key={video.id} className="item">
+                          <div
+                            key={video.id}
+                            className={`item${dragVideo?.videoId === video.id ? ' dragging' : ''}${dragOverVideoId === video.id && dragVideo?.videoId !== video.id ? ' drag-over' : ''}`}
+                            draggable={videoDraggable}
+                            onDragStart={(e) => { setDragVideo({ topicId: topic.id, videoId: video.id }); e.dataTransfer.effectAllowed = 'move' }}
+                            onDragOver={(e) => { if (dragVideo?.topicId === topic.id) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (dragOverVideoId !== video.id) setDragOverVideoId(video.id) } }}
+                            onDragLeave={() => setDragOverVideoId((id) => (id === video.id ? null : id))}
+                            onDrop={(e) => { e.preventDefault(); if (dragVideo) reorderVideo(topic.id, dragVideo.videoId, video.id); endVideoDrag() }}
+                            onDragEnd={endVideoDrag}
+                          >
+                            <button
+                              className="item-drag"
+                              title={t('content.dragToReorder')}
+                              aria-label={t('content.dragToReorder')}
+                              onMouseDown={() => setVideoDraggable(true)}
+                              onMouseUp={() => setVideoDraggable(false)}
+                              onClick={(e) => e.preventDefault()}
+                            >
+                              <Icons.grip size={16} />
+                            </button>
                             <ContentThumb item={video} />
                             <div className="item-main">
                               <div className="it-nm">
@@ -826,17 +816,6 @@ export default function AdminPage() {
                                       onChange={(e) => updateVideo(topic.id, video.id, 'url', e.target.value)}
                                       placeholder={t('admin.urlPlaceholder')}
                                     />
-                                    {supabase && user && (
-                                      <label className="ev-act" title={t('admin.uploadToCloud')} style={{ cursor: 'pointer', flexShrink: 0 }}>
-                                        <Icons.upload size={14} />
-                                        <input
-                                          type="file"
-                                          accept="video/mp4,video/webm,video/quicktime,image/png,image/jpeg,image/gif,image/svg+xml,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-                                          style={{ display: 'none' }}
-                                          onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(topic.id, video, f); e.target.value = '' }}
-                                        />
-                                      </label>
-                                    )}
                                   </>
                                 )}
                               </div>
@@ -852,6 +831,25 @@ export default function AdminPage() {
                                 </div>
                               )}
                             </div>
+                            {!offlineMode && supabase && user && (
+                              <label className="tool" title={t('admin.uploadToCloud')} style={{ cursor: 'pointer' }}>
+                                <Icons.cloudUpload size={17} />
+                                <input
+                                  type="file"
+                                  accept="video/mp4,video/webm,video/quicktime,image/png,image/jpeg,image/gif,image/svg+xml,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                                  style={{ display: 'none' }}
+                                  onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(topic.id, video, f); e.target.value = '' }}
+                                />
+                              </label>
+                            )}
+                            <button
+                              className={`tool${video.loop ? ' on' : ''}`}
+                              onClick={() => updateVideo(topic.id, video.id, 'loop', !video.loop)}
+                              title={video.loop ? t('admin.loopOnTitle') : t('admin.loopOffTitle')}
+                              aria-pressed={!!video.loop}
+                            >
+                              <Icons.repeat />
+                            </button>
                             <select
                               className={`type-badge ${badge.cls}`}
                               style={{ appearance: 'none', WebkitAppearance: 'none', border: 'none', cursor: 'pointer' }}
@@ -886,50 +884,6 @@ export default function AdminPage() {
             )}
 
             <button className="add-topic-row" onClick={addTopic}><Icons.plus size={18} /> {t('content.addAnother')}</button>
-
-            {/* Loop video */}
-            <div className="card" style={{ marginTop: 22 }}>
-              <div className="card-head"><div>
-                <div className="card-eyebrow">{t('content.idleTitle')}</div>
-                <div className="card-sub" style={{ marginTop: 2 }}>{t('content.idleSub')}</div>
-              </div></div>
-              <div className="card-body">
-                <div className="field">
-                  <span className="fic"><Icons.video size={18} /></span>
-                  {offlineMode && <span className="field-prefix">videos/</span>}
-                  <input
-                    value={offlineMode ? getLocalFilename(editingEvent.loop_video_url) : editingEvent.loop_video_url}
-                    onChange={(e) =>
-                      updateEditingEvent((ev) => ({
-                        ...ev,
-                        loop_video_url: offlineMode
-                          ? (e.target.value ? 'videos/' + e.target.value : '')
-                          : e.target.value,
-                      }))
-                    }
-                    placeholder={offlineMode ? 'intro.mp4' : 'https://vimeo.com/…'}
-                    spellCheck={false}
-                  />
-                  {editingEvent.loop_video_url && (
-                    <span className="field-tag"><Icons.check size={13} /> {t('content.connected')}</span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Bulk import */}
-            <div className="card" style={{ marginTop: 22 }}>
-              <div className="card-head"><div>
-                <div className="card-eyebrow">{t('admin.bulkImport')}</div>
-                <div className="card-sub" style={{ marginTop: 2 }}>{t('content.bulkImportSub')}</div>
-              </div></div>
-              <div className="card-body">
-                <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer' }}>
-                  <Icons.upload size={15} /> {t('admin.chooseFile')}
-                  <input type="file" accept=".xlsx,.xls" style={{ display: 'none' }} onChange={handleExcelUpload} />
-                </label>
-              </div>
-            </div>
           </>
         )}
           </div>

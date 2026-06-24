@@ -5,6 +5,7 @@ export interface Video {
   title: string
   url: string
   content_type?: ContentType
+  loop?: boolean
 }
 
 export interface Topic {
@@ -16,7 +17,6 @@ export interface Topic {
 export interface DemoEvent {
   id: string
   name: string
-  loop_video_url: string
   topics: Topic[]
   /** When true, this event is authored for offline/USB playback (local file paths
    *  instead of hosted URLs). Persisted per-event in the config. Defaults to online. */

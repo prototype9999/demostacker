@@ -7,7 +7,7 @@ function generateId() {
 
 function makeEmpty(): AppConfig {
   const id = generateId()
-  const defaultEvent: DemoEvent = { id, name: 'Default', loop_video_url: '', topics: [] }
+  const defaultEvent: DemoEvent = { id, name: 'Default', topics: [] }
   return { events: [defaultEvent], activeEventId: id }
 }
 
@@ -20,13 +20,12 @@ export function migrateConfig(raw: unknown): AppConfig {
     return raw as AppConfig
   }
 
-  // Legacy format: { loop_video_url, topics }
+  // Legacy format: { topics }
   if (Array.isArray(obj.topics)) {
     const id = generateId()
     const defaultEvent: DemoEvent = {
       id,
       name: 'Default',
-      loop_video_url: (obj.loop_video_url as string) || '',
       topics: obj.topics as DemoEvent['topics'],
     }
     return { events: [defaultEvent], activeEventId: id }
