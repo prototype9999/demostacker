@@ -37,7 +37,24 @@ interface CreateShareInput {
   stack?: DemoEvent
   /** Optional brand profile to freeze into the share for a personalized landing page. */
   brand?: BrandProfile | null
+  /** Optional readable custom link. */
+  slug?: string | null
+  /** Optional expiry (ISO string); null = never. */
+  expiresAt?: string | null
+  /** Force an email gate before viewing (lead capture / access control). */
+  requireEmail?: boolean
 }
+
+/** Thrown when a chosen custom slug collides with an existing one. */
+export class SlugTakenError extends Error {
+  constructor() {
+    super('slug-taken')
+    this.name = 'SlugTakenError'
+  }
+}
+
+/** Postgres unique-violation code, surfaced by Supabase on slug collisions. */
+const UNIQUE_VIOLATION = '23505'
 
 export async function createShare(
   client: SupabaseClient,
@@ -56,9 +73,73 @@ export async function createShare(
     row.brand_profile_id = input.brand.id
     row.brand_snapshot = toBrandSnapshot(input.brand)
   }
+  if (input.slug !== undefined) row.slug = normalizeSlug(input.slug)
+  if (input.expiresAt !== undefined) row.expires_at = input.expiresAt
+  if (input.requireEmail !== undefined) row.require_email = input.requireEmail
   const { data, error } = await client.from('shares').insert(row).select('*').single()
-  if (error) throw error
+  if (error) {
+    if (error.code === UNIQUE_VIOLATION) throw new SlugTakenError()
+    throw error
+  }
   return data as Share
+}
+
+/** Normalize a user-typed slug: lowercase, spaces→dashes, strip unsafe chars. */
+export function normalizeSlug(slug: string | null | undefined): string | null {
+  if (!slug) return null
+  const clean = slug
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return clean || null
+}
+
+interface ShareSettings {
+  slug?: string | null
+  expiresAt?: string | null
+  requireEmail?: boolean
+}
+
+/** Patch the external-control columns on an existing share (owner-scoped via RLS). */
+export async function updateShareSettings(
+  client: SupabaseClient,
+  id: string,
+  settings: ShareSettings,
+): Promise<void> {
+  const patch: Record<string, unknown> = { updated_at: new Date().toISOString() }
+  if (settings.slug !== undefined) patch.slug = normalizeSlug(settings.slug)
+  if (settings.expiresAt !== undefined) patch.expires_at = settings.expiresAt
+  if (settings.requireEmail !== undefined) patch.require_email = settings.requireEmail
+  const { error } = await client.from('shares').update(patch).eq('id', id)
+  if (error) {
+    if (error.code === UNIQUE_VIOLATION) throw new SlugTakenError()
+    throw error
+  }
+}
+
+/**
+ * Find this owner's existing ACTIVE public share for a target (demo by id, or
+ * stack by its snapshot id) so the modal can show/edit the current link instead
+ * of minting a new one each open.
+ */
+export async function findPublicShare(
+  client: SupabaseClient,
+  user: User,
+  target: { kind: 'demo'; demoId: string } | { kind: 'stack'; stackId: string },
+): Promise<Share | null> {
+  const all = await listShares(client, user)
+  return (
+    all.find(
+      (s) =>
+        s.status === 'active' &&
+        s.audience === 'public' &&
+        s.target_kind === target.kind &&
+        (target.kind === 'demo'
+          ? s.demo_id === target.demoId
+          : s.stack_snapshot?.id === target.stackId),
+    ) ?? null
+  )
 }
 
 /** Re-snapshot a stack share with the current DemoEvent (closes a Phase-1 deferral). */
@@ -154,10 +235,13 @@ export async function getShareByToken(
     demo_id: row.demo_id ?? null,
     stack_snapshot: row.stack_snapshot ?? null,
     brand_snapshot: row.brand_snapshot ?? null,
+    slug: row.slug ?? null,
+    require_email: row.require_email ?? false,
     // Fields not exposed to viewers (kept for type-compatibility only).
     user_id: '',
     share_token: token,
     brand_profile_id: null,
+    expires_at: null,
     status: 'active',
     created_at: '',
     updated_at: '',

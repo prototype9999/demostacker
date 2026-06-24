@@ -19,9 +19,15 @@ export interface Share {
   audience: ShareAudience
   title: string
   share_token: string
+  /** Optional readable custom link, resolved alongside share_token. */
+  slug?: string | null
   brand_profile_id?: string | null
   /** Frozen brand fields rendered by the anon recipient page (Phase 2). */
   brand_snapshot?: BrandSnapshot | null
+  /** When set, the link stops resolving after this instant. */
+  expires_at?: string | null
+  /** Public links with this set force the viewer to enter an email (lead gate). */
+  require_email?: boolean
   status: ShareStatus
   created_at: string
   updated_at: string

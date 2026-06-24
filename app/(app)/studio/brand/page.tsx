@@ -15,7 +15,7 @@ import {
   uploadBrandLogo,
 } from '@/lib/studio/brand-service'
 import type { BrandProfile } from '@/lib/studio/brand-types'
-import CollabShareModal, { type CollabTarget } from '@/components/collab/CollabShareModal'
+import ShareDialog, { type ShareDialogTarget } from '@/components/share/ShareDialog'
 
 export default function BrandPage() {
   const { t } = useTranslation()
@@ -34,7 +34,7 @@ export default function BrandPage() {
   const [draft, setDraft] = useState<BrandProfile | null>(null)
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [uploading, setUploading] = useState(false)
-  const [collabTarget, setCollabTarget] = useState<CollabTarget | null>(null)
+  const [shareTarget, setShareTarget] = useState<ShareDialogTarget | null>(null)
 
   const selected = profiles.find((p) => p.id === selectedId) ?? null
   // Profiles you own (editable) vs. org-mates' profiles shared with you (read-only).
@@ -217,7 +217,7 @@ export default function BrandPage() {
                   {saveState === 'saving' ? t('brand.saving') : saveState === 'saved' ? t('brand.saved') : t('brand.save')}
                 </button>
                 <button
-                  onClick={() => setCollabTarget({ kind: 'brand', brandProfileId: draft.id, title: draft.name })}
+                  onClick={() => setShareTarget({ kind: 'brand', brandProfileId: draft.id, title: draft.name })}
                   className="px-3 py-2 rounded-md text-sm font-medium"
                   style={{ background: 'var(--bg)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}
                 >
@@ -262,8 +262,8 @@ export default function BrandPage() {
        </>
       )}
 
-      {collabTarget && user && (
-        <CollabShareModal target={collabTarget} user={user} onClose={() => setCollabTarget(null)} />
+      {shareTarget && user && (
+        <ShareDialog target={shareTarget} user={user} onClose={() => setShareTarget(null)} />
       )}
     </div>
   )

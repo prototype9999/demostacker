@@ -21,18 +21,19 @@ export default function ShareWelcome({
   onContinue: (email: string | null) => void
 }) {
   const { t } = useTranslation()
-  const isInvite = resolved.share.audience === 'invite'
+  // Invite links and require-email public links both gate on a valid email.
+  const emailRequired = resolved.share.audience === 'invite' || !!resolved.share.require_email
   const brand = resolved.share.brand_snapshot
   const primary = brand?.primary_color || '#FA7A05'
   const [email, setEmail] = useState(resolved.recipient?.email ?? '')
   const [touched, setTouched] = useState(false)
 
   const valid = EMAIL_RE.test(email.trim())
-  const canContinue = isInvite ? valid : true
+  const canContinue = emailRequired ? valid : true
 
   const submit = () => {
     setTouched(true)
-    if (isInvite && !valid) return
+    if (emailRequired && !valid) return
     onContinue(valid ? email.trim() : null)
   }
 
@@ -48,7 +49,7 @@ export default function ShareWelcome({
         <Image src={brand?.logo_url || '/favicon.png'} alt="" width={44} height={44} style={{ borderRadius: 10, margin: '0 auto 18px', objectFit: 'contain' }} />
         <h1 className="text-xl font-bold mb-1">{brand?.welcome_headline || resolved.share.title}</h1>
         <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>
-          {brand?.welcome_body || (isInvite ? t('share.welcomeInviteSub') : t('share.welcomePublicSub'))}
+          {brand?.welcome_body || (emailRequired ? t('share.welcomeInviteSub') : t('share.welcomePublicSub'))}
         </p>
 
         <label className="block text-left text-xs font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>
@@ -63,7 +64,7 @@ export default function ShareWelcome({
           className="w-full px-3 py-2.5 rounded-lg text-sm mb-1 outline-none"
           style={{ background: 'var(--input-bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
         />
-        {touched && isInvite && !valid && (
+        {touched && emailRequired && !valid && (
           <p className="text-left text-xs mb-2" style={{ color: '#dc2626' }}>{t('share.emailInvalid')}</p>
         )}
 
@@ -76,7 +77,7 @@ export default function ShareWelcome({
           {brand?.cta_label || t('share.continue')}
         </button>
 
-        {!isInvite && (
+        {!emailRequired && (
           <button
             onClick={() => onContinue(null)}
             className="w-full mt-2 text-xs"
