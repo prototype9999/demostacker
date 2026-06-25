@@ -2,14 +2,15 @@
 
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { EditorTool } from './EditorToolbar'
 
 export type AddElementKind = 'hotspot' | 'tooltip' | 'media' | 'text'
 
-// Horizontal toolbar across the top of the demo editor: an Add-element
-// dropdown, pro tools, and Preview / Publish. Stateless apart from the
-// open/closed dropdown — all actions are driven by props.
+// Horizontal toolbar across the top of the demo editor. The Add-element
+// dropdown lives in the right cluster with the pro tools and Preview / Publish.
 export default function EditorTopBar({
   title,
+  tool,
   onBack,
   onAddElement,
   guides,
@@ -17,9 +18,11 @@ export default function EditorTopBar({
   onPreview,
   published,
   saving,
+  dirty,
   onPublish,
 }: {
   title: string
+  tool: EditorTool
   onBack: () => void
   onAddElement: (kind: AddElementKind) => void
   guides: boolean
@@ -27,6 +30,7 @@ export default function EditorTopBar({
   onPreview: () => void
   published: boolean
   saving: boolean
+  dirty: boolean
   onPublish: () => void
 }) {
   const { t } = useTranslation()
@@ -42,8 +46,13 @@ export default function EditorTopBar({
         {t('studio.navDemos')}
       </button>
       <Divider />
-      <span className="font-bold text-sm truncate max-w-[220px]" style={{ color: 'var(--text)' }}>{title}</span>
-      <Divider />
+      <span className="font-bold text-sm truncate max-w-[260px]" style={{ color: 'var(--text)' }}>{title}</span>
+      <span className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--green)' }}>
+        <span className="w-1.5 h-1.5 rounded-full" style={{ background: dirty ? 'var(--text-dim)' : 'var(--green)' }} />
+        {saving ? t('studio.saving') : dirty ? t('studio.draft') : t('studio.saved')}
+      </span>
+
+      <div className="flex-1" />
 
       {/* Add element dropdown */}
       <div className="relative">
@@ -60,21 +69,20 @@ export default function EditorTopBar({
           <>
             <div className="fixed inset-0" style={{ zIndex: 50 }} onClick={() => setOpen(false)} />
             <div
-              className="absolute left-0 mt-2 w-64 p-1.5 rounded-xl"
+              className="absolute right-0 mt-2 w-72 p-1.5 rounded-xl"
               style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-lg)', zIndex: 60 }}
             >
-              <MenuItem icon={<TargetIcon />} title={t('studio.elemHotspot')} sub={t('studio.elemHotspotDesc')} onClick={() => { onAddElement('hotspot'); setOpen(false) }} />
-              <MenuItem icon={<TooltipIcon />} title={t('studio.elemTooltip')} sub={t('studio.elemTooltipDesc')} onClick={() => { onAddElement('tooltip'); setOpen(false) }} />
+              <MenuItem icon={<TargetIcon />} title={t('studio.elemHotspot')} sub={t('studio.elemHotspotDesc')} checked={tool === 'hotspot'} onClick={() => { onAddElement('hotspot'); setOpen(false) }} />
+              <MenuItem icon={<TooltipIcon />} title={t('studio.elemTooltip')} sub={t('studio.elemTooltipDesc')} checked={tool === 'tooltip'} onClick={() => { onAddElement('tooltip'); setOpen(false) }} />
               <MenuItem icon={<MediaIcon />} title={t('studio.elemMediaModal')} sub={t('studio.elemMediaModalDesc')} onClick={() => { onAddElement('media'); setOpen(false) }} />
               <MenuItem icon={<TextIcon />} title={t('studio.elemTextModal')} sub={t('studio.elemTextModalDesc')} onClick={() => { onAddElement('text'); setOpen(false) }} />
-              <div className="h-px my-1.5 mx-1.5" style={{ background: 'var(--border)' }} />
               <MenuItem icon={<FormIcon />} title={t('studio.elemLeadForm')} sub={t('studio.elemLeadFormDesc')} soon />
             </div>
           </>
         )}
       </div>
 
-      <div className="flex-1" />
+      <Divider />
 
       {/* Pro tools */}
       <ProTool
@@ -175,27 +183,32 @@ function Badge({ tone }: { tone: 'pro' | 'soon' }) {
 }
 
 function MenuItem({
-  icon, title, sub, onClick, soon,
+  icon, title, sub, onClick, soon, checked,
 }: {
   icon: React.ReactNode
   title: string
   sub: string
   onClick?: () => void
   soon?: boolean
+  checked?: boolean
 }) {
   return (
     <button
       onClick={soon ? undefined : onClick}
       disabled={soon}
       className="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-left transition-colors disabled:opacity-55"
-      onMouseEnter={(e) => { if (!soon) e.currentTarget.style.background = 'var(--surface)' }}
-      onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
+      style={{ background: checked ? 'var(--primary-soft)' : 'transparent' }}
+      onMouseEnter={(e) => { if (!soon && !checked) e.currentTarget.style.background = 'var(--surface)' }}
+      onMouseLeave={(e) => { if (!checked) e.currentTarget.style.background = 'transparent' }}
     >
-      <span className="shrink-0 w-8 h-8 rounded-lg grid place-items-center" style={{ background: 'var(--surface)', color: 'var(--text)' }}>{icon}</span>
+      <span className="shrink-0 w-8 h-8 rounded-lg grid place-items-center" style={{ background: checked ? 'var(--panel)' : 'var(--surface)', color: 'var(--primary-ink)' }}>{icon}</span>
       <span className="flex-1 min-w-0">
         <span className="block text-[13px] font-semibold truncate" style={{ color: 'var(--text)' }}>{title}</span>
         <span className="block text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>{sub}</span>
       </span>
+      {checked && (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary-ink)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+      )}
       {soon && <Badge tone="soon" />}
     </button>
   )

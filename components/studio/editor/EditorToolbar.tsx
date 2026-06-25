@@ -2,10 +2,10 @@
 
 import { useTranslation } from 'react-i18next'
 
-export type EditorTool = 'select' | 'addHotspot'
+export type EditorTool = 'select' | 'hotspot' | 'tooltip' | 'text' | 'media'
 
-// Vertical tool palette on the canvas's left edge. Reuses the Hub
-// AnnotationToolbar's glass styling. Stateless — driven entirely by props.
+// Vertical tool palette on the canvas's left edge. Stateless — driven by props.
+// Select / Hotspot / Tooltip are sticky modes; Text / Media insert immediately.
 export default function EditorToolbar({
   tool,
   onTool,
@@ -28,27 +28,27 @@ export default function EditorToolbar({
       className="flex flex-col items-center gap-1 p-1.5 rounded-xl self-start"
       style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-md)' }}
     >
-      <ToolButton
-        active={tool === 'select'}
-        onClick={() => onTool('select')}
-        title={t('studio.toolSelect')}
-      >
-        {/* cursor */}
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M4 2l7 18 2.5-7.5L21 10z" />
-        </svg>
+      <ToolButton active={tool === 'select'} onClick={() => onTool('select')} title={t('studio.toolSelect')}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4 2l7 18 2.5-7.5L21 10z" /></svg>
       </ToolButton>
 
-      <ToolButton
-        active={tool === 'addHotspot'}
-        onClick={() => onTool('addHotspot')}
-        title={t('studio.toolAddHotspot')}
-      >
-        {/* target */}
+      <ToolButton active={tool === 'hotspot'} onClick={() => onTool('hotspot')} title={t('studio.elemHotspot')}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <circle cx="12" cy="12" r="8" />
           <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
         </svg>
+      </ToolButton>
+
+      <ToolButton active={tool === 'tooltip'} onClick={() => onTool('tooltip')} title={t('studio.elemTooltip')}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" /></svg>
+      </ToolButton>
+
+      <ToolButton active={tool === 'text'} onClick={() => onTool('text')} title={t('studio.elemTextModal')}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16" /></svg>
+      </ToolButton>
+
+      <ToolButton active={tool === 'media'} onClick={() => onTool('media')} title={t('studio.elemMediaModal')}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="14" rx="2" /><path d="m9 9 4 3-4 3z" /></svg>
       </ToolButton>
 
       <div className="w-7 h-px my-0.5" style={{ background: 'var(--border)' }} />

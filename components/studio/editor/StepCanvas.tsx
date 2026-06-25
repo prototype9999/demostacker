@@ -2,9 +2,11 @@
 
 import { useRef, useState, useCallback } from 'react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { DemoStep, StepElement, ElementCard } from '@/lib/studio/types'
+import { elementKind, isRegionElement } from '@/lib/studio/types'
 import type { EditorTool } from './EditorToolbar'
-import { ElementCardView } from '@/components/studio/player/ElementOverlay'
+import { ElementCardView, ModalView, rgba } from '@/components/studio/player/ElementOverlay'
 
 type Rect = { x: number; y: number; w: number; h: number }
 type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
@@ -15,17 +17,21 @@ type Interaction =
   | { mode: 'resizing'; id: string; handle: Handle; orig: Rect }
 
 const MIN = 0.02
+const SEL = '#8b5cf6' // violet selection chrome
 const HANDLES: Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 
 // Renders a step's screenshot and lets the user draw, select, move and resize
-// on-screen elements. Geometry is stored normalized (0..1).
+// on-screen elements. Geometry is stored normalized (0..1). Region elements
+// (hotspot / tooltip) anchor to the canvas; modal elements render centered.
 export default function StepCanvas({
   step,
   tool,
   selectedElementId,
   onSelectElement,
   onChange,
+  onDeleteElement,
+  onEditElement,
   cardOverlay,
 }: {
   step: DemoStep
@@ -33,6 +39,8 @@ export default function StepCanvas({
   selectedElementId: string | null
   onSelectElement: (id: string | null) => void
   onChange: (step: DemoStep) => void
+  onDeleteElement: (id: string) => void
+  onEditElement: (id: string) => void
   /** Demo-level card previews (welcome / exit / tour) drawn over the screenshot. */
   cardOverlay?: ReactNode
 }) {
@@ -40,6 +48,7 @@ export default function StepCanvas({
   const [draft, setDraft] = useState<Rect | null>(null)
   const [live, setLive] = useState<{ id: string; rect: Rect } | null>(null)
   const interaction = useRef<Interaction | null>(null)
+  const drawMode = tool === 'hotspot' || tool === 'tooltip'
 
   const toNorm = useCallback((e: React.MouseEvent) => {
     const rect = ref.current!.getBoundingClientRect()
@@ -78,21 +87,23 @@ export default function StepCanvas({
         const el = step.hotspots.find((h) => h.id === elId)
         if (el) {
           onSelectElement(el.id)
-          interaction.current = {
-            mode: 'moving',
-            id: el.id,
-            grab: { dx: p.x - el.x, dy: p.y - el.y },
-            orig: { x: el.x, y: el.y, w: el.w, h: el.h },
-            moved: false,
-            sx: e.clientX,
-            sy: e.clientY,
+          if (isRegionElement(el)) {
+            interaction.current = {
+              mode: 'moving',
+              id: el.id,
+              grab: { dx: p.x - el.x, dy: p.y - el.y },
+              orig: { x: el.x, y: el.y, w: el.w, h: el.h },
+              moved: false,
+              sx: e.clientX,
+              sy: e.clientY,
+            }
           }
         }
         return
       }
 
       // Empty canvas
-      if (tool === 'addHotspot') {
+      if (drawMode) {
         interaction.current = { mode: 'drawing', start: p }
         setDraft({ x: p.x, y: p.y, w: 0, h: 0 })
         onSelectElement(null)
@@ -100,7 +111,7 @@ export default function StepCanvas({
         onSelectElement(null)
       }
     },
-    [toNorm, tool, step.hotspots, selectedElementId, onSelectElement],
+    [toNorm, drawMode, step.hotspots, selectedElementId, onSelectElement],
   )
 
   const onMouseMove = useCallback(
@@ -146,7 +157,17 @@ export default function StepCanvas({
     interaction.current = null
 
     if (it?.mode === 'drawing' && draft && draft.w > 0.01 && draft.h > 0.01) {
-      const el: StepElement = { type: 'beacon', id: crypto.randomUUID(), ...draft, label: '', clickAdvance: false }
+      const isTooltip = tool === 'tooltip'
+      const el: StepElement = {
+        type: isTooltip ? 'tooltip' : 'hotspot',
+        id: crypto.randomUUID(),
+        ...draft,
+        label: '',
+        clickAdvance: false,
+        color: '#FA7A05',
+        beaconStyle: 'pulse',
+        ...(isTooltip ? { card: { showNext: false, title: '', body: '' } } : {}),
+      }
       onChange({ ...step, hotspots: [...step.hotspots, el] })
       onSelectElement(el.id)
     } else if (it && (it.mode === 'moving' || it.mode === 'resizing') && live) {
@@ -161,7 +182,7 @@ export default function StepCanvas({
     }
     setDraft(null)
     setLive(null)
-  }, [draft, live, step, onChange, onSelectElement])
+  }, [draft, live, step, tool, onChange, onSelectElement])
 
   // Inline-edit the selected beacon's callout text from the on-canvas preview.
   const updateCard = useCallback(
@@ -174,12 +195,15 @@ export default function StepCanvas({
     [step, onChange],
   )
 
+  const regionEls = step.hotspots.filter(isRegionElement)
+  const modalEl = step.hotspots.find((el) => !isRegionElement(el))
+
   return (
     <div className="flex items-center justify-center h-full p-4 overflow-auto" style={{ background: 'var(--bg)' }}>
       <div
         ref={ref}
         className="relative select-none"
-        style={{ cursor: tool === 'addHotspot' ? 'crosshair' : 'default', maxWidth: '100%' }}
+        style={{ cursor: drawMode ? 'crosshair' : 'default', maxWidth: '100%' }}
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}
         onMouseUp={onMouseUp}
@@ -194,12 +218,12 @@ export default function StepCanvas({
           style={{ boxShadow: '0 4px 24px rgba(0,0,0,0.2)' }}
         />
 
-        {step.hotspots.map((el) => {
+        {/* Region elements: pulsing highlight + beacon dot + selection chrome */}
+        {regionEls.map((el) => {
           const r = rectOf(el)
           const selected = el.id === selectedElementId
-          const hasCard = !!(el.card?.title || el.card?.body)
           const accent = el.color || '#FA7A05'
-          const round = el.beaconStyle === 'marker' ? 999 : 6
+          const style = el.beaconStyle ?? 'pulse'
           return (
             <div
               key={el.id}
@@ -210,10 +234,9 @@ export default function StepCanvas({
                 top: `${r.y * 100}%`,
                 width: `${r.w * 100}%`,
                 height: `${r.h * 100}%`,
-                borderRadius: round,
-                border: `2px solid ${accent}`,
-                background: hexToRgba(accent, selected ? 0.18 : 0.12),
-                boxShadow: selected ? `0 0 0 4px ${hexToRgba(accent, 0.18)}` : 'none',
+                borderRadius: 14,
+                border: `2.5px solid ${rgba(accent, 0.85)}`,
+                background: rgba(accent, 0.07),
                 cursor: 'move',
                 zIndex: selected ? 10 : 1,
               }}
@@ -227,48 +250,42 @@ export default function StepCanvas({
                   {el.label}
                 </span>
               )}
-              {hasCard && (
-                <span className="absolute -top-2 -right-2 text-[10px] pointer-events-none" title="Has card">💬</span>
-              )}
+              {/* beacon dot (bottom-right) */}
+              <span data-element={el.id} className="absolute pointer-events-none" style={{ right: -9, bottom: -9, width: 18, height: 18 }}>
+                <span
+                  className="absolute rounded-full"
+                  style={
+                    style === 'outline'
+                      ? { inset: 0, background: '#fff', border: `3px solid ${accent}` }
+                      : { inset: 0, background: accent, boxShadow: `0 0 0 4px ${rgba(accent, 0.22)}` }
+                  }
+                />
+              </span>
 
-              {selected &&
-                HANDLES.map((hd) => (
-                  <span
-                    key={hd}
-                    data-handle={hd}
-                    className="absolute bg-white rounded-sm"
-                    style={{
-                      width: 10,
-                      height: 10,
-                      border: '1.5px solid #F47B20',
-                      ...handlePosition(hd),
-                      cursor: handleCursor(hd),
-                      zIndex: 20,
-                    }}
-                  />
-                ))}
+              {selected && <SelectionChrome onEdit={() => onEditElement(el.id)} onDelete={() => onDeleteElement(el.id)} />}
             </div>
           )
         })}
 
         {draft && (
           <div
-            className="absolute rounded-md pointer-events-none"
+            className="absolute pointer-events-none"
             style={{
               left: `${draft.x * 100}%`,
               top: `${draft.y * 100}%`,
               width: `${draft.w * 100}%`,
               height: `${draft.h * 100}%`,
-              border: '2px dashed #F47B20',
-              background: 'rgba(244,123,32,0.1)',
+              borderRadius: 14,
+              border: `2px dashed ${SEL}`,
+              background: 'rgba(139,92,246,0.08)',
             }}
           />
         )}
 
-        {/* Editable callout preview for the selected beacon that has a card. */}
+        {/* Editable callout preview for the selected region element that has a card. */}
         {(() => {
           const sel = selectedElementId ? step.hotspots.find((h) => h.id === selectedElementId) : null
-          if (!sel || !sel.card) return null
+          if (!sel || !sel.card || !isRegionElement(sel)) return null
           const r = rectOf(sel)
           const manual = sel.card.x != null && sel.card.y != null
           return (
@@ -285,6 +302,23 @@ export default function StepCanvas({
           )
         })()}
 
+        {/* Modal element preview (media / text), centered over the screenshot */}
+        {modalEl && (
+          <div
+            data-element={modalEl.id}
+            onMouseDown={(e) => { e.stopPropagation(); onSelectElement(modalEl.id) }}
+            className="absolute inset-0"
+            style={{ zIndex: 12 }}
+          >
+            <ModalView element={modalEl} onAdvance={() => {}} editable />
+            {modalEl.id === selectedElementId && (
+              <div className="absolute" style={{ top: 12, right: 12 }}>
+                <FloatingActions onEdit={() => onEditElement(modalEl.id)} onDelete={() => onDeleteElement(modalEl.id)} />
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Demo-level card previews (welcome / exit / tour), aligned to the screenshot. */}
         {cardOverlay}
       </div>
@@ -292,12 +326,71 @@ export default function StepCanvas({
   )
 }
 
-// Tint a hex colour to an rgba() string. Falls back to brand orange on bad input.
-function hexToRgba(hex: string, alpha: number): string {
-  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
-  if (!m) return `rgba(250,122,5,${alpha})`
-  const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16))
-  return `rgba(${r},${g},${b},${alpha})`
+// The selected-region chrome: dashed frame, corner brackets, resize handles,
+// a (decorative) rotate handle, and the floating edit / delete actions.
+function SelectionChrome({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+  return (
+    <>
+      {/* dashed selection frame */}
+      <span className="absolute pointer-events-none" style={{ inset: -5, borderRadius: 16, border: `1.5px dashed ${SEL}` }} />
+
+      {/* corner focus brackets */}
+      {(['nw', 'ne', 'sw', 'se'] as const).map((c) => (
+        <span key={c} className="absolute pointer-events-none" style={bracketStyle(c)} />
+      ))}
+
+      {/* resize handles */}
+      {HANDLES.map((hd) => (
+        <span
+          key={hd}
+          data-handle={hd}
+          className="absolute rounded-sm"
+          style={{ width: 10, height: 10, background: '#fff', border: `1.5px solid ${SEL}`, ...handlePosition(hd), cursor: handleCursor(hd), zIndex: 20 }}
+        />
+      ))}
+
+      {/* decorative rotate handle */}
+      <span
+        className="absolute grid place-items-center rounded-full pointer-events-none"
+        style={{ top: -26, right: -10, width: 20, height: 20, background: '#fff', border: `1.5px solid ${SEL}`, color: SEL }}
+      >
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 3v5h-5" /></svg>
+      </span>
+
+      {/* floating edit / delete */}
+      <div className="absolute" style={{ top: -2, right: -44, zIndex: 30 }}>
+        <FloatingActions onEdit={onEdit} onDelete={onDelete} />
+      </div>
+    </>
+  )
+}
+
+function FloatingActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+  const { t } = useTranslation()
+  const stop = (e: React.MouseEvent) => { e.stopPropagation(); e.preventDefault() }
+  return (
+    <div className="flex flex-col gap-1 p-1 rounded-lg" style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-md)' }}>
+      <button onMouseDown={stop} onClick={onEdit} className="w-7 h-7 grid place-items-center rounded-md" style={{ color: 'var(--text)' }} title={t('studio.editElement')}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+      </button>
+      <button onMouseDown={stop} onClick={onDelete} className="w-7 h-7 grid place-items-center rounded-md" style={{ color: '#dc2626' }} title={t('studio.delete')}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>
+      </button>
+    </div>
+  )
+}
+
+function bracketStyle(c: 'nw' | 'ne' | 'sw' | 'se'): React.CSSProperties {
+  const len = 14
+  const off = -9
+  const base: React.CSSProperties = { width: len, height: len, borderColor: '#5b5b66', borderStyle: 'solid', borderWidth: 0 }
+  const map: Record<typeof c, React.CSSProperties> = {
+    nw: { top: off, left: off, borderTopWidth: 2.5, borderLeftWidth: 2.5, borderTopLeftRadius: 4 },
+    ne: { top: off, right: off, borderTopWidth: 2.5, borderRightWidth: 2.5, borderTopRightRadius: 4 },
+    sw: { bottom: off, left: off, borderBottomWidth: 2.5, borderLeftWidth: 2.5, borderBottomLeftRadius: 4 },
+    se: { bottom: off, right: off, borderBottomWidth: 2.5, borderRightWidth: 2.5, borderBottomRightRadius: 4 },
+  }
+  return { ...base, ...map[c] }
 }
 
 function handlePosition(h: Handle): React.CSSProperties {

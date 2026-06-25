@@ -3,8 +3,9 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DemoStep, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
+import { elementKind } from '@/lib/studio/types'
 import { groupSteps } from '@/lib/studio/sections'
-import { Beacon, ElementCardView, TravelingDot, IntroOverlay, ExitOverlay } from './ElementOverlay'
+import { Beacon, ElementCardView, ModalView, IntroOverlay, ExitOverlay } from './ElementOverlay'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 
@@ -109,14 +110,11 @@ export default function DemoPlayer({
   const aspect = step.image_width && step.image_height ? `${step.image_width}/${step.image_height}` : undefined
   const introVisible = !!intro?.enabled && !started && index === 0
 
-  // Anchor (post-zoom, fraction of the frame) of the step's primary element.
-  const primary = step.hotspots[0]
-  const dot = primary
-    ? {
-        ax: clamp((primary.x + primary.w / 2) * zoom.scale + zoom.tx / 100, 0, 1),
-        ay: clamp((primary.y + primary.h / 2) * zoom.scale + zoom.ty / 100, 0, 1),
-      }
-    : null
+  // A centered modal element (media / text) takes over the step until dismissed.
+  const modalEl = step.hotspots.find((el) => {
+    const k = elementKind(el)
+    return k === 'mediaModal' || k === 'textModal'
+  })
 
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>
@@ -152,9 +150,8 @@ export default function DemoPlayer({
             </div>
           </div>
 
-          {/* Overlay layer: NOT zoomed and NOT clipped — traveling dot + crisp cards. */}
+          {/* Overlay layer: NOT zoomed and NOT clipped — crisp callout cards. */}
           <div className="absolute inset-0 pointer-events-none">
-            {dot && !introVisible && !ended && <TravelingDot ax={dot.ax} ay={dot.ay} />}
             {!introVisible && !ended &&
               step.hotspots.map((el) => {
                 const manual = el.card?.x != null && el.card?.y != null
@@ -167,6 +164,9 @@ export default function DemoPlayer({
                 return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} manual={manual} onAdvance={advance} />
               })}
           </div>
+
+          {/* Media / text modal — centered over the step */}
+          {modalEl && !introVisible && !ended && <ModalView element={modalEl} onAdvance={advance} />}
 
           {/* Welcome card */}
           {introVisible && intro && <IntroOverlay intro={intro} onStart={() => setStarted(true)} />}

@@ -3,36 +3,95 @@
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { StepElement, IntroCard, ExitCard, ElementCard } from '@/lib/studio/types'
+import { elementKind, isRegionElement } from '@/lib/studio/types'
 import EditableText from '@/components/studio/EditableText'
 
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
 
-// Subtle, static region highlight. The pulsing "alive" cue is carried by the
-// TravelingDot (below) so the highlight itself stays calm and readable.
+/** Tint a hex colour to an rgba() string; falls back to brand orange. */
+export function rgba(hex: string | undefined, alpha: number): string {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex ?? '')
+  if (!m) return `rgba(250,122,5,${alpha})`
+  const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16))
+  return `rgba(${r},${g},${b},${alpha})`
+}
+
+/** Convert a YouTube/Vimeo watch URL to an embeddable iframe src; else null. */
+export function videoEmbedUrl(url: string): string | null {
+  try {
+    const u = new URL(url)
+    const host = u.hostname.replace(/^www\./, '')
+    if (host === 'youtube.com' || host === 'm.youtube.com') {
+      const id = u.searchParams.get('v')
+      return id ? `https://www.youtube.com/embed/${id}` : null
+    }
+    if (host === 'youtu.be') return `https://www.youtube.com/embed${u.pathname}`
+    if (host === 'vimeo.com') return `https://player.vimeo.com/video${u.pathname}`
+    return null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The styled beacon dot that sits on a region highlight. `beaconStyle` selects
+ * the treatment: pulse (animated ring), solid (static glow), outline (hollow).
+ */
+export function BeaconDot({ accent, style }: { accent: string; style: 'pulse' | 'solid' | 'outline' }) {
+  return (
+    <span className="absolute" style={{ right: -9, bottom: -9, width: 18, height: 18 }}>
+      {style === 'pulse' && (
+        <span className="absolute inset-0 rounded-full" style={{ background: accent, animation: 'studio-dot-ring 1.8s ease-out infinite' }} />
+      )}
+      <span
+        className="absolute rounded-full"
+        style={
+          style === 'outline'
+            ? { inset: 0, background: '#fff', border: `3px solid ${accent}` }
+            : { inset: 0, background: accent, boxShadow: `0 0 0 4px ${rgba(accent, 0.22)}` }
+        }
+      />
+      <style jsx>{`
+        @keyframes studio-dot-ring { 0% { transform: scale(0.6); opacity: 0.5; } 100% { transform: scale(2.4); opacity: 0; } }
+      `}</style>
+    </span>
+  )
+}
+
+// Region highlight (hotspot / tooltip): a softly-pulsing rounded frame that draws
+// the viewer's attention to an on-screen area, with a styled beacon dot at the
+// corner. Modal element types render via ModalView instead.
 export function Beacon({ element, onAdvance }: { element: StepElement; onAdvance: () => void }) {
+  if (!isRegionElement(element)) return null
   const clickable = element.clickAdvance
+  const accent = element.color || '#FA7A05'
+  const style = element.beaconStyle ?? 'pulse'
   return (
     <div
-      className="absolute rounded-md"
+      className="absolute"
       onClick={clickable ? onAdvance : undefined}
       style={{
         left: `${element.x * 100}%`,
         top: `${element.y * 100}%`,
         width: `${element.w * 100}%`,
         height: `${element.h * 100}%`,
-        border: '2px solid rgba(250, 122, 5,0.7)',
-        background: 'rgba(250, 122, 5,0.08)',
+        borderRadius: 14,
+        border: `2.5px solid ${rgba(accent, 0.85)}`,
+        background: rgba(accent, 0.06),
         cursor: clickable ? 'pointer' : 'default',
-      }}
+        animation: 'studio-area-pulse 2.1s ease-in-out infinite',
+        ['--ds-glow' as string]: rgba(accent, 0.2),
+      } as React.CSSProperties}
     >
       {element.label && (
         <span
           className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white whitespace-nowrap"
-          style={{ background: '#FA7A05' }}
+          style={{ background: accent }}
         >
           {element.label}
         </span>
       )}
+      <BeaconDot accent={accent} style={style} />
     </div>
   )
 }
@@ -125,6 +184,18 @@ export function ElementCardView({
   }
   const hasWidth = card.w != null
 
+  // Tooltips render as a coloured bubble (driven by the element accent) with a
+  // tail pointing back at the beacon; hotspot cards stay the neutral navy panel.
+  const kind = elementKind(element)
+  const bubble = kind === 'tooltip' ? (element.color || '#FA7A05') : '#14213D'
+  // The tail sits on the card edge nearest the anchor (only for auto placement).
+  const tailStyle: Record<CardSide, React.CSSProperties> = {
+    bottom: { top: -6, left: '50%', marginLeft: -6 },
+    top: { bottom: -6, left: '50%', marginLeft: -6 },
+    right: { left: -6, top: '50%', marginTop: -6 },
+    left: { right: -6, top: '50%', marginTop: -6 },
+  }
+
   // Drag the header grip to reposition (switches the card to manual placement).
   const beginMove = (e: React.MouseEvent) => {
     if (!editable || !containerRef?.current || !cardRef.current) return
@@ -175,11 +246,18 @@ export function ElementCardView({
         transform: manual ? 'none' : transforms[side],
         width: hasWidth ? `${card.w! * 100}%` : undefined,
         maxWidth: hasWidth ? 'none' : 260,
-        background: '#14213D',
+        background: bubble,
         color: '#fff',
         animation: editable ? 'none' : 'studio-card-breathe 2.6s ease-in-out infinite',
       }}
     >
+      {!manual && (
+        <span
+          aria-hidden
+          className="absolute"
+          style={{ width: 12, height: 12, background: bubble, transform: 'rotate(45deg)', ...tailStyle[side] }}
+        />
+      )}
       {editable && (
         <>
           {/* Drag grip + reset-to-auto */}
@@ -246,8 +324,8 @@ export function ElementCardView({
       {card.showNext && (
         <button
           onClick={editable ? undefined : onAdvance}
-          className="mt-2.5 px-3 py-1.5 rounded-md text-xs font-semibold text-white"
-          style={{ background: '#FA7A05' }}
+          className="mt-2.5 px-3 py-1.5 rounded-md text-xs font-semibold"
+          style={kind === 'tooltip' ? { background: '#fff', color: bubble } : { background: '#FA7A05', color: '#fff' }}
         >
           {t('studio.next')} ›
         </button>
@@ -259,6 +337,97 @@ export function ElementCardView({
         }
       `}</style>
     </div>
+  )
+}
+
+/** Dimmed full-step backdrop used by the modal element overlays. */
+function Centered({ editable, children }: { editable?: boolean; children: React.ReactNode }) {
+  return (
+    <div
+      className={`absolute inset-0 z-30 flex items-center justify-center ${editable ? 'pointer-events-none' : 'pointer-events-auto'}`}
+      style={{ background: 'rgba(6,10,18,0.55)', backdropFilter: 'blur(2px)' }}
+    >
+      <div className={editable ? 'pointer-events-auto' : ''} onMouseDown={editable ? (e) => e.stopPropagation() : undefined}>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** The "Generate with AI / Upload Manually" placeholder for an empty media modal. */
+function MediaPlaceholder() {
+  const { t } = useTranslation()
+  const Card = ({ icon, label, soon }: { icon: React.ReactNode; label: string; soon?: boolean }) => (
+    <div className="flex-1 rounded-xl flex flex-col items-center justify-center gap-2 p-5 text-center" style={{ background: '#fff', border: '1px solid var(--border)' }}>
+      <span style={{ color: 'var(--primary-ink)' }}>{icon}</span>
+      <span className="text-[13px] font-semibold" style={{ color: 'var(--text)' }}>{label}</span>
+      {soon && <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full" style={{ background: 'var(--surface)', color: 'var(--text-dim)', border: '1px solid var(--border)' }}>{t('studio.soon')}</span>}
+    </div>
+  )
+  return (
+    <div className="absolute inset-0 flex items-center gap-3 p-4" style={{ background: 'var(--panel-2)' }}>
+      <Card soon icon={<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="m8 13 2.5-3 3 4 2-2.5L19 17H5z" /><path d="M16 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" /></svg>} label={t('studio.generateAi')} />
+      <span className="text-[11px] font-bold px-2 py-1 rounded-full" style={{ background: 'var(--panel)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{t('studio.orDivider')}</span>
+      <Card icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>} label={t('studio.uploadManually')} />
+    </div>
+  )
+}
+
+/**
+ * Centered overlay for the modal element types (media modal / text modal).
+ * Shown over the step; the action button advances. Region types use Beacon.
+ */
+export function ModalView({ element, onAdvance, editable }: { element: StepElement; onAdvance: () => void; editable?: boolean }) {
+  const { t } = useTranslation()
+  const kind = elementKind(element)
+  if (kind !== 'mediaModal' && kind !== 'textModal') return null
+  const modal = element.modal ?? {}
+  const accent = element.color || '#FA7A05'
+  const title = modal.title?.trim() || t('studio.yourTitleHere')
+  const body = modal.body?.trim() || t('studio.explainBenefit')
+  const button = modal.button?.trim() || t('studio.done')
+
+  if (kind === 'textModal') {
+    return (
+      <Centered editable={editable}>
+        <div className="rounded-2xl p-7 max-w-lg text-center mx-4" style={{ background: '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
+          <div className="text-xl font-bold mb-2">{title}</div>
+          <div className="text-sm leading-relaxed mb-5" style={{ color: 'rgba(255,255,255,0.82)' }}>{body}</div>
+          <button onClick={editable ? undefined : onAdvance} className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ background: accent }}>{button}</button>
+        </div>
+      </Centered>
+    )
+  }
+
+  const media = element.media
+  const embed = media?.kind === 'video' && media.url ? videoEmbedUrl(media.url) : null
+  return (
+    <Centered editable={editable}>
+      <div className="rounded-2xl overflow-hidden mx-4 w-[min(100%,40rem)]" style={{ background: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
+        <div className="relative" style={{ aspectRatio: '16 / 9', background: 'var(--panel-2)' }}>
+          {media?.url ? (
+            media.kind === 'video' ? (
+              embed ? (
+                // eslint-disable-next-line jsx-a11y/iframe-has-title
+                <iframe src={embed} className="w-full h-full" allow="autoplay; fullscreen; picture-in-picture" />
+              ) : (
+                <video src={media.url} controls className="w-full h-full object-cover" />
+              )
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={media.url} alt="" className="w-full h-full" style={{ objectFit: 'cover', transform: `scale(${(media.fill ?? 100) / 100})` }} />
+            )
+          ) : (
+            <MediaPlaceholder />
+          )}
+        </div>
+        <div className="p-6 text-center" style={{ background: accent, color: '#fff' }}>
+          <div className="text-xl font-extrabold mb-1.5">{title}</div>
+          <div className="text-sm mb-4" style={{ color: 'rgba(255,255,255,0.92)' }}>{body}</div>
+          <button onClick={editable ? undefined : onAdvance} className="px-6 py-2.5 rounded-lg text-sm font-bold" style={{ background: '#fff', color: '#14213D' }}>{button}</button>
+        </div>
+      </div>
+    </Centered>
   )
 }
 

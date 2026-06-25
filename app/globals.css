@@ -441,3 +441,9 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
   .cs-app .acct-grid { grid-template-columns: 1fr; }
   .cs-app .form-row { grid-template-columns: 1fr; }
 }
+
+/* Demo-editor region highlight: a soft attention pulse driven by --ds-glow. */
+@keyframes studio-area-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50%      { box-shadow: 0 0 0 6px var(--ds-glow, rgba(250, 122, 5, 0.2)); }
+}

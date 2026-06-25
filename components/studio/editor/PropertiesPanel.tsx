@@ -1,15 +1,20 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Demo, DemoStep, StepElement, ElementCard } from '@/lib/studio/types'
+import type { Demo, DemoStep, StepElement, ElementCard, ElementType } from '@/lib/studio/types'
+import { elementKind } from '@/lib/studio/types'
 
 const COLORS = ['#FA7A05', '#14213D', '#0d9488', '#e11d48', '#7c3aed']
-const STYLES: NonNullable<StepElement['beaconStyle']>[] = ['pulse', 'ring', 'marker']
+const STYLES: NonNullable<StepElement['beaconStyle']>[] = ['pulse', 'solid', 'outline']
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 
+// Maps the 4 Type-toggle labels to concrete element `type` values.
+const TYPE_MAP: Record<string, ElementType> = { hotspot: 'hotspot', tooltip: 'tooltip', text: 'textModal', media: 'mediaModal' }
+
 // Right-panel inspector for annotation (step) mode. Collapsible Demo / Step /
-// Element / Card / Interaction sections over the active step + selected element.
+// Element / (Media / Content) / Card / Interaction sections that adapt to the
+// selected element's type.
 export default function PropertiesPanel({
   demo,
   step,
@@ -17,6 +22,7 @@ export default function PropertiesPanel({
   onChangeStep,
   onSelectElement,
   onPatchMeta,
+  onUploadMedia,
 }: {
   demo: Demo
   step: DemoStep | undefined
@@ -24,9 +30,13 @@ export default function PropertiesPanel({
   onChangeStep: (step: DemoStep) => void
   onSelectElement: (id: string | null) => void
   onPatchMeta: (patch: Partial<Pick<Demo, 'title' | 'description' | 'tour'>>) => void
+  onUploadMedia?: (file: File) => Promise<string>
 }) {
   const { t } = useTranslation()
   const element = step?.hotspots.find((h) => h.id === selectedElementId)
+  const kind = element ? elementKind(element) : null
+  const isRegion = kind === 'hotspot' || kind === 'tooltip'
+  const isModal = kind === 'mediaModal' || kind === 'textModal'
 
   const updateElement = (patch: Partial<StepElement>) => {
     if (!step || !element) return
@@ -36,6 +46,23 @@ export default function PropertiesPanel({
     if (!element) return
     updateElement({ card: { ...(element.card ?? {}), ...patch } })
   }
+  const updateModal = (patch: Partial<NonNullable<StepElement['modal']>>) => {
+    if (!element) return
+    updateElement({ modal: { ...(element.modal ?? {}), ...patch } })
+  }
+
+  // Convert the selected element to a different type, seeding the fields it needs.
+  const convert = (label: string) => {
+    if (!element) return
+    const target = TYPE_MAP[label]
+    const patch: Partial<StepElement> = { type: target }
+    if (target === 'tooltip' && !element.card) patch.card = { showNext: false }
+    if ((target === 'textModal' || target === 'mediaModal') && !element.modal) patch.modal = { button: t('studio.done') }
+    if (target === 'mediaModal' && !element.media) patch.media = { kind: 'image', fill: 100 }
+    updateElement(patch)
+  }
+
+  const currentTypeLabel = kind === 'textModal' ? 'text' : kind === 'mediaModal' ? 'media' : (kind ?? 'hotspot')
 
   return (
     <div className="flex flex-col">
@@ -67,109 +94,212 @@ export default function PropertiesPanel({
       </Section>
 
       {/* Element */}
-      <Section title={t('studio.propElement')} icon="◎" defaultOpen>
+      <Section title={`${t('studio.propElement')}${kind ? ` · ${t(typeKey(kind))}` : ''}`} icon="◎" defaultOpen>
         {!step ? null : !element ? (
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('studio.drawHint')}</p>
         ) : (
           <>
             <Field label={t('studio.elementType')}>
               <Segmented
-                value="beacon"
-                options={[{ value: 'beacon', label: t('studio.elemHotspot') }, { value: 'tooltip', label: t('studio.elemTooltip'), disabled: true }, { value: 'text', label: t('studio.elemTextModal'), disabled: true }]}
-                onChange={() => {}}
+                value={currentTypeLabel}
+                options={[
+                  { value: 'hotspot', label: t('studio.elemHotspot') },
+                  { value: 'tooltip', label: t('studio.elemTooltip') },
+                  { value: 'text', label: t('studio.typeText') },
+                  { value: 'media', label: t('studio.typeMedia') },
+                ]}
+                onChange={convert}
               />
             </Field>
-            <Field label={t('studio.beaconStyle')}>
-              <Segmented
-                value={element.beaconStyle ?? 'pulse'}
-                options={STYLES.map((s) => ({ value: s, label: t(`studio.sty${s[0].toUpperCase()}${s.slice(1)}`) }))}
-                onChange={(v) => updateElement({ beaconStyle: v as StepElement['beaconStyle'] })}
-              />
-            </Field>
-            <Field label={t('studio.beaconColor')}>
-              <div className="flex gap-2">
-                {COLORS.map((c) => {
-                  const on = (element.color ?? '#FA7A05').toLowerCase() === c.toLowerCase()
-                  return (
-                    <button
-                      key={c}
-                      onClick={() => updateElement({ color: c })}
-                      className="w-6 h-6 rounded-full"
-                      style={{ background: c, border: on ? '2px solid var(--text)' : '2px solid transparent', boxShadow: on ? '0 0 0 2px var(--bg) inset' : 'none' }}
-                      aria-label={c}
-                    />
-                  )
-                })}
-              </div>
-            </Field>
-            <Field label={t('studio.beaconSize')}>
-              <Slider
-                value={Math.round(element.w * 100)}
-                min={3}
-                max={40}
-                onChange={(v) => {
-                  const newW = v / 100
-                  const ratio = element.h / element.w
-                  const cx = element.x + element.w / 2
-                  const cy = element.y + element.h / 2
-                  const newH = clamp(newW * ratio, 0.02, 1)
-                  updateElement({
-                    w: newW,
-                    h: newH,
-                    x: clamp(cx - newW / 2, 0, 1 - newW),
-                    y: clamp(cy - newH / 2, 0, 1 - newH),
-                  })
-                }}
-              />
-            </Field>
-            <Field label={t('studio.hotspotLabel')}>
-              <input className={inputCls} style={inputStyle} value={element.label ?? ''} onChange={(e) => updateElement({ label: e.target.value })} placeholder={t('studio.hotspotLabel')} />
-            </Field>
+
+            {isRegion && (
+              <>
+                <Field label={t('studio.beaconStyle')}>
+                  <StylePicker value={element.beaconStyle ?? 'pulse'} accent={element.color ?? '#FA7A05'} onChange={(v) => updateElement({ beaconStyle: v })} />
+                </Field>
+                <Field label={t('studio.beaconColor')}>
+                  <Swatches value={element.color ?? '#FA7A05'} onChange={(c) => updateElement({ color: c })} />
+                </Field>
+                <Field label={t('studio.beaconSize')}>
+                  <Slider
+                    value={Math.round(element.w * 100)}
+                    min={3}
+                    max={60}
+                    onChange={(v) => {
+                      const newW = v / 100
+                      const ratio = element.h / element.w
+                      const cx = element.x + element.w / 2
+                      const cy = element.y + element.h / 2
+                      const newH = clamp(newW * ratio, 0.02, 1)
+                      updateElement({ w: newW, h: newH, x: clamp(cx - newW / 2, 0, 1 - newW), y: clamp(cy - newH / 2, 0, 1 - newH) })
+                    }}
+                  />
+                </Field>
+                <Field label={t('studio.hotspotLabel')}>
+                  <input className={inputCls} style={inputStyle} value={element.label ?? ''} onChange={(e) => updateElement({ label: e.target.value })} placeholder={t('studio.hotspotLabel')} />
+                </Field>
+              </>
+            )}
+
+            {isModal && (
+              <Field label={t('studio.beaconColor')}>
+                <Swatches value={element.color ?? '#FA7A05'} onChange={(c) => updateElement({ color: c })} />
+              </Field>
+            )}
           </>
         )}
       </Section>
 
-      {/* Card */}
-      <Section title={t('studio.propCard')} icon="▭" defaultOpen>
-        {!element ? (
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('studio.selectStepToEdit')}</p>
-        ) : !element.card ? (
-          <button
-            onClick={() => updateCard({ showNext: true })}
-            className="px-3 py-2 rounded-md text-sm font-medium text-left"
-            style={{ background: 'var(--bg)', color: 'var(--primary-ink)', border: '1px dashed var(--border)' }}
-          >
-            + {t('studio.card')}
-          </button>
-        ) : (
-          <>
-            <Field label={t('studio.cardTitle')}>
-              <input className={inputCls} style={inputStyle} value={element.card.title ?? ''} onChange={(e) => updateCard({ title: e.target.value })} placeholder={t('studio.cardTitle')} />
-            </Field>
-            <Field label={t('studio.cardContent')}>
-              <textarea className={inputCls + ' resize-none'} style={inputStyle} rows={3} value={element.card.body ?? ''} onChange={(e) => updateCard({ body: e.target.value })} placeholder={t('studio.cardBody')} />
-            </Field>
-            <Toggle label={t('studio.showNextButton')} checked={element.card.showNext ?? false} onChange={(v) => updateCard({ showNext: v })} />
-            <button onClick={() => updateElement({ card: undefined })} className="text-xs text-left" style={{ color: 'var(--text-muted)' }}>✕ {t('studio.removeElement')}</button>
-          </>
-        )}
-      </Section>
+      {/* Media (media modal only) */}
+      {isModal && kind === 'mediaModal' && element && (
+        <Section title={t('studio.mediaTab')} icon="▣" defaultOpen>
+          <MediaEditor
+            media={element.media ?? { kind: 'image', fill: 100 }}
+            onChange={(m) => updateElement({ media: m })}
+            onUploadMedia={onUploadMedia}
+          />
+        </Section>
+      )}
 
-      {/* Interaction */}
-      <Section title={t('studio.propInteraction')} icon="⟳">
-        {!element ? (
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('studio.selectStepToEdit')}</p>
-        ) : (
-          <Toggle label={t('studio.clickToAdvance')} checked={element.clickAdvance ?? false} onChange={(v) => updateElement({ clickAdvance: v })} />
-        )}
-      </Section>
+      {/* Content (modal types) */}
+      {isModal && element && (
+        <Section title={t('studio.pageContent')} icon="¶" defaultOpen>
+          <Field label={t('studio.cardTitle')}>
+            <input className={inputCls} style={inputStyle} value={element.modal?.title ?? ''} onChange={(e) => updateModal({ title: e.target.value })} placeholder={t('studio.yourTitleHere')} />
+          </Field>
+          <Field label={t('studio.cardContent')}>
+            <textarea className={inputCls + ' resize-none'} style={inputStyle} rows={3} value={element.modal?.body ?? ''} onChange={(e) => updateModal({ body: e.target.value })} placeholder={t('studio.explainBenefit')} />
+          </Field>
+          <Field label={t('studio.cardButtonLabel')}>
+            <input className={inputCls} style={inputStyle} value={element.modal?.button ?? ''} onChange={(e) => updateModal({ button: e.target.value })} placeholder={t('studio.done')} />
+          </Field>
+        </Section>
+      )}
+
+      {/* Card (region only) */}
+      {isRegion && (
+        <Section title={t('studio.propCard')} icon="▭" defaultOpen>
+          {!element ? null : !element.card ? (
+            <button
+              onClick={() => updateCard({ showNext: true })}
+              className="px-3 py-2 rounded-md text-sm font-medium text-left"
+              style={{ background: 'var(--bg)', color: 'var(--primary-ink)', border: '1px dashed var(--border)' }}
+            >
+              + {t('studio.card')}
+            </button>
+          ) : (
+            <>
+              <Field label={t('studio.cardTitle')}>
+                <input className={inputCls} style={inputStyle} value={element.card.title ?? ''} onChange={(e) => updateCard({ title: e.target.value })} placeholder={t('studio.cardTitle')} />
+              </Field>
+              <Field label={t('studio.cardContent')}>
+                <textarea className={inputCls + ' resize-none'} style={inputStyle} rows={3} value={element.card.body ?? ''} onChange={(e) => updateCard({ body: e.target.value })} placeholder={t('studio.cardBody')} />
+              </Field>
+              <Toggle label={t('studio.showNextButton')} checked={element.card.showNext ?? false} onChange={(v) => updateCard({ showNext: v })} />
+              <button onClick={() => updateElement({ card: undefined })} className="text-xs text-left" style={{ color: 'var(--text-muted)' }}>✕ {t('studio.removeElement')}</button>
+            </>
+          )}
+        </Section>
+      )}
+
+      {/* Interaction (region only) */}
+      {isRegion && (
+        <Section title={t('studio.propInteraction')} icon="⟳">
+          {element && (
+            <Toggle label={t('studio.clickToAdvance')} checked={element.clickAdvance ?? false} onChange={(v) => updateElement({ clickAdvance: v })} />
+          )}
+        </Section>
+      )}
     </div>
   )
+}
+
+function typeKey(kind: ElementType): string {
+  return {
+    hotspot: 'studio.elemHotspot',
+    tooltip: 'studio.elemTooltip',
+    mediaModal: 'studio.elemMediaModal',
+    textModal: 'studio.elemTextModal',
+    leadForm: 'studio.elemLeadForm',
+  }[kind]
 }
 
 const inputCls = 'w-full px-2.5 py-2 rounded-md text-[13px]'
 const inputStyle = { background: 'var(--input-bg)', color: 'var(--text)', border: '1px solid var(--border)' } as const
 
+// ── Media editor (Image / Video tabs, URL + real upload + fill) ──────────────
+function MediaEditor({
+  media,
+  onChange,
+  onUploadMedia,
+}: {
+  media: NonNullable<StepElement['media']>
+  onChange: (m: NonNullable<StepElement['media']>) => void
+  onUploadMedia?: (file: File) => Promise<string>
+}) {
+  const { t } = useTranslation()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const isImage = media.kind === 'image'
+
+  const pickFile = async (file: File | undefined) => {
+    if (!file || !onUploadMedia) return
+    setBusy(true)
+    try {
+      const url = await onUploadMedia(file)
+      onChange({ ...media, url })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <Segmented
+        value={media.kind}
+        options={[{ value: 'image', label: t('studio.mediaImage') }, { value: 'video', label: t('studio.mediaVideo') }]}
+        onChange={(v) => onChange({ ...media, kind: v as 'image' | 'video' })}
+      />
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept={isImage ? 'image/*' : 'video/*'}
+        className="hidden"
+        onChange={(e) => pickFile(e.target.files?.[0])}
+      />
+      <button
+        onClick={() => fileRef.current?.click()}
+        disabled={busy || !onUploadMedia}
+        className="w-full px-4 py-5 rounded-xl text-center disabled:opacity-60"
+        style={{ border: '1.5px dashed var(--border)', background: 'var(--surface)', color: 'var(--text-muted)' }}
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-1.5" style={{ color: 'var(--text-dim)' }}><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
+        <div className="text-[12.5px] font-semibold" style={{ color: 'var(--text)' }}>{busy ? t('studio.uploadingStep') : t('studio.mediaUploadCta')}</div>
+        <div className="text-[11px] mt-0.5">{isImage ? t('studio.mediaImageHint') : t('studio.mediaVideoHint')}</div>
+      </button>
+
+      <Field label={t('studio.addViaUrl')}>
+        <input className={inputCls + ' mono'} style={inputStyle} value={media.url ?? ''} onChange={(e) => onChange({ ...media, url: e.target.value })} placeholder={t('studio.pasteUrl')} />
+      </Field>
+      {!isImage && <p className="text-[11px] -mt-1" style={{ color: 'var(--text-dim)' }}>{t('studio.videoUrlHint')}</p>}
+
+      {isImage && (
+        <Field label={t('studio.imageFill')}>
+          <Slider value={Math.round(media.fill ?? 100)} min={50} max={150} onChange={(v) => onChange({ ...media, fill: v })} />
+        </Field>
+      )}
+
+      <div className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z" /></svg>
+        {t('studio.orGenerateAi')}
+        <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full" style={{ background: 'var(--surface)', color: 'var(--text-dim)', border: '1px solid var(--border)' }}>{t('studio.soon')}</span>
+      </div>
+    </>
+  )
+}
+
+// ── Shared controls ──────────────────────────────────────────────────────────
 function Section({ title, icon, defaultOpen, children }: { title: string; icon: string; defaultOpen?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(!!defaultOpen)
   return (
@@ -206,7 +336,7 @@ function Segmented({ value, options, onChange }: { value: string; options: { val
             key={o.value}
             onClick={() => !o.disabled && onChange(o.value)}
             disabled={o.disabled}
-            className="flex-1 py-1.5 rounded text-[12px] font-semibold disabled:opacity-40"
+            className="flex-1 py-1.5 rounded text-[12px] font-semibold disabled:opacity-40 truncate px-1"
             style={{ background: on ? 'var(--panel)' : 'transparent', color: on ? 'var(--text)' : 'var(--text-muted)', boxShadow: on ? 'var(--sh-sm)' : 'none' }}
           >
             {o.label}
@@ -217,20 +347,64 @@ function Segmented({ value, options, onChange }: { value: string; options: { val
   )
 }
 
+// Pulse / Solid / Outline picker with little dot icons.
+function StylePicker({ value, accent, onChange }: { value: 'pulse' | 'solid' | 'outline'; accent: string; onChange: (v: 'pulse' | 'solid' | 'outline') => void }) {
+  const { t } = useTranslation()
+  const labels: Record<typeof STYLES[number], string> = { pulse: t('studio.styPulse'), solid: t('studio.stySolid'), outline: t('studio.styOutline') }
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {STYLES.map((s) => {
+        const on = s === value
+        return (
+          <button
+            key={s}
+            onClick={() => onChange(s)}
+            className="flex flex-col items-center gap-2 py-3 rounded-lg"
+            style={{ background: on ? 'var(--primary-soft)' : 'var(--bg)', border: `1px solid ${on ? 'var(--primary-border)' : 'var(--border)'}` }}
+          >
+            <span className="grid place-items-center" style={{ width: 22, height: 22 }}>
+              {s === 'pulse' && (
+                <span className="relative grid place-items-center" style={{ width: 22, height: 22 }}>
+                  <span className="absolute rounded-full" style={{ inset: 0, background: accent, opacity: 0.25 }} />
+                  <span className="rounded-full" style={{ width: 11, height: 11, background: accent }} />
+                </span>
+              )}
+              {s === 'solid' && <span className="rounded-full" style={{ width: 13, height: 13, background: accent }} />}
+              {s === 'outline' && <span className="rounded-full" style={{ width: 13, height: 13, border: `2.5px solid ${accent}` }} />}
+            </span>
+            <span className="text-[11px] font-semibold" style={{ color: on ? 'var(--primary-ink)' : 'var(--text-muted)' }}>{labels[s]}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function Swatches({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      {COLORS.map((c) => {
+        const on = value.toLowerCase() === c.toLowerCase()
+        return (
+          <button
+            key={c}
+            onClick={() => onChange(c)}
+            className="w-6 h-6 rounded-full"
+            style={{ background: c, border: on ? '2px solid var(--text)' : '2px solid transparent', boxShadow: on ? '0 0 0 2px var(--bg) inset' : 'none' }}
+            aria-label={c}
+          />
+        )
+      })}
+      <span className="mono text-[11px] ml-auto" style={{ color: 'var(--text-dim)' }}>{value.toUpperCase()}</span>
+    </div>
+  )
+}
+
 function Slider({ value, min, max, onChange }: { value: number; min: number; max: number; onChange: (v: number) => void }) {
-  const pct = ((value - min) / (max - min)) * 100
   return (
     <div className="flex items-center gap-3">
-      <input
-        type="range"
-        min={min}
-        max={max}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="flex-1"
-        style={{ accentColor: 'var(--primary)' }}
-      />
-      <span className="text-[12px] font-semibold w-9 text-right" style={{ color: 'var(--text-muted)' }}>{pct >= 0 ? `${value}%` : ''}</span>
+      <input type="range" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} className="flex-1" style={{ accentColor: 'var(--primary)' }} />
+      <span className="text-[12px] font-semibold w-10 text-right" style={{ color: 'var(--text-muted)' }}>{value}{max <= 60 ? '%' : '%'}</span>
     </div>
   )
 }

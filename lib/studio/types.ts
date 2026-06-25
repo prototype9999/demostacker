@@ -23,9 +23,9 @@ export interface ElementCard {
  * An on-screen element placed on a step's screenshot. All geometry is normalized
  * to the 0..1 range relative to the image so it renders at any display size.
  *
- * Modeled as a discriminated union on `type`. Only `beacon` ships today; future
- * variants (label / modal / media / leadform) extend ElementBase with their own
- * `type` and the renderer/inspector switch on it.
+ * `type` selects the element behaviour. Region types (hotspot / tooltip) anchor
+ * to the x/y/w/h area; modal types (mediaModal / textModal / leadForm) render as
+ * centered overlays. `'beacon'` is the legacy value for `'hotspot'`.
  */
 interface ElementBase {
   id: string
@@ -38,20 +38,52 @@ interface ElementBase {
   clickAdvance?: boolean
 }
 
-export interface BeaconElement extends ElementBase {
-  type: 'beacon'
-  label?: string // short pill label shown on the beacon
-  /** Accent colour for the beacon outline/fill (hex). Defaults to brand orange. */
-  color?: string
-  /** Visual treatment of the beacon. Defaults to 'pulse'. */
-  beaconStyle?: 'pulse' | 'ring' | 'marker'
+export type ElementType = 'hotspot' | 'tooltip' | 'mediaModal' | 'textModal' | 'leadForm'
+
+/** Media payload for a media modal. */
+export interface ElementMedia {
+  kind: 'image' | 'video'
+  url?: string
+  /** Object-fit cover scale as a percentage (0..100+). Defaults to 100. */
+  fill?: number
 }
 
-export type StepElement = BeaconElement
-export type ElementType = StepElement['type']
+/** Title / body / button copy for the modal element types. */
+export interface ElementModal {
+  title?: string
+  body?: string
+  button?: string
+}
 
-/** @deprecated use BeaconElement / StepElement. Kept so older imports compile. */
-export type Hotspot = BeaconElement
+export interface StepElement extends ElementBase {
+  /** `'beacon'` is accepted for backwards-compatibility and means `'hotspot'`. */
+  type: ElementType | 'beacon'
+  label?: string // short pill label shown on the beacon
+  /** Accent colour for the highlight/beacon (hex). Defaults to brand orange. */
+  color?: string
+  /** Beacon dot treatment. Defaults to 'pulse'. */
+  beaconStyle?: 'pulse' | 'solid' | 'outline'
+  /** Media payload (mediaModal). */
+  media?: ElementMedia
+  /** Title / body / button copy (mediaModal, textModal). */
+  modal?: ElementModal
+}
+
+/** @deprecated use StepElement. Kept so older imports compile. */
+export type BeaconElement = StepElement
+/** @deprecated use StepElement / BeaconElement. Kept so older imports compile. */
+export type Hotspot = StepElement
+
+/** Normalize the legacy `'beacon'` value to `'hotspot'`. */
+export function elementKind(el: StepElement): ElementType {
+  return el.type === 'beacon' ? 'hotspot' : el.type
+}
+
+/** Region types anchor to x/y/w/h; modal types render centered. */
+export function isRegionElement(el: StepElement): boolean {
+  const k = elementKind(el)
+  return k === 'hotspot' || k === 'tooltip'
+}
 
 /** A named, editor-only grouping of steps ("Chapter 1"). */
 export interface SectionMeta {

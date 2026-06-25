@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { getDemo, listDemos, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
+import { uploadElementMedia } from '@/lib/studio/storage'
 import { reflowSteps } from '@/lib/studio/sections'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
@@ -174,28 +175,57 @@ function Editor() {
     setSelectedElementId(null)
   }, [activeStep, selectedElementId, updateStep])
 
-  // Add element from the top-bar dropdown. Hotspot arms the draw tool; the
-  // callout-bearing types drop a centered beacon with an editable card.
-  const addElement = useCallback(
-    (kind: AddElementKind) => {
-      setPageMode(null)
-      if (kind === 'hotspot') {
-        setTool('addHotspot')
-        return
-      }
+  // Drop a centered modal element (media / text) onto the active step.
+  const insertModal = useCallback(
+    (type: 'mediaModal' | 'textModal') => {
       if (!activeStep) return
       const el: StepElement = {
-        type: 'beacon',
+        type,
         id: crypto.randomUUID(),
-        x: 0.4, y: 0.4, w: 0.18, h: 0.12,
-        label: '',
-        clickAdvance: false,
-        card: { showNext: true, title: '', body: '' },
+        x: 0.2, y: 0.18, w: 0.6, h: 0.64,
+        color: '#FA7A05',
+        modal: { title: '', body: '', button: t('studio.done') },
+        ...(type === 'mediaModal' ? { media: { kind: 'image', fill: 100 } } : {}),
       }
       updateStep({ ...activeStep, hotspots: [...activeStep.hotspots, el] })
       setSelectedElementId(el.id)
     },
+    [activeStep, updateStep, t],
+  )
+
+  // Unified tool/element picker shared by the floating toolbar and the top-bar
+  // Add-element menu. Region tools (hotspot/tooltip) arm a draw mode; modal
+  // tools (text/media) insert immediately.
+  const pickTool = useCallback(
+    (tl: EditorTool) => {
+      setPageMode(null)
+      if (tl === 'text') { insertModal('textModal'); setTool('select'); return }
+      if (tl === 'media') { insertModal('mediaModal'); setTool('select'); return }
+      setSelectedElementId(null)
+      setTool(tl)
+    },
+    [insertModal],
+  )
+
+  const addElement = useCallback((kind: AddElementKind) => pickTool(kind), [pickTool])
+
+  const editElement = useCallback((id: string) => { setPageMode(null); setSelectedElementId(id) }, [])
+
+  const deleteElementById = useCallback(
+    (id: string) => {
+      if (!activeStep) return
+      updateStep({ ...activeStep, hotspots: activeStep.hotspots.filter((h) => h.id !== id) })
+      setSelectedElementId((cur) => (cur === id ? null : cur))
+    },
     [activeStep, updateStep],
+  )
+
+  const uploadMedia = useCallback(
+    async (file: File) => {
+      if (!supabase || !user || !demo) throw new Error('Not ready')
+      return uploadElementMedia(supabase, user, demo.id, file)
+    },
+    [user, demo],
   )
 
   const selectPage = useCallback((mode: 'intro' | 'outro') => {
@@ -282,6 +312,7 @@ function Editor() {
     <div className="flex flex-col h-full" style={{ color: 'var(--text)' }}>
       <EditorTopBar
         title={demo.title}
+        tool={tool}
         onBack={() => router.push('/studio/demos')}
         onAddElement={addElement}
         guides={guides}
@@ -289,6 +320,7 @@ function Editor() {
         onPreview={() => setPreview(true)}
         published={demo.status === 'published'}
         saving={saving}
+        dirty={dirty}
         onPublish={publish}
       />
 
@@ -326,6 +358,8 @@ function Editor() {
                 selectedElementId={selectedElementId}
                 onSelectElement={setSelectedElementId}
                 onChange={updateStep}
+                onDeleteElement={deleteElementById}
+                onEditElement={editElement}
                 cardOverlay={
                   <>
                     {demo.tour?.enabled && demo.sections.length > 0 && (
@@ -353,7 +387,7 @@ function Editor() {
               <div className="absolute left-3 top-1/2 -translate-y-1/2 z-30">
                 <EditorToolbar
                   tool={tool}
-                  onTool={setTool}
+                  onTool={pickTool}
                   zoomEnabled={activeStep.zoom?.enabled ?? false}
                   onToggleZoom={toggleZoom}
                   canDelete={!!selectedElementId}
@@ -387,6 +421,7 @@ function Editor() {
                 onChangeStep={updateStep}
                 onSelectElement={setSelectedElementId}
                 onPatchMeta={patchMeta}
+                onUploadMedia={uploadMedia}
               />
             )}
           </div>
