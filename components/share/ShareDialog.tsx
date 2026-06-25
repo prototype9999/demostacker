@@ -8,7 +8,7 @@ import { useOrg } from '@/lib/org-context'
 import type { DemoEvent } from '@/lib/types'
 import { errorMessage } from '@/lib/studio/demo-service'
 import { filterMembers } from '@/lib/member-search'
-import { type OrgMember, createCollabShare } from '@/lib/studio/collab-service'
+import { type OrgMember, createCollabShare, getDemoOrgShare, shareDemoOrgWide, unshareDemoOrgWide } from '@/lib/studio/collab-service'
 import {
   type OrgMemberFull,
   type Team,
@@ -151,6 +151,11 @@ const FOOTER: React.CSSProperties = {
   borderTop: '1px solid var(--border)',
 }
 
+const ORG_MENU_ITEM: React.CSSProperties = {
+  display: 'block', width: '100%', textAlign: 'left', padding: '8px 12px',
+  border: 'none', background: 'none', color: 'var(--text)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+}
+
 // ─── Colleagues (internal) ────────────────────────────────────────────────────
 
 function ColleaguesTab({
@@ -176,12 +181,45 @@ function ColleaguesTab({
   const [teams, setTeams] = useState<Team[]>([])
   const [roster, setRoster] = useState<OrgMemberFull[]>([])
   const [note, setNote] = useState<string | null>(null)
+  // Org-wide ("Everyone at <company>") visibility — demos only, silent (no notify).
+  const [orgShareId, setOrgShareId] = useState<string | null>(null)
+  const [orgBusy, setOrgBusy] = useState(false)
+  const [orgMenuOpen, setOrgMenuOpen] = useState(false)
 
   useEffect(() => {
     if (!supabase) return
     listTeams(supabase).then(setTeams)
     listOrgMembers(supabase).then(setRoster)
   }, [])
+
+  useEffect(() => {
+    if (!supabase || target.kind !== 'demo') return
+    getDemoOrgShare(supabase, target.demoId).then((row) => setOrgShareId(row?.id ?? null))
+  }, [target])
+
+  const setOrgWide = async (on: boolean) => {
+    setOrgMenuOpen(false)
+    if (!supabase || !organization || target.kind !== 'demo') return
+    setOrgBusy(true)
+    setError(null)
+    try {
+      if (on) {
+        const id = await shareDemoOrgWide(supabase, user, {
+          organizationId: organization.id,
+          demoId: target.demoId,
+          title: target.title,
+        })
+        setOrgShareId(id)
+      } else {
+        await unshareDemoOrgWide(supabase, target.demoId)
+        setOrgShareId(null)
+      }
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setOrgBusy(false)
+    }
+  }
 
   const addTeam = async (team: Team) => {
     if (!supabase) return
@@ -323,6 +361,38 @@ function ColleaguesTab({
                 >✕</button>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Everyone at <company> — org-wide visibility, applied immediately & silently */}
+      {target.kind === 'demo' && organization && (
+        <div style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 12, padding: 12, borderRadius: 'var(--r-md)', border: '1px solid var(--border)', background: 'var(--surface)' }}>
+          <span style={{ width: 34, height: 34, borderRadius: 8, display: 'grid', placeItems: 'center', background: 'var(--primary-soft)', color: 'var(--primary)', flexShrink: 0 }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18M6 21V8l6-4 6 4v13M10 21v-5h4v5" /></svg>
+          </span>
+          <div style={{ flex: 1, minWidth: 0, lineHeight: 1.35 }}>
+            <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('share.everyoneAt', { org: organization.name })}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>{t('share.everyoneAtSub')}</div>
+          </div>
+          <div style={{ position: 'relative', flexShrink: 0 }}>
+            <button
+              onClick={() => setOrgMenuOpen((o) => !o)}
+              disabled={orgBusy}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 'var(--r-sm)', border: '1px solid var(--border)', background: 'var(--panel)', color: orgShareId ? 'var(--text)' : 'var(--text-muted)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}
+            >
+              {orgShareId ? t('share.canView') : t('share.noAccess')}
+              <span style={{ fontSize: 9 }}>▾</span>
+            </button>
+            {orgMenuOpen && (
+              <>
+                <div style={{ position: 'fixed', inset: 0, zIndex: 10 }} onClick={() => setOrgMenuOpen(false)} />
+                <div style={{ position: 'absolute', right: 0, marginTop: 4, zIndex: 20, minWidth: 150, background: 'var(--panel)', border: '1px solid var(--panel-border)', borderRadius: 'var(--r-md)', boxShadow: 'var(--sh-lg)', overflow: 'hidden' }}>
+                  <button onClick={() => setOrgWide(true)} style={ORG_MENU_ITEM}>{t('share.canView')}</button>
+                  <button onClick={() => setOrgWide(false)} style={{ ...ORG_MENU_ITEM, color: 'var(--rose)' }}>{t('share.removeAccess')}</button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
