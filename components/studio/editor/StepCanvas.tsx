@@ -349,15 +349,7 @@ function SelectionChrome({ onEdit, onDelete }: { onEdit: () => void; onDelete: (
         />
       ))}
 
-      {/* decorative rotate handle */}
-      <span
-        className="absolute grid place-items-center rounded-full pointer-events-none"
-        style={{ top: -26, right: -10, width: 20, height: 20, background: '#fff', border: `1.5px solid ${SEL}`, color: SEL }}
-      >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 3v5h-5" /></svg>
-      </span>
-
-      {/* floating edit / delete */}
+      {/* floating edit / delete (one-click) */}
       <div className="absolute" style={{ top: -2, right: -44, zIndex: 30 }}>
         <FloatingActions onEdit={onEdit} onDelete={onDelete} />
       </div>
