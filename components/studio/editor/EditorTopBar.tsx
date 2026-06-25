@@ -13,6 +13,9 @@ export default function EditorTopBar({
   tool,
   onBack,
   onAddElement,
+  zoomEnabled,
+  zoomAvailable,
+  onToggleZoom,
   guides,
   onToggleGuides,
   onPreview,
@@ -25,6 +28,9 @@ export default function EditorTopBar({
   tool: EditorTool
   onBack: () => void
   onAddElement: (kind: AddElementKind) => void
+  zoomEnabled: boolean
+  zoomAvailable: boolean
+  onToggleZoom: () => void
   guides: boolean
   onToggleGuides: () => void
   onPreview: () => void
@@ -85,6 +91,14 @@ export default function EditorTopBar({
       <Divider />
 
       {/* Pro tools */}
+      <ProTool
+        active={zoomEnabled}
+        disabled={!zoomAvailable}
+        onClick={onToggleZoom}
+        title={zoomEnabled ? t('studio.zoomEnabled') : t('studio.zoomDisabled')}
+        label={t('studio.zoom')}
+        icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.5" y2="16.5" /><line x1="11" y1="8" x2="11" y2="14" /><line x1="8" y1="11" x2="14" y2="11" /></svg>}
+      />
       <ProTool
         active={guides}
         onClick={onToggleGuides}

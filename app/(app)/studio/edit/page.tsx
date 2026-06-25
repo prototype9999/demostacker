@@ -320,6 +320,9 @@ function Editor() {
         tool={tool}
         onBack={() => router.push('/studio/demos')}
         onAddElement={addElement}
+        zoomEnabled={!!activeStep?.zoom?.enabled}
+        zoomAvailable={!pageMode && !!activeStep}
+        onToggleZoom={toggleZoom}
         guides={guides}
         onToggleGuides={() => setGuides((g) => !g)}
         onPreview={() => setPreview(true)}
@@ -341,6 +344,8 @@ function Editor() {
             outroEnabled={!!demo.outro?.enabled}
             onSelect={selectStep}
             onSelectPage={selectPage}
+            onToggleIntro={() => updateIntro({ enabled: !demo.intro?.enabled })}
+            onToggleOutro={() => updateOutro({ enabled: !demo.outro?.enabled })}
             onReorder={reorder}
             onDelete={deleteStep}
             onAddSection={addSection}

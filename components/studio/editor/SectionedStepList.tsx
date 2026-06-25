@@ -19,6 +19,8 @@ export default function SectionedStepList({
   outroEnabled,
   onSelect,
   onSelectPage,
+  onToggleIntro,
+  onToggleOutro,
   onReorder,
   onDelete,
   onAddSection,
@@ -35,6 +37,8 @@ export default function SectionedStepList({
   outroEnabled: boolean
   onSelect: (index: number) => void
   onSelectPage: (mode: 'intro' | 'outro') => void
+  onToggleIntro: () => void
+  onToggleOutro: () => void
   onReorder: (index: number, delta: number) => void
   onDelete: (index: number) => void
   onAddSection: () => void
@@ -67,7 +71,8 @@ export default function SectionedStepList({
           sub={t('studio.introHero')}
           tone="intro"
           active={pageMode === 'intro'}
-          muted={!introEnabled}
+          enabled={introEnabled}
+          onToggle={onToggleIntro}
           onClick={() => onSelectPage('intro')}
         />
 
@@ -153,7 +158,8 @@ export default function SectionedStepList({
           sub={t('studio.outroCta')}
           tone="outro"
           active={pageMode === 'outro'}
-          muted={!outroEnabled}
+          enabled={outroEnabled}
+          onToggle={onToggleOutro}
           onClick={() => onSelectPage('outro')}
         />
       </div>
@@ -192,23 +198,28 @@ export default function SectionedStepList({
 }
 
 function PageCard({
-  title, sub, tone, active, muted, onClick,
+  title, sub, tone, active, enabled, onToggle, onClick,
 }: {
   title: string
   sub: string
   tone: 'intro' | 'outro'
   active: boolean
-  muted: boolean
+  enabled: boolean
+  onToggle: () => void
   onClick: () => void
 }) {
+  const { t } = useTranslation()
   return (
-    <button
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
-      className="flex items-center gap-2.5 p-2.5 rounded-xl text-left transition-colors"
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } }}
+      className="relative flex items-center gap-2.5 p-2.5 rounded-xl text-left cursor-pointer transition-colors"
       style={{
         background: active ? 'var(--primary-soft)' : 'var(--bg)',
         border: `1px solid ${active ? 'var(--primary-border)' : 'var(--border)'}`,
-        opacity: muted && !active ? 0.7 : 1,
+        opacity: !enabled && !active ? 0.7 : 1,
       }}
       onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = 'var(--surface)' }}
       onMouseLeave={(e) => { if (!active) e.currentTarget.style.background = 'var(--bg)' }}
@@ -223,11 +234,28 @@ function PageCard({
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5M21 12H9" /></svg>
         )}
       </span>
-      <span className="flex-1 min-w-0">
+      <span className="flex-1 min-w-0 pr-6">
         <span className="block text-[12.5px] font-bold truncate" style={{ color: active ? 'var(--primary-ink)' : 'var(--text)' }}>{title}</span>
         <span className="block text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>{sub}</span>
       </span>
-    </button>
+
+      {/* Visibility (eye) toggle — show / hide this page in the demo. */}
+      <button
+        onClick={(e) => { e.stopPropagation(); onToggle() }}
+        title={enabled ? t('studio.hideFromDemo') : t('studio.showInDemo')}
+        aria-pressed={enabled}
+        className="absolute top-1.5 right-1.5 w-6 h-6 grid place-items-center rounded-md transition-colors"
+        style={{ color: enabled ? 'var(--primary-ink)' : 'var(--text-dim)' }}
+        onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--surface)' }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
+      >
+        {enabled ? (
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+        ) : (
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9.9 4.2A10.9 10.9 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-3 3.7M6.2 6.2A18.3 18.3 0 0 0 2 11s3.5 7 10 7a10.7 10.7 0 0 0 4.8-1.1" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /><path d="m2 2 20 20" /></svg>
+        )}
+      </button>
+    </div>
   )
 }
 
