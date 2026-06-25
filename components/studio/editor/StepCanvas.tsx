@@ -304,19 +304,17 @@ export default function StepCanvas({
 
         {/* Modal element preview (media / text), centered over the screenshot */}
         {modalEl && (
-          <div
-            data-element={modalEl.id}
-            onMouseDown={(e) => { e.stopPropagation(); onSelectElement(modalEl.id) }}
-            className="absolute inset-0"
-            style={{ zIndex: 12 }}
-          >
-            <ModalView element={modalEl} onAdvance={() => {}} editable />
-            {modalEl.id === selectedElementId && (
-              <div className="absolute" style={{ top: 12, right: 12 }}>
-                <FloatingActions onEdit={() => onEditElement(modalEl.id)} onDelete={() => onDeleteElement(modalEl.id)} />
-              </div>
-            )}
-          </div>
+          <ModalView
+            element={modalEl}
+            onAdvance={() => {}}
+            editable
+            editor={{
+              selected: modalEl.id === selectedElementId,
+              onSelect: () => onSelectElement(modalEl.id),
+              onEdit: () => onEditElement(modalEl.id),
+              onDelete: () => onDeleteElement(modalEl.id),
+            }}
+          />
         )}
 
         {/* Demo-level card previews (welcome / exit / tour), aligned to the screenshot. */}

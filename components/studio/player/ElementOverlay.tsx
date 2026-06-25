@@ -341,14 +341,41 @@ export function ElementCardView({
 }
 
 /** Dimmed full-step backdrop used by the modal element overlays. */
-function Centered({ editable, children }: { editable?: boolean; children: React.ReactNode }) {
+function Centered({ editable, onSelect, children }: { editable?: boolean; onSelect?: () => void; children: React.ReactNode }) {
   return (
     <div
       className={`absolute inset-0 z-30 flex items-center justify-center ${editable ? 'pointer-events-none' : 'pointer-events-auto'}`}
       style={{ background: 'rgba(6,10,18,0.55)', backdropFilter: 'blur(2px)' }}
     >
-      <div className={editable ? 'pointer-events-auto' : ''} onMouseDown={editable ? (e) => e.stopPropagation() : undefined}>
+      <div
+        className={editable ? 'pointer-events-auto' : ''}
+        onMouseDown={editable ? (e) => { e.stopPropagation(); onSelect?.() } : undefined}
+      >
         {children}
+      </div>
+    </div>
+  )
+}
+
+/** Editor type for the modal element types: select + one-click edit / delete. */
+export type ModalEditor = { selected: boolean; onSelect: () => void; onEdit: () => void; onDelete: () => void }
+
+// Selection ring + edit/delete actions anchored to a modal card (editor only).
+function ModalChrome({ editor, children }: { editor?: ModalEditor; children: React.ReactNode }) {
+  const { t } = useTranslation()
+  if (!editor) return <>{children}</>
+  const stop = (e: React.MouseEvent) => { e.stopPropagation(); e.preventDefault() }
+  return (
+    <div className="relative">
+      {editor.selected && <span aria-hidden className="absolute pointer-events-none" style={{ inset: -6, borderRadius: 20, border: '1.5px dashed #8b5cf6' }} />}
+      {children}
+      <div className="absolute flex flex-col gap-1 p-1 rounded-lg" style={{ top: -2, right: -44, background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-md)' }}>
+        <button onMouseDown={stop} onClick={editor.onEdit} className="w-7 h-7 grid place-items-center rounded-md" style={{ color: 'var(--text)' }} title={t('studio.editElement')}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+        </button>
+        <button onMouseDown={stop} onClick={editor.onDelete} className="w-7 h-7 grid place-items-center rounded-md" style={{ color: '#dc2626' }} title={t('studio.delete')}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>
+        </button>
       </div>
     </div>
   )
@@ -377,7 +404,7 @@ function MediaPlaceholder() {
  * Centered overlay for the modal element types (media modal / text modal).
  * Shown over the step; the action button advances. Region types use Beacon.
  */
-export function ModalView({ element, onAdvance, editable }: { element: StepElement; onAdvance: () => void; editable?: boolean }) {
+export function ModalView({ element, onAdvance, editable, editor }: { element: StepElement; onAdvance: () => void; editable?: boolean; editor?: ModalEditor }) {
   const { t } = useTranslation()
   const kind = elementKind(element)
   if (kind !== 'mediaModal' && kind !== 'textModal') return null
@@ -389,12 +416,14 @@ export function ModalView({ element, onAdvance, editable }: { element: StepEleme
 
   if (kind === 'textModal') {
     return (
-      <Centered editable={editable}>
-        <div className="rounded-2xl p-7 max-w-lg text-center mx-4" style={{ background: '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
-          <div className="text-xl font-bold mb-2">{title}</div>
-          <div className="text-sm leading-relaxed mb-5" style={{ color: 'rgba(255,255,255,0.82)' }}>{body}</div>
-          <button onClick={editable ? undefined : onAdvance} className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ background: accent }}>{button}</button>
-        </div>
+      <Centered editable={editable} onSelect={editor?.onSelect}>
+        <ModalChrome editor={editor}>
+          <div className="rounded-2xl p-7 max-w-lg text-center mx-4" style={{ background: '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
+            <div className="text-xl font-bold mb-2">{title}</div>
+            <div className="text-sm leading-relaxed mb-5" style={{ color: 'rgba(255,255,255,0.82)' }}>{body}</div>
+            <button onClick={editable ? undefined : onAdvance} className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ background: accent }}>{button}</button>
+          </div>
+        </ModalChrome>
       </Centered>
     )
   }
@@ -402,9 +431,10 @@ export function ModalView({ element, onAdvance, editable }: { element: StepEleme
   const media = element.media
   const embed = media?.kind === 'video' && media.url ? videoEmbedUrl(media.url) : null
   return (
-    <Centered editable={editable}>
-      <div className="rounded-2xl overflow-hidden mx-4 w-[min(100%,40rem)]" style={{ background: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
-        <div className="relative" style={{ aspectRatio: '16 / 9', background: 'var(--panel-2)' }}>
+    <Centered editable={editable} onSelect={editor?.onSelect}>
+      <ModalChrome editor={editor}>
+        <div className="rounded-2xl overflow-hidden mx-4 w-[min(100%,40rem)]" style={{ background: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
+          <div className="relative" style={{ aspectRatio: '16 / 9', background: 'var(--panel-2)' }}>
           {media?.url ? (
             media.kind === 'video' ? (
               embed ? (
@@ -426,7 +456,8 @@ export function ModalView({ element, onAdvance, editable }: { element: StepEleme
           <div className="text-sm mb-4" style={{ color: 'rgba(255,255,255,0.92)' }}>{body}</div>
           <button onClick={editable ? undefined : onAdvance} className="px-6 py-2.5 rounded-lg text-sm font-bold" style={{ background: '#fff', color: '#14213D' }}>{button}</button>
         </div>
-      </div>
+        </div>
+      </ModalChrome>
     </Centered>
   )
 }
