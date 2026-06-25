@@ -133,12 +133,15 @@ export async function getDemoOrgShare(
   return (data as CollabShare | null) ?? null
 }
 
-/** Make a demo visible to everyone in the org (silent — no notifications). */
+/** Make a demo visible to everyone in the org (silent — no notifications). Idempotent. */
 export async function shareDemoOrgWide(
   client: SupabaseClient,
   user: User,
   input: { organizationId: string; demoId: string; title: string },
 ): Promise<string> {
+  // Idempotent: one broadcast row per demo (enforced by collab_org_demo_uniq).
+  const existing = await getDemoOrgShare(client, input.demoId)
+  if (existing) return existing.id
   const { data, error } = await client
     .from('collab_shares')
     .insert({

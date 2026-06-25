@@ -200,6 +200,7 @@ function ColleaguesTab({
   const setOrgWide = async (on: boolean) => {
     setOrgMenuOpen(false)
     if (!supabase || !organization || target.kind !== 'demo') return
+    if (on === !!orgShareId) return // no change — avoid a duplicate insert / redundant delete
     setOrgBusy(true)
     setError(null)
     try {
@@ -388,7 +389,7 @@ function ColleaguesTab({
               <>
                 <div style={{ position: 'fixed', inset: 0, zIndex: 10 }} onClick={() => setOrgMenuOpen(false)} />
                 <div style={{ position: 'absolute', right: 0, marginTop: 4, zIndex: 20, minWidth: 150, background: 'var(--panel)', border: '1px solid var(--panel-border)', borderRadius: 'var(--r-md)', boxShadow: 'var(--sh-lg)', overflow: 'hidden' }}>
-                  <button onClick={() => setOrgWide(true)} style={ORG_MENU_ITEM}>{t('share.canView')}</button>
+                  <button onClick={() => setOrgWide(true)} style={ORG_MENU_ITEM}>{orgShareId ? '✓ ' : ''}{t('share.canView')}</button>
                   <button onClick={() => setOrgWide(false)} style={{ ...ORG_MENU_ITEM, color: 'var(--rose)' }}>{t('share.removeAccess')}</button>
                 </div>
               </>
