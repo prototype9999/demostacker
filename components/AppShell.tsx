@@ -17,7 +17,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   if (isHub && viewMode === 'landing') {
     return (
-      <div className="h-[calc(100vh-48px)]">
+      <div className="h-[calc(100dvh-48px)]">
         <LandingScreen />
       </div>
     )
@@ -29,7 +29,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
       <SubNav />
-      <main className={hasSub ? 'h-[calc(100vh-96px)]' : 'h-[calc(100vh-48px)]'}>
+      <main className={hasSub ? 'h-[calc(100dvh-96px)]' : 'h-[calc(100dvh-48px)]'}>
         {children}
       </main>
     </>

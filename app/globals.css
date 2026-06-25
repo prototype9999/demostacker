@@ -447,3 +447,52 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
   0%, 100% { box-shadow: 0 0 0 0 transparent; }
   50%      { box-shadow: 0 0 0 6px var(--ds-glow, rgba(250, 122, 5, 0.2)); }
 }
+
+/* ============================================================
+   MOBILE — graceful degradation for a desktop-first app.
+   This app is built for desktop; these rules keep it legible and
+   presentable on phones without restructuring the desktop layouts.
+   Many targets use heavy inline styles, so overrides use !important
+   to win the cascade. Breakpoint: 768px (phones / small tablets).
+   ============================================================ */
+@media (max-width: 768px) {
+
+  /* — Login (app/(marketing)/login) —
+     Drop the navy marketing panel and give the sign-in form the full,
+     comfortably-padded width instead of a crushed 44% column. */
+  .login-pane-marketing { display: none !important; }
+  .login-pane-form {
+    flex: 1 1 100% !important;
+    padding: 40px 24px max(40px, env(safe-area-inset-bottom)) !important;
+  }
+
+  /* — Top banner —
+     The section nav is absolutely-centered on desktop, which collides with
+     the logo and controls on a phone. Let it flow inline and scroll, drop
+     the wordmark and non-essential (fullscreen) control to reclaim space. */
+  .banner-wordmark { display: none !important; }
+  .banner-hide-mobile { display: none !important; }
+  .banner-controls { gap: 10px !important; }
+  .banner-nav {
+    position: static !important;
+    left: auto !important;
+    transform: none !important;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0 8px;
+    justify-content: center;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .banner-nav::-webkit-scrollbar { display: none; }
+
+  /* — Contextual sub-bar — allow the segmented tabs to scroll horizontally
+     rather than overflow the viewport. */
+  .subnav-bar {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .subnav-bar::-webkit-scrollbar { display: none; }
+}

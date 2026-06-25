@@ -64,7 +64,7 @@ export default function Banner() {
 
   return (
     <header
-      className="relative flex items-center justify-between px-4 h-12 no-select"
+      className="banner-root relative flex items-center justify-between px-4 h-12 no-select"
       style={{ backgroundColor: '#14213D' }}
     >
       {/* Left — logo + name */}
@@ -77,16 +77,16 @@ export default function Banner() {
           priority
           style={{ height: '36px', width: '36px', objectFit: 'contain', borderRadius: 8 }}
         />
-        <span className="text-white font-semibold tracking-wide text-xl">DemoStacker</span>
+        <span className="banner-wordmark text-white font-semibold tracking-wide text-xl">DemoStacker</span>
       </Link>
 
-      {/* Center — main section tabs (absolutely centered in header) */}
-      <nav className="absolute left-1/2 -translate-x-1/2 flex items-center">
+      {/* Center — main section tabs (absolutely centered on desktop; flows + scrolls on mobile) */}
+      <nav className="banner-nav absolute left-1/2 -translate-x-1/2 flex items-center">
         <SegmentedNav size="sm" tone="dark" items={tabs} activeKey={activeTab} ariaLabel="DemoStacker" />
       </nav>
 
       {/* Right — language selector + theme toggle + fullscreen + account avatar */}
-      <div className="flex items-center gap-3 z-10">
+      <div className="banner-controls flex items-center gap-3 z-10">
         <SearchPalette />
         <NotificationBell />
         <LanguageSelector />
@@ -94,7 +94,7 @@ export default function Banner() {
         <button
           onClick={toggleFullscreen}
           title={isFullscreen ? t('banner.exitFullscreen') : t('banner.enterFullscreen')}
-          className="text-white/50 hover:text-white/90 transition-colors p-1 rounded"
+          className="banner-hide-mobile text-white/50 hover:text-white/90 transition-colors p-1 rounded"
           style={{ lineHeight: 1 }}
         >
           {isFullscreen ? (

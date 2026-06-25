@@ -38,7 +38,7 @@ export default function SubNav() {
     ]
     const activeKey = items.find((i) => pathname === i.href || pathname.startsWith(i.href + '/'))?.key ?? ''
     return (
-      <nav className="flex items-center gap-3 px-4" style={navStyle}>
+      <nav className="subnav-bar flex items-center gap-3 px-4" style={navStyle}>
         <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>
           {t('studio.sectionLabel')}
         </span>
@@ -53,7 +53,7 @@ export default function SubNav() {
       { mode: 'menu', label: t('hub.viewMenu') },
     ]
     return (
-      <nav className="flex items-center px-4 no-select" style={navStyle}>
+      <nav className="subnav-bar flex items-center px-4 no-select" style={navStyle}>
         <SegmentedNav
           size="sm"
           activeKey={viewMode}
