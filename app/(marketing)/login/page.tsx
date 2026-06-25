@@ -121,10 +121,10 @@ function LoginForm() {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div className="login-root" style={{ display: 'flex', minHeight: '100dvh', fontFamily: 'Inter, system-ui, sans-serif' }}>
 
       {/* ── Left panel ── */}
-      <div style={{
+      <div className="login-pane-form" style={{
         flex: '0 0 44%', background: '#fff',
         display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center',
@@ -279,8 +279,8 @@ function LoginForm() {
         </div>
       </div>
 
-      {/* ── Right panel ── */}
-      <div style={{
+      {/* ── Right panel (marketing) — hidden on mobile ── */}
+      <div className="login-pane-marketing" style={{
         flex: 1, background: NAVY,
         display: 'flex', flexDirection: 'column', justifyContent: 'center',
         padding: '56px 64px', position: 'relative', overflow: 'hidden',
