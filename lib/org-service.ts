@@ -58,6 +58,17 @@ export async function deleteOrganization(client: SupabaseClient, id: string): Pr
   if (error) throw error
 }
 
+/**
+ * Rename the caller's OWN organization (admin tier or platform owner). Routed
+ * through the org_rename SECURITY DEFINER RPC (20260625000001): direct UPDATEs to
+ * public.organizations are superadmin-only, so an org admin renames via this
+ * own-org-checked function. The org is re-derived from auth.uid() server-side.
+ */
+export async function renameOrganization(client: SupabaseClient, name: string): Promise<void> {
+  const { error } = await client.rpc('org_rename', { new_name: name })
+  if (error) throw error
+}
+
 export async function listProfiles(client: SupabaseClient): Promise<Profile[]> {
   const { data, error } = await client
     .from('profiles')
