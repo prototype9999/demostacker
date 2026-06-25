@@ -91,11 +91,25 @@ export interface SectionMeta {
   name: string
 }
 
+/** Background and layout shared by the Intro (welcome) and Outro (exit) pages. */
+export type PageLayout = 'split' | 'stacked' | 'centered' | 'split-right'
+
+/** Default page background (navy) when none is chosen. */
+export const DEFAULT_PAGE_BG = '#14213D'
+
 /** An optional welcome card shown before the first step in the player. */
 export interface IntroCard {
   enabled: boolean
+  eyebrow?: string
   title?: string
   body?: string
+  layout?: PageLayout
+  /** CSS color or gradient applied to the text panel / card. */
+  background?: string
+  /** Uploaded brand mark shown above the eyebrow. */
+  logoUrl?: string
+  /** Uploaded hero image shown in the visual panel. */
+  imageUrl?: string
 }
 
 /** Call-to-action on the exit card: a URL or a link to another demo. */
@@ -109,9 +123,14 @@ export interface ExitCardCta {
 /** An optional closing card shown after the last step in the player. */
 export interface ExitCard {
   enabled: boolean
+  eyebrow?: string
   title?: string
   body?: string
   cta?: ExitCardCta
+  layout?: PageLayout
+  background?: string
+  logoUrl?: string
+  imageUrl?: string
 }
 
 /** Per-demo guided-tour setting (surfaces sections as navigable chapters). */

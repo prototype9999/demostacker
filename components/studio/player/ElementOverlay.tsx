@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { StepElement, IntroCard, ExitCard, ElementCard } from '@/lib/studio/types'
 import { elementKind, isRegionElement } from '@/lib/studio/types'
 import EditableText from '@/components/studio/EditableText'
+import PageHero, { isLightBg } from './PageHero'
 
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
 
@@ -462,83 +463,46 @@ export function ModalView({ element, onAdvance, editable, editor }: { element: S
   )
 }
 
-/** Centered welcome card shown over the first step until the viewer starts. */
+/** Welcome page shown over the first step until the viewer starts. */
 export function IntroOverlay({
   intro,
   onStart,
-  editable,
-  onChange,
+  fallbackEyebrow,
 }: {
   intro: IntroCard
   onStart: () => void
-  editable?: boolean
-  onChange?: (patch: Partial<IntroCard>) => void
+  fallbackEyebrow?: string
 }) {
   const { t } = useTranslation()
   return (
     <div
-      className={`absolute inset-0 z-30 flex items-center justify-center ${editable ? 'pointer-events-none' : 'pointer-events-auto'}`}
+      className="absolute inset-0 z-30 flex items-center justify-center pointer-events-auto"
       style={{ background: 'rgba(6,10,18,0.55)', backdropFilter: 'blur(2px)' }}
     >
-      <div
-        className={`rounded-2xl p-6 max-w-md text-center mx-4 ${editable ? 'pointer-events-auto' : ''}`}
-        onMouseDown={editable ? (e) => e.stopPropagation() : undefined}
-        style={{ background: '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)', animation: 'studio-card-breathe 2.6s ease-in-out infinite' }}
-      >
-        {editable ? (
-          <EditableText
-            value={intro.title ?? ''}
-            onChange={(v) => onChange?.({ title: v })}
-            placeholder={t('studio.welcomeTitle')}
-            ariaLabel={t('studio.welcomeTitle')}
-            className="text-xl font-bold mb-2"
-          />
-        ) : (
-          intro.title && <div className="text-xl font-bold mb-2">{intro.title}</div>
-        )}
-        {editable ? (
-          <div style={{ color: 'rgba(255,255,255,0.82)' }}>
-            <EditableText
-              value={intro.body ?? ''}
-              onChange={(v) => onChange?.({ body: v })}
-              placeholder={t('studio.welcomeBody')}
-              ariaLabel={t('studio.welcomeBody')}
-              multiline
-              className="text-sm leading-relaxed mb-5"
-            />
-          </div>
-        ) : (
-          intro.body && <div className="text-sm leading-relaxed mb-5" style={{ color: 'rgba(255,255,255,0.82)' }}>{intro.body}</div>
-        )}
-        <button
-          onClick={editable ? undefined : onStart}
-          className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white"
-          style={{ background: '#FA7A05' }}
-        >
-          {t('studio.start')} ›
-        </button>
-      </div>
-      <style jsx>{`
-        @keyframes studio-card-breathe {
-          0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 0 rgba(250, 122, 5,0.45); }
-          50% { box-shadow: 0 22px 66px rgba(0,0,0,0.5), 0 0 0 6px rgba(250, 122, 5,0); }
+      <PageHero
+        page={intro}
+        fallbackEyebrow={fallbackEyebrow}
+        titlePlaceholder={t('studio.welcomeTitle')}
+        bodyPlaceholder={t('studio.welcomeBody')}
+        button={
+          <button onClick={onStart} className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ background: '#FA7A05' }}>
+            {t('studio.startTour')} →
+          </button>
         }
-      `}</style>
+      />
     </div>
   )
 }
 
-/** Centered closing card shown over the last step once the viewer reaches the end. */
+/** Closing page shown over the last step once the viewer reaches the end. */
 export function ExitOverlay({
   outro,
   onReplay,
-  editable,
-  onChange,
+  fallbackEyebrow,
 }: {
   outro: ExitCard
   onReplay: () => void
-  editable?: boolean
-  onChange?: (patch: Partial<ExitCard>) => void
+  fallbackEyebrow?: string
 }) {
   const { t } = useTranslation()
   const cta = outro.cta
@@ -549,82 +513,36 @@ export function ExitOverlay({
     : (url ?? (cta?.demoToken ? `/d/?token=${cta.demoToken}` : null))
   const ctaExternal = !isDemo && !!url
   const ctaLabel = cta?.label?.trim() || (isDemo ? t('studio.nextDemo') : t('studio.continue'))
+  const replayColor = isLightBg(outro.background || '#14213D') ? 'rgba(20,33,61,0.7)' : 'rgba(255,255,255,0.7)'
 
   return (
     <div
-      className={`absolute inset-0 z-30 flex items-center justify-center ${editable ? 'pointer-events-none' : 'pointer-events-auto'}`}
+      className="absolute inset-0 z-30 flex items-center justify-center pointer-events-auto"
       style={{ background: 'rgba(6,10,18,0.6)', backdropFilter: 'blur(2px)' }}
     >
-      <div
-        className={`rounded-2xl p-7 max-w-lg text-center mx-4 ${editable ? 'pointer-events-auto' : ''}`}
-        onMouseDown={editable ? (e) => e.stopPropagation() : undefined}
-        style={{ background: '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)', animation: 'studio-card-breathe 2.6s ease-in-out infinite' }}
-      >
-        {editable ? (
-          <EditableText
-            value={outro.title ?? ''}
-            onChange={(v) => onChange?.({ title: v })}
-            placeholder={t('studio.exitTitle')}
-            ariaLabel={t('studio.exitTitle')}
-            className="text-xl font-bold mb-2"
-          />
-        ) : (
-          <div className="text-xl font-bold mb-2">{outro.title || t('studio.finish')}</div>
-        )}
-        {editable ? (
-          <div style={{ color: 'rgba(255,255,255,0.82)' }}>
-            <EditableText
-              value={outro.body ?? ''}
-              onChange={(v) => onChange?.({ body: v })}
-              placeholder={t('studio.exitBody')}
-              ariaLabel={t('studio.exitBody')}
-              multiline
-              className="text-sm leading-relaxed mb-5"
-            />
-          </div>
-        ) : (
-          outro.body && <div className="text-sm leading-relaxed mb-5" style={{ color: 'rgba(255,255,255,0.82)' }}>{outro.body}</div>
-        )}
-
-        <div className="flex flex-col items-center gap-2">
-          {editable ? (
-            <div
-              className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white inline-flex items-center"
-              style={{ background: '#FA7A05' }}
-            >
-              <EditableText
-                value={cta?.label ?? ''}
-                onChange={(v) => onChange?.({ cta: { ...cta, label: v } })}
-                placeholder={t('studio.ctaLabel')}
-                ariaLabel={t('studio.ctaLabel')}
-                className="text-sm font-semibold text-center"
-                fullWidth={false}
-              />
-              <span className="pl-1">›</span>
-            </div>
-          ) : (
-            ctaHref && (
+      <PageHero
+        page={outro}
+        fallbackEyebrow={fallbackEyebrow}
+        titlePlaceholder={t('studio.exitTitle')}
+        bodyPlaceholder={t('studio.exitBody')}
+        button={
+          <span className="flex items-center gap-3 flex-wrap">
+            {ctaHref && (
               <a
                 href={ctaHref}
                 {...(ctaExternal ? { target: '_blank', rel: 'noreferrer' } : {})}
                 className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white inline-block"
                 style={{ background: '#FA7A05' }}
               >
-                {ctaLabel} ›
+                {ctaLabel} →
               </a>
-            )
-          )}
-          <button onClick={editable ? undefined : onReplay} className="text-xs underline" style={{ color: 'rgba(255,255,255,0.7)' }}>
-            ↺ {t('studio.replay')}
-          </button>
-        </div>
-      </div>
-      <style jsx>{`
-        @keyframes studio-card-breathe {
-          0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 0 rgba(250, 122, 5,0.45); }
-          50% { box-shadow: 0 22px 66px rgba(0,0,0,0.5), 0 0 0 6px rgba(250, 122, 5,0); }
+            )}
+            <button onClick={onReplay} className="text-xs underline" style={{ color: replayColor }}>
+              ↺ {t('studio.replay')}
+            </button>
+          </span>
         }
-      `}</style>
+      />
     </div>
   )
 }

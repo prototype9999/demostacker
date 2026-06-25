@@ -182,11 +182,11 @@ export default function DemoPlayer({
           {modalEl && !introVisible && !ended && <ModalView element={modalEl} onAdvance={advance} />}
 
           {/* Welcome card */}
-          {introVisible && intro && <IntroOverlay intro={intro} onStart={() => setStarted(true)} />}
+          {introVisible && intro && <IntroOverlay intro={intro} onStart={() => setStarted(true)} fallbackEyebrow={title} />}
 
           {/* Exit card */}
           {ended && outro && (
-            <ExitOverlay outro={outro} onReplay={() => { setEnded(false); setIndex(0) }} />
+            <ExitOverlay outro={outro} onReplay={() => { setEnded(false); setIndex(0) }} fallbackEyebrow={title} />
           )}
 
           {/* Guided tour — Chapters button */}

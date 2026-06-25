@@ -422,6 +422,7 @@ function Editor() {
                 otherDemos={otherDemos}
                 onUpdateIntro={updateIntro}
                 onUpdateOutro={updateOutro}
+                onUploadMedia={uploadMedia}
               />
             ) : (
               <PropertiesPanel

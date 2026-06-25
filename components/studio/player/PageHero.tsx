@@ -1,0 +1,122 @@
+'use client'
+
+import { useTranslation } from 'react-i18next'
+import type { ReactNode } from 'react'
+import type { PageLayout } from '@/lib/studio/types'
+import { DEFAULT_PAGE_BG } from '@/lib/studio/types'
+
+/** The styling + content fields shared by Intro and Exit pages. */
+export interface PageHeroData {
+  eyebrow?: string
+  title?: string
+  body?: string
+  layout?: PageLayout
+  background?: string
+  logoUrl?: string
+  imageUrl?: string
+}
+
+/** Decide readable text colour from a solid background; gradients → dark (light text). */
+export function isLightBg(bg: string): boolean {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(bg)
+  if (!m) return false
+  const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16))
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6
+}
+
+/**
+ * The Intro (welcome) / Outro (exit) page renderer, shared by the editor
+ * preview and the live player so the two always match. Renders one of four
+ * layouts in a fixed-aspect card; the caller supplies the primary `button`.
+ */
+export default function PageHero({
+  page,
+  fallbackEyebrow,
+  titlePlaceholder,
+  bodyPlaceholder,
+  button,
+}: {
+  page: PageHeroData
+  fallbackEyebrow?: string
+  titlePlaceholder: string
+  bodyPlaceholder: string
+  button: ReactNode
+}) {
+  const layout: PageLayout = page.layout ?? 'split'
+  const bg = page.background || DEFAULT_PAGE_BG
+  const light = isLightBg(bg)
+  const eyebrow = (page.eyebrow ?? fallbackEyebrow ?? '').trim()
+  const title = page.title?.trim() || titlePlaceholder
+  const body = page.body?.trim() || bodyPlaceholder
+  const centered = layout === 'centered'
+
+  const titleColor = light ? '#14213D' : '#fff'
+  const bodyColor = light ? 'rgba(20,33,61,0.72)' : 'rgba(255,255,255,0.74)'
+
+  const text = (
+    <div
+      className={`flex flex-col justify-center gap-3.5 ${centered ? 'items-center text-center px-12' : 'items-start text-left px-10'}`}
+      style={{ background: bg, height: '100%', width: '100%' }}
+    >
+      {page.logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={page.logoUrl} alt="" className="w-11 h-11 rounded-xl object-cover" />
+      ) : (
+        <span className="w-10 h-10 rounded-xl" style={{ background: 'var(--primary)' }} />
+      )}
+      {eyebrow && (
+        <span className="text-[12px] font-bold uppercase tracking-[0.12em]" style={{ color: 'var(--primary-ink)' }}>
+          {eyebrow}
+        </span>
+      )}
+      <span className="text-[30px] font-extrabold leading-tight" style={{ color: titleColor }}>{title}</span>
+      <span className="text-sm leading-relaxed max-w-md" style={{ color: bodyColor }}>{body}</span>
+      <span className="mt-2">{button}</span>
+    </div>
+  )
+
+  return (
+    <div
+      className="overflow-hidden"
+      style={{
+        width: 'min(760px, 92vw)',
+        aspectRatio: '760 / 460',
+        maxHeight: '78vh',
+        borderRadius: 'var(--r-lg)',
+        boxShadow: 'var(--sh-lg)',
+        border: '1px solid var(--panel-border)',
+        background: bg,
+      }}
+    >
+      {centered ? (
+        text
+      ) : layout === 'stacked' ? (
+        <div className="flex flex-col h-full">
+          <div className="h-[58%]">{text}</div>
+          <div className="flex-1"><Visual imageUrl={page.imageUrl} /></div>
+        </div>
+      ) : (
+        <div className={`flex h-full ${layout === 'split-right' ? 'flex-row-reverse' : ''}`}>
+          <div className="w-[48%] h-full">{text}</div>
+          <div className="flex-1 h-full"><Visual imageUrl={page.imageUrl} /></div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Visual panel: the uploaded hero image, or a neutral play-button mockup. */
+function Visual({ imageUrl }: { imageUrl?: string }) {
+  const { t } = useTranslation()
+  if (imageUrl) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={imageUrl} alt={t('studio.pageImage')} className="w-full h-full object-cover" />
+  }
+  return (
+    <div className="grid place-items-center w-full h-full" style={{ background: 'linear-gradient(135deg,#eef1f6,#dfe4ee)' }}>
+      <span className="w-16 h-16 rounded-full grid place-items-center" style={{ background: '#fff', boxShadow: 'var(--sh-lg)', color: 'var(--primary)' }}>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+      </span>
+    </div>
+  )
+}
