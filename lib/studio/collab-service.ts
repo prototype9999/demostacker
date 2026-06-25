@@ -21,13 +21,15 @@ export interface CollabShare {
   id: string
   organization_id: string
   sharer_id: string
-  recipient_id: string
+  recipient_id: string | null
   target_kind: CollabTargetKind
   demo_id: string | null
   stack_snapshot: DemoEvent | null
   brand_profile_id: string | null
   title: string
   message: string | null
+  /** 'user' = individual share (recipient_id set); 'org' = org-wide broadcast. */
+  scope?: 'user' | 'org'
   created_at: string
 }
 
@@ -110,23 +112,93 @@ export async function createCollabShare(
   return { shareIds, notified }
 }
 
+// ─── Org-wide share ("Everyone at <company>") ────────────────────────────────
+// A single broadcast row (recipient_id null, scope 'org') makes a demo visible to
+// the whole org WITHOUT notifying anyone — no notify-colleague invoke here.
+
+/** The org-wide broadcast row for a demo, if one exists (else null). */
+export async function getDemoOrgShare(
+  client: SupabaseClient | null,
+  demoId: string,
+): Promise<CollabShare | null> {
+  if (!client) return null
+  const { data, error } = await client
+    .from('collab_shares')
+    .select('*')
+    .eq('demo_id', demoId)
+    .eq('target_kind', 'demo')
+    .eq('scope', 'org')
+    .maybeSingle()
+  if (error) return null
+  return (data as CollabShare | null) ?? null
+}
+
+/** Make a demo visible to everyone in the org (silent — no notifications). Idempotent. */
+export async function shareDemoOrgWide(
+  client: SupabaseClient,
+  user: User,
+  input: { organizationId: string; demoId: string; title: string },
+): Promise<string> {
+  // Idempotent: one broadcast row per demo (enforced by collab_org_demo_uniq).
+  const existing = await getDemoOrgShare(client, input.demoId)
+  if (existing) return existing.id
+  const { data, error } = await client
+    .from('collab_shares')
+    .insert({
+      organization_id: input.organizationId,
+      sharer_id: user.id,
+      recipient_id: null,
+      target_kind: 'demo',
+      demo_id: input.demoId,
+      title: input.title || 'Untitled',
+      scope: 'org',
+    })
+    .select('id')
+    .single()
+  if (error) throw error
+  return (data as { id: string }).id
+}
+
+/** Remove the org-wide visibility of a demo. */
+export async function unshareDemoOrgWide(client: SupabaseClient, demoId: string): Promise<void> {
+  const { error } = await client
+    .from('collab_shares')
+    .delete()
+    .eq('demo_id', demoId)
+    .eq('target_kind', 'demo')
+    .eq('scope', 'org')
+  if (error) throw error
+}
+
 // ─── Inbound / outbound lists (for the "Shared with me" views) ────────────────
 
 export async function listSharedWithMe(
   client: SupabaseClient | null,
   user: User | null,
   kind?: CollabTargetKind,
+  organizationId?: string,
 ): Promise<CollabShare[]> {
   if (!client || !user) return []
-  let q = client
-    .from('collab_shares')
-    .select('*')
-    .eq('recipient_id', user.id)
-    .order('created_at', { ascending: false })
+  let q = client.from('collab_shares').select('*').order('created_at', { ascending: false })
+  // Include both individual shares to me and org-wide broadcasts in my org.
+  q = organizationId
+    ? q.or(`recipient_id.eq.${user.id},and(scope.eq.org,organization_id.eq.${organizationId})`)
+    : q.eq('recipient_id', user.id)
   if (kind) q = q.eq('target_kind', kind)
   const { data, error } = await q
   if (error) return []
-  return (data ?? []) as CollabShare[]
+  let rows = (data ?? []) as CollabShare[]
+  // My own org-wide demos already live under "My Demos" — don't echo them here.
+  rows = rows.filter((r) => r.sharer_id !== user.id)
+  // A demo could be both org-wide and shared to me individually — keep one card.
+  const seen = new Set<string>()
+  rows = rows.filter((r) => {
+    const key = r.demo_id ?? r.id
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  return rows
 }
 
 export async function listSharedByMe(

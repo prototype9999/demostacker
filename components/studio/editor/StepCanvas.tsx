@@ -2,30 +2,61 @@
 
 import { useRef, useState, useCallback } from 'react'
 import type { ReactNode } from 'react'
-import type { DemoStep, StepElement, ElementCard } from '@/lib/studio/types'
+import { useTranslation } from 'react-i18next'
+import type { DemoStep, StepElement, ElementCard, ZoomRegion } from '@/lib/studio/types'
+import { elementKind, isRegionElement, defaultZoomRegion, zoomScaleFromRegion } from '@/lib/studio/types'
 import type { EditorTool } from './EditorToolbar'
-import { ElementCardView } from '@/components/studio/player/ElementOverlay'
+import { ElementCardView, ModalView, rgba } from '@/components/studio/player/ElementOverlay'
 
 type Rect = { x: number; y: number; w: number; h: number }
 type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
+type Corner = 'nw' | 'ne' | 'sw' | 'se'
 
 type Interaction =
   | { mode: 'drawing'; start: { x: number; y: number } }
   | { mode: 'moving'; id: string; grab: { dx: number; dy: number }; orig: Rect; moved: boolean; sx: number; sy: number }
   | { mode: 'resizing'; id: string; handle: Handle; orig: Rect }
+  | { mode: 'zoomMoving'; grab: { dx: number; dy: number }; orig: Rect }
+  | { mode: 'zoomResizing'; handle: Corner; orig: Rect }
 
 const MIN = 0.02
+const SEL = '#8b5cf6' // violet selection chrome
+const ZOOM = '#0ea5e9' // sky blue zoom-area chrome (distinct from element selection)
+const ZOOM_MIN_W = 1 / 3 // ≈ 3× magnification
+const ZOOM_MAX_W = 0.91 // ≈ 1.1× magnification
 const HANDLES: Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 
+// Resize a zoom region from a corner handle, keeping it square (w == h, so it
+// matches the player's uniform-scale window) with the opposite corner anchored
+// and the box kept within the frame.
+function resizeZoomRegion(handle: Corner, o: Rect, p: { x: number; y: number }): Rect {
+  const R = o.x + o.w
+  const B = o.y + o.h
+  let s = o.w
+  let maxS = 1
+  if (handle === 'se') { s = Math.max(p.x - o.x, p.y - o.y); maxS = Math.min(1 - o.x, 1 - o.y) }
+  else if (handle === 'nw') { s = Math.max(R - p.x, B - p.y); maxS = Math.min(R, B) }
+  else if (handle === 'ne') { s = Math.max(p.x - o.x, B - p.y); maxS = Math.min(1 - o.x, B) }
+  else if (handle === 'sw') { s = Math.max(R - p.x, p.y - o.y); maxS = Math.min(R, 1 - o.y) }
+  s = clamp(s, ZOOM_MIN_W, Math.min(ZOOM_MAX_W, maxS))
+  if (handle === 'se') return { x: o.x, y: o.y, w: s, h: s }
+  if (handle === 'nw') return { x: R - s, y: B - s, w: s, h: s }
+  if (handle === 'ne') return { x: o.x, y: B - s, w: s, h: s }
+  return { x: R - s, y: o.y, w: s, h: s } // sw
+}
+
 // Renders a step's screenshot and lets the user draw, select, move and resize
-// on-screen elements. Geometry is stored normalized (0..1).
+// on-screen elements. Geometry is stored normalized (0..1). Region elements
+// (hotspot / tooltip) anchor to the canvas; modal elements render centered.
 export default function StepCanvas({
   step,
   tool,
   selectedElementId,
   onSelectElement,
   onChange,
+  onDeleteElement,
+  onEditElement,
   cardOverlay,
 }: {
   step: DemoStep
@@ -33,13 +64,19 @@ export default function StepCanvas({
   selectedElementId: string | null
   onSelectElement: (id: string | null) => void
   onChange: (step: DemoStep) => void
+  onDeleteElement: (id: string) => void
+  onEditElement: (id: string) => void
   /** Demo-level card previews (welcome / exit / tour) drawn over the screenshot. */
   cardOverlay?: ReactNode
 }) {
+  const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<Rect | null>(null)
   const [live, setLive] = useState<{ id: string; rect: Rect } | null>(null)
+  const [zoomLive, setZoomLive] = useState<Rect | null>(null)
   const interaction = useRef<Interaction | null>(null)
+  const drawMode = tool === 'hotspot' || tool === 'tooltip'
+  const zoomOn = step.zoom?.enabled ?? false
 
   const toNorm = useCallback((e: React.MouseEvent) => {
     const rect = ref.current!.getBoundingClientRect()
@@ -78,21 +115,39 @@ export default function StepCanvas({
         const el = step.hotspots.find((h) => h.id === elId)
         if (el) {
           onSelectElement(el.id)
-          interaction.current = {
-            mode: 'moving',
-            id: el.id,
-            grab: { dx: p.x - el.x, dy: p.y - el.y },
-            orig: { x: el.x, y: el.y, w: el.w, h: el.h },
-            moved: false,
-            sx: e.clientX,
-            sy: e.clientY,
+          if (isRegionElement(el)) {
+            interaction.current = {
+              mode: 'moving',
+              id: el.id,
+              grab: { dx: p.x - el.x, dy: p.y - el.y },
+              orig: { x: el.x, y: el.y, w: el.w, h: el.h },
+              moved: false,
+              sx: e.clientX,
+              sy: e.clientY,
+            }
           }
         }
         return
       }
 
+      // Zoom-area handle / body (only when zoom is on and not drawing elements)
+      if (zoomOn && !drawMode) {
+        const region = step.zoom?.region ?? defaultZoomRegion()
+        const zHandle = target.dataset.zoomHandle as Corner | undefined
+        if (zHandle) {
+          e.stopPropagation()
+          interaction.current = { mode: 'zoomResizing', handle: zHandle, orig: region }
+          return
+        }
+        if (target.dataset.zoomBody != null) {
+          e.stopPropagation()
+          interaction.current = { mode: 'zoomMoving', grab: { dx: p.x - region.x, dy: p.y - region.y }, orig: region }
+          return
+        }
+      }
+
       // Empty canvas
-      if (tool === 'addHotspot') {
+      if (drawMode) {
         interaction.current = { mode: 'drawing', start: p }
         setDraft({ x: p.x, y: p.y, w: 0, h: 0 })
         onSelectElement(null)
@@ -100,7 +155,7 @@ export default function StepCanvas({
         onSelectElement(null)
       }
     },
-    [toNorm, tool, step.hotspots, selectedElementId, onSelectElement],
+    [toNorm, drawMode, zoomOn, step.hotspots, step.zoom?.region, selectedElementId, onSelectElement],
   )
 
   const onMouseMove = useCallback(
@@ -123,6 +178,13 @@ export default function StepCanvas({
           const y = clamp(p.y - it.grab.dy, 0, 1 - it.orig.h)
           setLive({ id: it.id, rect: { x, y, w: it.orig.w, h: it.orig.h } })
         }
+      } else if (it.mode === 'zoomMoving') {
+        const { w, h } = it.orig
+        const x = clamp(p.x - it.grab.dx, 0, 1 - w)
+        const y = clamp(p.y - it.grab.dy, 0, 1 - h)
+        setZoomLive({ x, y, w, h })
+      } else if (it.mode === 'zoomResizing') {
+        setZoomLive(resizeZoomRegion(it.handle, it.orig, p))
       } else {
         // resizing
         const o = it.orig
@@ -146,7 +208,17 @@ export default function StepCanvas({
     interaction.current = null
 
     if (it?.mode === 'drawing' && draft && draft.w > 0.01 && draft.h > 0.01) {
-      const el: StepElement = { type: 'beacon', id: crypto.randomUUID(), ...draft, label: '', clickAdvance: false }
+      const isTooltip = tool === 'tooltip'
+      const el: StepElement = {
+        type: isTooltip ? 'tooltip' : 'hotspot',
+        id: crypto.randomUUID(),
+        ...draft,
+        label: '',
+        clickAdvance: false,
+        color: '#FA7A05',
+        beaconStyle: 'pulse',
+        ...(isTooltip ? { card: { showNext: false, title: '', body: '' } } : {}),
+      }
       onChange({ ...step, hotspots: [...step.hotspots, el] })
       onSelectElement(el.id)
     } else if (it && (it.mode === 'moving' || it.mode === 'resizing') && live) {
@@ -158,10 +230,13 @@ export default function StepCanvas({
           hotspots: step.hotspots.map((h) => (h.id === live.id ? { ...h, ...live.rect } : h)),
         })
       }
+    } else if (it && (it.mode === 'zoomMoving' || it.mode === 'zoomResizing') && zoomLive) {
+      onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: true }), enabled: true, region: zoomLive } })
     }
     setDraft(null)
     setLive(null)
-  }, [draft, live, step, onChange, onSelectElement])
+    setZoomLive(null)
+  }, [draft, live, zoomLive, step, tool, onChange, onSelectElement])
 
   // Inline-edit the selected beacon's callout text from the on-canvas preview.
   const updateCard = useCallback(
@@ -174,12 +249,33 @@ export default function StepCanvas({
     [step, onChange],
   )
 
+  // Floating slider: set magnification (keeps the zoom box centered on its center).
+  const setZoomScale = useCallback(
+    (scale: number) => {
+      const cur = step.zoom?.region ?? defaultZoomRegion()
+      const w = clamp(1 / scale, ZOOM_MIN_W, ZOOM_MAX_W)
+      const x = clamp(cur.x + cur.w / 2 - w / 2, 0, 1 - w)
+      const y = clamp(cur.y + cur.h / 2 - w / 2, 0, 1 - w)
+      onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: true }), enabled: true, region: { x, y, w, h: w } } })
+    },
+    [step, onChange],
+  )
+
+  const disableZoom = useCallback(() => {
+    onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: false }), enabled: false } })
+  }, [step, onChange])
+
+  const regionEls = step.hotspots.filter(isRegionElement)
+  const modalEl = step.hotspots.find((el) => !isRegionElement(el))
+  const zoomRect: ZoomRegion = zoomLive ?? step.zoom?.region ?? defaultZoomRegion()
+  const zoomPct = Math.round(zoomScaleFromRegion(zoomRect) * 100)
+
   return (
     <div className="flex items-center justify-center h-full p-4 overflow-auto" style={{ background: 'var(--bg)' }}>
       <div
         ref={ref}
         className="relative select-none"
-        style={{ cursor: tool === 'addHotspot' ? 'crosshair' : 'default', maxWidth: '100%' }}
+        style={{ cursor: drawMode ? 'crosshair' : 'default', maxWidth: '100%' }}
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}
         onMouseUp={onMouseUp}
@@ -194,22 +290,25 @@ export default function StepCanvas({
           style={{ boxShadow: '0 4px 24px rgba(0,0,0,0.2)' }}
         />
 
-        {step.hotspots.map((el) => {
+        {/* Region elements: pulsing highlight + beacon dot + selection chrome */}
+        {regionEls.map((el) => {
           const r = rectOf(el)
           const selected = el.id === selectedElementId
-          const hasCard = !!(el.card?.title || el.card?.body)
+          const accent = el.color || '#FA7A05'
+          const style = el.beaconStyle ?? 'pulse'
           return (
             <div
               key={el.id}
               data-element={el.id}
-              className="absolute rounded-md"
+              className="absolute"
               style={{
                 left: `${r.x * 100}%`,
                 top: `${r.y * 100}%`,
                 width: `${r.w * 100}%`,
                 height: `${r.h * 100}%`,
-                border: `2px solid ${selected ? '#F47B20' : '#FA7A05'}`,
-                background: selected ? 'rgba(244,123,32,0.15)' : 'rgba(250, 122, 5,0.12)',
+                borderRadius: 14,
+                border: `2.5px solid ${rgba(accent, 0.85)}`,
+                background: rgba(accent, 0.07),
                 cursor: 'move',
                 zIndex: selected ? 10 : 1,
               }}
@@ -218,53 +317,114 @@ export default function StepCanvas({
                 <span
                   data-element={el.id}
                   className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white pointer-events-none"
-                  style={{ background: '#FA7A05' }}
+                  style={{ background: accent }}
                 >
                   {el.label}
                 </span>
               )}
-              {hasCard && (
-                <span className="absolute -top-2 -right-2 text-[10px] pointer-events-none" title="Has card">💬</span>
-              )}
+              {/* beacon dot (bottom-right) */}
+              <span data-element={el.id} className="absolute pointer-events-none" style={{ right: -9, bottom: -9, width: 18, height: 18 }}>
+                <span
+                  className="absolute rounded-full"
+                  style={
+                    style === 'outline'
+                      ? { inset: 0, background: '#fff', border: `3px solid ${accent}` }
+                      : { inset: 0, background: accent, boxShadow: `0 0 0 4px ${rgba(accent, 0.22)}` }
+                  }
+                />
+              </span>
 
-              {selected &&
-                HANDLES.map((hd) => (
-                  <span
-                    key={hd}
-                    data-handle={hd}
-                    className="absolute bg-white rounded-sm"
-                    style={{
-                      width: 10,
-                      height: 10,
-                      border: '1.5px solid #F47B20',
-                      ...handlePosition(hd),
-                      cursor: handleCursor(hd),
-                      zIndex: 20,
-                    }}
-                  />
-                ))}
+              {selected && <SelectionChrome onEdit={() => onEditElement(el.id)} onDelete={() => onDeleteElement(el.id)} />}
             </div>
           )
         })}
 
         {draft && (
           <div
-            className="absolute rounded-md pointer-events-none"
+            className="absolute pointer-events-none"
             style={{
               left: `${draft.x * 100}%`,
               top: `${draft.y * 100}%`,
               width: `${draft.w * 100}%`,
               height: `${draft.h * 100}%`,
-              border: '2px dashed #F47B20',
-              background: 'rgba(244,123,32,0.1)',
+              borderRadius: 14,
+              border: `2px dashed ${SEL}`,
+              background: 'rgba(139,92,246,0.08)',
             }}
           />
         )}
 
-        {/* Editable callout preview for the selected beacon that has a card. */}
+        {/* Edit-only zoom-area box: shows the region the player zooms into.
+            Draggable to reposition, corner-resizable to set the magnification. */}
+        {zoomOn && (
+          <div
+            data-zoom-body
+            className="absolute"
+            style={{
+              left: `${zoomRect.x * 100}%`,
+              top: `${zoomRect.y * 100}%`,
+              width: `${zoomRect.w * 100}%`,
+              height: `${zoomRect.h * 100}%`,
+              borderRadius: 12,
+              border: `2px dashed ${ZOOM}`,
+              background: rgba(ZOOM, 0.08),
+              cursor: 'move',
+              zIndex: 8,
+              pointerEvents: drawMode ? 'none' : 'auto',
+            }}
+          >
+            <span
+              data-zoom-body
+              className="absolute -top-2.5 left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white pointer-events-none"
+              style={{ background: ZOOM }}
+            >
+              {zoomPct}%
+            </span>
+            {(['nw', 'ne', 'sw', 'se'] as const).map((c) => (
+              <span
+                key={c}
+                data-zoom-handle={c}
+                className="absolute rounded-sm"
+                style={{ width: 12, height: 12, background: '#fff', border: `2px solid ${ZOOM}`, ...handlePosition(c), cursor: handleCursor(c), zIndex: 9 }}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Floating magnification control, anchored over the screenshot. */}
+        {zoomOn && (
+          <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5" style={{ bottom: 12, zIndex: 40 }} onMouseDown={(e) => e.stopPropagation()}>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium" style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', color: 'var(--text-muted)', boxShadow: 'var(--sh-sm)' }}>
+              {t('studio.zoomRegionHint')}
+            </span>
+            <div className="flex items-center gap-3 px-3 py-2 rounded-full" style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-md)' }}>
+              <input
+                type="range"
+                min={1.1}
+                max={3}
+                step={0.1}
+                value={zoomScaleFromRegion(zoomRect)}
+                aria-label={t('studio.zoomMagnification')}
+                onChange={(e) => setZoomScale(Number(e.target.value))}
+                style={{ accentColor: ZOOM, width: 140 }}
+              />
+              <span className="text-[12px] font-semibold tabular-nums w-10 text-right" style={{ color: 'var(--text)' }}>{zoomPct}%</span>
+              <button
+                onClick={disableZoom}
+                className="w-7 h-7 grid place-items-center rounded-md"
+                style={{ color: '#dc2626' }}
+                title={t('studio.zoomRemove')}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Editable callout preview for the selected region element that has a card. */}
         {(() => {
           const sel = selectedElementId ? step.hotspots.find((h) => h.id === selectedElementId) : null
-          if (!sel || !sel.card) return null
+          if (!sel || !sel.card || !isRegionElement(sel)) return null
           const r = rectOf(sel)
           const manual = sel.card.x != null && sel.card.y != null
           return (
@@ -281,11 +441,85 @@ export default function StepCanvas({
           )
         })()}
 
+        {/* Modal element preview (media / text), centered over the screenshot */}
+        {modalEl && (
+          <ModalView
+            element={modalEl}
+            onAdvance={() => {}}
+            editable
+            editor={{
+              selected: modalEl.id === selectedElementId,
+              onSelect: () => onSelectElement(modalEl.id),
+              onEdit: () => onEditElement(modalEl.id),
+              onDelete: () => onDeleteElement(modalEl.id),
+            }}
+          />
+        )}
+
         {/* Demo-level card previews (welcome / exit / tour), aligned to the screenshot. */}
         {cardOverlay}
       </div>
     </div>
   )
+}
+
+// The selected-region chrome: dashed frame, corner brackets, resize handles,
+// a (decorative) rotate handle, and the floating edit / delete actions.
+function SelectionChrome({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+  return (
+    <>
+      {/* dashed selection frame */}
+      <span className="absolute pointer-events-none" style={{ inset: -5, borderRadius: 16, border: `1.5px dashed ${SEL}` }} />
+
+      {/* corner focus brackets */}
+      {(['nw', 'ne', 'sw', 'se'] as const).map((c) => (
+        <span key={c} className="absolute pointer-events-none" style={bracketStyle(c)} />
+      ))}
+
+      {/* resize handles */}
+      {HANDLES.map((hd) => (
+        <span
+          key={hd}
+          data-handle={hd}
+          className="absolute rounded-sm"
+          style={{ width: 10, height: 10, background: '#fff', border: `1.5px solid ${SEL}`, ...handlePosition(hd), cursor: handleCursor(hd), zIndex: 20 }}
+        />
+      ))}
+
+      {/* floating edit / delete (one-click) */}
+      <div className="absolute" style={{ top: -2, right: -44, zIndex: 30 }}>
+        <FloatingActions onEdit={onEdit} onDelete={onDelete} />
+      </div>
+    </>
+  )
+}
+
+function FloatingActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+  const { t } = useTranslation()
+  const stop = (e: React.MouseEvent) => { e.stopPropagation(); e.preventDefault() }
+  return (
+    <div className="flex flex-col gap-1 p-1 rounded-lg" style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-md)' }}>
+      <button onMouseDown={stop} onClick={onEdit} className="w-7 h-7 grid place-items-center rounded-md" style={{ color: 'var(--text)' }} title={t('studio.editElement')}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+      </button>
+      <button onMouseDown={stop} onClick={onDelete} className="w-7 h-7 grid place-items-center rounded-md" style={{ color: '#dc2626' }} title={t('studio.delete')}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>
+      </button>
+    </div>
+  )
+}
+
+function bracketStyle(c: 'nw' | 'ne' | 'sw' | 'se'): React.CSSProperties {
+  const len = 14
+  const off = -9
+  const base: React.CSSProperties = { width: len, height: len, borderColor: '#5b5b66', borderStyle: 'solid', borderWidth: 0 }
+  const map: Record<typeof c, React.CSSProperties> = {
+    nw: { top: off, left: off, borderTopWidth: 2.5, borderLeftWidth: 2.5, borderTopLeftRadius: 4 },
+    ne: { top: off, right: off, borderTopWidth: 2.5, borderRightWidth: 2.5, borderTopRightRadius: 4 },
+    sw: { bottom: off, left: off, borderBottomWidth: 2.5, borderLeftWidth: 2.5, borderBottomLeftRadius: 4 },
+    se: { bottom: off, right: off, borderBottomWidth: 2.5, borderRightWidth: 2.5, borderBottomRightRadius: 4 },
+  }
+  return { ...base, ...map[c] }
 }
 
 function handlePosition(h: Handle): React.CSSProperties {

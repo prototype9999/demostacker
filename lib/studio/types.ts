@@ -23,9 +23,9 @@ export interface ElementCard {
  * An on-screen element placed on a step's screenshot. All geometry is normalized
  * to the 0..1 range relative to the image so it renders at any display size.
  *
- * Modeled as a discriminated union on `type`. Only `beacon` ships today; future
- * variants (label / modal / media / leadform) extend ElementBase with their own
- * `type` and the renderer/inspector switch on it.
+ * `type` selects the element behaviour. Region types (hotspot / tooltip) anchor
+ * to the x/y/w/h area; modal types (mediaModal / textModal / leadForm) render as
+ * centered overlays. `'beacon'` is the legacy value for `'hotspot'`.
  */
 interface ElementBase {
   id: string
@@ -38,16 +38,52 @@ interface ElementBase {
   clickAdvance?: boolean
 }
 
-export interface BeaconElement extends ElementBase {
-  type: 'beacon'
-  label?: string // short pill label shown on the beacon
+export type ElementType = 'hotspot' | 'tooltip' | 'mediaModal' | 'textModal' | 'leadForm'
+
+/** Media payload for a media modal. */
+export interface ElementMedia {
+  kind: 'image' | 'video'
+  url?: string
+  /** Object-fit cover scale as a percentage (0..100+). Defaults to 100. */
+  fill?: number
 }
 
-export type StepElement = BeaconElement
-export type ElementType = StepElement['type']
+/** Title / body / button copy for the modal element types. */
+export interface ElementModal {
+  title?: string
+  body?: string
+  button?: string
+}
 
-/** @deprecated use BeaconElement / StepElement. Kept so older imports compile. */
-export type Hotspot = BeaconElement
+export interface StepElement extends ElementBase {
+  /** `'beacon'` is accepted for backwards-compatibility and means `'hotspot'`. */
+  type: ElementType | 'beacon'
+  label?: string // short pill label shown on the beacon
+  /** Accent colour for the highlight/beacon (hex). Defaults to brand orange. */
+  color?: string
+  /** Beacon dot treatment. Defaults to 'pulse'. */
+  beaconStyle?: 'pulse' | 'solid' | 'outline'
+  /** Media payload (mediaModal). */
+  media?: ElementMedia
+  /** Title / body / button copy (mediaModal, textModal). */
+  modal?: ElementModal
+}
+
+/** @deprecated use StepElement. Kept so older imports compile. */
+export type BeaconElement = StepElement
+/** @deprecated use StepElement / BeaconElement. Kept so older imports compile. */
+export type Hotspot = StepElement
+
+/** Normalize the legacy `'beacon'` value to `'hotspot'`. */
+export function elementKind(el: StepElement): ElementType {
+  return el.type === 'beacon' ? 'hotspot' : el.type
+}
+
+/** Region types anchor to x/y/w/h; modal types render centered. */
+export function isRegionElement(el: StepElement): boolean {
+  const k = elementKind(el)
+  return k === 'hotspot' || k === 'tooltip'
+}
 
 /** A named, editor-only grouping of steps ("Chapter 1"). */
 export interface SectionMeta {
@@ -55,11 +91,25 @@ export interface SectionMeta {
   name: string
 }
 
+/** Background and layout shared by the Intro (welcome) and Outro (exit) pages. */
+export type PageLayout = 'split' | 'stacked' | 'centered' | 'split-right'
+
+/** Default page background (navy) when none is chosen. */
+export const DEFAULT_PAGE_BG = '#14213D'
+
 /** An optional welcome card shown before the first step in the player. */
 export interface IntroCard {
   enabled: boolean
+  eyebrow?: string
   title?: string
   body?: string
+  layout?: PageLayout
+  /** CSS color or gradient applied to the text panel / card. */
+  background?: string
+  /** Uploaded brand mark shown above the eyebrow. */
+  logoUrl?: string
+  /** Uploaded hero image shown in the visual panel. */
+  imageUrl?: string
 }
 
 /** Call-to-action on the exit card: a URL or a link to another demo. */
@@ -73,9 +123,14 @@ export interface ExitCardCta {
 /** An optional closing card shown after the last step in the player. */
 export interface ExitCard {
   enabled: boolean
+  eyebrow?: string
   title?: string
   body?: string
   cta?: ExitCardCta
+  layout?: PageLayout
+  background?: string
+  logoUrl?: string
+  imageUrl?: string
 }
 
 /** Per-demo guided-tour setting (surfaces sections as navigable chapters). */
@@ -83,13 +138,36 @@ export interface TourConfig {
   enabled: boolean
 }
 
-/** Per-step auto-zoom configuration (player focuses the primary element). */
+/** Per-step zoom configuration. When `region` is set it defines the exact
+ *  rectangle the player zooms into; otherwise the legacy `scale`/first-element
+ *  focus is used. */
 export interface StepZoom {
   enabled: boolean
-  /** Extra fraction of the focus rect added as margin (default ~0.4). */
+  /** Extra fraction of the focus rect added as margin (default ~0.4). Legacy. */
   pad?: number
-  /** Optional cap on the zoom scale (default ~2.5). */
+  /** Optional cap on the zoom scale (default ~2.5). Legacy. */
   scale?: number
+  /** Normalized (0..1) zoom-area rectangle. Invariant: `w == h` so it matches
+   *  the player's uniform-scale visible window. Supersedes `scale` when present. */
+  region?: ZoomRegion
+}
+
+export interface ZoomRegion {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** Centered 2× zoom box used when zoom is first enabled. */
+export function defaultZoomRegion(): ZoomRegion {
+  return { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
+}
+
+/** Magnification implied by a zoom region (clamped to a sane range). */
+export function zoomScaleFromRegion(r: ZoomRegion): number {
+  const s = 1 / (r.w || 0.5)
+  return Math.min(3, Math.max(1.1, s))
 }
 
 export interface DemoStep {

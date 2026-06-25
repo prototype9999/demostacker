@@ -17,7 +17,7 @@ export default function MyDemosPage() {
   const { t, i18n } = useTranslation()
   const router = useRouter()
   const { user, online } = useStudioAuth()
-  const { canCreate, loading: orgLoading } = useOrg()
+  const { canCreate, loading: orgLoading, organization } = useOrg()
 
   // Demos are a creator/admin surface; viewers don't have this tab — redirect them
   // to their Content Stacks home if they deep-link here.
@@ -43,8 +43,8 @@ export default function MyDemosPage() {
 
   useEffect(() => {
     if (view !== 'shared' || !supabase || !user) return
-    listSharedWithMe(supabase, user, 'demo').then(setShared).catch(() => setShared([]))
-  }, [view, user])
+    listSharedWithMe(supabase, user, 'demo', organization?.id).then(setShared).catch(() => setShared([]))
+  }, [view, user, organization?.id])
 
   const copyShared = useCallback(async (demoId: string) => {
     if (!supabase || !user) return

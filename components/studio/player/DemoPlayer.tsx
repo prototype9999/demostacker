@@ -3,22 +3,36 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DemoStep, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
+import { elementKind, zoomScaleFromRegion } from '@/lib/studio/types'
 import { groupSteps } from '@/lib/studio/sections'
-import { Beacon, ElementCardView, TravelingDot, IntroOverlay, ExitOverlay } from './ElementOverlay'
+import { Beacon, ElementCardView, ModalView, IntroOverlay, ExitOverlay } from './ElementOverlay'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 
 /**
- * Subtle auto-zoom: a gentle scale (~12%) centered on the step's primary element,
- * translated so the element is roughly centered but the image still fully covers
- * the frame (no empty borders).
+ * Zoom transform for a step. When the author has defined a `region`, the player
+ * zooms into that exact rectangle (scale = 1/region.w, centered on the region).
+ * Otherwise it falls back to the legacy gentle auto-zoom centered on the step's
+ * primary element. Either way the image still fully covers the frame (no empty
+ * borders) thanks to the [1-scale, 0] translation clamp.
  */
 function computeZoom(step: DemoStep): { scale: number; tx: number; ty: number } {
-  const el = step.hotspots[0]
-  if (!step.zoom?.enabled || !el) return { scale: 1, tx: 0, ty: 0 }
-  const scale = step.zoom.scale ?? 1.12
-  const cx = el.x + el.w / 2
-  const cy = el.y + el.h / 2
+  if (!step.zoom?.enabled) return { scale: 1, tx: 0, ty: 0 }
+  const region = step.zoom.region
+  let scale: number
+  let cx: number
+  let cy: number
+  if (region) {
+    scale = zoomScaleFromRegion(region)
+    cx = region.x + region.w / 2
+    cy = region.y + region.h / 2
+  } else {
+    const el = step.hotspots[0]
+    if (!el) return { scale: 1, tx: 0, ty: 0 }
+    scale = step.zoom.scale ?? 1.12
+    cx = el.x + el.w / 2
+    cy = el.y + el.h / 2
+  }
   // tx/ty are fractions of the layer; clamp into [1-scale, 0] so edges stay covered.
   const txf = clamp(0.5 - cx * scale, 1 - scale, 0)
   const tyf = clamp(0.5 - cy * scale, 1 - scale, 0)
@@ -109,14 +123,11 @@ export default function DemoPlayer({
   const aspect = step.image_width && step.image_height ? `${step.image_width}/${step.image_height}` : undefined
   const introVisible = !!intro?.enabled && !started && index === 0
 
-  // Anchor (post-zoom, fraction of the frame) of the step's primary element.
-  const primary = step.hotspots[0]
-  const dot = primary
-    ? {
-        ax: clamp((primary.x + primary.w / 2) * zoom.scale + zoom.tx / 100, 0, 1),
-        ay: clamp((primary.y + primary.h / 2) * zoom.scale + zoom.ty / 100, 0, 1),
-      }
-    : null
+  // A centered modal element (media / text) takes over the step until dismissed.
+  const modalEl = step.hotspots.find((el) => {
+    const k = elementKind(el)
+    return k === 'mediaModal' || k === 'textModal'
+  })
 
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>
@@ -152,9 +163,8 @@ export default function DemoPlayer({
             </div>
           </div>
 
-          {/* Overlay layer: NOT zoomed and NOT clipped — traveling dot + crisp cards. */}
+          {/* Overlay layer: NOT zoomed and NOT clipped — crisp callout cards. */}
           <div className="absolute inset-0 pointer-events-none">
-            {dot && !introVisible && !ended && <TravelingDot ax={dot.ax} ay={dot.ay} />}
             {!introVisible && !ended &&
               step.hotspots.map((el) => {
                 const manual = el.card?.x != null && el.card?.y != null
@@ -168,12 +178,15 @@ export default function DemoPlayer({
               })}
           </div>
 
+          {/* Media / text modal — centered over the step */}
+          {modalEl && !introVisible && !ended && <ModalView element={modalEl} onAdvance={advance} />}
+
           {/* Welcome card */}
-          {introVisible && intro && <IntroOverlay intro={intro} onStart={() => setStarted(true)} />}
+          {introVisible && intro && <IntroOverlay intro={intro} onStart={() => setStarted(true)} fallbackEyebrow={title} />}
 
           {/* Exit card */}
           {ended && outro && (
-            <ExitOverlay outro={outro} onReplay={() => { setEnded(false); setIndex(0) }} />
+            <ExitOverlay outro={outro} onReplay={() => { setEnded(false); setIndex(0) }} fallbackEyebrow={title} />
           )}
 
           {/* Guided tour — Chapters button */}

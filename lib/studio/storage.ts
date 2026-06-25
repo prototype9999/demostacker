@@ -48,6 +48,26 @@ export async function uploadAvatar(
   return client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
 }
 
+/**
+ * Upload an image/video file for a media-modal element and return its public URL.
+ * Namespaced under the user's id to satisfy the `media` bucket's RLS.
+ */
+export async function uploadElementMedia(
+  client: SupabaseClient,
+  user: User,
+  demoId: string,
+  file: File,
+): Promise<string> {
+  const ext = (file.name.split('.').pop() || 'bin').toLowerCase()
+  const path = `${user.id}/demos/${demoId}/media/${crypto.randomUUID()}.${ext}`
+  const { error } = await client.storage.from(BUCKET).upload(path, file, {
+    upsert: true,
+    contentType: file.type || undefined,
+  })
+  if (error) throw error
+  return client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+}
+
 /** Remove all stored screenshots for a demo (best-effort cleanup on delete). */
 export async function removeDemoScreenshots(
   client: SupabaseClient,
