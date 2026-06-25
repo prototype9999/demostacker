@@ -9,7 +9,8 @@
     "exitFullscreen": "전체 화면 종료",
     "admin": "관리",
     "studio": "스튜디오",
-    "account": "계정"
+    "account": "계정",
+    "menu": "메뉴"
   },
   "tabs": {
     "hub": "부스 뷰",

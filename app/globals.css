@@ -448,6 +448,10 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
   50%      { box-shadow: 0 0 0 6px var(--ds-glow, rgba(250, 122, 5, 0.2)); }
 }
 
+/* The top banner's hamburger menu only exists on mobile (see @media below);
+   on desktop the inline segmented nav is used instead. */
+.banner-menu { display: none; }
+
 /* ============================================================
    MOBILE — graceful degradation for a desktop-first app.
    This app is built for desktop; these rules keep it legible and
@@ -468,24 +472,14 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 
   /* — Top banner —
      The section nav is absolutely-centered on desktop, which collides with
-     the logo and controls on a phone. Let it flow inline and scroll, drop
-     the wordmark and non-essential (fullscreen) control to reclaim space. */
+     the logo and controls on a phone. Replace it with a hamburger menu next
+     to the logo, and drop the wordmark + non-essential (fullscreen) control
+     to reclaim space. */
   .banner-wordmark { display: none !important; }
   .banner-hide-mobile { display: none !important; }
+  .banner-nav { display: none !important; }
+  .banner-menu { display: flex !important; align-items: center; }
   .banner-controls { gap: 10px !important; }
-  .banner-nav {
-    position: static !important;
-    left: auto !important;
-    transform: none !important;
-    flex: 1 1 auto;
-    min-width: 0;
-    margin: 0 8px;
-    justify-content: center;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-  .banner-nav::-webkit-scrollbar { display: none; }
 
   /* — Contextual sub-bar — allow the segmented tabs to scroll horizontally
      rather than overflow the viewport. */

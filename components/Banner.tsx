@@ -4,10 +4,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import ThemeToggle from './ThemeToggle'
 import LanguageSelector from './LanguageSelector'
 import SegmentedNav from './ui/SegmentedNav'
+import Menu from './ui/Menu'
 import NotificationBell from './collab/NotificationBell'
 import SearchPalette from './search/SearchPalette'
 import UserAvatar from './account/UserAvatar'
@@ -22,6 +23,7 @@ function initialsFrom(value: string): string {
 export default function Banner() {
   const { t } = useTranslation()
   const pathname = usePathname()
+  const router = useRouter()
   const { hasFeature, isSuperadmin, canManageOrg, fullName, avatar } = useOrg()
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [email, setEmail] = useState<string | null>(null)
@@ -80,7 +82,29 @@ export default function Banner() {
         <span className="banner-wordmark text-white font-semibold tracking-wide text-xl">DemoStacker</span>
       </Link>
 
-      {/* Center — main section tabs (absolutely centered on desktop; flows + scrolls on mobile) */}
+      {/* Mobile — the centered tab strip collapses into this menu (hidden on desktop) */}
+      <div className="banner-menu z-10">
+        <Menu
+          align="start"
+          trigger={
+            <button
+              type="button"
+              aria-label={t('banner.menu')}
+              className="flex items-center justify-center text-white/80 hover:text-white transition-colors"
+              style={{ width: 34, height: 34, borderRadius: 8, background: 'rgba(255,255,255,0.08)' }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+          }
+          items={tabs.map((tab) => ({ label: tab.label, onSelect: () => router.push(tab.href) }))}
+        />
+      </div>
+
+      {/* Center — main section tabs (absolutely centered on desktop; hidden on mobile) */}
       <nav className="banner-nav absolute left-1/2 -translate-x-1/2 flex items-center">
         <SegmentedNav size="sm" tone="dark" items={tabs} activeKey={activeTab} ariaLabel="DemoStacker" />
       </nav>

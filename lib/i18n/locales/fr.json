@@ -9,7 +9,8 @@
     "exitFullscreen": "Quitter le plein écran",
     "admin": "Admin",
     "studio": "Studio",
-    "account": "Compte"
+    "account": "Compte",
+    "menu": "Menu"
   },
   "tabs": {
     "hub": "Vue stand",

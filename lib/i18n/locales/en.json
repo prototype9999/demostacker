@@ -9,7 +9,8 @@
     "exitFullscreen": "Exit fullscreen",
     "admin": "Admin",
     "studio": "Studio",
-    "account": "Account"
+    "account": "Account",
+    "menu": "Menu"
   },
   "tabs": {
     "hub": "Booth View",
