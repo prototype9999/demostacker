@@ -66,13 +66,18 @@ export default function EditorTopBar({
       <button
         onClick={onUndo}
         disabled={!canUndo}
-        title={t('studio.undo')}
-        className="flex items-center justify-center w-8 h-8 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-        style={{ color: 'var(--text-muted)' }}
+        title={`${t('studio.undo')} (⌘Z)`}
+        className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-[12.5px] font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        style={{
+          color: canUndo ? 'var(--text)' : 'var(--text-muted)',
+          border: `1px solid ${canUndo ? 'var(--border)' : 'transparent'}`,
+          background: 'transparent',
+        }}
         onMouseEnter={(e) => { if (canUndo) e.currentTarget.style.background = 'var(--surface)' }}
         onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
       >
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7v6h6" /><path d="M3 13a9 9 0 1 0 3-7.7L3 8" /></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7v6h6" /><path d="M3 13a9 9 0 1 0 3-7.7L3 8" /></svg>
+        {t('studio.undo')}
       </button>
 
       <div className="flex-1" />
