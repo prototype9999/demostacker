@@ -76,7 +76,7 @@ export default function EditorTopBar({
         onMouseEnter={(e) => { if (canUndo) e.currentTarget.style.background = 'var(--surface)' }}
         onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7v6h6" /><path d="M3 13a9 9 0 1 0 3-7.7L3 8" /></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 1 2.6 6.36" /><path d="M3 12l1.1 4.7 4.6-1.6" /></svg>
         {t('studio.undo')}
       </button>
 
