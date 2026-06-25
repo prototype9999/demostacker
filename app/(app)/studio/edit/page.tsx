@@ -10,6 +10,7 @@ import { reflowSteps } from '@/lib/studio/sections'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard, StepElement } from '@/lib/studio/types'
+import { defaultZoomRegion } from '@/lib/studio/types'
 import SectionedStepList, { type PageMode, type AddStepKind } from '@/components/studio/editor/SectionedStepList'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
@@ -165,8 +166,12 @@ function Editor() {
 
   const toggleZoom = useCallback(() => {
     if (!activeStep) return
-    const enabled = !(activeStep.zoom?.enabled ?? false)
-    updateStep({ ...activeStep, zoom: { ...(activeStep.zoom ?? {}), enabled } })
+    const prev = activeStep.zoom ?? { enabled: false }
+    const enabled = !(prev.enabled ?? false)
+    // Seed a default zoom-area on first enable; keep the region on disable so
+    // re-enabling restores the author's box.
+    const region = enabled && !prev.region ? defaultZoomRegion() : prev.region
+    updateStep({ ...activeStep, zoom: { ...prev, enabled, region } })
   }, [activeStep, updateStep])
 
   const deleteSelected = useCallback(() => {

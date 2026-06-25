@@ -119,13 +119,36 @@ export interface TourConfig {
   enabled: boolean
 }
 
-/** Per-step auto-zoom configuration (player focuses the primary element). */
+/** Per-step zoom configuration. When `region` is set it defines the exact
+ *  rectangle the player zooms into; otherwise the legacy `scale`/first-element
+ *  focus is used. */
 export interface StepZoom {
   enabled: boolean
-  /** Extra fraction of the focus rect added as margin (default ~0.4). */
+  /** Extra fraction of the focus rect added as margin (default ~0.4). Legacy. */
   pad?: number
-  /** Optional cap on the zoom scale (default ~2.5). */
+  /** Optional cap on the zoom scale (default ~2.5). Legacy. */
   scale?: number
+  /** Normalized (0..1) zoom-area rectangle. Invariant: `w == h` so it matches
+   *  the player's uniform-scale visible window. Supersedes `scale` when present. */
+  region?: ZoomRegion
+}
+
+export interface ZoomRegion {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** Centered 2× zoom box used when zoom is first enabled. */
+export function defaultZoomRegion(): ZoomRegion {
+  return { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
+}
+
+/** Magnification implied by a zoom region (clamped to a sane range). */
+export function zoomScaleFromRegion(r: ZoomRegion): number {
+  const s = 1 / (r.w || 0.5)
+  return Math.min(3, Math.max(1.1, s))
 }
 
 export interface DemoStep {

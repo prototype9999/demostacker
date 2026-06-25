@@ -3,23 +3,36 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DemoStep, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
-import { elementKind } from '@/lib/studio/types'
+import { elementKind, zoomScaleFromRegion } from '@/lib/studio/types'
 import { groupSteps } from '@/lib/studio/sections'
 import { Beacon, ElementCardView, ModalView, IntroOverlay, ExitOverlay } from './ElementOverlay'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 
 /**
- * Subtle auto-zoom: a gentle scale (~12%) centered on the step's primary element,
- * translated so the element is roughly centered but the image still fully covers
- * the frame (no empty borders).
+ * Zoom transform for a step. When the author has defined a `region`, the player
+ * zooms into that exact rectangle (scale = 1/region.w, centered on the region).
+ * Otherwise it falls back to the legacy gentle auto-zoom centered on the step's
+ * primary element. Either way the image still fully covers the frame (no empty
+ * borders) thanks to the [1-scale, 0] translation clamp.
  */
 function computeZoom(step: DemoStep): { scale: number; tx: number; ty: number } {
-  const el = step.hotspots[0]
-  if (!step.zoom?.enabled || !el) return { scale: 1, tx: 0, ty: 0 }
-  const scale = step.zoom.scale ?? 1.12
-  const cx = el.x + el.w / 2
-  const cy = el.y + el.h / 2
+  if (!step.zoom?.enabled) return { scale: 1, tx: 0, ty: 0 }
+  const region = step.zoom.region
+  let scale: number
+  let cx: number
+  let cy: number
+  if (region) {
+    scale = zoomScaleFromRegion(region)
+    cx = region.x + region.w / 2
+    cy = region.y + region.h / 2
+  } else {
+    const el = step.hotspots[0]
+    if (!el) return { scale: 1, tx: 0, ty: 0 }
+    scale = step.zoom.scale ?? 1.12
+    cx = el.x + el.w / 2
+    cy = el.y + el.h / 2
+  }
   // tx/ty are fractions of the layer; clamp into [1-scale, 0] so edges stay covered.
   const txf = clamp(0.5 - cx * scale, 1 - scale, 0)
   const tyf = clamp(0.5 - cy * scale, 1 - scale, 0)
