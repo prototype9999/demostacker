@@ -18,6 +18,8 @@ export default function EditorTopBar({
   onToggleZoom,
   guides,
   onToggleGuides,
+  onUndo,
+  canUndo,
   onPreview,
   published,
   saving,
@@ -33,6 +35,8 @@ export default function EditorTopBar({
   onToggleZoom: () => void
   guides: boolean
   onToggleGuides: () => void
+  onUndo: () => void
+  canUndo: boolean
   onPreview: () => void
   published: boolean
   saving: boolean
@@ -57,6 +61,19 @@ export default function EditorTopBar({
         <span className="w-1.5 h-1.5 rounded-full" style={{ background: dirty ? 'var(--text-dim)' : 'var(--green)' }} />
         {saving ? t('studio.saving') : dirty ? t('studio.draft') : t('studio.saved')}
       </span>
+
+      <Divider />
+      <button
+        onClick={onUndo}
+        disabled={!canUndo}
+        title={t('studio.undo')}
+        className="flex items-center justify-center w-8 h-8 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        style={{ color: 'var(--text-muted)' }}
+        onMouseEnter={(e) => { if (canUndo) e.currentTarget.style.background = 'var(--surface)' }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
+      >
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7v6h6" /><path d="M3 13a9 9 0 1 0 3-7.7L3 8" /></svg>
+      </button>
 
       <div className="flex-1" />
 
@@ -107,11 +124,11 @@ export default function EditorTopBar({
         icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 3v18M15 3v18M3 9h18M3 15h18" /></svg>}
       />
       <ProTool
-        title={t('studio.proSoon')} badge="pro" label={t('studio.aiVoice')}
+        disabled badge="soon" label={t('studio.aiVoice')}
         icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" /><path d="M19 10a7 7 0 0 1-14 0M12 17v4" /></svg>}
       />
       <ProTool
-        title={t('studio.proSoon')} badge="pro" label={t('studio.videoAvatar')}
+        disabled badge="soon" label={t('studio.videoAvatar')}
         icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>}
       />
       <ProTool

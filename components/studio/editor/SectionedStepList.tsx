@@ -279,48 +279,53 @@ function StepThumb({
   return (
     <div
       onClick={onSelect}
-      className="group/thumb relative flex items-center gap-2.5 p-1.5 rounded-lg cursor-pointer transition-colors"
+      className="group/thumb relative rounded-xl cursor-pointer transition-colors p-1.5"
       style={{
         background: active ? 'var(--primary-soft)' : 'transparent',
-        border: `1px solid ${active ? 'var(--primary-border)' : 'transparent'}`,
+        border: `${active ? 2 : 1}px solid ${active ? 'var(--primary-border)' : 'var(--border)'}`,
       }}
       onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = 'var(--surface)' }}
       onMouseLeave={(e) => { if (!active) e.currentTarget.style.background = 'transparent' }}
     >
-      <span className="w-4 text-center text-[11px] font-bold shrink-0" style={{ color: active ? 'var(--primary-ink)' : 'var(--text-muted)' }}>{index + 1}</span>
-      <span className="shrink-0 w-14 h-10 rounded-md overflow-hidden" style={{ border: '1px solid var(--border)', background: 'var(--panel-2)' }}>
+      {/* Large screenshot preview */}
+      <div className="relative w-full rounded-lg overflow-hidden" style={{ aspectRatio: '16 / 10', border: '1px solid var(--border)', background: 'var(--panel-2)' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={step.image_url} alt={`Step ${index + 1}`} className="w-full h-full object-cover" draggable={false} />
-      </span>
-      <span className="flex-1 min-w-0">
-        <span className="block text-[12px] font-semibold truncate" style={{ color: 'var(--text)' }}>
+
+        {/* number badge */}
+        <span className="absolute top-1.5 left-1.5 w-5 h-5 grid place-items-center rounded-md text-[11px] font-bold" style={{ background: 'rgba(255,255,255,0.92)', color: '#14213D', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }}>{index + 1}</span>
+
+        {/* hover controls */}
+        <span className="absolute right-1.5 top-1.5 flex items-center gap-0.5 opacity-0 group-hover/thumb:opacity-100 transition-opacity">
+          <CtrlBtn disabled={!canUp} onClick={(e) => { e.stopPropagation(); onReorder(index, -1) }} title={t('studio.moveLeft')}>↑</CtrlBtn>
+          <CtrlBtn disabled={!canDown} onClick={(e) => { e.stopPropagation(); onReorder(index, 1) }} title={t('studio.moveRight')}>↓</CtrlBtn>
+          {sections.length > 0 && (
+            <select
+              value={sectionId ?? ''}
+              onClick={(e) => e.stopPropagation()}
+              onChange={(e) => onAssign(e.target.value || undefined)}
+              className="text-[10px] rounded px-0.5 py-0.5 max-w-[64px]"
+              style={{ background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--border)' }}
+              title={t('studio.addStepHere')}
+            >
+              <option value="">{t('studio.ungrouped')}</option>
+              {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          )}
+          <CtrlBtn onClick={(e) => { e.stopPropagation(); onDelete() }} title={t('studio.delete')} danger>✕</CtrlBtn>
+        </span>
+      </div>
+
+      {/* title + element count */}
+      <div className="px-1 pt-1.5 pb-0.5">
+        <span className="block text-[12.5px] font-semibold truncate" style={{ color: active ? 'var(--primary-ink)' : 'var(--text)' }}>
           {step.title?.trim() || t('studio.stepN', { n: index + 1 })}
         </span>
         <span className="flex items-center gap-1 text-[10.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="8" /></svg>
           {count > 0 ? `${count} ${t('studio.element')}` : '—'}
         </span>
-      </span>
-
-      {/* hover controls */}
-      <span className="absolute right-1 top-1 flex items-center gap-0.5 opacity-0 group-hover/thumb:opacity-100 transition-opacity">
-        <CtrlBtn disabled={!canUp} onClick={(e) => { e.stopPropagation(); onReorder(index, -1) }} title={t('studio.moveLeft')}>↑</CtrlBtn>
-        <CtrlBtn disabled={!canDown} onClick={(e) => { e.stopPropagation(); onReorder(index, 1) }} title={t('studio.moveRight')}>↓</CtrlBtn>
-        {sections.length > 0 && (
-          <select
-            value={sectionId ?? ''}
-            onClick={(e) => e.stopPropagation()}
-            onChange={(e) => onAssign(e.target.value || undefined)}
-            className="text-[10px] rounded px-0.5 py-0.5 max-w-[64px]"
-            style={{ background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--border)' }}
-            title={t('studio.addStepHere')}
-          >
-            <option value="">{t('studio.ungrouped')}</option>
-            {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-        )}
-        <CtrlBtn onClick={(e) => { e.stopPropagation(); onDelete() }} title={t('studio.delete')} danger>✕</CtrlBtn>
-      </span>
+      </div>
     </div>
   )
 }

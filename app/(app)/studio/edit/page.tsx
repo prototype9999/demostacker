@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, useState, useCallback } from 'react'
+import { Suspense, useEffect, useRef, useState, useCallback } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
@@ -46,6 +46,54 @@ function Editor() {
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
+
+  // Global undo: snapshot the document ({demo, steps}) before each change. All
+  // mutators update demo/steps immutably, so an effect can record the previous
+  // value whenever either reference changes.
+  const undoStack = useRef<{ demo: Demo; steps: DemoStep[] }[]>([])
+  const prevDoc = useRef<{ demo: Demo | null; steps: DemoStep[] }>({ demo: null, steps: [] })
+  const skipSnapshot = useRef(false)
+  const [canUndo, setCanUndo] = useState(false)
+
+  useEffect(() => {
+    if (skipSnapshot.current) {
+      skipSnapshot.current = false
+      prevDoc.current = { demo, steps }
+      return
+    }
+    // Record the pre-change doc, skipping the initial null→loaded transition.
+    if (prevDoc.current.demo && (prevDoc.current.demo !== demo || prevDoc.current.steps !== steps)) {
+      undoStack.current.push(prevDoc.current as { demo: Demo; steps: DemoStep[] })
+      if (undoStack.current.length > 50) undoStack.current.shift()
+      setCanUndo(true)
+    }
+    prevDoc.current = { demo, steps }
+  }, [demo, steps])
+
+  const undo = useCallback(() => {
+    const prev = undoStack.current.pop()
+    if (!prev) return
+    skipSnapshot.current = true
+    setDemo(prev.demo)
+    setSteps(prev.steps)
+    setDirty(true)
+    setActiveIndex((i) => Math.min(i, Math.max(0, prev.steps.length - 1)))
+    setSelectedElementId(null)
+    setCanUndo(undoStack.current.length > 0)
+  }, [])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || e.shiftKey) return
+      const el = e.target as HTMLElement | null
+      const tag = el?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || el?.isContentEditable) return // keep native text undo
+      e.preventDefault()
+      undo()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [undo])
 
   useEffect(() => {
     if (!supabase || !id) {
@@ -265,6 +313,7 @@ function Editor() {
         tour: demo.tour ?? null,
       })
       await replaceSteps(supabase, demo.id, ordered)
+      skipSnapshot.current = true // the save reflow isn't a user edit
       setSteps(ordered)
       setDirty(false)
     } finally {
@@ -325,6 +374,8 @@ function Editor() {
         onToggleZoom={toggleZoom}
         guides={guides}
         onToggleGuides={() => setGuides((g) => !g)}
+        onUndo={undo}
+        canUndo={canUndo}
         onPreview={() => setPreview(true)}
         published={demo.status === 'published'}
         saving={saving}
@@ -334,7 +385,7 @@ function Editor() {
 
       <div className="flex flex-1 min-h-0">
         {/* Steps + sections rail */}
-        <div className="w-60 shrink-0 h-full">
+        <div className="w-72 shrink-0 h-full">
           <SectionedStepList
             steps={steps}
             sections={demo.sections}
