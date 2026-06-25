@@ -25,6 +25,8 @@ export interface OrgMemberFull {
   email: string
   role: ProfileRole
   disabled?: boolean
+  /** Profile creation date (ISO). Surfaced as "Joined" on the Org Admin page. */
+  created_at?: string
 }
 
 // ─── Reads ───────────────────────────────────────────────────────────────────
