@@ -287,6 +287,14 @@ export default function LandingPage() {
         fontSize: 13,
         color: 'rgba(255,255,255,0.28)',
       }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 10 }}>
+          <Link href="/privacy" style={{ color: 'rgba(255,255,255,0.55)', fontWeight: 600, textDecoration: 'none' }}>
+            Privacy Policy
+          </Link>
+          <Link href="/whats-new" style={{ color: 'rgba(255,255,255,0.55)', fontWeight: 600, textDecoration: 'none' }}>
+            What&apos;s New
+          </Link>
+        </div>
         © {new Date().getFullYear()} DemoStacker. All rights reserved.
       </footer>
     </div>
