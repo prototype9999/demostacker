@@ -380,7 +380,9 @@
     "eaOpenExtensionHint": "확장 프로그램 팝업으로 돌아가 화면 캡처를 시작하세요.",
     "eaNoExt": "확장 프로그램에 연결할 수 없습니다. 확장 프로그램의 연결 버튼에서 이 페이지를 여세요.",
     "eaSignInFirst": "확장 프로그램을 승인하려면 로그인하세요.",
-    "eaSignIn": "로그인"
+    "eaSignIn": "로그인",
+    "rpBindVariable": "변수에 연결",
+    "rpBindNone": "없음"
   },
   "hub": {
     "loadingApp": "DemoStacker 로딩 중…",

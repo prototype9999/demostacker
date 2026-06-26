@@ -1,25 +1,27 @@
 'use client'
 
-import { useState, useEffect, useCallback, type ReactNode } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import { getDemo, updateDemo, errorMessage } from '@/lib/studio/demo-service'
-import { listScreens, getLinkmap, saveLinkmap } from '@/lib/studio/replica-service'
+import { listScreens, getLinkmap, saveLinkmap, saveScreenEdits } from '@/lib/studio/replica-service'
+import { instrumentReplicaHtml, type ScreenEdits, type ReplicaElementEdit } from '@/lib/studio/replica-instrument'
 import type { Demo, ReplicaScreen, ReplicaVariable } from '@/lib/studio/types'
 
 // Placeholder Chrome Web Store listing — shared with the New Demo page until the
-// Replica extension is published (Part 8 of the spec: unlisted first).
+// Replica extension is published.
 const EXTENSION_STORE_URL = 'https://chrome.google.com/webstore'
 
 type EditMode = 'content' | 'guide' | 'mask'
+interface Selected { selector: string; tag: string; text: string }
 
 /**
- * Replica Mode editor. Renders captured HTML screens (from the browser extension)
- * in a sandboxed preview and exposes Content / Guide / Mask edit modes plus the
- * Personalize variables panel. Variables are wired and persisted; per-element
- * selection inside the sandboxed clone arrives with the capture pipeline (Phase 3).
+ * Replica Mode editor. Renders captured HTML screens in a sandboxed, instrumented
+ * iframe: hover/click selects an element, and Content / Guide / Mask edits are
+ * applied live (postMessage) and persisted per screen. Personalize variables are
+ * stored on the demo link map and resolve bound elements across screens.
  */
 export default function ReplicaEditor() {
   const { t } = useTranslation()
@@ -35,13 +37,16 @@ export default function ReplicaEditor() {
   const [demo, setDemo] = useState<Demo | null>(null)
   const [screens, setScreens] = useState<ReplicaScreen[]>([])
   const [variables, setVariables] = useState<ReplicaVariable[]>([])
+  const [editsByScreen, setEditsByScreen] = useState<Record<string, ScreenEdits>>({})
   const [activeId, setActiveId] = useState<string | null>(null)
   const [mode, setMode] = useState<EditMode>('content')
+  const [selected, setSelected] = useState<Selected | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const iframeRef = useRef<HTMLIFrameElement | null>(null)
 
   useEffect(() => {
     if (!supabase || !id) {
@@ -56,17 +61,64 @@ export default function ReplicaEditor() {
         }
         setScreens(scr)
         setVariables(lm.variables)
+        setEditsByScreen(Object.fromEntries(scr.map((s) => [s.id, (s.edits ?? {}) as ScreenEdits])))
         if (scr.length) setActiveId(scr[0].id)
       })
       .finally(() => setLoading(false))
   }, [id])
 
   const activeScreen = screens.find((s) => s.id === activeId) ?? null
+  const activeEdits = (activeId && editsByScreen[activeId]) || {}
+  const selectedEdit: ReplicaElementEdit = (selected && activeEdits[selected.selector]) || {}
+
+  const varMap = useMemo(() => Object.fromEntries(variables.map((v) => [v.id, v.value])), [variables])
+
+  // srcDoc is rebuilt only when the screen or mode changes; live edits go over
+  // postMessage to avoid reloading the iframe (and losing the selection).
+  const srcDoc = useMemo(() => {
+    if (!activeScreen) return ''
+    return instrumentReplicaHtml(activeScreen.html, { edits: activeEdits, variables: varMap, selectable: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeScreen?.id, mode])
+
+  // Receive selection events from the instrumented iframe.
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      const m = e.data
+      if (m?.type === 'replica:select') setSelected({ selector: m.selector, tag: m.tag, text: m.text })
+    }
+    window.addEventListener('message', onMsg)
+    return () => window.removeEventListener('message', onMsg)
+  }, [])
+
+  const postToFrame = useCallback((msg: unknown) => {
+    iframeRef.current?.contentWindow?.postMessage(msg, '*')
+  }, [])
+
+  // Merge a patch into the selected element's edit, apply it live, and mark dirty.
+  const updateEdit = useCallback(
+    (patch: ReplicaElementEdit) => {
+      if (!activeId || !selected) return
+      setEditsByScreen((prev) => {
+        const screenEdits = { ...(prev[activeId] || {}) }
+        const next = { ...(screenEdits[selected.selector] || {}), ...patch }
+        screenEdits[selected.selector] = next
+        postToFrame({ type: 'replica:apply', selector: selected.selector, edit: next })
+        return { ...prev, [activeId]: screenEdits }
+      })
+      setDirty(true)
+    },
+    [activeId, selected, postToFrame],
+  )
 
   const patchVar = useCallback((vid: string, p: Partial<ReplicaVariable>) => {
-    setVariables((prev) => prev.map((v) => (v.id === vid ? { ...v, ...p } : v)))
+    setVariables((prev) => {
+      const next = prev.map((v) => (v.id === vid ? { ...v, ...p } : v))
+      postToFrame({ type: 'replica:vars', variables: Object.fromEntries(next.map((v) => [v.id, v.value])) })
+      return next
+    })
     setDirty(true)
-  }, [])
+  }, [postToFrame])
 
   const addVar = useCallback(() => {
     setVariables((prev) => [...prev, { id: crypto.randomUUID(), name: t('studio.rpNewVariable'), kind: 'text', value: '', places: 0 }])
@@ -80,19 +132,29 @@ export default function ReplicaEditor() {
     try {
       await updateDemo(supabase, demo.id, { title: demo.title, status: demo.status })
       await saveLinkmap(supabase, demo.id, { variables })
+      await Promise.all(
+        Object.entries(editsByScreen).map(([screenId, edits]) => saveScreenEdits(supabase!, screenId, edits)),
+      )
+      // Refresh the rail edit counts.
+      setScreens((prev) => prev.map((s) => ({ ...s, edits: editsByScreen[s.id] ?? {} })))
       setDirty(false)
     } catch (e) {
       setError(errorMessage(e))
     } finally {
       setSaving(false)
     }
-  }, [demo, variables])
+  }, [demo, variables, editsByScreen])
 
   const publish = useCallback(async () => {
     if (!demo) return
     if (demo.status !== 'published') setDemo({ ...demo, status: 'published' })
     await save()
   }, [demo, save])
+
+  const selectScreen = useCallback((sid: string) => {
+    setActiveId(sid)
+    setSelected(null)
+  }, [])
 
   if (loading) return <div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</div>
   if (!demo) {
@@ -113,7 +175,13 @@ export default function ReplicaEditor() {
             {t('studio.exitPreview')}
           </button>
         </div>
-        <iframe title={activeScreen.label} srcDoc={activeScreen.html} sandbox="" className="flex-1 w-full" style={{ border: 'none', background: '#fff' }} />
+        <iframe
+          title={activeScreen.label}
+          srcDoc={instrumentReplicaHtml(activeScreen.html, { edits: activeEdits, variables: varMap, selectable: false })}
+          sandbox="allow-scripts"
+          className="flex-1 w-full"
+          style={{ border: 'none', background: '#fff' }}
+        />
       </div>
     )
   }
@@ -160,15 +228,15 @@ export default function ReplicaEditor() {
           <div className="flex-1 overflow-y-auto px-3.5 pb-3.5 flex flex-col gap-2">
             {screens.map((s, i) => {
               const sel = s.id === activeId
-              const editCount = Object.keys(s.edits ?? {}).length
+              const editCount = Object.keys(editsByScreen[s.id] ?? {}).length
               return (
                 <button
                   key={s.id}
-                  onClick={() => setActiveId(s.id)}
+                  onClick={() => selectScreen(s.id)}
                   className="flex items-center gap-2.5 text-left rounded-xl"
                   style={{ background: sel ? 'var(--primary-softer)' : 'var(--panel)', border: `1.5px solid ${sel ? 'var(--primary)' : 'var(--border)'}`, padding: '9px 11px' }}
                 >
-                  <span className="shrink-0 grid place-items-center" style={{ width: 48, height: 32, borderRadius: 7, background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text-dim)', fontSize: 10 }}>
+                  <span className="shrink-0 grid place-items-center" style={{ width: 48, height: 32, borderRadius: 7, background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text-dim)' }}>
                     <ScreenGlyph />
                   </span>
                   <span className="flex-1 min-w-0">
@@ -204,7 +272,14 @@ export default function ReplicaEditor() {
                   <span style={{ width: 11, height: 11, borderRadius: 999, background: '#62c554' }} />
                   <span className="ml-2.5 font-mono truncate" style={{ flex: 1, maxWidth: 320, fontSize: 11.5, color: 'var(--text-dim)', background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 7, padding: '4px 10px' }}>{activeScreen.base_url || activeScreen.label}</span>
                 </div>
-                <iframe title={activeScreen.label} srcDoc={activeScreen.html} sandbox="" style={{ width: '100%', aspectRatio: '16/9', border: 'none', background: 'var(--bg)' }} />
+                <iframe
+                  key={`${activeScreen.id}:${mode}`}
+                  ref={iframeRef}
+                  title={activeScreen.label}
+                  srcDoc={srcDoc}
+                  sandbox="allow-scripts"
+                  style={{ width: '100%', aspectRatio: '16/9', border: 'none', background: 'var(--bg)' }}
+                />
               </div>
             </>
           ) : (
@@ -223,15 +298,43 @@ export default function ReplicaEditor() {
             /></div>
           </div>
 
-          {mode === 'content' && (
+          {!activeScreen ? (
+            <div className="p-5 text-sm" style={{ color: 'var(--text-muted)' }}>{t('studio.rpSelectHint')}</div>
+          ) : mode === 'content' ? (
             <>
               <div style={{ padding: '16px 18px', borderBottom: '1px solid var(--border)' }}>
-                <SecLabel>{t('studio.rpSelectedElement')}</SecLabel>
-                <p className="mt-2" style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{t('studio.rpSelectHint')}</p>
+                <div className="flex items-center gap-2 mb-2">
+                  <SecLabel>{t('studio.rpSelectedElement')}</SecLabel>
+                  {selected && <span className="ml-auto font-mono" style={{ fontSize: 10, fontWeight: 800, color: 'var(--text-dim)', background: 'var(--surface)', border: '1px solid var(--border)', padding: '2px 7px', borderRadius: 5 }}>&lt;{selected.tag}&gt;</span>}
+                </div>
+                {!selected ? (
+                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{t('studio.rpSelectHint')}</p>
+                ) : (
+                  <>
+                    <FieldLabel>{t('studio.typeText')}</FieldLabel>
+                    <textarea
+                      className="input" rows={2} style={{ resize: 'none' }}
+                      value={selectedEdit.bind ? (varMap[selectedEdit.bind] ?? '') : (selectedEdit.text ?? selected.text)}
+                      disabled={!!selectedEdit.bind}
+                      onChange={(e) => updateEdit({ text: e.target.value })}
+                    />
+                    <div className="mt-3">
+                      <FieldLabel>{t('studio.rpBindVariable')}</FieldLabel>
+                      <select className="input" value={selectedEdit.bind ?? ''} onChange={(e) => updateEdit({ bind: e.target.value || undefined })}>
+                        <option value="">{t('studio.rpBindNone')}</option>
+                        {variables.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-3 mt-3">
+                      <Toggle on={!!selectedEdit.hidden} onClick={() => updateEdit({ hidden: !selectedEdit.hidden })} label={t('studio.rpHideOnPublish')} />
+                      <Toggle on={!!selectedEdit.nonClickable} onClick={() => updateEdit({ nonClickable: !selectedEdit.nonClickable })} label={t('studio.rpNonClickable')} />
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Personalize variables */}
-              <div style={{ padding: '16px 18px', borderBottom: '1px solid var(--border)' }}>
+              <div style={{ padding: '16px 18px' }}>
                 <div className="flex items-center gap-2 mb-1.5">
                   <SecLabel>{t('studio.rpPersonalize')}</SecLabel>
                   <span className="ml-auto" style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary-ink)', background: 'var(--primary-soft)', padding: '2px 8px', borderRadius: 999 }}>{t('studio.rpVariableCount', { count: variables.length })}</span>
@@ -242,8 +345,7 @@ export default function ReplicaEditor() {
                   {variables.map((v) => (
                     <div key={v.id}>
                       <div className="flex items-center gap-2 mb-1.5">
-                        <input value={v.name} onChange={(e) => patchVar(v.id, { name: e.target.value })} className="vartok-input" style={varTokStyle} />
-                        <span className="ml-auto" style={{ fontSize: 10.5, color: 'var(--text-dim)' }}>{t('studio.rpPlaces', { count: v.places ?? 0 })}</span>
+                        <input value={v.name} onChange={(e) => patchVar(v.id, { name: e.target.value })} style={varTokStyle} />
                       </div>
                       <input className="input" value={v.value} onChange={(e) => patchVar(v.id, { value: e.target.value })} />
                     </div>
@@ -251,36 +353,52 @@ export default function ReplicaEditor() {
                 </div>
                 <button onClick={addVar} className="inline-flex items-center gap-1.5 mt-3" style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--primary-ink)' }}>+ {t('studio.rpNewVariable')}</button>
               </div>
-
-              <div style={{ padding: '16px 18px' }} className="flex flex-col gap-3.5">
-                <SecLabel>{t('studio.element')}</SecLabel>
-                <DisabledToggle label={t('studio.rpHideOnPublish')} />
-                <DisabledToggle label={t('studio.rpNonClickable')} />
-              </div>
             </>
-          )}
-
-          {mode === 'guide' && (
+          ) : mode === 'guide' ? (
             <div style={{ padding: '16px 18px' }} className="flex flex-col gap-3.5">
               <SecLabel>{t('studio.rpGuideElement')}</SecLabel>
-              <Seg value="hotspot" onChange={() => {}} options={[{ value: 'hotspot', label: t('studio.elemHotspot') }, { value: 'tooltip', label: t('studio.elemTooltip') }, { value: 'modal', label: t('studio.typeMedia') }]} />
-              <input className="input" placeholder={t('studio.stepTitle')} disabled />
-              <textarea className="input" rows={3} style={{ resize: 'none' }} placeholder={t('studio.tooltipPlaceholder')} disabled />
-              <div className="flex gap-2.5 items-start" style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.5, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '11px 13px' }}>
-                <span>{t('studio.rpGuideHint')}</span>
-              </div>
+              {!selected ? (
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{t('studio.rpSelectHint')}</p>
+              ) : (
+                <>
+                  <Seg
+                    value={selectedEdit.guide?.kind ?? 'hotspot'}
+                    onChange={(v) => updateEdit({ guide: { ...(selectedEdit.guide ?? {}), kind: v as 'hotspot' | 'tooltip' | 'modal' } })}
+                    options={[{ value: 'hotspot', label: t('studio.elemHotspot') }, { value: 'tooltip', label: t('studio.elemTooltip') }, { value: 'modal', label: t('studio.typeMedia') }]}
+                  />
+                  <input className="input" placeholder={t('studio.stepTitle')} value={selectedEdit.guide?.title ?? ''} onChange={(e) => updateEdit({ guide: { kind: selectedEdit.guide?.kind ?? 'hotspot', ...selectedEdit.guide, title: e.target.value } })} />
+                  <textarea className="input" rows={3} style={{ resize: 'none' }} placeholder={t('studio.tooltipPlaceholder')} value={selectedEdit.guide?.body ?? ''} onChange={(e) => updateEdit({ guide: { kind: selectedEdit.guide?.kind ?? 'hotspot', ...selectedEdit.guide, body: e.target.value } })} />
+                  <Toggle on={!!selectedEdit.guide?.advance} onClick={() => updateEdit({ guide: { kind: selectedEdit.guide?.kind ?? 'hotspot', ...selectedEdit.guide, advance: !selectedEdit.guide?.advance } })} label={t('studio.clickToAdvance')} />
+                  <div className="flex gap-2.5 items-start" style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.5, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '11px 13px' }}>
+                    <span>{t('studio.rpGuideHint')}</span>
+                  </div>
+                </>
+              )}
             </div>
-          )}
-
-          {mode === 'mask' && (
+          ) : (
             <div style={{ padding: '16px 18px' }} className="flex flex-col gap-3.5">
               <SecLabel>{t('studio.rpMaskRegion')}</SecLabel>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{t('studio.rpMaskHint')}</p>
-              <Seg value="blur" onChange={() => {}} options={[{ value: 'blur', label: t('studio.rpBlur') }, { value: 'block', label: t('studio.rpBlock') }, { value: 'replace', label: t('studio.rpReplace') }]} />
-              <div>
-                <FieldLabel>{t('studio.rpReplacementText')}</FieldLabel>
-                <input className="input font-mono" disabled placeholder="—" />
-              </div>
+              {!selected ? (
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{t('studio.rpSelectHint')}</p>
+              ) : (
+                <>
+                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{t('studio.rpMaskHint')}</p>
+                  <Seg
+                    value={selectedEdit.mask?.mode ?? 'blur'}
+                    onChange={(v) => updateEdit({ mask: { ...(selectedEdit.mask ?? {}), mode: v as 'blur' | 'block' | 'replace' } })}
+                    options={[{ value: 'blur', label: t('studio.rpBlur') }, { value: 'block', label: t('studio.rpBlock') }, { value: 'replace', label: t('studio.rpReplace') }]}
+                  />
+                  {selectedEdit.mask?.mode === 'replace' && (
+                    <div>
+                      <FieldLabel>{t('studio.rpReplacementText')}</FieldLabel>
+                      <input className="input font-mono" value={selectedEdit.mask?.replacement ?? ''} onChange={(e) => updateEdit({ mask: { mode: 'replace', replacement: e.target.value } })} />
+                    </div>
+                  )}
+                  {selectedEdit.mask && (
+                    <button onClick={() => updateEdit({ mask: undefined })} className="text-left text-sm font-semibold" style={{ color: 'var(--rose)' }}>{t('studio.removeElement')}</button>
+                  )}
+                </>
+              )}
             </div>
           )}
 
@@ -298,7 +416,7 @@ export default function ReplicaEditor() {
 
 const varTokStyle: React.CSSProperties = {
   fontSize: 11, fontWeight: 700, color: 'var(--primary-ink)', background: 'var(--primary-soft)',
-  border: '1px solid var(--primary-border)', borderRadius: 6, padding: '2px 8px', outline: 'none', maxWidth: 160,
+  border: '1px solid var(--primary-border)', borderRadius: 6, padding: '2px 8px', outline: 'none', maxWidth: 180,
 }
 
 function EmptyState({ demoId }: { demoId: string }) {
@@ -354,13 +472,13 @@ function Seg({ value, onChange, options }: { value: string; onChange: (v: string
     </div>
   )
 }
-function DisabledToggle({ label }: { label: string }) {
+function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
   return (
-    <div className="flex items-center gap-2.5 opacity-70">
-      <span style={{ width: 34, height: 20, borderRadius: 99, background: 'var(--surface-hover)', border: '1px solid var(--border)', position: 'relative', flexShrink: 0 }}>
-        <span style={{ position: 'absolute', top: 2, left: 2, width: 16, height: 16, borderRadius: 99, background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
+    <button onClick={onClick} className="flex items-center gap-2.5">
+      <span style={{ width: 34, height: 20, borderRadius: 99, background: on ? 'var(--primary)' : 'var(--surface-hover)', border: '1px solid var(--border)', position: 'relative', flexShrink: 0 }}>
+        <span style={{ position: 'absolute', top: 2, left: on ? 16 : 2, width: 16, height: 16, borderRadius: 99, background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.2)', transition: '0.15s' }} />
       </span>
       <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)' }}>{label}</span>
-    </div>
+    </button>
   )
 }

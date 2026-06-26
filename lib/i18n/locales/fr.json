@@ -380,7 +380,9 @@
     "eaOpenExtensionHint": "Retournez à la fenêtre de l’extension pour commencer à capturer des écrans.",
     "eaNoExt": "Impossible de joindre l’extension. Ouvrez cette page depuis le bouton Connecter de l’extension.",
     "eaSignInFirst": "Connectez-vous pour autoriser l’extension.",
-    "eaSignIn": "Se connecter"
+    "eaSignIn": "Se connecter",
+    "rpBindVariable": "Lier à une variable",
+    "rpBindNone": "Aucune"
   },
   "hub": {
     "loadingApp": "Chargement de DemoStacker…",

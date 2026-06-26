@@ -380,7 +380,9 @@
     "eaOpenExtensionHint": "Return to the extension popup to start capturing screens.",
     "eaNoExt": "Couldn’t reach the extension. Open this page from the extension’s Connect button.",
     "eaSignInFirst": "Sign in to authorize the extension.",
-    "eaSignIn": "Sign in"
+    "eaSignIn": "Sign in",
+    "rpBindVariable": "Bind to variable",
+    "rpBindNone": "None"
   },
   "hub": {
     "loadingApp": "Loading DemoStacker…",

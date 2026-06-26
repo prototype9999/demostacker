@@ -380,7 +380,9 @@
     "eaOpenExtensionHint": "拡張機能のポップアップに戻って、画面のキャプチャを開始してください。",
     "eaNoExt": "拡張機能に接続できませんでした。拡張機能の「接続」ボタンからこのページを開いてください。",
     "eaSignInFirst": "拡張機能を承認するにはログインしてください。",
-    "eaSignIn": "ログイン"
+    "eaSignIn": "ログイン",
+    "rpBindVariable": "変数に紐付け",
+    "rpBindNone": "なし"
   },
   "hub": {
     "loadingApp": "DemoStacker を読み込み中…",

@@ -380,7 +380,9 @@
     "eaOpenExtensionHint": "Torna al popup dell’estensione per iniziare a catturare le schermate.",
     "eaNoExt": "Impossibile raggiungere l’estensione. Apri questa pagina dal pulsante Connetti dell’estensione.",
     "eaSignInFirst": "Accedi per autorizzare l’estensione.",
-    "eaSignIn": "Accedi"
+    "eaSignIn": "Accedi",
+    "rpBindVariable": "Associa a variabile",
+    "rpBindNone": "Nessuna"
   },
   "hub": {
     "loadingApp": "Caricamento DemoStacker…",
