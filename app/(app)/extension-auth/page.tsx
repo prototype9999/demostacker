@@ -15,13 +15,15 @@ import type { DemoListItem } from '@/lib/studio/types'
 // user's normal session JWT, so every upload is RLS-scoped to this account.
 
 type ChromeRuntime = {
-  runtime: { sendMessage: (id: string, msg: unknown, cb: (resp?: { ok?: boolean }) => void) => void }
+  runtime: {
+    sendMessage: (id: string, msg: unknown, cb: (resp?: { ok?: boolean }) => void) => void
+    lastError?: { message?: string }
+  }
 }
 
 function ExtensionAuth() {
   const { t } = useTranslation()
   const params = useSearchParams()
-  const extId = params.get('ext')
   const presetDemo = params.get('id')
 
   const [user, setUser] = useState<User | null>(null)
@@ -30,6 +32,33 @@ function ExtensionAuth() {
   const [loading, setLoading] = useState(true)
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // The extension id comes from the URL when opened via the popup's Connect
+  // button (?ext=…). When opened from the in-app Connect/Re-capture buttons it's
+  // absent, so we discover it from the extension's content script, which announces
+  // chrome.runtime.id over same-origin postMessage.
+  const [bridgeExtId, setBridgeExtId] = useState<string | null>(null)
+  const extId = params.get('ext') ?? bridgeExtId
+
+  useEffect(() => {
+    if (params.get('ext')) return // already have it from the popup
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== window) return
+      const d = e.data
+      if (d?.source === 'demostacker-extension' && d.type === 'EXT_ID' && d.extId) {
+        setBridgeExtId(d.extId)
+      }
+    }
+    window.addEventListener('message', onMessage)
+    // Ask a few times to win the content-script load race.
+    const ask = () => window.postMessage({ source: 'demostacker-app', type: 'EXT_WHO' }, window.location.origin)
+    ask()
+    const timers = [150, 400, 800].map((ms) => window.setTimeout(ask, ms))
+    return () => {
+      window.removeEventListener('message', onMessage)
+      timers.forEach(clearTimeout)
+    }
+  }, [params])
 
   useEffect(() => {
     if (!supabase) {
@@ -59,6 +88,7 @@ function ExtensionAuth() {
       setError(t('studio.eaNoExt'))
       return
     }
+    const id = extId
     if (!supabase) return
     const { data } = await supabase.auth.getSession()
     const token = data.session?.access_token
@@ -67,22 +97,33 @@ function ExtensionAuth() {
       return
     }
     const demoTitle = demos.find((d) => d.id === demoId)?.title
-    chrome.runtime.sendMessage(
-      extId,
-      {
-        type: 'AUTH_TOKEN',
-        accessToken: token,
-        supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
-        anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-        demoId,
-        appUrl: window.location.origin,
-        user: { email: user?.email, demoTitle },
-      },
-      (resp) => {
-        if (resp?.ok) setDone(true)
-        else setError(t('studio.eaNoExt'))
-      },
-    )
+    const payload = {
+      type: 'AUTH_TOKEN',
+      accessToken: token,
+      supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+      anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      demoId,
+      appUrl: window.location.origin,
+      user: { email: user?.email, demoTitle },
+    }
+    // The extension is MV3, so its service worker may be asleep. The first message
+    // wakes it but can be lost ("Receiving end does not exist"), so retry with a
+    // short backoff. Reading lastError marks it checked and suppresses the console error.
+    const sendWithRetry = (msg: unknown, attempts = 4) =>
+      new Promise<boolean>((resolve) => {
+        const attempt = (n: number) => {
+          chrome.runtime.sendMessage(id, msg, (resp) => {
+            const failed = chrome.runtime?.lastError || !resp?.ok
+            if (!failed) return resolve(true)
+            if (n <= 1) return resolve(false)
+            setTimeout(() => attempt(n - 1), (5 - n) * 200) // ~200/400/600ms
+          })
+        }
+        attempt(attempts)
+      })
+    const ok = await sendWithRetry(payload)
+    if (ok) setDone(true)
+    else setError(t('studio.eaNoExt'))
   }, [extId, demoId, demos, user, t])
 
   return (

@@ -360,6 +360,13 @@
   }
 
   // src/content-entry.js
+  function announceExtId() {
+    window.postMessage({ source: "demostacker-extension", type: "EXT_ID", extId: chrome.runtime.id }, location.origin);
+  }
+  window.addEventListener("message", (e) => {
+    if (e.source === window && e.data?.source === "demostacker-app" && e.data.type === "EXT_WHO") announceExtId();
+  });
+  announceExtId();
   initRecorderBar();
   chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     if (msg.type === "CAPTURE_SCREEN") {
