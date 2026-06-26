@@ -51,8 +51,22 @@
   <!-- Connected -->
   <div id="view-connected" class="body hide">
     <div class="ctx">Uploading to <b id="demo-name">your demo</b></div>
-    <input id="screen-label" type="text" placeholder="Screen label (e.g. Dashboard)" />
-    <button class="primary" id="capture-btn">Capture single screen</button>
+
+    <!-- Idle: start a session or grab a single screen -->
+    <div id="idle-controls">
+      <button class="primary" id="start-session-btn">Start recording session</button>
+      <p class="status">Capture every screen as you click through the app.</p>
+      <input id="screen-label" type="text" placeholder="Screen label (e.g. Dashboard)" />
+      <button class="secondary" id="capture-btn">Capture single screen</button>
+    </div>
+
+    <!-- Recording -->
+    <div id="recording-controls" class="hide">
+      <div class="ctx" style="color:#FA7A05;font-weight:700;">● Recording session</div>
+      <p class="status">Use the <b>Capture screen</b> bar on the page to grab each screen.</p>
+      <button class="secondary" id="stop-session-btn">Stop &amp; review</button>
+    </div>
+
     <div id="capture-status" class="status"></div>
 
     <div class="screens">

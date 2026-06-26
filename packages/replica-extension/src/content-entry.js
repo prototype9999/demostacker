@@ -3,6 +3,10 @@
 // service worker for upload to DemoStacker.
 
 import { captureScreen } from './capture/serialiser.js'
+import { initRecorderBar } from './recorder-bar.js'
+
+// Show the on-page capture bar whenever a recording session is active.
+initRecorderBar()
 
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (msg.type === 'CAPTURE_SCREEN') {

@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id)
 async function getState() {
   return new Promise((resolve) => {
     chrome.storage.local.get(
-      ['accessToken', 'supabaseUrl', 'activeDemoId', 'appUrl', 'user', 'sessionScreens'],
+      ['accessToken', 'supabaseUrl', 'activeDemoId', 'appUrl', 'user', 'sessionScreens', 'recording'],
       resolve,
     )
   })
@@ -24,6 +24,9 @@ function render(state) {
   if (connected) {
     const name = state.user?.demoTitle || state.user?.email || 'your demo'
     $('demo-name').textContent = name
+    const recording = !!state.recording
+    $('idle-controls').classList.toggle('hide', recording)
+    $('recording-controls').classList.toggle('hide', !recording)
     const screens = state.sessionScreens || []
     $('screen-count').textContent = String(screens.length)
     $('screen-list').innerHTML = screens
@@ -73,6 +76,18 @@ $('capture-btn').addEventListener('click', async () => {
     $('capture-btn').disabled = false
     setStatus(e.message, true)
   }
+})
+
+// Start a recording session: reset the session list and flip the flag so the
+// content script shows the on-page capture bar.
+$('start-session-btn').addEventListener('click', async () => {
+  await chrome.storage.local.set({ recording: true, sessionScreens: [] })
+  window.close()
+})
+
+$('stop-session-btn').addEventListener('click', async () => {
+  await chrome.storage.local.set({ recording: false })
+  refresh()
 })
 
 $('open-editor').addEventListener('click', async () => {
