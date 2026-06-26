@@ -1,9 +1,9 @@
-# DemoStacker Replica — Chrome Extension
+# DemoStacker — Chrome Extension
 
-Captures any rendered web page as a self-contained HTML screen for **Replica Mode**
-demos, and uploads it to the user's DemoStacker account. Deployed separately from
-the main app (Chrome Web Store, unlisted first — see the publishing checklist in
-`replicamodespec`).
+The DemoStacker capture extension (Web Store name: **DemoStacker**). Captures any
+rendered web page as a self-contained HTML screen for **Replica Mode** demos, and
+uploads it to the user's DemoStacker account. Deployed separately from the main app
+(Chrome Web Store, unlisted first — see `STORE_LISTING.md`).
 
 ## What it does
 
@@ -30,7 +30,7 @@ which `background.js` saves to `chrome.storage.local`.
 
 ```bash
 npm install
-npm run icons   # regenerate placeholder icons (replace with real brand mark before publishing)
+npm run icons   # regenerate icons from the DemoStacker brand mark (public/favicon.png)
 npm run build   # bundle src/content-entry.js -> content.js (esbuild)
 npm run zip     # produce replica-extension.zip for the Chrome Web Store
 ```

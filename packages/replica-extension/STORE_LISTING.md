@@ -4,12 +4,12 @@ Everything you need to paste into the Web Store developer dashboard. Strategy:
 **publish unlisted first**, convert to public once capture quality is proven.
 
 ## Item name
-DemoStacker Replica
+DemoStacker
 
 ## Short description (≤ 132 chars)
-> Capture any web app screen as a self-contained, editable HTML clone for DemoStacker Replica Mode demos.
+> Capture any web app screen as a self-contained, editable HTML clone for your DemoStacker product demos.
 
-(123 characters.)
+(102 characters.)
 
 ## Detailed description
 > DemoStacker Replica turns any web page you visit into a pixel-accurate, fully
@@ -64,7 +64,7 @@ Host `PRIVACY.md` (below) at a stable public URL — e.g. `https://demostacker.c
 
 ## Pre-submit checklist
 - [ ] `npm run build` (regenerates `content.js`)
-- [ ] Replace placeholder icons with the real brand mark (16/48/128, no transparency artifacts)
+- [x] Brand-mark icons in place (16/48/128, generated from the DemoStacker mark)
 - [ ] `npm run zip` → upload `replica-extension.zip`
 - [ ] Privacy policy live at a public URL
 - [ ] Tested on Chrome stable via "Load unpacked"

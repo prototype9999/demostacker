@@ -6,7 +6,7 @@
   "scripts": {
     "build": "esbuild src/content-entry.js --bundle --outfile=content.js --format=iife --platform=browser",
     "watch": "npm run build -- --watch",
-    "icons": "node scripts/make-icons.js",
+    "icons": "python3 scripts/make-icons.py",
     "zip": "zip -r replica-extension.zip manifest.json background.js content.js popup/ icons/"
   },
   "devDependencies": {

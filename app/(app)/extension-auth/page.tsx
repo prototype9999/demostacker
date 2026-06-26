@@ -90,7 +90,8 @@ function ExtensionAuth() {
       <div className="card" style={{ width: 420, maxWidth: '92vw' }}>
         <div className="card-body">
           <div className="flex items-center gap-3 mb-4">
-            <span className="grid place-items-center" style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--primary-soft)', color: 'var(--primary-ink)', fontWeight: 800 }}>R</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/favicon.png" alt="" style={{ width: 40, height: 40, borderRadius: 10 }} />
             <div>
               <div style={{ fontSize: 16, fontWeight: 800 }}>{t('studio.eaTitle')}</div>
               <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t('studio.eaBody')}</div>

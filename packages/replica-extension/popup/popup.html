@@ -7,7 +7,7 @@
     * { box-sizing: border-box; }
     body { width: 300px; font-family: system-ui, -apple-system, sans-serif; padding: 0; margin: 0; color: #14213D; background: #fff; }
     header { display:flex; align-items:center; gap:8px; padding:12px 14px; border-bottom:1px solid #eee; }
-    .logo { width:24px; height:24px; border-radius:6px; background:linear-gradient(150deg,var(--primary),var(--primary-strong)); display:grid; place-items:center; color:#fff; font-weight:800; font-size:12px; }
+    .logo { width:24px; height:24px; border-radius:6px; display:block; }
     .brand { font-weight:700; font-size:14px; }
     .badge { margin-left:auto; font-size:10px; font-weight:700; padding:3px 8px; border-radius:999px; }
     .badge.on { background:rgba(52,211,153,0.16); color:#15803d; }
@@ -35,8 +35,8 @@
 </head>
 <body>
   <header>
-    <span class="logo">R</span>
-    <span class="brand">DemoStacker capture</span>
+    <img class="logo" src="../icons/icon-48.png" alt="" />
+    <span class="brand">DemoStacker</span>
     <span id="conn-badge" class="badge off">Not connected</span>
   </header>
 

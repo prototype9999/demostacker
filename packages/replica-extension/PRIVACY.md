@@ -1,9 +1,9 @@
-# DemoStacker Replica — Privacy Policy
+# DemoStacker — Privacy Policy
 
 _Last updated: 2026-06-26_
 
-DemoStacker Replica is a browser extension that lets you capture web pages as
-self-contained HTML screens and upload them to your own DemoStacker account.
+The DemoStacker extension lets you capture web pages as self-contained HTML
+screens and upload them to your own DemoStacker account.
 
 ## What the extension accesses
 - **The DOM content of pages you explicitly capture.** When you click "Capture
