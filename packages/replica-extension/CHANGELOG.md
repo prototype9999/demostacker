@@ -4,6 +4,21 @@ Versioning follows the `manifest.json` `version` field (the number the Chrome We
 Store ships). Bump it in **both** `manifest.json` and `package.json` with every
 release, and add an entry here.
 
+## 1.1.1
+
+- **Capture size now actually resizes the window.** The previous build sent the
+  resize but combined the un-maximize and the new dimensions into a single
+  `chrome.windows.update` call — Chrome ignores width/height when it's also
+  changing window state, so a maximized window (the common case) never moved. The
+  resize now un-maximizes first, then applies the bounds anchored at the top-left
+  so the full requested width fits on screen.
+- **Routine font/image misses no longer show up as extension "Errors."** When a
+  captured page references fonts or background images that 404 or are CORS-blocked
+  (e.g. MicroStrategy's vendored Google Fonts), the summary is logged at `debug`
+  level instead of `warn`, so it stays out of Chrome's extension Errors panel. The
+  capture itself is unaffected — those assets fall back to a system font, exactly
+  as the live site does.
+
 ## 1.1.0
 
 - **Logged-in apps now capture with their styling.** Same-origin assets (fonts,

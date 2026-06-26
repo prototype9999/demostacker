@@ -41,21 +41,33 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   // the browser chrome height so the *content* lands close to the target.
   if (msg.type === 'RESIZE_WINDOW') {
     const { width, height } = msg
-    chrome.windows.getCurrent((win) => {
+    // Reserve room for the toolbar/tab strip so the viewport ≈ requested height,
+    // and anchor at the top-left so the full requested width fits on screen
+    // (a window offset to the right gets clamped to the remaining space).
+    const CHROME_PX = 88
+    const bounds = {
+      left: 0,
+      top: 0,
+      width: Math.round(width),
+      height: Math.round(height) + CHROME_PX,
+    }
+    // Target the window the user is actually looking at. From a service worker
+    // there's no "current" window, so use the last focused one.
+    chrome.windows.getLastFocused((win) => {
       if (chrome.runtime.lastError || !win) {
         respond({ ok: false, error: chrome.runtime.lastError?.message || 'No window' })
         return
       }
-      // Reserve room for the toolbar/tab strip so the viewport ≈ requested height.
-      const CHROME_PX = 86
-      chrome.windows.update(
-        win.id,
-        { state: 'normal', width: Math.round(width), height: Math.round(height) + CHROME_PX },
-        () => {
+      // Un-maximize FIRST in its own call: Chrome ignores width/height supplied
+      // alongside a state change, and a maximized/fullscreen window can't be
+      // resized at all — so the old single-call form silently no-op'd on the
+      // common case of a maximized window. Apply the bounds in a second call.
+      chrome.windows.update(win.id, { state: 'normal' }, () => {
+        chrome.windows.update(win.id, bounds, () => {
           if (chrome.runtime.lastError) respond({ ok: false, error: chrome.runtime.lastError.message })
           else respond({ ok: true })
-        },
-      )
+        })
+      })
     })
     return true
   }

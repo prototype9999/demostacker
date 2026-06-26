@@ -100,7 +100,7 @@
       }
     }
     if (failures.length) {
-      console.warn(`[replica] ${failures.length} url() asset(s) could not be inlined`, failures);
+      console.debug(`[replica] ${failures.length} url() asset(s) could not be inlined`, failures);
     }
     return css;
   }
