@@ -1,18 +1,29 @@
 "use strict";
 (() => {
   // src/capture/net.js
+  var FETCH_TIMEOUT_MS = 8e3;
   async function fetchWithFallback(url) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
     try {
-      const r = await fetch(url);
-      if (r.ok) return r.text();
+      const r = await fetch(url, { signal: ctrl.signal });
+      if (r.ok) return await r.text();
       throw new Error(`HTTP ${r.status}`);
     } catch {
       return new Promise((resolve, reject) => {
+        const bridgeTimer = setTimeout(
+          () => reject(new Error("Background fetch timed out")),
+          FETCH_TIMEOUT_MS
+        );
         chrome.runtime.sendMessage({ type: "FETCH_URL", url }, (resp) => {
-          if (resp?.ok) resolve(resp.text);
+          clearTimeout(bridgeTimer);
+          if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
+          else if (resp?.ok) resolve(resp.text);
           else reject(new Error(resp?.error || "Background fetch failed"));
         });
       });
+    } finally {
+      clearTimeout(t);
     }
   }
   async function urlToDataUri(url, maxKB = Infinity) {
@@ -65,19 +76,26 @@
     const hits = [];
     let match;
     while ((match = URL_REGEX.exec(css)) !== null) {
-      const raw = match[1];
+      const raw = match[1].trim();
       if (raw.startsWith("data:")) continue;
+      if (raw.startsWith("#") || raw.startsWith("%23")) continue;
       try {
-        hits.push({ original: match[0], url: new URL(raw, baseUrl).href });
+        const resolved = new URL(raw, baseUrl);
+        resolved.hash = "";
+        hits.push({ original: match[0], url: resolved.href });
       } catch {
       }
     }
+    const failures = [];
     for (const { original, url } of hits) {
       try {
         css = css.replace(original, `url('${await urlToDataUri(url)}')`);
       } catch {
-        console.warn(`[replica] url() inline failed: ${url}`);
+        failures.push(url);
       }
+    }
+    if (failures.length) {
+      console.warn(`[replica] ${failures.length} url() asset(s) could not be inlined`, failures);
     }
     return css;
   }
@@ -329,12 +347,25 @@
       setStatus("Capturing\u2026");
       try {
         const screen = await captureScreen(document.title || location.hostname || "Screen");
-        chrome.runtime.sendMessage({ type: "UPLOAD_SCREEN", screen }, (res) => {
+        setStatus("Uploading\u2026");
+        let settled = false;
+        const finish = (status) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(guard);
           $("cap").disabled = false;
+          setStatus(status);
+        };
+        const guard = setTimeout(() => finish("Upload timed out"), 35e3);
+        chrome.runtime.sendMessage({ type: "UPLOAD_SCREEN", screen }, (res) => {
+          if (chrome.runtime.lastError) {
+            finish(chrome.runtime.lastError.message);
+            return;
+          }
           if (res?.ok) {
-            setStatus("Captured \u2713");
+            finish("Captured \u2713");
             refreshCount();
-          } else setStatus(res?.error || "Failed");
+          } else finish(res?.error || "Failed");
         });
       } catch (e) {
         $("cap").disabled = false;

@@ -2,19 +2,33 @@
 // are often blocked for content scripts, so these fall back to the background
 // service worker's elevated fetch (the CORS bridge).
 
-/** Fetch text, falling back to the background CORS bridge on failure. */
+const FETCH_TIMEOUT_MS = 8000
+
+/** Fetch text, falling back to the background CORS bridge on failure. Both the
+ *  direct request and the background round-trip are time-bounded so a stalled
+ *  stylesheet can never freeze the capture pipeline. */
 export async function fetchWithFallback(url) {
+  const ctrl = new AbortController()
+  const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS)
   try {
-    const r = await fetch(url)
-    if (r.ok) return r.text()
+    const r = await fetch(url, { signal: ctrl.signal })
+    if (r.ok) return await r.text()
     throw new Error(`HTTP ${r.status}`)
   } catch {
     return new Promise((resolve, reject) => {
+      const bridgeTimer = setTimeout(
+        () => reject(new Error('Background fetch timed out')),
+        FETCH_TIMEOUT_MS,
+      )
       chrome.runtime.sendMessage({ type: 'FETCH_URL', url }, (resp) => {
-        if (resp?.ok) resolve(resp.text)
+        clearTimeout(bridgeTimer)
+        if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message))
+        else if (resp?.ok) resolve(resp.text)
         else reject(new Error(resp?.error || 'Background fetch failed'))
       })
     })
+  } finally {
+    clearTimeout(t)
   }
 }
 

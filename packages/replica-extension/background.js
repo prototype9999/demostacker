@@ -45,16 +45,28 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         respond({ ok: false, error: 'No active demo selected' })
         return
       }
+      // Bound the upload so a stalled/oversized request always settles — the
+      // screen HTML carries inlined assets and can be large. Without this the
+      // content script's callback never fires and the recorder bar hangs.
+      const ctrl = new AbortController()
+      const timeout = setTimeout(() => ctrl.abort(), 30000)
       try {
-        const response = await fetch(functionUrl(conn.supabaseUrl, 'replica-screens'), {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            apikey: conn.anonKey || '',
-            Authorization: `Bearer ${conn.accessToken}`,
-          },
-          body: JSON.stringify({ demoId: conn.activeDemoId, screen: msg.screen }),
-        })
+        let response
+        try {
+          response = await fetch(functionUrl(conn.supabaseUrl, 'replica-screens'), {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: conn.anonKey || '',
+              Authorization: `Bearer ${conn.accessToken}`,
+            },
+            body: JSON.stringify({ demoId: conn.activeDemoId, screen: msg.screen }),
+            signal: ctrl.signal,
+          })
+        } finally {
+          clearTimeout(timeout)
+        }
+        if (response.status === 413) throw new Error('Screen too large to upload')
         if (!response.ok) throw new Error(`API error: ${response.status}`)
         const result = await response.json()
         // Track the session screen list locally for the popup.
@@ -63,7 +75,8 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         await chrome.storage.local.set({ sessionScreens })
         respond({ ok: true, result })
       } catch (e) {
-        respond({ ok: false, error: e.message })
+        const error = e.name === 'AbortError' ? 'Upload timed out' : e.message
+        respond({ ok: false, error })
       }
     })
     return true
