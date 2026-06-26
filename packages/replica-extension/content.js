@@ -29,9 +29,14 @@
   async function urlToDataUri(url, maxKB = Infinity) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 5e3);
+    let sameOrigin = false;
+    try {
+      sameOrigin = new URL(url, location.href).origin === location.origin;
+    } catch {
+    }
     let r;
     try {
-      r = await fetch(url, { signal: ctrl.signal, credentials: "omit" });
+      r = await fetch(url, { signal: ctrl.signal, credentials: sameOrigin ? "include" : "omit" });
     } finally {
       clearTimeout(t);
     }
@@ -308,6 +313,12 @@
   }
   function mountBar() {
     if (host) return;
+    const existing = document.getElementById(HOST_ID);
+    if (existing) {
+      host = existing;
+      refreshCount();
+      return;
+    }
     host = document.createElement("div");
     host.id = HOST_ID;
     host.style.cssText = "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483647;";
@@ -391,21 +402,29 @@
   }
 
   // src/content-entry.js
-  function announceExtId() {
-    window.postMessage({ source: "demostacker-extension", type: "EXT_ID", extId: chrome.runtime.id }, location.origin);
+  if (window.__demostackerContentLoaded) {
+    initRecorderBar();
+  } else {
+    window.__demostackerContentLoaded = true;
+    initContentScript();
   }
-  window.addEventListener("message", (e) => {
-    if (e.source === window && e.data?.source === "demostacker-app" && e.data.type === "EXT_WHO") announceExtId();
-  });
-  announceExtId();
-  initRecorderBar();
-  chrome.runtime.onMessage.addListener((msg, sender, respond) => {
-    if (msg.type === "CAPTURE_SCREEN") {
-      captureScreen(msg.label).then((screen) => {
-        chrome.runtime.sendMessage({ type: "UPLOAD_SCREEN", screen }, (result) => respond(result));
-      }).catch((e) => respond({ ok: false, error: e.message }));
-      return true;
+  function initContentScript() {
+    function announceExtId() {
+      window.postMessage({ source: "demostacker-extension", type: "EXT_ID", extId: chrome.runtime.id }, location.origin);
     }
-    return void 0;
-  });
+    window.addEventListener("message", (e) => {
+      if (e.source === window && e.data?.source === "demostacker-app" && e.data.type === "EXT_WHO") announceExtId();
+    });
+    announceExtId();
+    initRecorderBar();
+    chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+      if (msg.type === "CAPTURE_SCREEN") {
+        captureScreen(msg.label).then((screen) => {
+          chrome.runtime.sendMessage({ type: "UPLOAD_SCREEN", screen }, (result) => respond(result));
+        }).catch((e) => respond({ ok: false, error: e.message }));
+        return true;
+      }
+      return void 0;
+    });
+  }
 })();

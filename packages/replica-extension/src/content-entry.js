@@ -5,6 +5,22 @@
 import { captureScreen } from './capture/serialiser.js'
 import { initRecorderBar } from './recorder-bar.js'
 
+// The popup injects this script on demand (chrome.scripting) so a recording
+// session can start in a tab that was already open before the extension loaded —
+// without that, the page has no content script and the capture bar only appears
+// after a manual refresh. Guard so a tab that DOES already have the script (normal
+// load, or a second inject) doesn't double-register listeners or mount two bars.
+if (window.__demostackerContentLoaded) {
+  // Already initialised in this page — re-assert the bar in case a session was
+  // started while we were loading, then bail out of re-binding everything.
+  initRecorderBar()
+} else {
+  window.__demostackerContentLoaded = true
+  initContentScript()
+}
+
+function initContentScript() {
+
 // Let the DemoStacker web app discover this extension so /extension-auth can
 // authorize without going through the popup (which is the only path that passes
 // ?ext=<id>). We reply only to same-origin page requests, and also announce once
@@ -31,3 +47,5 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   }
   return undefined
 })
+
+} // initContentScript

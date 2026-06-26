@@ -32,13 +32,26 @@ export async function fetchWithFallback(url) {
   }
 }
 
-/** Fetch a binary resource and return a base64 data URI. Enforces a size cap. */
+/** Fetch a binary resource and return a base64 data URI. Enforces a size cap.
+ *
+ *  Credentials: same-origin assets are sent WITH the page's cookies, cross-origin
+ *  ones WITHOUT. Logged-in apps (e.g. an authenticated dashboard) gate their fonts,
+ *  icon sprites and images behind the session — fetching those with credentials
+ *  omitted returns 401/404, so the captured screen loses all its styling. Including
+ *  credentials only for the page's own origin fixes that while still never leaking
+ *  the session cookie to third-party CDNs/trackers. */
 export async function urlToDataUri(url, maxKB = Infinity) {
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), 5000)
+  let sameOrigin = false
+  try {
+    sameOrigin = new URL(url, location.href).origin === location.origin
+  } catch {
+    /* unparseable — treat as cross-origin (omit credentials) */
+  }
   let r
   try {
-    r = await fetch(url, { signal: ctrl.signal, credentials: 'omit' })
+    r = await fetch(url, { signal: ctrl.signal, credentials: sameOrigin ? 'include' : 'omit' })
   } finally {
     clearTimeout(t)
   }

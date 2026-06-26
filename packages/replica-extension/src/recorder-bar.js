@@ -26,6 +26,11 @@ function unmountBar() {
 
 function mountBar() {
   if (host) return
+  // A previous injection of the content script may already own a bar in the DOM
+  // (this module's `host` is per-injection, but the element is page-global). Adopt
+  // it instead of stacking a second bar on top.
+  const existing = document.getElementById(HOST_ID)
+  if (existing) { host = existing; refreshCount(); return }
   host = document.createElement('div')
   host.id = HOST_ID
   host.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483647;'

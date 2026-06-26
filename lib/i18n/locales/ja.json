@@ -348,6 +348,7 @@
     "rpPersonalizeHint": "ここで値を一度差し替えると、すべての画面で使われている箇所が更新されます。",
     "rpNoVariables": "まだ変数がありません。追加すると、画面間で値を再利用できます。",
     "rpNewVariable": "新しい変数",
+    "rpVariableDefaultName": "変数 {{n}}",
     "rpHideOnPublish": "公開時に非表示",
     "rpNonClickable": "クリック不可にする",
     "rpGuideElement": "ガイド要素",

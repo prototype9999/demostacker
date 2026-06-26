@@ -34,6 +34,32 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     return true
   }
 
+  // Resize the current browser window to a preset capture size, so the page
+  // reflows to (e.g.) a desktop layout before capture instead of the cramped
+  // window that triggers a site's mobile breakpoint. chrome.windows needs no
+  // extra permission. The outer window is sized to the requested viewport plus
+  // the browser chrome height so the *content* lands close to the target.
+  if (msg.type === 'RESIZE_WINDOW') {
+    const { width, height } = msg
+    chrome.windows.getCurrent((win) => {
+      if (chrome.runtime.lastError || !win) {
+        respond({ ok: false, error: chrome.runtime.lastError?.message || 'No window' })
+        return
+      }
+      // Reserve room for the toolbar/tab strip so the viewport ≈ requested height.
+      const CHROME_PX = 86
+      chrome.windows.update(
+        win.id,
+        { state: 'normal', width: Math.round(width), height: Math.round(height) + CHROME_PX },
+        () => {
+          if (chrome.runtime.lastError) respond({ ok: false, error: chrome.runtime.lastError.message })
+          else respond({ ok: true })
+        },
+      )
+    })
+    return true
+  }
+
   // Upload a captured screen to DemoStacker.
   if (msg.type === 'UPLOAD_SCREEN') {
     getConnection().then(async (conn) => {
