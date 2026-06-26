@@ -5,6 +5,7 @@ import type {
   DemoWithSteps,
   DemoListItem,
   DemoStatus,
+  DemoType,
   StepElement,
   ElementCard,
   SectionMeta,
@@ -93,7 +94,8 @@ export async function listDemos(client: SupabaseClient, user: User): Promise<Dem
     const sections = Array.isArray((demo as Record<string, unknown>).sections)
       ? ((demo as Record<string, unknown>).sections as SectionMeta[])
       : []
-    return { ...(demo as unknown as Demo), sections, cover, stepCount: steps.length }
+    const demo_type = ((demo as Record<string, unknown>).demo_type as DemoType) ?? 'standard'
+    return { ...(demo as unknown as Demo), demo_type, sections, cover, stepCount: steps.length }
   })
 }
 
@@ -134,7 +136,8 @@ function assembleDemo(data: Record<string, unknown>): DemoWithSteps {
   const sections = Array.isArray((demo as Record<string, unknown>).sections)
     ? ((demo as Record<string, unknown>).sections as SectionMeta[])
     : []
-  return { ...(demo as unknown as Demo), sections, steps }
+  const demo_type = ((demo as Record<string, unknown>).demo_type as DemoType) ?? 'standard'
+  return { ...(demo as unknown as Demo), demo_type, sections, steps }
 }
 
 /** Create an empty demo and return its row. */
@@ -142,10 +145,11 @@ export async function createDemo(
   client: SupabaseClient,
   user: User,
   title = 'Untitled demo',
+  type: DemoType = 'standard',
 ): Promise<Demo> {
   const { data, error } = await client
     .from('demos')
-    .insert({ user_id: user.id, title })
+    .insert({ user_id: user.id, title, demo_type: type })
     .select('*')
     .single()
   if (error) throw error

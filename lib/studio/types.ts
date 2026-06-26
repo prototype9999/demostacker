@@ -2,6 +2,15 @@
 
 export type DemoStatus = 'draft' | 'published'
 
+/**
+ * The capture style chosen on the New Demo page. Selects which editor surface
+ * a demo opens into.
+ *   - `standard` — screenshots → clickable step walkthrough (the original path)
+ *   - `video`    — Video Mix: clips + still frames with timeline callouts
+ *   - `replica`  — Replica Mode: self-contained HTML clones captured via the extension
+ */
+export type DemoType = 'standard' | 'video' | 'replica'
+
 /** A callout card attached to an on-screen element. */
 export interface ElementCard {
   title?: string
@@ -191,6 +200,8 @@ export interface Demo {
   user_id: string
   title: string
   description?: string | null
+  /** Capture style — selects the editor surface. Defaults to 'standard'. */
+  demo_type: DemoType
   status: DemoStatus
   share_token: string
   /** Editor-only section list (order + names). The player ignores grouping. */
