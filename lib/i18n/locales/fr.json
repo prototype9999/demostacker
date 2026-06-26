@@ -367,7 +367,20 @@
     "rpVariableCount_one": "{{count}} variable",
     "rpVariableCount_other": "{{count}} variables",
     "rpPlaces_one": "{{count}} emplacement",
-    "rpPlaces_other": "{{count}} emplacements"
+    "rpPlaces_other": "{{count}} emplacements",
+    "rpConnectExtension": "Connecter l’extension",
+    "eaTitle": "Connecter l’extension de capture",
+    "eaBody": "Autorisez l’extension DemoStacker Replica à téléverser les écrans capturés vers votre compte.",
+    "eaSignedInAs": "Connecté en tant que",
+    "eaPickDemo": "Capturer dans la démo",
+    "eaNoReplicaDemos": "Créez d’abord une démo Replica, puis revenez pour vous connecter.",
+    "eaAuthorize": "Autoriser l’extension",
+    "eaAuthorizeHint": "Émet un jeton à courte durée · révocable à tout moment dans les Réglages",
+    "eaSuccess": "Extension connectée",
+    "eaOpenExtensionHint": "Retournez à la fenêtre de l’extension pour commencer à capturer des écrans.",
+    "eaNoExt": "Impossible de joindre l’extension. Ouvrez cette page depuis le bouton Connecter de l’extension.",
+    "eaSignInFirst": "Connectez-vous pour autoriser l’extension.",
+    "eaSignIn": "Se connecter"
   },
   "hub": {
     "loadingApp": "Chargement de DemoStacker…",

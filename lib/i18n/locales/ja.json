@@ -367,7 +367,20 @@
     "rpVariableCount_one": "{{count}} 個の変数",
     "rpVariableCount_other": "{{count}} 個の変数",
     "rpPlaces_one": "{{count}} 箇所",
-    "rpPlaces_other": "{{count}} 箇所"
+    "rpPlaces_other": "{{count}} 箇所",
+    "rpConnectExtension": "拡張機能を接続",
+    "eaTitle": "キャプチャ拡張機能を接続",
+    "eaBody": "DemoStacker Replica拡張機能が、キャプチャした画面をあなたのアカウントにアップロードすることを許可します。",
+    "eaSignedInAs": "ログイン中",
+    "eaPickDemo": "キャプチャ先のデモ",
+    "eaNoReplicaDemos": "先にReplicaデモを作成してから、接続のために戻ってください。",
+    "eaAuthorize": "拡張機能を承認",
+    "eaAuthorizeHint": "短期間有効なトークンを発行 · 設定でいつでも取り消せます",
+    "eaSuccess": "拡張機能を接続しました",
+    "eaOpenExtensionHint": "拡張機能のポップアップに戻って、画面のキャプチャを開始してください。",
+    "eaNoExt": "拡張機能に接続できませんでした。拡張機能の「接続」ボタンからこのページを開いてください。",
+    "eaSignInFirst": "拡張機能を承認するにはログインしてください。",
+    "eaSignIn": "ログイン"
   },
   "hub": {
     "loadingApp": "DemoStacker を読み込み中…",

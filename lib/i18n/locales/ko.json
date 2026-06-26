@@ -367,7 +367,20 @@
     "rpVariableCount_one": "변수 {{count}}개",
     "rpVariableCount_other": "변수 {{count}}개",
     "rpPlaces_one": "{{count}}곳",
-    "rpPlaces_other": "{{count}}곳"
+    "rpPlaces_other": "{{count}}곳",
+    "rpConnectExtension": "확장 프로그램 연결",
+    "eaTitle": "캡처 확장 프로그램 연결",
+    "eaBody": "DemoStacker Replica 확장 프로그램이 캡처한 화면을 계정에 업로드하도록 승인합니다.",
+    "eaSignedInAs": "로그인 계정",
+    "eaPickDemo": "캡처할 데모",
+    "eaNoReplicaDemos": "먼저 Replica 데모를 만든 다음 다시 돌아와 연결하세요.",
+    "eaAuthorize": "확장 프로그램 승인",
+    "eaAuthorizeHint": "짧은 수명의 토큰을 발급 · 설정에서 언제든지 취소 가능",
+    "eaSuccess": "확장 프로그램이 연결되었습니다",
+    "eaOpenExtensionHint": "확장 프로그램 팝업으로 돌아가 화면 캡처를 시작하세요.",
+    "eaNoExt": "확장 프로그램에 연결할 수 없습니다. 확장 프로그램의 연결 버튼에서 이 페이지를 여세요.",
+    "eaSignInFirst": "확장 프로그램을 승인하려면 로그인하세요.",
+    "eaSignIn": "로그인"
   },
   "hub": {
     "loadingApp": "DemoStacker 로딩 중…",

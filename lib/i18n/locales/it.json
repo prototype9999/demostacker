@@ -367,7 +367,20 @@
     "rpVariableCount_one": "{{count}} variabile",
     "rpVariableCount_other": "{{count}} variabili",
     "rpPlaces_one": "{{count}} posizione",
-    "rpPlaces_other": "{{count}} posizioni"
+    "rpPlaces_other": "{{count}} posizioni",
+    "rpConnectExtension": "Connetti estensione",
+    "eaTitle": "Connetti l’estensione di acquisizione",
+    "eaBody": "Autorizza l’estensione DemoStacker Replica a caricare le schermate catturate sul tuo account.",
+    "eaSignedInAs": "Accesso eseguito come",
+    "eaPickDemo": "Cattura nella demo",
+    "eaNoReplicaDemos": "Crea prima una demo Replica, poi torna qui per connetterti.",
+    "eaAuthorize": "Autorizza estensione",
+    "eaAuthorizeHint": "Emette un token di breve durata · revocabile in qualsiasi momento dalle Impostazioni",
+    "eaSuccess": "Estensione connessa",
+    "eaOpenExtensionHint": "Torna al popup dell’estensione per iniziare a catturare le schermate.",
+    "eaNoExt": "Impossibile raggiungere l’estensione. Apri questa pagina dal pulsante Connetti dell’estensione.",
+    "eaSignInFirst": "Accedi per autorizzare l’estensione.",
+    "eaSignIn": "Accedi"
   },
   "hub": {
     "loadingApp": "Caricamento DemoStacker…",

@@ -141,7 +141,7 @@ export default function ReplicaEditor() {
           <span style={{ width: 7, height: 7, borderRadius: 999, background: screens.length ? 'var(--green)' : 'var(--text-dim)' }} />
           {t('studio.rpCapturedVia', { count: screens.length })}
         </span>
-        <a href={EXTENSION_STORE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">{t('studio.rpRecapture')}</a>
+        <a href={`/extension-auth/?id=${demo.id}`} className="btn btn-ghost btn-sm">{t('studio.rpRecapture')}</a>
         <Sep />
         <button onClick={() => setPreview(true)} disabled={!activeScreen} className="btn btn-ghost btn-sm">{t('studio.preview')}</button>
         <button onClick={publish} disabled={saving} className="btn btn-primary btn-sm">
@@ -208,7 +208,7 @@ export default function ReplicaEditor() {
               </div>
             </>
           ) : (
-            <EmptyState />
+            <EmptyState demoId={demo.id} />
           )}
         </main>
 
@@ -301,7 +301,7 @@ const varTokStyle: React.CSSProperties = {
   border: '1px solid var(--primary-border)', borderRadius: 6, padding: '2px 8px', outline: 'none', maxWidth: 160,
 }
 
-function EmptyState() {
+function EmptyState({ demoId }: { demoId: string }) {
   const { t } = useTranslation()
   return (
     <div className="text-center max-w-sm" style={{ color: 'var(--text-muted)' }}>
@@ -310,7 +310,10 @@ function EmptyState() {
       </div>
       <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--text)', margin: '0 0 6px' }}>{t('studio.rpEmptyTitle')}</h2>
       <p style={{ fontSize: 13.5, lineHeight: 1.5, margin: '0 0 18px' }}>{t('studio.rpEmptyBody')}</p>
-      <a href={EXTENSION_STORE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary">{t('studio.ndInstallExtension')}</a>
+      <div className="flex items-center justify-center gap-2.5">
+        <a href={EXTENSION_STORE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">{t('studio.ndInstallExtension')}</a>
+        <a href={`/extension-auth/?id=${demoId}`} className="btn btn-primary">{t('studio.rpConnectExtension')}</a>
+      </div>
     </div>
   )
 }

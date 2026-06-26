@@ -367,7 +367,20 @@
     "rpVariableCount_one": "{{count}} variable",
     "rpVariableCount_other": "{{count}} variables",
     "rpPlaces_one": "{{count}} place",
-    "rpPlaces_other": "{{count}} places"
+    "rpPlaces_other": "{{count}} places",
+    "rpConnectExtension": "Connect extension",
+    "eaTitle": "Connect the capture extension",
+    "eaBody": "Authorize the DemoStacker Replica extension to upload captured screens to your account.",
+    "eaSignedInAs": "Signed in as",
+    "eaPickDemo": "Capture into demo",
+    "eaNoReplicaDemos": "Create a Replica demo first, then come back to connect.",
+    "eaAuthorize": "Authorize extension",
+    "eaAuthorizeHint": "Issues a short-lived token · revoke anytime in Settings",
+    "eaSuccess": "Extension connected",
+    "eaOpenExtensionHint": "Return to the extension popup to start capturing screens.",
+    "eaNoExt": "Couldn’t reach the extension. Open this page from the extension’s Connect button.",
+    "eaSignInFirst": "Sign in to authorize the extension.",
+    "eaSignIn": "Sign in"
   },
   "hub": {
     "loadingApp": "Loading DemoStacker…",
