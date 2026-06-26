@@ -51,23 +51,29 @@ create table if not exists public.replica_linkmaps (
 alter table public.replica_screens  enable row level security;
 alter table public.replica_linkmaps enable row level security;
 
+drop policy if exists "replica_screens_select_own" on public.replica_screens;
 create policy "replica_screens_select_own"
   on public.replica_screens for select
   using (exists (select 1 from public.demos d where d.id = demo_id and d.user_id = auth.uid()));
+drop policy if exists "replica_screens_public_read" on public.replica_screens;
 create policy "replica_screens_public_read"
   on public.replica_screens for select
   using (exists (select 1 from public.demos d where d.id = demo_id and d.status = 'published'));
+drop policy if exists "replica_screens_write_own" on public.replica_screens;
 create policy "replica_screens_write_own"
   on public.replica_screens for all
   using (exists (select 1 from public.demos d where d.id = demo_id and d.user_id = auth.uid()))
   with check (exists (select 1 from public.demos d where d.id = demo_id and d.user_id = auth.uid()));
 
+drop policy if exists "replica_linkmaps_select_own" on public.replica_linkmaps;
 create policy "replica_linkmaps_select_own"
   on public.replica_linkmaps for select
   using (exists (select 1 from public.demos d where d.id = demo_id and d.user_id = auth.uid()));
+drop policy if exists "replica_linkmaps_public_read" on public.replica_linkmaps;
 create policy "replica_linkmaps_public_read"
   on public.replica_linkmaps for select
   using (exists (select 1 from public.demos d where d.id = demo_id and d.status = 'published'));
+drop policy if exists "replica_linkmaps_write_own" on public.replica_linkmaps;
 create policy "replica_linkmaps_write_own"
   on public.replica_linkmaps for all
   using (exists (select 1 from public.demos d where d.id = demo_id and d.user_id = auth.uid()))
