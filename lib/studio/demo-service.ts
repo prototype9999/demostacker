@@ -10,6 +10,9 @@ import type {
   ElementCard,
   SectionMeta,
   StepZoom,
+  MediaKind,
+  ClipMeta,
+  VideoCallout,
 } from './types'
 
 // CRUD for demos + steps. Follows the graceful-degradation style of
@@ -27,6 +30,9 @@ interface StepRow {
   section_id: string | null
   zoom: StepZoom | null
   ai_meta: Record<string, unknown> | null
+  media_kind: MediaKind | null
+  clip: ClipMeta | null
+  callouts: VideoCallout[] | null
 }
 
 /**
@@ -73,6 +79,9 @@ function mapStep(row: StepRow): DemoStep {
     section_id: row.section_id ?? undefined,
     zoom: row.zoom ?? undefined,
     ai_meta: row.ai_meta,
+    media_kind: row.media_kind ?? undefined,
+    clip: row.clip ?? undefined,
+    callouts: Array.isArray(row.callouts) ? row.callouts : undefined,
   }
 }
 
@@ -108,6 +117,13 @@ export async function getDemo(client: SupabaseClient, id: string): Promise<DemoW
     .single()
   if (error) return null
   return assembleDemo(data)
+}
+
+/** Lightweight lookup of a demo's capture type, used by the editor dispatcher. */
+export async function getDemoType(client: SupabaseClient, id: string): Promise<DemoType | null> {
+  const { data, error } = await client.from('demos').select('demo_type').eq('id', id).single()
+  if (error || !data) return null
+  return ((data as { demo_type?: DemoType }).demo_type ?? 'standard') as DemoType
 }
 
 /**
@@ -209,6 +225,9 @@ export async function replaceSteps(
     section_id: s.section_id ?? null,
     zoom: s.zoom ?? null,
     ai_meta: s.ai_meta ?? null,
+    media_kind: s.media_kind ?? 'still',
+    clip: s.clip ?? null,
+    callouts: s.callouts ?? [],
   }))
   const { error } = await client.from('demo_steps').insert(rows)
   if (error) throw error

@@ -179,6 +179,34 @@ export function zoomScaleFromRegion(r: ZoomRegion): number {
   return Math.min(3, Math.max(1.1, s))
 }
 
+/** Whether a Video Mix step plays as a moving clip or a frozen still frame. */
+export type MediaKind = 'clip' | 'still'
+
+/** Clip trim / speed / audio metadata for a Video Mix `clip` step. Times in seconds. */
+export interface ClipMeta {
+  /** Source video URL (a trimmed range of it is shown for this step). */
+  src?: string
+  in?: number // trim start
+  out?: number // trim end
+  /** Playback speed multiplier applied to the trimmed range. Defaults to 1. */
+  speed?: number
+  muted?: boolean
+  /** For `still` steps: how long the frozen frame is held, in seconds. */
+  hold?: number
+}
+
+/** A time-bound annotation layered over a Video Mix clip. */
+export interface VideoCallout {
+  id: string
+  kind: 'bubble' | 'arrow' | 'highlight'
+  title?: string
+  body?: string
+  at: number // seconds from clip start
+  duration: number // seconds visible
+  color?: string
+  transition?: 'crossfade' | 'cut' | 'slide'
+}
+
 export interface DemoStep {
   id: string
   position: number
@@ -193,6 +221,43 @@ export interface DemoStep {
   section_id?: string
   zoom?: StepZoom
   ai_meta?: Record<string, unknown> | null
+  /** Video Mix: clip vs still. Ignored by Standard demos. Defaults to 'still'. */
+  media_kind?: MediaKind
+  /** Video Mix: clip trim / speed / hold metadata. */
+  clip?: ClipMeta | null
+  /** Video Mix: time-bound callouts layered over the clip. */
+  callouts?: VideoCallout[]
+}
+
+/** A Personalize variable: one value swapped once, reused across replica screens. */
+export interface ReplicaVariable {
+  id: string
+  name: string
+  kind: 'text' | 'image'
+  value: string
+  /** How many elements across all screens are bound to it (display only). */
+  places?: number
+}
+
+/** A captured Replica Mode screen (one self-contained HTML page). */
+export interface ReplicaScreen {
+  id: string
+  demo_id: string
+  label: string
+  html: string
+  position: number
+  base_url?: string | null
+  captured_at: string
+  /** Content/guide/mask edits keyed by element selector. */
+  edits?: Record<string, unknown>
+}
+
+/** Per-demo Replica link map (click → target screen) + Personalize variables. */
+export interface ReplicaLinkmap {
+  demo_id: string
+  /** `{ screenId: { selector: targetScreenId } }` */
+  map: Record<string, Record<string, string>>
+  variables: ReplicaVariable[]
 }
 
 export interface Demo {
