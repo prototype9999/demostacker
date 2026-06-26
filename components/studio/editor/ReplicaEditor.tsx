@@ -121,7 +121,12 @@ export default function ReplicaEditor() {
   }, [postToFrame])
 
   const addVar = useCallback(() => {
-    setVariables((prev) => [...prev, { id: crypto.randomUUID(), name: t('studio.rpNewVariable'), kind: 'text', value: '', places: 0 }])
+    setVariables((prev) => {
+      // Distinct default name so each variable is identifiable in the bind
+      // dropdown and the list — otherwise every new one reads "New variable".
+      const name = t('studio.rpVariableDefaultName', { n: prev.length + 1 })
+      return [...prev, { id: crypto.randomUUID(), name, kind: 'text', value: '', places: 0 }]
+    })
     setDirty(true)
   }, [t])
 
@@ -322,7 +327,7 @@ export default function ReplicaEditor() {
                       <FieldLabel>{t('studio.rpBindVariable')}</FieldLabel>
                       <select className="input" value={selectedEdit.bind ?? ''} onChange={(e) => updateEdit({ bind: e.target.value || undefined })}>
                         <option value="">{t('studio.rpBindNone')}</option>
-                        {variables.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                        {variables.map((v) => <option key={v.id} value={v.id}>{v.value ? `${v.name} — ${v.value}` : v.name}</option>)}
                       </select>
                     </div>
                     <div className="flex flex-col gap-3 mt-3">

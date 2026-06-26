@@ -31,12 +31,16 @@
     .screen-item .dot { width:7px; height:7px; border-radius:999px; background:var(--primary); flex-shrink:0; }
     .hide { display:none; }
     .link { background:none; border:none; color:var(--primary); font-size:11px; cursor:pointer; width:auto; padding:4px 0; }
+    .ver { margin-left:6px; font-size:10px; font-weight:600; color:#aaa; }
+    .field-label { font-size:11px; font-weight:700; color:#888; text-transform:uppercase; letter-spacing:.05em; margin-top:10px; display:block; }
+    select { width:100%; box-sizing:border-box; padding:8px 10px; margin:6px 0; border:1px solid #ddd; border-radius:8px; font-size:13px; font-family:inherit; background:#fff; color:#14213D; }
   </style>
 </head>
 <body>
   <header>
     <img class="logo" src="../icons/icon-48.png" alt="" />
     <span class="brand">DemoStacker</span>
+    <span id="ext-version" class="ver"></span>
     <span id="conn-badge" class="badge off">Not connected</span>
   </header>
 
@@ -54,6 +58,16 @@
 
     <!-- Idle: start a session or grab a single screen -->
     <div id="idle-controls">
+      <label class="field-label" for="resize-preset">Capture size</label>
+      <select id="resize-preset">
+        <option value="">Current window size</option>
+        <option value="1920x1080">Desktop — 1920 × 1080</option>
+        <option value="1440x900">Laptop — 1440 × 900</option>
+        <option value="1366x768">Laptop — 1366 × 768</option>
+        <option value="1280x800">Small laptop — 1280 × 800</option>
+        <option value="768x1024">Tablet — 768 × 1024</option>
+      </select>
+      <p class="status">Resizes this window first so the page renders at full desktop width — avoids the mobile layout.</p>
       <button class="primary" id="start-session-btn">Start recording session</button>
       <p class="status">Capture every screen as you click through the app.</p>
       <input id="screen-label" type="text" placeholder="Screen label (e.g. Dashboard)" />

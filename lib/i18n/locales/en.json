@@ -348,6 +348,7 @@
     "rpPersonalizeHint": "Swap any value once here — it updates everywhere it's used across all screens.",
     "rpNoVariables": "No variables yet. Add one to reuse a value across screens.",
     "rpNewVariable": "New variable",
+    "rpVariableDefaultName": "Variable {{n}}",
     "rpHideOnPublish": "Hide on publish",
     "rpNonClickable": "Make non-clickable",
     "rpGuideElement": "Guide element",

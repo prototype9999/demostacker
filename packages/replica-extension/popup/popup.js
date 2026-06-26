@@ -5,13 +5,47 @@ const DEFAULT_APP_URL = 'https://app.demostacker.com'
 
 const $ = (id) => document.getElementById(id)
 
+// Show the running extension version in the header, sourced from the manifest so
+// it always matches the loaded build.
+$('ext-version').textContent = 'v' + chrome.runtime.getManifest().version
+
 async function getState() {
   return new Promise((resolve) => {
     chrome.storage.local.get(
-      ['accessToken', 'supabaseUrl', 'activeDemoId', 'appUrl', 'user', 'sessionScreens', 'recording'],
+      ['accessToken', 'supabaseUrl', 'activeDemoId', 'appUrl', 'user', 'sessionScreens', 'recording', 'resizePreset'],
       resolve,
     )
   })
+}
+
+// Resize the active browser window to the chosen capture preset, so the page
+// reflows to a desktop layout before we grab it. No-op when "Current window size"
+// is selected. Returns once the resize has settled.
+async function applyResize() {
+  const preset = $('resize-preset').value
+  if (!preset) return
+  const [width, height] = preset.split('x').map(Number)
+  if (!width || !height) return
+  await new Promise((resolve) => {
+    chrome.runtime.sendMessage({ type: 'RESIZE_WINDOW', width, height }, () => resolve())
+  })
+  // Give the page a beat to reflow at the new width before any capture.
+  await new Promise((r) => setTimeout(r, 450))
+}
+
+// Inject the content script into the active tab on demand. Tabs that were already
+// open when the extension loaded (or updated) have no content script, so flipping
+// the recording flag alone wouldn't surface the capture bar until a manual refresh.
+// The script self-guards against double-init, so injecting an already-scripted tab
+// is harmless.
+async function injectContentScript() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (!tab?.id) return
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] })
+  } catch {
+    /* restricted page (chrome://, Web Store, PDF viewer) — capture bar can't mount there */
+  }
 }
 
 function render(state) {
@@ -24,6 +58,10 @@ function render(state) {
   if (connected) {
     const name = state.user?.demoTitle || state.user?.email || 'your demo'
     $('demo-name').textContent = name
+    // Restore the last-used capture size.
+    if (state.resizePreset != null && $('resize-preset').value !== state.resizePreset) {
+      $('resize-preset').value = state.resizePreset
+    }
     const recording = !!state.recording
     $('idle-controls').classList.toggle('hide', recording)
     $('recording-controls').classList.toggle('hide', !recording)
@@ -50,12 +88,18 @@ $('connect-btn').addEventListener('click', async () => {
   chrome.tabs.create({ url: `${base.replace(/\/$/, '')}/extension-auth/?ext=${chrome.runtime.id}` })
 })
 
+// Remember the capture-size choice across popup opens.
+$('resize-preset').addEventListener('change', () => {
+  chrome.storage.local.set({ resizePreset: $('resize-preset').value })
+})
+
 // Capture the active tab's current screen.
 $('capture-btn').addEventListener('click', async () => {
   const label = $('screen-label').value.trim() || 'Screen'
   setStatus('Capturing…', false)
   $('capture-btn').disabled = true
   try {
+    await applyResize()
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
     if (!tab?.id) throw new Error('No active tab')
     chrome.tabs.sendMessage(tab.id, { type: 'CAPTURE_SCREEN', label }, (result) => {
@@ -81,7 +125,10 @@ $('capture-btn').addEventListener('click', async () => {
 // Start a recording session: reset the session list and flip the flag so the
 // content script shows the on-page capture bar.
 $('start-session-btn').addEventListener('click', async () => {
+  await applyResize()
   await chrome.storage.local.set({ recording: true, sessionScreens: [] })
+  // Surface the capture bar immediately, even on a tab that predates the extension.
+  await injectContentScript()
   window.close()
 })
 
