@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "build:html": "node scripts/generate-html.js",
-    "build:usb": "next build && node scripts/generate-html.js && node scripts/package-usb.js"
+    "build:usb": "next build && node scripts/generate-html.js && node scripts/package-usb.js",
+    "validate-replica": "node replica/validator/validator.js"
   },
   "repository": {
     "type": "git",

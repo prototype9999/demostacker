@@ -1,0 +1,613 @@
+'use client'
+
+import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslation } from 'react-i18next'
+import { supabase } from '@/lib/supabase'
+import { useOrg } from '@/lib/org-context'
+import { getDemo, replaceSteps, updateDemo, errorMessage } from '@/lib/studio/demo-service'
+import type { Demo, DemoStep, MediaKind, VideoCallout } from '@/lib/studio/types'
+import DemoPlayer from '@/components/studio/player/DemoPlayer'
+
+// ── time helpers ─────────────────────────────────────────────────────────────
+const SPEEDS = [0.5, 1, 1.5, 2, 4]
+const COLORS = ['#FA7A05', '#14213D', '#2dd4bf', '#fb7185', '#6366f1']
+
+function fmt(sec: number): string {
+  const s = Math.max(0, Math.round(sec))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+function parse(v: string): number {
+  const parts = v.split(':').map((n) => parseInt(n, 10) || 0)
+  return parts.length === 2 ? parts[0] * 60 + parts[1] : parts[0]
+}
+function clipLen(step: DemoStep): number {
+  const c = step.clip
+  if (step.media_kind === 'still') return c?.hold ?? 3
+  return Math.max(1, (c?.out ?? 30) - (c?.in ?? 0))
+}
+
+/**
+ * Video Mix editor. Reuses the demo/step storage but presents a clip/still
+ * timeline surface. Core state (step type, trim, speed, callouts) is wired and
+ * saved; the timeline scrubbing and on-canvas callout dragging are visual stubs.
+ */
+export default function VideoMixEditor() {
+  const { t } = useTranslation()
+  const router = useRouter()
+  const params = useSearchParams()
+  const { canCreate, loading: orgLoading } = useOrg()
+  const id = params.get('id')
+
+  useEffect(() => {
+    if (!orgLoading && !canCreate) router.replace('/studio/content')
+  }, [orgLoading, canCreate, router])
+
+  const [demo, setDemo] = useState<Demo | null>(null)
+  const [steps, setSteps] = useState<DemoStep[]>([])
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [selectedCalloutId, setSelectedCalloutId] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [dirty, setDirty] = useState(false)
+  const [preview, setPreview] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+  const [playing, setPlaying] = useState(false)
+  const [current, setCurrent] = useState(0) // playhead, seconds from clip start
+
+  useEffect(() => {
+    if (!supabase || !id) {
+      setLoading(false)
+      return
+    }
+    getDemo(supabase, id)
+      .then((d) => {
+        if (d) {
+          const { steps, ...meta } = d
+          setDemo(meta)
+          setSteps(steps.map((s) => ({ ...s, media_kind: s.media_kind ?? 'still' })))
+        }
+      })
+      .finally(() => setLoading(false))
+  }, [id])
+
+  const activeStep = steps[activeIndex]
+  const selectedCallout = activeStep?.callouts?.find((c) => c.id === selectedCalloutId) ?? null
+  const isClip = activeStep?.media_kind === 'clip' && !!activeStep?.clip?.src
+
+  // Reset/sync the <video> when the active clip step changes.
+  useEffect(() => {
+    setPlaying(false)
+    setCurrent(0)
+    const v = videoRef.current
+    if (v && isClip && activeStep?.clip) {
+      v.playbackRate = activeStep.clip.speed ?? 1
+      v.muted = !!activeStep.clip.muted
+      const at = activeStep.clip.in ?? 0
+      const seek = () => { try { v.currentTime = at } catch { /* not ready */ } }
+      if (v.readyState >= 1) seek()
+      else v.addEventListener('loadedmetadata', seek, { once: true })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeStep?.id])
+
+  // Keep playbackRate / mute live with the clip controls.
+  useEffect(() => {
+    const v = videoRef.current
+    if (v && isClip && activeStep?.clip) {
+      v.playbackRate = activeStep.clip.speed ?? 1
+      v.muted = !!activeStep.clip.muted
+    }
+  }, [activeStep?.clip?.speed, activeStep?.clip?.muted, isClip])
+
+  const togglePlay = useCallback(() => {
+    const v = videoRef.current
+    if (!v) return
+    if (v.paused) { v.play(); setPlaying(true) } else { v.pause(); setPlaying(false) }
+  }, [])
+
+  // Loop within the trimmed [in, out] range and surface the relative playhead.
+  const onTimeUpdate = useCallback(() => {
+    const v = videoRef.current
+    if (!v || !activeStep?.clip) return
+    const inT = activeStep.clip.in ?? 0
+    const outT = activeStep.clip.out ?? v.duration
+    if (v.currentTime >= outT) { v.currentTime = inT }
+    setCurrent(Math.max(0, v.currentTime - inT))
+  }, [activeStep?.clip])
+
+  const seekToFraction = useCallback((frac: number) => {
+    const v = videoRef.current
+    if (!v || !activeStep?.clip) return
+    const inT = activeStep.clip.in ?? 0
+    const len = clipLen(activeStep)
+    v.currentTime = inT + Math.max(0, Math.min(1, frac)) * len
+    setCurrent(Math.max(0, v.currentTime - inT))
+  }, [activeStep])
+
+  const updateStep = useCallback(
+    (patch: Partial<DemoStep>) => {
+      setSteps((prev) => prev.map((s, i) => (i === activeIndex ? { ...s, ...patch } : s)))
+      setDirty(true)
+    },
+    [activeIndex],
+  )
+
+  const setKind = useCallback(
+    (kind: MediaKind) => updateStep({ media_kind: kind }),
+    [updateStep],
+  )
+
+  const patchClip = useCallback(
+    (p: Record<string, unknown>) => updateStep({ clip: { ...(activeStep?.clip ?? {}), ...p } }),
+    [activeStep, updateStep],
+  )
+
+  const addCallout = useCallback(() => {
+    if (!activeStep) return
+    const callout: VideoCallout = {
+      id: crypto.randomUUID(),
+      kind: 'bubble',
+      title: t('studio.vmCalloutTitlePlaceholder'),
+      body: '',
+      at: 0,
+      duration: 6,
+      color: COLORS[0],
+      transition: 'crossfade',
+    }
+    updateStep({ callouts: [...(activeStep.callouts ?? []), callout] })
+    setSelectedCalloutId(callout.id)
+  }, [activeStep, updateStep, t])
+
+  const patchCallout = useCallback(
+    (p: Partial<VideoCallout>) => {
+      if (!activeStep || !selectedCalloutId) return
+      updateStep({
+        callouts: (activeStep.callouts ?? []).map((c) => (c.id === selectedCalloutId ? { ...c, ...p } : c)),
+      })
+    },
+    [activeStep, selectedCalloutId, updateStep],
+  )
+
+  const deleteCallout = useCallback(() => {
+    if (!activeStep || !selectedCalloutId) return
+    updateStep({ callouts: (activeStep.callouts ?? []).filter((c) => c.id !== selectedCalloutId) })
+    setSelectedCalloutId(null)
+  }, [activeStep, selectedCalloutId, updateStep])
+
+  const selectStep = useCallback((i: number) => {
+    setActiveIndex(i)
+    setSelectedCalloutId(null)
+  }, [])
+
+  const save = useCallback(async () => {
+    if (!supabase || !demo) return
+    setSaving(true)
+    setError(null)
+    try {
+      await updateDemo(supabase, demo.id, { title: demo.title, status: demo.status })
+      await replaceSteps(supabase, demo.id, steps)
+      setDirty(false)
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setSaving(false)
+    }
+  }, [demo, steps])
+
+  const publish = useCallback(async () => {
+    if (!demo) return
+    if (demo.status !== 'published') setDemo({ ...demo, status: 'published' })
+    await save()
+  }, [demo, save])
+
+  const totalDuration = useMemo(() => steps.reduce((sum, s) => sum + clipLen(s), 0), [steps])
+
+  if (loading) return <div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</div>
+  if (!demo) {
+    return (
+      <div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>
+        {t('studio.demoNotFound')}{' '}
+        <button onClick={() => router.push('/studio/demos')} style={{ color: 'var(--primary)' }}>{t('studio.backToDemos')}</button>
+      </div>
+    )
+  }
+
+  if (preview) {
+    return (
+      <div className="flex flex-col h-full">
+        <div className="flex items-center justify-between px-4 py-2" style={{ borderBottom: '1px solid var(--border)' }}>
+          <span className="font-semibold" style={{ color: 'var(--text)' }}>{demo.title}</span>
+          <button onClick={() => setPreview(false)} className="px-3 py-1.5 rounded-md text-sm font-medium" style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)' }}>
+            {t('studio.exitPreview')}
+          </button>
+        </div>
+        <div className="flex-1 min-h-0">
+          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="cs-app flex flex-col h-full" style={{ color: 'var(--text)', background: 'var(--panel-2)' }}>
+      {/* Top bar */}
+      <header className="flex items-center gap-3 px-4 shrink-0" style={{ height: 56, background: 'var(--panel)', borderBottom: '1px solid var(--border)', zIndex: 30 }}>
+        <button onClick={() => router.push('/studio/demos')} className="flex items-center gap-1.5 text-sm font-bold" style={{ color: 'var(--text-muted)' }}>
+          <Chevron /> {t('studio.navDemos')}
+        </button>
+        <Sep />
+        <input
+          value={demo.title}
+          onChange={(e) => { setDemo({ ...demo, title: e.target.value }); setDirty(true) }}
+          className="font-bold text-sm bg-transparent outline-none"
+          style={{ width: 230, padding: '7px 8px', borderRadius: 8, color: 'var(--text)' }}
+        />
+        <TypeBadge label={t('studio.ndVideo')} />
+        <SavedDot saving={saving} dirty={dirty} />
+        <div className="flex-1" />
+        <button onClick={addCallout} className="btn btn-primary btn-sm" disabled={!activeStep}>
+          + {t('studio.vmAddCallout')}
+        </button>
+        <Sep />
+        <SoonTool label={t('studio.aiVoice')} />
+        <SoonTool label={t('studio.videoAvatar')} />
+        <Sep />
+        <button onClick={() => setPreview(true)} className="btn btn-ghost btn-sm">{t('studio.preview')}</button>
+        <button onClick={publish} disabled={saving} className="btn btn-primary btn-sm">
+          {saving ? t('studio.saving') : demo.status === 'published' ? t('studio.published') : t('studio.publish')}
+        </button>
+      </header>
+
+      <div className="flex flex-1 min-h-0">
+        {/* Steps rail */}
+        <aside className="shrink-0 flex flex-col" style={{ width: 274, background: 'var(--panel)', borderRight: '1px solid var(--border)' }}>
+          <div className="flex items-center px-4 pt-4 pb-3">
+            <SecLabel>{t('studio.steps')}</SecLabel>
+            <div className="flex-1" />
+            <span className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>{fmt(totalDuration)} {t('studio.vmTotal')}</span>
+          </div>
+          <div className="flex-1 overflow-y-auto px-3.5 pb-3.5 flex flex-col gap-2">
+            {steps.length === 0 && (
+              <p className="text-xs px-1" style={{ color: 'var(--text-muted)' }}>{t('studio.noSteps')}</p>
+            )}
+            {steps.map((s, i) => {
+              const still = s.media_kind === 'still'
+              const sel = i === activeIndex
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => selectStep(i)}
+                  className="relative text-left rounded-xl overflow-hidden"
+                  style={{ background: 'var(--panel)', border: `1.5px solid ${sel ? 'var(--primary)' : 'var(--border)'}`, boxShadow: sel ? 'var(--sh-md)' : 'var(--sh-sm)' }}
+                >
+                  <span
+                    className="absolute z-10 flex items-center gap-1 font-mono"
+                    style={{ top: 7, right: 7, fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 6, color: still ? 'var(--text)' : '#fff', background: still ? 'var(--panel)' : 'rgba(20,33,61,0.82)', border: still ? '1px solid var(--border)' : 'none' }}
+                  >
+                    {still ? t('studio.vmStill') : fmt(clipLen(s))}
+                  </span>
+                  <div className="relative" style={{ aspectRatio: '16/10', background: 'var(--surface)' }}>
+                    {s.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={s.image_url} alt={s.title || `Step ${i + 1}`} className="w-full h-full object-cover" />
+                    ) : null}
+                    <span className="absolute z-10 grid place-items-center font-mono" style={{ top: 6, left: 6, width: 18, height: 18, borderRadius: 6, fontSize: 10, fontWeight: 800, color: '#fff', background: 'var(--primary)' }}>{i + 1}</span>
+                  </div>
+                  <div className="px-2 pt-1.5 pb-1.5 text-xs font-bold truncate">{s.title || t('studio.stepN', { n: i + 1 })}</div>
+                </button>
+              )
+            })}
+          </div>
+          <div className="p-3.5" style={{ borderTop: '1px solid var(--border)' }}>
+            <button
+              onClick={() => id && router.push(`/studio/record?id=${id}`)}
+              className="w-full flex items-center justify-center gap-2 font-bold text-sm"
+              style={{ border: '1.5px solid var(--primary-border)', background: 'var(--primary-soft)', color: 'var(--primary-ink)', padding: 11, borderRadius: 12 }}
+            >
+              + {t('studio.addStep')}
+            </button>
+          </div>
+        </aside>
+
+        {/* Center: canvas + timeline */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          <main className="flex-1 min-h-0 relative flex items-center justify-center overflow-hidden" style={{ padding: '30px 34px' }}>
+            {activeStep ? (
+              <div className="w-full overflow-hidden" style={{ maxWidth: 920, background: '#0b1220', borderRadius: 14, boxShadow: '0 24px 64px -22px rgba(20,33,61,0.5)', border: '1px solid var(--border)' }}>
+                <div className="relative" style={{ aspectRatio: '16/9', background: '#0b1220' }}>
+                  {isClip ? (
+                    // eslint-disable-next-line jsx-a11y/media-has-caption
+                    <video
+                      ref={videoRef}
+                      src={activeStep.clip!.src}
+                      poster={activeStep.image_url || undefined}
+                      onTimeUpdate={onTimeUpdate}
+                      onPlay={() => setPlaying(true)}
+                      onPause={() => setPlaying(false)}
+                      onClick={togglePlay}
+                      className="w-full h-full object-contain"
+                      style={{ cursor: 'pointer' }}
+                    />
+                  ) : activeStep.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={activeStep.image_url} alt={activeStep.title || ''} className="w-full h-full object-contain" />
+                  ) : null}
+
+                  {/* Selected callout bubble (visual placement) */}
+                  {selectedCallout && (
+                    <div className="absolute" style={{ left: '52%', top: '30%', width: 236, background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 14, boxShadow: 'var(--sh-lg)', padding: 14 }}>
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.05em', color: 'var(--primary-ink)', background: 'var(--primary-soft)', padding: '2px 7px', borderRadius: 5 }}>{t('studio.vmCalloutTag')}</span>
+                        <span className="ml-auto font-mono" style={{ fontSize: 10.5, color: 'var(--text-dim)' }}>{fmt(selectedCallout.at)} – {fmt(selectedCallout.at + selectedCallout.duration)}</span>
+                      </div>
+                      <div style={{ fontSize: 13.5, fontWeight: 700, marginBottom: 4 }}>{selectedCallout.title || t('studio.vmCalloutTitlePlaceholder')}</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{selectedCallout.body}</div>
+                    </div>
+                  )}
+
+                  {/* Live clip control bar (clip steps only) */}
+                  {isClip && (
+                    <div className="absolute left-0 right-0 bottom-0" style={{ padding: '12px 16px', background: 'linear-gradient(transparent, rgba(0,0,0,0.55))' }}>
+                      <div
+                        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); seekToFraction((e.clientX - r.left) / r.width) }}
+                        style={{ height: 4, borderRadius: 9, background: 'rgba(255,255,255,0.22)', position: 'relative', marginBottom: 11, cursor: 'pointer' }}
+                      >
+                        <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.min(100, (current / clipLen(activeStep)) * 100)}%`, background: 'var(--primary)', borderRadius: 9 }} />
+                      </div>
+                      <div className="flex items-center gap-3.5" style={{ color: '#fff' }}>
+                        <button onClick={togglePlay} style={{ color: '#fff', display: 'inline-flex' }} aria-label={playing ? 'Pause' : 'Play'}>
+                          {playing ? <PauseIcon /> : <PlayIcon />}
+                        </button>
+                        <span className="font-mono" style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)' }}>{fmt(current)} / {fmt(clipLen(activeStep))}</span>
+                        <div className="flex-1" />
+                        <span className="font-mono" style={{ fontSize: 11, fontWeight: 800, padding: '2px 8px', borderRadius: 6, background: 'rgba(255,255,255,0.16)' }}>{activeStep.clip?.speed ?? 1}×</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('studio.noSteps')}</div>
+            )}
+          </main>
+
+          {/* Timeline dock */}
+          {activeStep && (
+            <div className="shrink-0 flex flex-col" style={{ height: 176, background: 'var(--panel)', borderTop: '1px solid var(--border)' }}>
+              <div className="flex items-center gap-2 px-4" style={{ height: 41, borderBottom: '1px solid var(--border)' }}>
+                <SecLabel>{t('studio.vmTimeline')} · {activeStep.title || t('studio.stepN', { n: activeIndex + 1 })}</SecLabel>
+                <div className="flex-1" />
+                <span className="font-mono text-xs" style={{ color: 'var(--text-muted)' }}>{fmt(clipLen(activeStep))}</span>
+              </div>
+              <div className="flex-1 relative px-4 py-2.5 overflow-hidden">
+                <div className="flex justify-between font-mono mb-1.5" style={{ fontSize: 10, color: 'var(--text-dim)' }}>
+                  {[0, 0.25, 0.5, 0.75, 1].map((f) => <span key={f}>{fmt(clipLen(activeStep) * f)}</span>)}
+                </div>
+                {/* clip track */}
+                <div
+                  className="relative mb-2"
+                  onClick={isClip ? (e) => { const r = e.currentTarget.getBoundingClientRect(); seekToFraction((e.clientX - r.left) / r.width) } : undefined}
+                  style={{ height: 42, borderRadius: 9, background: 'var(--surface)', border: '1px solid var(--border)', overflow: 'hidden', cursor: isClip ? 'pointer' : 'default' }}
+                >
+                  <div style={{ position: 'absolute', inset: 0, background: 'repeating-linear-gradient(90deg, var(--surface-hover) 0 10px, transparent 10px 13px)' }} />
+                  {isClip && (
+                    <span style={{ position: 'absolute', top: 0, bottom: 0, left: `${Math.min(100, (current / clipLen(activeStep)) * 100)}%`, width: 2, background: 'var(--primary)' }} />
+                  )}
+                </div>
+                {/* callout track */}
+                <div className="relative" style={{ height: 26 }}>
+                  {(activeStep.callouts ?? []).map((c) => {
+                    const len = clipLen(activeStep)
+                    const sel = c.id === selectedCalloutId
+                    return (
+                      <button
+                        key={c.id}
+                        onClick={() => setSelectedCalloutId(c.id)}
+                        className="absolute top-0 bottom-0 flex items-center px-2 overflow-hidden whitespace-nowrap"
+                        style={{
+                          left: `${Math.min(95, (c.at / len) * 100)}%`,
+                          width: `${Math.max(8, (c.duration / len) * 100)}%`,
+                          borderRadius: 7, fontSize: 10.5, fontWeight: 700,
+                          background: sel ? 'var(--primary)' : 'var(--surface-hover)',
+                          color: sel ? '#fff' : 'var(--text-muted)',
+                          border: sel ? 'none' : '1px solid var(--border)',
+                          boxShadow: sel ? 'var(--sh-primary)' : 'none',
+                        }}
+                      >
+                        {c.title || t('studio.vmCalloutTag')}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right panel */}
+        <aside className="shrink-0 flex flex-col overflow-y-auto" style={{ width: 328, background: 'var(--panel)', borderLeft: '1px solid var(--border)' }}>
+          {activeStep ? (
+            <>
+              {/* Step type */}
+              <div style={{ borderBottom: '1px solid var(--border)', padding: '16px 18px' }}>
+                <SecLabel>{t('studio.vmStepType')}</SecLabel>
+                <div className="mt-3"><Seg
+                  value={activeStep.media_kind ?? 'still'}
+                  onChange={(v) => setKind(v as MediaKind)}
+                  options={[{ value: 'clip', label: t('studio.vmVideoClip') }, { value: 'still', label: t('studio.vmStillFrame') }]}
+                /></div>
+                <p className="mt-3" style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                  {activeStep.media_kind === 'still' ? t('studio.vmStillHint') : t('studio.vmClipHint')}
+                </p>
+              </div>
+
+              {/* Clip controls / still note */}
+              {activeStep.media_kind !== 'still' ? (
+                <Section title={t('studio.vmClip')}>
+                  <div className="flex flex-col gap-3.5">
+                    <div>
+                      <FieldLabel>{t('studio.vmTrim')}</FieldLabel>
+                      <div className="flex items-center gap-2.5">
+                        <LabeledInput label={t('studio.vmIn')} value={fmt(activeStep.clip?.in ?? 0)} onChange={(v) => patchClip({ in: parse(v) })} mono />
+                        <LabeledInput label={t('studio.vmOut')} value={fmt(activeStep.clip?.out ?? 30)} onChange={(v) => patchClip({ out: parse(v) })} mono />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex justify-between" style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 8 }}>
+                        <span>{t('studio.vmSpeed')}</span><span className="font-mono" style={{ color: 'var(--text)' }}>{activeStep.clip?.speed ?? 1}×</span>
+                      </div>
+                      <div className="flex gap-1.5 flex-wrap">
+                        {SPEEDS.map((sp) => {
+                          const on = (activeStep.clip?.speed ?? 1) === sp
+                          return (
+                            <button key={sp} onClick={() => patchClip({ speed: sp })} className="font-mono" style={{ fontSize: 12, fontWeight: 700, padding: '6px 11px', borderRadius: 8, border: `1.5px solid ${on ? 'var(--primary)' : 'var(--border)'}`, background: on ? 'var(--primary-softer)' : 'transparent', color: on ? 'var(--primary-ink)' : 'var(--text-muted)' }}>{sp}×</button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                    <Toggle on={!!activeStep.clip?.muted} onClick={() => patchClip({ muted: !activeStep.clip?.muted })} label={t('studio.vmMute')} />
+                  </div>
+                </Section>
+              ) : (
+                <div style={{ borderBottom: '1px solid var(--border)', padding: '16px 18px' }}>
+                  <div className="flex gap-2.5 items-start" style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '11px 13px' }}>
+                    <span>{t('studio.vmStillNote')}</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 mt-3">
+                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', flex: 1 }}>{t('studio.vmHold')}</span>
+                    <input value={`${activeStep.clip?.hold ?? 3}`} onChange={(e) => patchClip({ hold: parseFloat(e.target.value) || 0 })} className="input font-mono text-center" style={{ width: 88, padding: '8px 10px' }} />
+                  </div>
+                </div>
+              )}
+
+              {/* Callout */}
+              <Section title={`${t('studio.vmCallout')}${selectedCallout ? ` · ${calloutKindLabel(t, selectedCallout.kind)}` : ''}`}>
+                {selectedCallout ? (
+                  <div className="flex flex-col gap-3.5">
+                    <Seg
+                      value={selectedCallout.kind}
+                      onChange={(v) => patchCallout({ kind: v as VideoCallout['kind'] })}
+                      options={[{ value: 'bubble', label: t('studio.vmBubble') }, { value: 'arrow', label: t('studio.vmArrow') }, { value: 'highlight', label: t('studio.vmHighlight') }]}
+                    />
+                    <input className="input" value={selectedCallout.title ?? ''} onChange={(e) => patchCallout({ title: e.target.value })} placeholder={t('studio.vmCalloutTitlePlaceholder')} />
+                    <textarea className="input" rows={2} style={{ resize: 'none' }} value={selectedCallout.body ?? ''} onChange={(e) => patchCallout({ body: e.target.value })} />
+                    <div>
+                      <FieldLabel>{t('studio.vmTiming')}</FieldLabel>
+                      <div className="flex items-center gap-2.5">
+                        <LabeledInput label={t('studio.vmAppearsAt')} value={fmt(selectedCallout.at)} onChange={(v) => patchCallout({ at: parse(v) })} mono />
+                        <LabeledInput label={t('studio.vmDuration')} value={`${selectedCallout.duration}`} onChange={(v) => patchCallout({ duration: parseFloat(v) || 0 })} mono />
+                      </div>
+                    </div>
+                    <div>
+                      <FieldLabel>{t('studio.vmColor')}</FieldLabel>
+                      <div className="flex gap-2.5 items-center">
+                        {COLORS.map((col) => (
+                          <button key={col} onClick={() => patchCallout({ color: col })} aria-label={col} style={{ width: 24, height: 24, borderRadius: 999, background: col, border: `2px solid ${selectedCallout.color === col ? 'var(--text)' : 'transparent'}` }} />
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <FieldLabel>{t('studio.vmTransition')}</FieldLabel>
+                      <Seg
+                        value={selectedCallout.transition ?? 'crossfade'}
+                        onChange={(v) => patchCallout({ transition: v as VideoCallout['transition'] })}
+                        options={[{ value: 'crossfade', label: t('studio.vmCrossfade') }, { value: 'cut', label: t('studio.vmCut') }, { value: 'slide', label: t('studio.vmSlide') }]}
+                      />
+                    </div>
+                    <button onClick={deleteCallout} className="text-left text-sm font-semibold" style={{ color: 'var(--rose)' }}>{t('studio.removeElement')}</button>
+                  </div>
+                ) : (
+                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{t('studio.vmNoCallout')}</p>
+                )}
+              </Section>
+            </>
+          ) : (
+            <div className="p-5 text-sm" style={{ color: 'var(--text-muted)' }}>{t('studio.selectStepToEdit')}</div>
+          )}
+
+          <div className="p-4 mt-auto" style={{ borderTop: '1px solid var(--border)' }}>
+            <button onClick={save} disabled={saving || !dirty} className="btn btn-primary w-full">
+              {saving ? t('studio.saving') : dirty ? t('studio.save') : t('studio.saved')}
+            </button>
+            {error && <p className="mt-2" style={{ fontSize: 12, color: 'var(--rose)' }}>{error}</p>}
+          </div>
+        </aside>
+      </div>
+    </div>
+  )
+}
+
+// ── small presentational helpers ─────────────────────────────────────────────
+function calloutKindLabel(t: (k: string) => string, kind: VideoCallout['kind']) {
+  return kind === 'bubble' ? t('studio.vmBubble') : kind === 'arrow' ? t('studio.vmArrow') : t('studio.vmHighlight')
+}
+function PlayIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg> }
+function PauseIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg> }
+function Sep() { return <span style={{ width: 1, height: 24, background: 'var(--border)' }} /> }
+function Chevron() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg> }
+function SecLabel({ children }: { children: ReactNode }) {
+  return <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-dim)' }}>{children}</span>
+}
+function FieldLabel({ children }: { children: ReactNode }) {
+  return <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 8 }}>{children}</div>
+}
+function TypeBadge({ label }: { label: string }) {
+  return <span className="inline-flex items-center gap-1.5" style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.03em', textTransform: 'uppercase', padding: '3px 9px', borderRadius: 7, color: 'var(--primary-ink)', background: 'var(--primary-soft)' }}>{label}</span>
+}
+function SavedDot({ saving, dirty }: { saving: boolean; dirty: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <span className="inline-flex items-center gap-1.5" style={{ fontSize: 12, color: 'var(--text-dim)', fontWeight: 600 }}>
+      <span style={{ width: 7, height: 7, borderRadius: 999, background: dirty ? 'var(--text-dim)' : 'var(--green)' }} />
+      {saving ? t('studio.saving') : dirty ? t('studio.draft') : t('studio.saved')}
+    </span>
+  )
+}
+function SoonTool({ label }: { label: string }) {
+  const { t } = useTranslation()
+  return (
+    <button disabled className="btn btn-ghost btn-sm opacity-60" title={t('studio.proSoon')}>
+      {label}<span style={{ fontSize: 9, fontWeight: 800, textTransform: 'uppercase', marginLeft: 4, color: 'var(--text-dim)' }}>{t('studio.soon')}</span>
+    </button>
+  )
+}
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div style={{ borderBottom: '1px solid var(--border)' }}>
+      <div className="flex items-center px-4.5 pt-3.5 pb-3" style={{ padding: '15px 18px 13px' }}><SecLabel>{title}</SecLabel></div>
+      <div style={{ padding: '0 18px 18px' }}>{children}</div>
+    </div>
+  )
+}
+function Seg({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
+  return (
+    <div className="flex gap-1 p-1" style={{ borderRadius: 11, background: 'var(--surface)', border: '1px solid var(--border)' }}>
+      {options.map((o) => {
+        const on = o.value === value
+        return (
+          <button key={o.value} onClick={() => onChange(o.value)} className="flex-1 text-center" style={{ padding: '7px 0', borderRadius: 8, fontSize: 12, fontWeight: on ? 700 : 600, background: on ? 'var(--panel)' : 'transparent', color: on ? 'var(--text)' : 'var(--text-muted)', boxShadow: on ? 'var(--sh-sm)' : 'none' }}>{o.label}</button>
+        )
+      })}
+    </div>
+  )
+}
+function LabeledInput({ label, value, onChange, mono }: { label: string; value: string; onChange: (v: string) => void; mono?: boolean }) {
+  return (
+    <span className="flex-1 flex flex-col gap-1">
+      <span style={{ fontSize: 10.5, color: 'var(--text-dim)', fontWeight: 600 }}>{label}</span>
+      <input className={`input ${mono ? 'font-mono' : ''}`} style={{ padding: '8px 10px' }} value={value} onChange={(e) => onChange(e.target.value)} />
+    </span>
+  )
+}
+function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
+  return (
+    <button onClick={onClick} className="flex items-center gap-2.5">
+      <span style={{ width: 34, height: 20, borderRadius: 99, background: on ? 'var(--primary)' : 'var(--surface-hover)', border: '1px solid var(--border)', position: 'relative', flexShrink: 0 }}>
+        <span style={{ position: 'absolute', top: 2, left: on ? 16 : 2, width: 16, height: 16, borderRadius: 99, background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.2)', transition: '0.15s' }} />
+      </span>
+      <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)' }}>{label}</span>
+    </button>
+  )
+}

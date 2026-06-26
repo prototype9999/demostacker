@@ -5,10 +5,14 @@ import type {
   DemoWithSteps,
   DemoListItem,
   DemoStatus,
+  DemoType,
   StepElement,
   ElementCard,
   SectionMeta,
   StepZoom,
+  MediaKind,
+  ClipMeta,
+  VideoCallout,
 } from './types'
 
 // CRUD for demos + steps. Follows the graceful-degradation style of
@@ -26,6 +30,9 @@ interface StepRow {
   section_id: string | null
   zoom: StepZoom | null
   ai_meta: Record<string, unknown> | null
+  media_kind: MediaKind | null
+  clip: ClipMeta | null
+  callouts: VideoCallout[] | null
 }
 
 /**
@@ -72,6 +79,9 @@ function mapStep(row: StepRow): DemoStep {
     section_id: row.section_id ?? undefined,
     zoom: row.zoom ?? undefined,
     ai_meta: row.ai_meta,
+    media_kind: row.media_kind ?? undefined,
+    clip: row.clip ?? undefined,
+    callouts: Array.isArray(row.callouts) ? row.callouts : undefined,
   }
 }
 
@@ -93,7 +103,8 @@ export async function listDemos(client: SupabaseClient, user: User): Promise<Dem
     const sections = Array.isArray((demo as Record<string, unknown>).sections)
       ? ((demo as Record<string, unknown>).sections as SectionMeta[])
       : []
-    return { ...(demo as unknown as Demo), sections, cover, stepCount: steps.length }
+    const demo_type = ((demo as Record<string, unknown>).demo_type as DemoType) ?? 'standard'
+    return { ...(demo as unknown as Demo), demo_type, sections, cover, stepCount: steps.length }
   })
 }
 
@@ -106,6 +117,13 @@ export async function getDemo(client: SupabaseClient, id: string): Promise<DemoW
     .single()
   if (error) return null
   return assembleDemo(data)
+}
+
+/** Lightweight lookup of a demo's capture type, used by the editor dispatcher. */
+export async function getDemoType(client: SupabaseClient, id: string): Promise<DemoType | null> {
+  const { data, error } = await client.from('demos').select('demo_type').eq('id', id).single()
+  if (error || !data) return null
+  return ((data as { demo_type?: DemoType }).demo_type ?? 'standard') as DemoType
 }
 
 /**
@@ -134,7 +152,8 @@ function assembleDemo(data: Record<string, unknown>): DemoWithSteps {
   const sections = Array.isArray((demo as Record<string, unknown>).sections)
     ? ((demo as Record<string, unknown>).sections as SectionMeta[])
     : []
-  return { ...(demo as unknown as Demo), sections, steps }
+  const demo_type = ((demo as Record<string, unknown>).demo_type as DemoType) ?? 'standard'
+  return { ...(demo as unknown as Demo), demo_type, sections, steps }
 }
 
 /** Create an empty demo and return its row. */
@@ -142,10 +161,11 @@ export async function createDemo(
   client: SupabaseClient,
   user: User,
   title = 'Untitled demo',
+  type: DemoType = 'standard',
 ): Promise<Demo> {
   const { data, error } = await client
     .from('demos')
-    .insert({ user_id: user.id, title })
+    .insert({ user_id: user.id, title, demo_type: type })
     .select('*')
     .single()
   if (error) throw error
@@ -205,6 +225,9 @@ export async function replaceSteps(
     section_id: s.section_id ?? null,
     zoom: s.zoom ?? null,
     ai_meta: s.ai_meta ?? null,
+    media_kind: s.media_kind ?? 'still',
+    clip: s.clip ?? null,
+    callouts: s.callouts ?? [],
   }))
   const { error } = await client.from('demo_steps').insert(rows)
   if (error) throw error

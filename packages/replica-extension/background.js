@@ -1,0 +1,94 @@
+// Background service worker. Three responsibilities:
+//   1. CORS bridge — fetch cross-origin CSS/fonts on behalf of the content script.
+//   2. API upload — push captured screens to DemoStacker (a Supabase Edge Function).
+//   3. Auth handshake — receive the session token from the DemoStacker web app.
+//
+// DemoStacker is a static-export app, so the server-side "API" is a Supabase Edge
+// Function. The web client and this extension both write via the user's JWT, so
+// row-level security enforces ownership — no service key ever reaches the browser.
+
+// connection = { supabaseUrl, anonKey, accessToken, activeDemoId, appUrl, user }
+async function getConnection() {
+  return new Promise((resolve) => {
+    chrome.storage.local.get(
+      ['supabaseUrl', 'anonKey', 'accessToken', 'activeDemoId', 'appUrl', 'user'],
+      (data) => resolve(data),
+    )
+  })
+}
+
+function functionUrl(supabaseUrl, name) {
+  return `${supabaseUrl.replace(/\/$/, '')}/functions/v1/${name}`
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+  // CORS bridge — fetch a URL on behalf of the content script.
+  if (msg.type === 'FETCH_URL') {
+    fetch(msg.url, { credentials: 'omit' })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`)
+        return r.text()
+      })
+      .then((text) => respond({ ok: true, text }))
+      .catch((e) => respond({ ok: false, error: e.message }))
+    return true
+  }
+
+  // Upload a captured screen to DemoStacker.
+  if (msg.type === 'UPLOAD_SCREEN') {
+    getConnection().then(async (conn) => {
+      if (!conn.accessToken || !conn.supabaseUrl) {
+        respond({ ok: false, error: 'Not connected to DemoStacker' })
+        return
+      }
+      if (!conn.activeDemoId) {
+        respond({ ok: false, error: 'No active demo selected' })
+        return
+      }
+      try {
+        const response = await fetch(functionUrl(conn.supabaseUrl, 'replica-screens'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: conn.anonKey || '',
+            Authorization: `Bearer ${conn.accessToken}`,
+          },
+          body: JSON.stringify({ demoId: conn.activeDemoId, screen: msg.screen }),
+        })
+        if (!response.ok) throw new Error(`API error: ${response.status}`)
+        const result = await response.json()
+        // Track the session screen list locally for the popup.
+        const { sessionScreens = [] } = await chrome.storage.local.get('sessionScreens')
+        sessionScreens.push({ id: msg.screen.id, label: msg.screen.label, capturedAt: msg.screen.capturedAt })
+        await chrome.storage.local.set({ sessionScreens })
+        respond({ ok: true, result })
+      } catch (e) {
+        respond({ ok: false, error: e.message })
+      }
+    })
+    return true
+  }
+
+  return undefined
+})
+
+// Auth handshake — the DemoStacker /extension-auth page calls
+// chrome.runtime.sendMessage(extensionId, { type: 'AUTH_TOKEN', ... }).
+chrome.runtime.onMessageExternal.addListener((msg, sender, respond) => {
+  if (msg.type === 'AUTH_TOKEN' && msg.accessToken && msg.supabaseUrl) {
+    chrome.storage.local.set(
+      {
+        accessToken: msg.accessToken,
+        supabaseUrl: msg.supabaseUrl,
+        anonKey: msg.anonKey || '',
+        activeDemoId: msg.demoId || null,
+        appUrl: msg.appUrl || (sender.origin ?? ''),
+        user: msg.user || null,
+        sessionScreens: [],
+      },
+      () => respond({ ok: true }),
+    )
+    return true
+  }
+  return undefined
+})

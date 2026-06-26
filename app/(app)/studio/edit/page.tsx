@@ -4,12 +4,14 @@ import { Suspense, useEffect, useRef, useState, useCallback } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
-import { getDemo, listDemos, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
+import { getDemo, getDemoType, listDemos, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
+import VideoMixEditor from '@/components/studio/editor/VideoMixEditor'
+import ReplicaEditor from '@/components/studio/editor/ReplicaEditor'
 import { uploadElementMedia } from '@/lib/studio/storage'
 import { reflowSteps } from '@/lib/studio/sections'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard, StepElement } from '@/lib/studio/types'
+import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard, StepElement, DemoType } from '@/lib/studio/types'
 import { defaultZoomRegion } from '@/lib/studio/types'
 import SectionedStepList, { type PageMode, type AddStepKind } from '@/components/studio/editor/SectionedStepList'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
@@ -21,7 +23,7 @@ import DemoPublishBar from '@/components/studio/editor/DemoPublishBar'
 import TourPreview from '@/components/studio/editor/TourPreview'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
 
-function Editor() {
+function StandardEditor() {
   const { t } = useTranslation()
   const router = useRouter()
   const params = useSearchParams()
@@ -496,10 +498,35 @@ function Editor() {
   )
 }
 
+// Route to the editor surface that matches the demo's capture type. Standard demos
+// keep the original three-pane screenshot editor; Video Mix and Replica Mode render
+// their own surfaces (which adapt the same shell to clips and HTML clones).
+function EditorDispatcher() {
+  const { t } = useTranslation()
+  const params = useSearchParams()
+  const id = params.get('id')
+  const [type, setType] = useState<DemoType | null | undefined>(undefined)
+
+  useEffect(() => {
+    if (!supabase || !id) {
+      setType(null)
+      return
+    }
+    getDemoType(supabase, id).then(setType)
+  }, [id])
+
+  if (type === undefined) {
+    return <div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</div>
+  }
+  if (type === 'video') return <VideoMixEditor />
+  if (type === 'replica') return <ReplicaEditor />
+  return <StandardEditor />
+}
+
 export default function EditDemoPage() {
   return (
     <Suspense fallback={<div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>Loading…</div>}>
-      <Editor />
+      <EditorDispatcher />
     </Suspense>
   )
 }

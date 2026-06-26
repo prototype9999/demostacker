@@ -5,3 +5,4 @@ usb-bundle/
 .DS_Store
 *.local
 *.tsbuildinfo
+packages/replica-extension/replica-extension.zip

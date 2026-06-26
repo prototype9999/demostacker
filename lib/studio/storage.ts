@@ -49,6 +49,27 @@ export async function uploadAvatar(
 }
 
 /**
+ * Upload a Video Mix source recording and return its public URL. Video Mix steps
+ * reference trimmed ranges of this single file. Namespaced under the user's id to
+ * satisfy the `media` bucket's RLS.
+ */
+export async function uploadDemoVideo(
+  client: SupabaseClient,
+  user: User,
+  demoId: string,
+  blob: Blob,
+): Promise<string> {
+  const ext = blob.type.includes('mp4') ? 'mp4' : 'webm'
+  const path = `${user.id}/demos/${demoId}/source.${ext}`
+  const { error } = await client.storage.from(BUCKET).upload(path, blob, {
+    upsert: true,
+    contentType: blob.type || 'video/webm',
+  })
+  if (error) throw error
+  return client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+}
+
+/**
  * Upload an image/video file for a media-modal element and return its public URL.
  * Namespaced under the user's id to satisfy the `media` bucket's RLS.
  */
