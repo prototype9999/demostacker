@@ -65,10 +65,22 @@ function mountBar() {
     setStatus('Capturing…')
     try {
       const screen = await captureScreen(document.title || location.hostname || 'Screen')
-      chrome.runtime.sendMessage({ type: 'UPLOAD_SCREEN', screen }, (res) => {
+      setStatus('Uploading…')
+      // Safety net: ensure the bar always leaves the in-progress state even if the
+      // upload response is somehow never delivered.
+      let settled = false
+      const finish = (status) => {
+        if (settled) return
+        settled = true
+        clearTimeout(guard)
         $('cap').disabled = false
-        if (res?.ok) { setStatus('Captured ✓'); refreshCount() }
-        else setStatus(res?.error || 'Failed')
+        setStatus(status)
+      }
+      const guard = setTimeout(() => finish('Upload timed out'), 35000)
+      chrome.runtime.sendMessage({ type: 'UPLOAD_SCREEN', screen }, (res) => {
+        if (chrome.runtime.lastError) { finish(chrome.runtime.lastError.message); return }
+        if (res?.ok) { finish('Captured ✓'); refreshCount() }
+        else finish(res?.error || 'Failed')
       })
     } catch (e) {
       $('cap').disabled = false

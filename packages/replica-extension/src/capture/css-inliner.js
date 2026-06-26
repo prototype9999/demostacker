@@ -45,20 +45,35 @@ async function processUrlRefs(css, baseUrl) {
   const hits = []
   let match
   while ((match = URL_REGEX.exec(css)) !== null) {
-    const raw = match[1]
+    const raw = match[1].trim()
     if (raw.startsWith('data:')) continue
+    // Same-document fragment references (SVG paint refs such as url(#gradient),
+    // which apps may emit percent-encoded as %23…). These resolve against IDs in
+    // the captured DOM, not network assets — leave them untouched so the paint
+    // still works, and never fetch them (that just yields 404 noise).
+    if (raw.startsWith('#') || raw.startsWith('%23')) continue
     try {
-      hits.push({ original: match[0], url: new URL(raw, baseUrl).href })
+      // Drop any trailing fragment (e.g. font.woff2#iefix) before fetching the
+      // real asset; the fragment is meaningless to the network request.
+      const resolved = new URL(raw, baseUrl)
+      resolved.hash = ''
+      hits.push({ original: match[0], url: resolved.href })
     } catch {
       /* skip unparseable url() */
     }
   }
+  const failures = []
   for (const { original, url } of hits) {
     try {
       css = css.replace(original, `url('${await urlToDataUri(url)}')`)
     } catch {
-      console.warn(`[replica] url() inline failed: ${url}`)
+      failures.push(url)
     }
+  }
+  // Summarise misses once instead of one warning per ref, so a theme with many
+  // unreachable assets can't flood the console.
+  if (failures.length) {
+    console.warn(`[replica] ${failures.length} url() asset(s) could not be inlined`, failures)
   }
   return css
 }
