@@ -10,7 +10,7 @@ import ScreenRecorder from '@/components/studio/capture/ScreenRecorder'
 import MediaUploader from '@/components/studio/capture/MediaUploader'
 import FrameExtractor from '@/components/studio/capture/FrameExtractor'
 import { createDemo, replaceSteps, errorMessage } from '@/lib/studio/demo-service'
-import { uploadScreenshot } from '@/lib/studio/storage'
+import { uploadScreenshot, uploadDemoVideo } from '@/lib/studio/storage'
 import { Icons } from '@/components/studio/content/icons'
 import type { DraftFrame, DemoStep, DemoType } from '@/lib/studio/types'
 
@@ -83,12 +83,28 @@ export default function RecordPage() {
     setError(null)
     try {
       const demo = await createDemo(supabase, user, t('studio.untitled'), mode)
+
+      // Video Mix: persist the source recording so steps can play as real clips
+      // (each step references a trimmed range of it). Stills-only sources (image
+      // uploads) skip this and stay frozen frames.
+      let videoUrl: string | null = null
+      if (mode === 'video' && videoBlob) {
+        setProgress(t('studio.uploadingVideo'))
+        videoUrl = await uploadDemoVideo(supabase, user, demo.id, videoBlob)
+      }
+
       const steps: DemoStep[] = []
       for (let i = 0; i < frames.length; i++) {
         const f = frames[i]
         setProgress(t('studio.uploadingStep', { current: i + 1, total: frames.length }))
         const stepId = crypto.randomUUID()
         const imageUrl = await uploadScreenshot(supabase, user, demo.id, stepId, f.blob)
+        // A frame extracted from the video carries its source timestamp; pair it
+        // with the next frame's time (or +5s) to form the clip's trim range.
+        const isClip = videoUrl != null && f.timestamp != null
+        const nextTs = frames[i + 1]?.timestamp
+        const inTs = f.timestamp ?? 0
+        const outTs = nextTs != null && nextTs > inTs ? nextTs : inTs + 5
         steps.push({
           id: stepId,
           position: i,
@@ -96,6 +112,11 @@ export default function RecordPage() {
           image_width: f.width,
           image_height: f.height,
           hotspots: [],
+          ...(mode === 'video'
+            ? isClip
+              ? { media_kind: 'clip' as const, clip: { src: videoUrl!, in: inTs, out: outTs, speed: 1 } }
+              : { media_kind: 'still' as const }
+            : {}),
         })
       }
       await replaceSteps(supabase, demo.id, steps)

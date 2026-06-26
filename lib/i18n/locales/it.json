@@ -382,7 +382,8 @@
     "eaSignInFirst": "Accedi per autorizzare l’estensione.",
     "eaSignIn": "Accedi",
     "rpBindVariable": "Associa a variabile",
-    "rpBindNone": "Nessuna"
+    "rpBindNone": "Nessuna",
+    "uploadingVideo": "Caricamento video…"
   },
   "hub": {
     "loadingApp": "Caricamento DemoStacker…",

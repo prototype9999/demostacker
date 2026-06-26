@@ -382,7 +382,8 @@
     "eaSignInFirst": "Connectez-vous pour autoriser l’extension.",
     "eaSignIn": "Se connecter",
     "rpBindVariable": "Lier à une variable",
-    "rpBindNone": "Aucune"
+    "rpBindNone": "Aucune",
+    "uploadingVideo": "Téléversement de la vidéo…"
   },
   "hub": {
     "loadingApp": "Chargement de DemoStacker…",

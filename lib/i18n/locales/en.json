@@ -382,7 +382,8 @@
     "eaSignInFirst": "Sign in to authorize the extension.",
     "eaSignIn": "Sign in",
     "rpBindVariable": "Bind to variable",
-    "rpBindNone": "None"
+    "rpBindNone": "None",
+    "uploadingVideo": "Uploading video…"
   },
   "hub": {
     "loadingApp": "Loading DemoStacker…",

@@ -382,7 +382,8 @@
     "eaSignInFirst": "Inicia sesión para autorizar la extensión.",
     "eaSignIn": "Iniciar sesión",
     "rpBindVariable": "Vincular a variable",
-    "rpBindNone": "Ninguna"
+    "rpBindNone": "Ninguna",
+    "uploadingVideo": "Subiendo vídeo…"
   },
   "hub": {
     "loadingApp": "Cargando DemoStacker…",

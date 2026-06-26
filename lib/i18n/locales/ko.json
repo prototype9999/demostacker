@@ -382,7 +382,8 @@
     "eaSignInFirst": "확장 프로그램을 승인하려면 로그인하세요.",
     "eaSignIn": "로그인",
     "rpBindVariable": "변수에 연결",
-    "rpBindNone": "없음"
+    "rpBindNone": "없음",
+    "uploadingVideo": "동영상 업로드 중…"
   },
   "hub": {
     "loadingApp": "DemoStacker 로딩 중…",

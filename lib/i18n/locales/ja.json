@@ -382,7 +382,8 @@
     "eaSignInFirst": "拡張機能を承認するにはログインしてください。",
     "eaSignIn": "ログイン",
     "rpBindVariable": "変数に紐付け",
-    "rpBindNone": "なし"
+    "rpBindNone": "なし",
+    "uploadingVideo": "動画をアップロード中…"
   },
   "hub": {
     "loadingApp": "DemoStacker を読み込み中…",

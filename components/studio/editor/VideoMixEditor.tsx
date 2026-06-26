@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
@@ -52,6 +52,9 @@ export default function VideoMixEditor() {
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+  const [playing, setPlaying] = useState(false)
+  const [current, setCurrent] = useState(0) // playhead, seconds from clip start
 
   useEffect(() => {
     if (!supabase || !id) {
@@ -71,6 +74,57 @@ export default function VideoMixEditor() {
 
   const activeStep = steps[activeIndex]
   const selectedCallout = activeStep?.callouts?.find((c) => c.id === selectedCalloutId) ?? null
+  const isClip = activeStep?.media_kind === 'clip' && !!activeStep?.clip?.src
+
+  // Reset/sync the <video> when the active clip step changes.
+  useEffect(() => {
+    setPlaying(false)
+    setCurrent(0)
+    const v = videoRef.current
+    if (v && isClip && activeStep?.clip) {
+      v.playbackRate = activeStep.clip.speed ?? 1
+      v.muted = !!activeStep.clip.muted
+      const at = activeStep.clip.in ?? 0
+      const seek = () => { try { v.currentTime = at } catch { /* not ready */ } }
+      if (v.readyState >= 1) seek()
+      else v.addEventListener('loadedmetadata', seek, { once: true })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeStep?.id])
+
+  // Keep playbackRate / mute live with the clip controls.
+  useEffect(() => {
+    const v = videoRef.current
+    if (v && isClip && activeStep?.clip) {
+      v.playbackRate = activeStep.clip.speed ?? 1
+      v.muted = !!activeStep.clip.muted
+    }
+  }, [activeStep?.clip?.speed, activeStep?.clip?.muted, isClip])
+
+  const togglePlay = useCallback(() => {
+    const v = videoRef.current
+    if (!v) return
+    if (v.paused) { v.play(); setPlaying(true) } else { v.pause(); setPlaying(false) }
+  }, [])
+
+  // Loop within the trimmed [in, out] range and surface the relative playhead.
+  const onTimeUpdate = useCallback(() => {
+    const v = videoRef.current
+    if (!v || !activeStep?.clip) return
+    const inT = activeStep.clip.in ?? 0
+    const outT = activeStep.clip.out ?? v.duration
+    if (v.currentTime >= outT) { v.currentTime = inT }
+    setCurrent(Math.max(0, v.currentTime - inT))
+  }, [activeStep?.clip])
+
+  const seekToFraction = useCallback((frac: number) => {
+    const v = videoRef.current
+    if (!v || !activeStep?.clip) return
+    const inT = activeStep.clip.in ?? 0
+    const len = clipLen(activeStep)
+    v.currentTime = inT + Math.max(0, Math.min(1, frac)) * len
+    setCurrent(Math.max(0, v.currentTime - inT))
+  }, [activeStep])
 
   const updateStep = useCallback(
     (patch: Partial<DemoStep>) => {
@@ -263,10 +317,23 @@ export default function VideoMixEditor() {
             {activeStep ? (
               <div className="w-full overflow-hidden" style={{ maxWidth: 920, background: '#0b1220', borderRadius: 14, boxShadow: '0 24px 64px -22px rgba(20,33,61,0.5)', border: '1px solid var(--border)' }}>
                 <div className="relative" style={{ aspectRatio: '16/9', background: '#0b1220' }}>
-                  {activeStep.image_url && (
+                  {isClip ? (
+                    // eslint-disable-next-line jsx-a11y/media-has-caption
+                    <video
+                      ref={videoRef}
+                      src={activeStep.clip!.src}
+                      poster={activeStep.image_url || undefined}
+                      onTimeUpdate={onTimeUpdate}
+                      onPlay={() => setPlaying(true)}
+                      onPause={() => setPlaying(false)}
+                      onClick={togglePlay}
+                      className="w-full h-full object-contain"
+                      style={{ cursor: 'pointer' }}
+                    />
+                  ) : activeStep.image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={activeStep.image_url} alt={activeStep.title || ''} className="w-full h-full object-contain" />
-                  )}
+                  ) : null}
 
                   {/* Selected callout bubble (visual placement) */}
                   {selectedCallout && (
@@ -280,14 +347,20 @@ export default function VideoMixEditor() {
                     </div>
                   )}
 
-                  {/* Clip control bar (visual, clip steps only) */}
-                  {activeStep.media_kind !== 'still' && (
+                  {/* Live clip control bar (clip steps only) */}
+                  {isClip && (
                     <div className="absolute left-0 right-0 bottom-0" style={{ padding: '12px 16px', background: 'linear-gradient(transparent, rgba(0,0,0,0.55))' }}>
-                      <div style={{ height: 4, borderRadius: 9, background: 'rgba(255,255,255,0.22)', position: 'relative', marginBottom: 11 }}>
-                        <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '32%', background: 'var(--primary)', borderRadius: 9 }} />
+                      <div
+                        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); seekToFraction((e.clientX - r.left) / r.width) }}
+                        style={{ height: 4, borderRadius: 9, background: 'rgba(255,255,255,0.22)', position: 'relative', marginBottom: 11, cursor: 'pointer' }}
+                      >
+                        <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.min(100, (current / clipLen(activeStep)) * 100)}%`, background: 'var(--primary)', borderRadius: 9 }} />
                       </div>
                       <div className="flex items-center gap-3.5" style={{ color: '#fff' }}>
-                        <span className="font-mono" style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)' }}>0:00 / {fmt(clipLen(activeStep))}</span>
+                        <button onClick={togglePlay} style={{ color: '#fff', display: 'inline-flex' }} aria-label={playing ? 'Pause' : 'Play'}>
+                          {playing ? <PauseIcon /> : <PlayIcon />}
+                        </button>
+                        <span className="font-mono" style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)' }}>{fmt(current)} / {fmt(clipLen(activeStep))}</span>
                         <div className="flex-1" />
                         <span className="font-mono" style={{ fontSize: 11, fontWeight: 800, padding: '2px 8px', borderRadius: 6, background: 'rgba(255,255,255,0.16)' }}>{activeStep.clip?.speed ?? 1}×</span>
                       </div>
@@ -313,8 +386,15 @@ export default function VideoMixEditor() {
                   {[0, 0.25, 0.5, 0.75, 1].map((f) => <span key={f}>{fmt(clipLen(activeStep) * f)}</span>)}
                 </div>
                 {/* clip track */}
-                <div className="relative mb-2" style={{ height: 42, borderRadius: 9, background: 'var(--surface)', border: '1px solid var(--border)', overflow: 'hidden' }}>
+                <div
+                  className="relative mb-2"
+                  onClick={isClip ? (e) => { const r = e.currentTarget.getBoundingClientRect(); seekToFraction((e.clientX - r.left) / r.width) } : undefined}
+                  style={{ height: 42, borderRadius: 9, background: 'var(--surface)', border: '1px solid var(--border)', overflow: 'hidden', cursor: isClip ? 'pointer' : 'default' }}
+                >
                   <div style={{ position: 'absolute', inset: 0, background: 'repeating-linear-gradient(90deg, var(--surface-hover) 0 10px, transparent 10px 13px)' }} />
+                  {isClip && (
+                    <span style={{ position: 'absolute', top: 0, bottom: 0, left: `${Math.min(100, (current / clipLen(activeStep)) * 100)}%`, width: 2, background: 'var(--primary)' }} />
+                  )}
                 </div>
                 {/* callout track */}
                 <div className="relative" style={{ height: 26 }}>
@@ -463,6 +543,8 @@ export default function VideoMixEditor() {
 function calloutKindLabel(t: (k: string) => string, kind: VideoCallout['kind']) {
   return kind === 'bubble' ? t('studio.vmBubble') : kind === 'arrow' ? t('studio.vmArrow') : t('studio.vmHighlight')
 }
+function PlayIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg> }
+function PauseIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg> }
 function Sep() { return <span style={{ width: 1, height: 24, background: 'var(--border)' }} /> }
 function Chevron() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg> }
 function SecLabel({ children }: { children: ReactNode }) {
