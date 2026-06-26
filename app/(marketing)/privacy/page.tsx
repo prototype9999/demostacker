@@ -91,9 +91,12 @@ export default function PrivacyPage() {
               timestamps, collected to keep the Services secure and reliable.
             </li>
             <li style={li}>
-              <b>Browser extension data.</b> The DemoStacker extension accesses the active page only when you invoke it,
-              and only to display, organize, and annotate your demo content. It does not read, collect, or transmit the
-              content of other websites you visit.
+              <b>Browser extension data.</b> When you explicitly trigger a capture (the extension popup or the on-page
+              &ldquo;Capture screen&rdquo; button), the DemoStacker extension reads the current page&apos;s content — its
+              HTML, styles, fonts, and images — to build a self-contained copy (a &ldquo;screen&rdquo;), and uploads that
+              copy to your own DemoStacker account using a short-lived token you authorize. It captures only the page you
+              choose, and only on that explicit action; it does not capture pages in the background, track your browsing
+              history, or send data anywhere other than your DemoStacker account.
             </li>
           </ul>
           <p style={{ ...p, marginBottom: 0 }}>
