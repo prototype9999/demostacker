@@ -4,6 +4,14 @@ Versioning follows the `manifest.json` `version` field (the number the Chrome We
 Store ships). Bump it in **both** `manifest.json` and `package.json` with every
 release, and add an entry here.
 
+## 1.2.1
+
+- **Captures are now gzipped in storage.** The HTML is compressed before upload
+  (and inflated in the editor on read), which shrinks a heavy capture roughly
+  5–10×. This keeps large dashboards like MicroStrategy comfortably under the
+  storage per-file size limit — often without needing a higher limit at all — with
+  no loss of fidelity.
+
 ## 1.2.0
 
 - **Large, heavy apps now capture.** Captures of asset-dense apps (e.g.

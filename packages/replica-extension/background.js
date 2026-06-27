@@ -129,9 +129,13 @@ async function storeScreen(meta, html) {
   if (!userId) throw new Error('Could not resolve account — reconnect to DemoStacker')
 
   const base = conn.supabaseUrl.replace(/\/$/, '')
-  const path = `${userId}/demos/${conn.activeDemoId}/replica/${meta.id}.html`
+  // Stored gzipped: HTML compresses heavily (repeated markup/CSS), shrinking a
+  // heavy capture ~5-10x so it fits well under the bucket's per-file size limit.
+  // The editor inflates it on read (see loadScreenHtml).
+  const path = `${userId}/demos/${conn.activeDemoId}/replica/${meta.id}.html.gz`
+  const body = await gzip(html)
 
-  // 1. Upload the HTML blob to Storage. Bounded so a stalled/oversized request
+  // 1. Upload the gzipped HTML to Storage. Bounded so a stalled/oversized request
   //    always settles rather than hanging the recorder bar.
   const ctrl = new AbortController()
   const timeout = setTimeout(() => ctrl.abort(), 120000)
@@ -141,10 +145,10 @@ async function storeScreen(meta, html) {
       headers: {
         Authorization: `Bearer ${conn.accessToken}`,
         apikey: conn.anonKey || '',
-        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Type': 'application/gzip',
         'x-upsert': 'true',
       },
-      body: html,
+      body,
       signal: ctrl.signal,
     })
     if (up.status === 413) throw new Error('Screen too large to upload')
@@ -178,6 +182,13 @@ async function storeScreen(meta, html) {
   sessionScreens.push({ id: meta.id, label: meta.label, capturedAt: meta.capturedAt })
   await chrome.storage.local.set({ sessionScreens })
   return result
+}
+
+// gzip a string to bytes using the platform CompressionStream (available in the
+// service worker). Returns an ArrayBuffer suitable as a fetch body.
+async function gzip(str) {
+  const compressed = new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))
+  return new Response(compressed).arrayBuffer()
 }
 
 // Decode the `sub` (user id) claim from a Supabase JWT without a library. Storage

@@ -43,7 +43,14 @@ export async function loadScreenHtml(screen: ReplicaScreen): Promise<string> {
   if (!screen.html_url) return ''
   try {
     const res = await fetch(screen.html_url)
-    return res.ok ? await res.text() : ''
+    if (!res.ok) return ''
+    // Captures are stored gzipped (.html.gz) so heavy apps fit under the storage
+    // size limit; inflate them here. Legacy uncompressed .html objects read as-is.
+    if (screen.html_url.endsWith('.gz') && res.body) {
+      const stream = res.body.pipeThrough(new DecompressionStream('gzip'))
+      return await new Response(stream).text()
+    }
+    return await res.text()
   } catch {
     return ''
   }
