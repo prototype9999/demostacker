@@ -10,6 +10,7 @@ import { useShareTracker } from '@/lib/studio/use-share-tracker'
 import type { ResolvedShare } from '@/lib/studio/share-types'
 import type { DemoWithSteps } from '@/lib/studio/types'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
+import ReplicaSandbox from '@/components/studio/player/ReplicaSandbox'
 import SharedStackPlayer from '@/components/share/SharedStackPlayer'
 import ShareWelcome from '@/components/share/ShareWelcome'
 
@@ -75,6 +76,8 @@ function SharedContent() {
       <div className="flex-1 min-h-0">
         {resolved.share.target_kind === 'stack' && resolved.share.stack_snapshot ? (
           <SharedStackPlayer stack={resolved.share.stack_snapshot} onItemView={trackStep} />
+        ) : demo && demo.demo_type === 'replica' ? (
+          <ReplicaSandbox demoId={demo.id} onScreenView={trackStep} />
         ) : demo ? (
           <DemoPlayer
             steps={demo.steps}

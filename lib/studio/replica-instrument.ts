@@ -25,6 +25,12 @@ export interface InstrumentOptions {
   variables: Record<string, string>
   /** When true, hover/click selection is active (edit mode). */
   selectable: boolean
+  /** Selector → target screen id. In viewer mode, clicking a matching element
+   *  posts `replica:navigate` to the parent so it can switch screens. */
+  links?: Record<string, string>
+  /** Published/viewer behaviour: `hidden` edits truly hide (display:none) instead
+   *  of the editor's dimmed preview. */
+  published?: boolean
 }
 
 // The injected runtime, as a string. Uses JSON-injected constants so it carries
@@ -34,6 +40,8 @@ const RUNTIME = String.raw`
   var EDITS = window.__REPLICA_EDITS__ || {};
   var VARS = window.__REPLICA_VARS__ || {};
   var SELECTABLE = !!window.__REPLICA_SELECTABLE__;
+  var LINKS = window.__REPLICA_LINKS__ || {};
+  var PUBLISHED = !!window.__REPLICA_PUBLISHED__;
   var hovered = null, selected = null;
 
   function uniqueSelector(el) {
@@ -67,7 +75,13 @@ const RUNTIME = String.raw`
     var text = edit.bind ? (VARS[edit.bind] != null ? VARS[edit.bind] : '') : edit.text;
     if (text != null && !edit.mask) el.textContent = text;
 
-    el.style.opacity = edit.hidden ? '0.4' : '';
+    // Published viewers truly hide; the editor dims so the author can still see it.
+    if (edit.hidden) {
+      if (PUBLISHED) { el.style.display = 'none'; } else { el.style.opacity = '0.4'; }
+    } else {
+      el.style.opacity = '';
+      if (PUBLISHED) el.style.removeProperty('display');
+    }
     if (edit.nonClickable) el.style.pointerEvents = '';
 
     if (edit.mask) {
@@ -95,6 +109,25 @@ const RUNTIME = String.raw`
 
   function applyAll() { Object.keys(EDITS).forEach(function (s) { applyEdit(s, EDITS[s]); }); }
 
+  // Make linkmap targets clickable. In viewer mode a click bubbles to the navigate
+  // handler below; in the editor it just shows the pointer cue.
+  function wireLinks() {
+    Object.keys(LINKS).forEach(function (sel) {
+      var els;
+      try { els = document.querySelectorAll(sel); } catch (e) { return; }
+      Array.prototype.forEach.call(els, function (el) {
+        el.setAttribute('data-replica-link', LINKS[sel]);
+        el.style.cursor = 'pointer';
+      });
+    });
+  }
+  function highlightLinks(on) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-replica-link]'), function (el) {
+      el.style.outline = on ? '2px solid #FA7A05' : '';
+      el.style.outlineOffset = on ? '2px' : '';
+    });
+  }
+
   function clearHover() { if (hovered) { hovered.style.outline = ''; hovered = null; } }
   function markSelected(el) {
     if (selected) selected.style.boxShadow = '';
@@ -121,13 +154,28 @@ const RUNTIME = String.raw`
     }, true);
   }
 
+  // Viewer navigation: a click on (or inside) a linked element asks the parent to
+  // switch screens. Only active outside edit mode so it never fights selection.
+  if (!SELECTABLE) {
+    document.addEventListener('click', function (e) {
+      var node = e.target;
+      var link = node && node.closest ? node.closest('[data-replica-link]') : null;
+      if (!link) return;
+      e.preventDefault(); e.stopPropagation();
+      parent.postMessage({ type: 'replica:navigate', target: link.getAttribute('data-replica-link') }, '*');
+    }, true);
+  }
+
   window.addEventListener('message', function (e) {
     var msg = e.data || {};
     if (msg.type === 'replica:apply') { EDITS[msg.selector] = msg.edit; applyEdit(msg.selector, msg.edit); }
     else if (msg.type === 'replica:vars') { VARS = msg.variables || {}; applyAll(); }
+    else if (msg.type === 'replica:links') { LINKS = msg.links || {}; wireLinks(); }
+    else if (msg.type === 'replica:highlight') { highlightLinks(!!msg.on); }
   });
 
   applyAll();
+  wireLinks();
 })();
 `
 
@@ -137,6 +185,8 @@ export function instrumentReplicaHtml(html: string, opts: InstrumentOptions): st
 window.__REPLICA_EDITS__ = ${JSON.stringify(opts.edits)};
 window.__REPLICA_VARS__ = ${JSON.stringify(opts.variables)};
 window.__REPLICA_SELECTABLE__ = ${opts.selectable ? 'true' : 'false'};
+window.__REPLICA_LINKS__ = ${JSON.stringify(opts.links ?? {})};
+window.__REPLICA_PUBLISHED__ = ${opts.published ? 'true' : 'false'};
 </script>`
   const tail = `<script>${RUNTIME}</script>`
   // Inject config in <head> (so it exists before the runtime) and the runtime at
@@ -145,4 +195,20 @@ window.__REPLICA_SELECTABLE__ = ${opts.selectable ? 'true' : 'false'};
   out = out.includes('</head>') ? out.replace('</head>', `${head}</head>`) : head + out
   out = out.includes('</body>') ? out.replace('</body>', `${tail}</body>`) : out + tail
   return out
+}
+
+/** Instrument a captured screen for the public sandbox viewer: published edits are
+ *  applied (hidden truly hides), linkmap targets are clickable, and no selection
+ *  chrome is added. */
+export function instrumentReplicaForViewer(
+  html: string,
+  opts: { edits: ScreenEdits; variables: Record<string, string>; links?: Record<string, string> },
+): string {
+  return instrumentReplicaHtml(html, {
+    edits: opts.edits,
+    variables: opts.variables,
+    links: opts.links ?? {},
+    selectable: false,
+    published: true,
+  })
 }
