@@ -334,6 +334,7 @@
     "rpCapturedScreens": "Schermate catturate",
     "rpNoEdits": "Nessuna modifica",
     "rpRailHint": "Le nuove schermate vengono aggiunte dall’estensione DemoStacker mentre navighi nell’app.",
+    "rpScreenshotHint": "Questa schermata è stata acquisita come immagine. La modifica di testo e variabili non è disponibile, ma puoi comunque sfocare, oscurare o aggiungere guide a qualsiasi area.",
     "rpLiveReplica": "Replica HTML dal vivo",
     "rpEditingContent": "Modifica contenuto",
     "rpAddingGuides": "Aggiunta di guide",

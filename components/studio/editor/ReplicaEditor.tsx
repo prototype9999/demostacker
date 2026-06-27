@@ -75,6 +75,10 @@ export default function ReplicaEditor() {
   const selectedEdit: ReplicaElementEdit = (selected && activeEdits[selected.selector]) || {}
   const activeHtml = (activeScreen && htmlByScreen[activeScreen.id]) ?? ''
   const htmlLoading = !!activeScreen && htmlByScreen[activeScreen.id] === undefined
+  // Screenshot screens are a single image (captured as a fallback for apps the
+  // HTML replica can't reproduce): text/variable editing doesn't apply, but
+  // mask and guide overlays still work on any selected region.
+  const isScreenshot = activeHtml.includes('data-replica-kind="screenshot"')
 
   const varMap = useMemo(() => Object.fromEntries(variables.map((v) => [v.id, v.value])), [variables])
 
@@ -330,6 +334,11 @@ export default function ReplicaEditor() {
             <div className="p-5 text-sm" style={{ color: 'var(--text-muted)' }}>{t('studio.rpSelectHint')}</div>
           ) : mode === 'content' ? (
             <>
+              {isScreenshot && (
+                <div style={{ margin: '16px 18px 0', fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.5, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '11px 13px' }}>
+                  {t('studio.rpScreenshotHint')}
+                </div>
+              )}
               <div style={{ padding: '16px 18px', borderBottom: '1px solid var(--border)' }}>
                 <div className="flex items-center gap-2 mb-2">
                   <SecLabel>{t('studio.rpSelectedElement')}</SecLabel>

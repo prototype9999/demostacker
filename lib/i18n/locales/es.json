@@ -334,6 +334,7 @@
     "rpCapturedScreens": "Pantallas capturadas",
     "rpNoEdits": "Sin ediciones",
     "rpRailHint": "Las nuevas pantallas se añaden desde la extensión de DemoStacker a medida que navegas por la app.",
+    "rpScreenshotHint": "Esta pantalla se capturó como imagen. La edición de texto y variables no está disponible, pero aún puedes difuminar, ocultar o añadir guías a cualquier región.",
     "rpLiveReplica": "Réplica HTML en vivo",
     "rpEditingContent": "Editando contenido",
     "rpAddingGuides": "Añadiendo guías",

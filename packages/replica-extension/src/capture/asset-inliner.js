@@ -2,29 +2,66 @@
 // screen fires zero external requests. Oversized images become a 1px placeholder;
 // tainted canvases are left untouched.
 
-import { urlToDataUri } from './net.js'
+import { inlineAsset, pooled } from './net.js'
 
 // Per-image inline cap. The capture aims to reproduce the live app faithfully, and
 // the full HTML now lands in Supabase Storage (not a size-limited message/row), so
 // this is generous — only a runaway asset (e.g. a multi-MB hero/video poster) falls
 // back to the placeholder. Fonts and CSS url() assets are inlined uncapped elsewhere.
 const MAX_KB = 5000
+const CONCURRENCY = 6
 const PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
-export async function inlineAllAssets(clone) {
-  await Promise.all([inlineImages(clone), inlineSvgImages(clone)])
+export async function inlineAllAssets(clone, budget) {
+  await Promise.all([inlineImages(clone, budget), inlineSvgImages(clone, budget)])
   await inlineCanvas(clone) // reads the live DOM — keep sequential
 }
 
-async function inlineImages(clone) {
-  for (const img of Array.from(clone.querySelectorAll('img[src]'))) {
-    if (img.src.startsWith('data:')) continue
-    try {
-      img.src = await urlToDataUri(img.src, MAX_KB)
-    } catch {
+async function inlineImages(clone, budget) {
+  // Pair each cloned <img> with its live counterpart (same DOM order) so we can
+  // read pixels straight from the already-decoded image instead of refetching.
+  const liveImgs = Array.from(document.querySelectorAll('img'))
+  const clonedImgs = Array.from(clone.querySelectorAll('img'))
+  const jobs = []
+  clonedImgs.forEach((img, i) => {
+    if (!img.getAttribute('src') || img.src.startsWith('data:')) return
+    jobs.push({ img, live: liveImgs[i] })
+  })
+
+  await pooled(jobs, CONCURRENCY, async ({ img, live }) => {
+    // 1. No network: draw the already-loaded image to a canvas. This is the big
+    //    win on heavy SPAs — same-origin images that 404 on a fresh fetch (served
+    //    dynamically / behind a service worker) are already decoded in the DOM.
+    const drawn = drawImageToDataUri(live)
+    if (drawn) {
+      img.src = drawn
+      return
+    }
+    // 2. Fall back to fetching (handles cross-origin/tainted images the canvas
+    //    can't read), deduped and budget-bounded.
+    const dataUri = await inlineAsset(img.src, budget, MAX_KB)
+    if (dataUri) {
+      img.src = dataUri
+    } else {
       img.src = PLACEHOLDER
       img.setAttribute('data-replica-failed', 'true')
     }
+  })
+}
+
+/** Render a fully-loaded, same-origin (untainted) image to a PNG data URI without
+ *  any network request. Returns null if the image isn't ready or the canvas is
+ *  tainted by cross-origin pixels (toDataURL then throws a SecurityError). */
+function drawImageToDataUri(live) {
+  if (!live || !live.complete || !live.naturalWidth) return null
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = live.naturalWidth
+    canvas.height = live.naturalHeight
+    canvas.getContext('2d').drawImage(live, 0, 0)
+    return canvas.toDataURL('image/png')
+  } catch {
+    return null
   }
 }
 
@@ -45,15 +82,23 @@ async function inlineCanvas(clone) {
   })
 }
 
-async function inlineSvgImages(clone) {
-  for (const img of Array.from(clone.querySelectorAll('svg image'))) {
+async function inlineSvgImages(clone, budget) {
+  const imgs = Array.from(clone.querySelectorAll('svg image')).filter((img) => {
     const href = img.getAttribute('href') || img.getAttribute('xlink:href')
-    if (!href || href.startsWith('data:')) continue
+    return href && !href.startsWith('data:')
+  })
+  await pooled(imgs, CONCURRENCY, async (img) => {
+    const href = img.getAttribute('href') || img.getAttribute('xlink:href')
+    let url
     try {
-      img.setAttribute('href', await urlToDataUri(new URL(href, location.href).href))
-      img.removeAttribute('xlink:href')
+      url = new URL(href, location.href).href
     } catch {
-      console.warn(`[replica] SVG image failed: ${href}`)
+      return
     }
-  }
+    const dataUri = await inlineAsset(url, budget)
+    if (dataUri) {
+      img.setAttribute('href', dataUri)
+      img.removeAttribute('xlink:href')
+    }
+  })
 }

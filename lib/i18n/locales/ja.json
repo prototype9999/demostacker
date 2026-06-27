@@ -334,6 +334,7 @@
     "rpCapturedScreens": "キャプチャした画面",
     "rpNoEdits": "編集なし",
     "rpRailHint": "アプリをクリックして進むと、DemoStacker拡張機能から新しい画面が追加されます。",
+    "rpScreenshotHint": "この画面は画像としてキャプチャされました。テキストや変数の編集はできませんが、任意の領域をぼかす、隠す、ガイドを追加することは可能です。",
     "rpLiveReplica": "ライブHTMLレプリカ",
     "rpEditingContent": "コンテンツを編集中",
     "rpAddingGuides": "ガイドを追加中",

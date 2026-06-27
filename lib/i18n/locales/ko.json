@@ -334,6 +334,7 @@
     "rpCapturedScreens": "캡처된 화면",
     "rpNoEdits": "편집 없음",
     "rpRailHint": "앱을 클릭하며 이동하면 DemoStacker 확장 프로그램에서 새 화면이 추가됩니다.",
+    "rpScreenshotHint": "이 화면은 이미지로 캡처되었습니다. 텍스트 및 변수 편집은 사용할 수 없지만, 어떤 영역이든 흐리게 처리하거나 가리거나 가이드를 추가할 수 있습니다.",
     "rpLiveReplica": "라이브 HTML 레플리카",
     "rpEditingContent": "콘텐츠 편집 중",
     "rpAddingGuides": "가이드 추가 중",

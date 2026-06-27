@@ -34,6 +34,24 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     return true
   }
 
+  // Screenshot bridge — the tabs API isn't reachable from a content script, so
+  // it asks us to grab the visible viewport. The content script scrolls + stitches
+  // the bands into a full-page image. activeTab + the <all_urls> host permission
+  // already authorise this, so no extra manifest permission is needed.
+  if (msg.type === 'CAPTURE_SCREENSHOT') {
+    const windowId = sender.tab?.windowId
+    const done = (dataUrl) => {
+      if (chrome.runtime.lastError || !dataUrl) {
+        respond({ ok: false, error: chrome.runtime.lastError?.message || 'Capture failed' })
+      } else {
+        respond({ ok: true, dataUrl })
+      }
+    }
+    if (windowId != null) chrome.tabs.captureVisibleTab(windowId, { format: 'png' }, done)
+    else chrome.tabs.captureVisibleTab({ format: 'png' }, done)
+    return true
+  }
+
   // Resize the current browser window to a preset capture size, so the page
   // reflows to (e.g.) a desktop layout before capture instead of the cramped
   // window that triggers a site's mobile breakpoint. chrome.windows needs no
