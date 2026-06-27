@@ -6,14 +6,19 @@ import { inlineAllCSS } from './css-inliner.js'
 import { inlineAllAssets } from './asset-inliner.js'
 import { stripScripts } from './script-stripper.js'
 import { injectDemoRuntime } from './demo-runtime.js'
+import { createBudget } from './net.js'
 
 export async function captureScreen(label) {
   await waitForIdle()
 
   const clone = document.documentElement.cloneNode(true)
 
-  await inlineAllCSS(clone)
-  await inlineAllAssets(clone)
+  // One shared budget bounds all asset/CSS network work: on a heavy SPA it trips
+  // (deadline or too many failures), cancels in-flight fetches, and finishes the
+  // capture with whatever was gathered instead of hanging until the tab crashes.
+  const budget = createBudget()
+  await inlineAllCSS(clone, budget)
+  await inlineAllAssets(clone, budget)
   stripScripts(clone)
   injectDemoRuntime(clone)
 
@@ -39,12 +44,15 @@ export async function captureScreen(label) {
     html,
     capturedAt: new Date().toISOString(),
     baseUrl: location.href,
+    // True when the network budget tripped — the replica is likely missing
+    // styling, so the caller may prefer a screenshot of this screen instead.
+    budgetBlown: budget.blown,
   }
 }
 
 // Just under the media bucket's 200 MB per-file limit (see the replica html-storage
 // migration); leaves headroom for the metadata round-trip.
-const MAX_SCREEN_BYTES = 190 * 1024 * 1024
+export const MAX_SCREEN_BYTES = 190 * 1024 * 1024
 
 function waitForIdle() {
   return new Promise((resolve) => {

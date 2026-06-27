@@ -4,7 +4,7 @@
 // permission-compliant alternative to auto-capture-on-navigation, which would
 // need webNavigation/tabs (deliberately excluded from the manifest).
 
-import { captureScreen } from './capture/serialiser.js'
+import { captureScreenWithFallback } from './capture/fallback.js'
 import { uploadScreen } from './upload.js'
 
 const HOST_ID = 'replica-recorder-bar-host'
@@ -70,13 +70,15 @@ function mountBar() {
     $('cap').disabled = true
     setStatus('Capturing…')
     try {
-      const screen = await captureScreen(document.title || location.hostname || 'Screen')
+      // Falls back to a screenshot when the HTML replica can't be reproduced
+      // (heavy SPA / crash-class failure), so capture always yields a screen.
+      const { screen, mode } = await captureScreenWithFallback(document.title || location.hostname || 'Screen')
       setStatus('Uploading…')
       // uploadScreen streams the (potentially large) HTML to the background over a
       // chunked Port and self-bounds with a timeout, so the bar always settles.
       const res = await uploadScreen(screen)
       $('cap').disabled = false
-      if (res.ok) { setStatus('Captured ✓'); refreshCount() }
+      if (res.ok) { setStatus(mode === 'screenshot' ? 'Captured (image) ✓' : 'Captured ✓'); refreshCount() }
       else setStatus(res.error || 'Failed')
     } catch (e) {
       $('cap').disabled = false

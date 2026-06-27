@@ -12,7 +12,7 @@ $('ext-version').textContent = 'v' + chrome.runtime.getManifest().version
 async function getState() {
   return new Promise((resolve) => {
     chrome.storage.local.get(
-      ['accessToken', 'supabaseUrl', 'activeDemoId', 'appUrl', 'user', 'sessionScreens', 'recording', 'resizePreset'],
+      ['accessToken', 'supabaseUrl', 'activeDemoId', 'appUrl', 'user', 'sessionScreens', 'recording', 'liveRecording', 'resizePreset'],
       resolve,
     )
   })
@@ -63,8 +63,10 @@ function render(state) {
       $('resize-preset').value = state.resizePreset
     }
     const recording = !!state.recording
-    $('idle-controls').classList.toggle('hide', recording)
+    const live = !!state.liveRecording
+    $('idle-controls').classList.toggle('hide', recording || live)
     $('recording-controls').classList.toggle('hide', !recording)
+    $('live-controls').classList.toggle('hide', !live)
     const screens = state.sessionScreens || []
     $('screen-count').textContent = String(screens.length)
     $('screen-list').innerHTML = screens
@@ -135,6 +137,53 @@ $('start-session-btn').addEventListener('click', async () => {
 $('stop-session-btn').addEventListener('click', async () => {
   await chrome.storage.local.set({ recording: false })
   refresh()
+})
+
+// Start a live-capture session: inject the content script and tell it to begin
+// recording the page's network. The MAIN-world recorder captures fresh page loads
+// automatically, so the user should reload the app after starting.
+$('start-live-btn').addEventListener('click', async () => {
+  setStatus('Starting live capture…', false)
+  try {
+    await applyResize()
+    await injectContentScript()
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (!tab?.id) throw new Error('No active tab')
+    await new Promise((resolve, reject) => {
+      chrome.tabs.sendMessage(tab.id, { type: 'LIVE_START' }, (r) => {
+        if (chrome.runtime.lastError) reject(new Error('Reload the page and try again.'))
+        else resolve(r)
+      })
+    })
+    await chrome.storage.local.set({ liveRecording: true })
+    setStatus('Recording — reload the app, click through your flows, then Finish.', false)
+    refresh()
+  } catch (e) {
+    setStatus(e.message, true)
+  }
+})
+
+$('finish-live-btn').addEventListener('click', async () => {
+  setStatus('Uploading live capture…', false)
+  $('finish-live-btn').disabled = true
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (!tab?.id) throw new Error('No active tab')
+    chrome.tabs.sendMessage(tab.id, { type: 'LIVE_FINISH' }, async (result) => {
+      $('finish-live-btn').disabled = false
+      if (chrome.runtime.lastError) {
+        setStatus('Reload the page and try again.', true)
+        return
+      }
+      await chrome.storage.local.set({ liveRecording: false })
+      if (result?.ok) setStatus('Live environment captured ✓', false)
+      else setStatus(result?.error || 'Capture failed', true)
+      refresh()
+    })
+  } catch (e) {
+    $('finish-live-btn').disabled = false
+    setStatus(e.message, true)
+  }
 })
 
 $('open-editor').addEventListener('click', async () => {

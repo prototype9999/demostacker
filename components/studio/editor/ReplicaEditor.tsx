@@ -14,7 +14,7 @@ import type { Demo, ReplicaScreen, ReplicaVariable } from '@/lib/studio/types'
 // Replica extension is published.
 const EXTENSION_STORE_URL = 'https://chrome.google.com/webstore'
 
-type EditMode = 'content' | 'guide' | 'mask'
+type EditMode = 'content' | 'guide' | 'mask' | 'links'
 interface Selected { selector: string; tag: string; text: string }
 
 /**
@@ -38,6 +38,9 @@ export default function ReplicaEditor() {
   const [screens, setScreens] = useState<ReplicaScreen[]>([])
   const [variables, setVariables] = useState<ReplicaVariable[]>([])
   const [editsByScreen, setEditsByScreen] = useState<Record<string, ScreenEdits>>({})
+  // Link map: { screenId: { selector: targetScreenId } } — authored click-through
+  // navigation, consumed by the published sandbox viewer.
+  const [linkMap, setLinkMap] = useState<Record<string, Record<string, string>>>({})
   const [activeId, setActiveId] = useState<string | null>(null)
   // Captured HTML is fetched on demand (it can live in Storage, not on the row),
   // keyed by screen id. `undefined` = not yet loaded, `''` = loaded but empty.
@@ -64,6 +67,7 @@ export default function ReplicaEditor() {
         }
         setScreens(scr)
         setVariables(lm.variables)
+        setLinkMap(lm.map ?? {})
         setEditsByScreen(Object.fromEntries(scr.map((s) => [s.id, (s.edits ?? {}) as ScreenEdits])))
         if (scr.length) setActiveId(scr[0].id)
       })
@@ -75,6 +79,10 @@ export default function ReplicaEditor() {
   const selectedEdit: ReplicaElementEdit = (selected && activeEdits[selected.selector]) || {}
   const activeHtml = (activeScreen && htmlByScreen[activeScreen.id]) ?? ''
   const htmlLoading = !!activeScreen && htmlByScreen[activeScreen.id] === undefined
+  // Screenshot screens are a single image (captured as a fallback for apps the
+  // HTML replica can't reproduce): text/variable editing doesn't apply, but
+  // mask and guide overlays still work on any selected region.
+  const isScreenshot = activeHtml.includes('data-replica-kind="screenshot"')
 
   const varMap = useMemo(() => Object.fromEntries(variables.map((v) => [v.id, v.value])), [variables])
 
@@ -95,7 +103,12 @@ export default function ReplicaEditor() {
   // selection).
   const srcDoc = useMemo(() => {
     if (!activeScreen || !activeHtml) return ''
-    return instrumentReplicaHtml(activeHtml, { edits: activeEdits, variables: varMap, selectable: true })
+    return instrumentReplicaHtml(activeHtml, {
+      edits: activeEdits,
+      variables: varMap,
+      selectable: true,
+      links: (activeId && linkMap[activeId]) || {},
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeScreen?.id, activeHtml, mode])
 
@@ -138,6 +151,28 @@ export default function ReplicaEditor() {
     setDirty(true)
   }, [postToFrame])
 
+  // Set or clear the click-through link for the selected element on the active screen.
+  const setLink = useCallback(
+    (selector: string, targetId: string | null) => {
+      if (!activeId) return
+      setLinkMap((prev) => {
+        const screenLinks = { ...(prev[activeId] || {}) }
+        if (targetId) screenLinks[selector] = targetId
+        else delete screenLinks[selector]
+        const next = { ...prev, [activeId]: screenLinks }
+        postToFrame({ type: 'replica:links', links: next[activeId] })
+        return next
+      })
+      setDirty(true)
+    },
+    [activeId, postToFrame],
+  )
+
+  // Highlight wired links in the iframe while authoring them.
+  useEffect(() => {
+    postToFrame({ type: 'replica:highlight', on: mode === 'links' })
+  }, [mode, activeId, postToFrame])
+
   const addVar = useCallback(() => {
     setVariables((prev) => {
       // Distinct default name so each variable is identifiable in the bind
@@ -154,7 +189,7 @@ export default function ReplicaEditor() {
     setError(null)
     try {
       await updateDemo(supabase, demo.id, { title: demo.title, status: demo.status })
-      await saveLinkmap(supabase, demo.id, { variables })
+      await saveLinkmap(supabase, demo.id, { variables, map: linkMap })
       await Promise.all(
         Object.entries(editsByScreen).map(([screenId, edits]) => saveScreenEdits(supabase!, screenId, edits)),
       )
@@ -166,7 +201,7 @@ export default function ReplicaEditor() {
     } finally {
       setSaving(false)
     }
-  }, [demo, variables, editsByScreen])
+  }, [demo, variables, editsByScreen, linkMap])
 
   const publish = useCallback(async () => {
     if (!demo) return
@@ -209,7 +244,7 @@ export default function ReplicaEditor() {
     )
   }
 
-  const modeLabel = mode === 'content' ? t('studio.rpEditingContent') : mode === 'guide' ? t('studio.rpAddingGuides') : t('studio.rpMaskingData')
+  const modeLabel = mode === 'content' ? t('studio.rpEditingContent') : mode === 'guide' ? t('studio.rpAddingGuides') : mode === 'links' ? t('studio.rpLinkingScreens') : t('studio.rpMaskingData')
 
   return (
     <div className="cs-app flex flex-col h-full" style={{ color: 'var(--text)', background: 'var(--panel-2)' }}>
@@ -322,7 +357,7 @@ export default function ReplicaEditor() {
             <div className="mt-2.5"><Seg
               value={mode}
               onChange={(v) => setMode(v as EditMode)}
-              options={[{ value: 'content', label: t('studio.rpContent') }, { value: 'guide', label: t('studio.rpGuide') }, { value: 'mask', label: t('studio.rpMask') }]}
+              options={[{ value: 'content', label: t('studio.rpContent') }, { value: 'links', label: t('studio.rpLinks') }, { value: 'guide', label: t('studio.rpGuide') }, { value: 'mask', label: t('studio.rpMask') }]}
             /></div>
           </div>
 
@@ -330,6 +365,11 @@ export default function ReplicaEditor() {
             <div className="p-5 text-sm" style={{ color: 'var(--text-muted)' }}>{t('studio.rpSelectHint')}</div>
           ) : mode === 'content' ? (
             <>
+              {isScreenshot && (
+                <div style={{ margin: '16px 18px 0', fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.5, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '11px 13px' }}>
+                  {t('studio.rpScreenshotHint')}
+                </div>
+              )}
               <div style={{ padding: '16px 18px', borderBottom: '1px solid var(--border)' }}>
                 <div className="flex items-center gap-2 mb-2">
                   <SecLabel>{t('studio.rpSelectedElement')}</SecLabel>
@@ -382,6 +422,45 @@ export default function ReplicaEditor() {
                 <button onClick={addVar} className="inline-flex items-center gap-1.5 mt-3" style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--primary-ink)' }}>+ {t('studio.rpNewVariable')}</button>
               </div>
             </>
+          ) : mode === 'links' ? (
+            <div style={{ padding: '16px 18px' }} className="flex flex-col gap-3.5">
+              <SecLabel>{t('studio.rpLinkElement')}</SecLabel>
+              {!selected ? (
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{t('studio.rpSelectHint')}</p>
+              ) : (
+                <>
+                  <FieldLabel>{t('studio.rpNavigateTo')}</FieldLabel>
+                  <select
+                    className="input"
+                    value={(activeId && linkMap[activeId]?.[selected.selector]) || ''}
+                    onChange={(e) => setLink(selected.selector, e.target.value || null)}
+                  >
+                    <option value="">{t('studio.rpLinkNone')}</option>
+                    {screens.filter((s) => s.id !== activeId).map((s) => (
+                      <option key={s.id} value={s.id}>{s.label}</option>
+                    ))}
+                  </select>
+                </>
+              )}
+              <div className="flex gap-2.5 items-start" style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.5, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '11px 13px' }}>
+                <span>{t('studio.rpLinkHint')}</span>
+              </div>
+              {!!(activeId && linkMap[activeId] && Object.keys(linkMap[activeId]).length) && (
+                <div>
+                  <SecLabel>{t('studio.rpLinksOnScreen')}</SecLabel>
+                  <div className="flex flex-col gap-2 mt-2">
+                    {Object.entries(linkMap[activeId]).map(([selector, targetId]) => (
+                      <div key={selector} className="flex items-center gap-2" style={{ fontSize: 11.5, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '7px 9px' }}>
+                        <span className="font-mono truncate" style={{ flex: 1, color: 'var(--text-muted)' }}>{selector}</span>
+                        <span style={{ color: 'var(--text-dim)' }}>→</span>
+                        <span className="truncate" style={{ maxWidth: 96, color: 'var(--text)' }}>{screens.find((s) => s.id === targetId)?.label ?? targetId}</span>
+                        <button onClick={() => setLink(selector, null)} style={{ color: 'var(--rose)', fontWeight: 700 }}>×</button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           ) : mode === 'guide' ? (
             <div style={{ padding: '16px 18px' }} className="flex flex-col gap-3.5">
               <SecLabel>{t('studio.rpGuideElement')}</SecLabel>

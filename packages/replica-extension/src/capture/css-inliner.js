@@ -4,31 +4,42 @@
 // CSS-in-JS injected at runtime), url() refs (fonts/images), and ::before/
 // ::after pseudo-elements (extracted from the live DOM via getComputedStyle).
 
-import { fetchWithFallback, urlToDataUri } from './net.js'
+import { fetchWithFallback, inlineAsset, pooled } from './net.js'
 
-export async function inlineAllCSS(clone) {
+// How many asset fetches to run concurrently. Overlapping requests turns a heavy
+// page's hundreds of url() refs from a minutes-long serial crawl into seconds.
+const CONCURRENCY = 6
+
+export async function inlineAllCSS(clone, budget) {
   const rawBlocks = []
 
   // External stylesheets
   for (const link of Array.from(clone.querySelectorAll('link[rel="stylesheet"]'))) {
-    if (!link.href) continue
-    try {
-      rawBlocks.push({ css: await fetchWithFallback(link.href), baseUrl: link.href })
-    } catch (e) {
-      console.warn(`[replica] Stylesheet failed: ${link.href}`, e.message)
+    if (!link.href) {
+      continue
+    }
+    if (!budget.expired()) {
+      try {
+        rawBlocks.push({ css: await fetchWithFallback(link.href, budget), baseUrl: link.href })
+      } catch (e) {
+        console.warn(`[replica] Stylesheet failed: ${link.href}`, e.message)
+      }
     }
     link.remove()
   }
 
-  // Existing <style> tags (covers Tailwind / Emotion / styled-components output)
+  // Existing <style> tags (covers Tailwind / Emotion / styled-components output).
+  // Relative url() refs in inline CSS resolve against the document base, which a
+  // <base href> can move away from location.href — use document.baseURI so SPAs
+  // that set a base don't 404 every asset.
   for (const tag of Array.from(clone.querySelectorAll('style'))) {
-    rawBlocks.push({ css: tag.textContent, baseUrl: location.href })
+    rawBlocks.push({ css: tag.textContent, baseUrl: document.baseURI || location.href })
     tag.remove()
   }
 
   // Process url() references (fonts, background images) inside every block
   const processedBlocks = await Promise.all(
-    rawBlocks.map(({ css, baseUrl }) => processUrlRefs(css, baseUrl)),
+    rawBlocks.map(({ css, baseUrl }) => processUrlRefs(css, baseUrl, budget)),
   )
 
   // Extract ::before / ::after from the live DOM (not present on the clone)
@@ -40,7 +51,7 @@ export async function inlineAllCSS(clone) {
   clone.querySelector('head')?.prepend(style)
 }
 
-async function processUrlRefs(css, baseUrl) {
+async function processUrlRefs(css, baseUrl, budget) {
   const URL_REGEX = /url\(['"]?([^'")]+)['"]?\)/g
   const hits = []
   let match
@@ -62,21 +73,25 @@ async function processUrlRefs(css, baseUrl) {
       /* skip unparseable url() */
     }
   }
-  const failures = []
-  for (const { original, url } of hits) {
-    try {
-      css = css.replace(original, `url('${await urlToDataUri(url)}')`)
-    } catch {
-      failures.push(url)
-    }
-  }
+
+  // Resolve each ref through the deduped, budget-bounded pool, collecting the
+  // replacements before applying them (a blown budget yields null → leave as-is).
+  const replacements = []
+  let failures = 0
+  await pooled(hits, CONCURRENCY, async ({ original, url }) => {
+    const dataUri = await inlineAsset(url, budget)
+    if (dataUri) replacements.push([original, `url('${dataUri}')`])
+    else failures++
+  })
+  for (const [original, next] of replacements) css = css.replace(original, next)
+
   // Summarise misses once instead of one warning per ref. This is expected,
   // non-fatal noise: many themes reference fonts/images that 404 or are
   // CORS-blocked (the live site falls back to a system font too), so log at
   // `debug` level — `warn`/`error` get collected into Chrome's extension Errors
   // panel, where a routine font miss reads like a real failure.
-  if (failures.length) {
-    console.debug(`[replica] ${failures.length} url() asset(s) could not be inlined`, failures)
+  if (failures) {
+    console.debug(`[replica] ${failures} url() asset(s) could not be inlined`)
   }
   return css
 }
