@@ -649,7 +649,13 @@
     } catch {
     }
     if (!entryHtml) entryHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-    const { log, base } = await new Promise((resolve) => {
+    const { log: liveLog, base } = await harvestRecorderLog();
+    const have = new Set(liveLog.map((e) => e.method.toUpperCase() + " " + stripHash(e.url)));
+    const resourceLog = await captureSubresources(have);
+    return { entryHtml, log: liveLog.concat(resourceLog), baseUrl: base };
+  }
+  function harvestRecorderLog() {
+    return new Promise((resolve) => {
       const id = Math.random().toString(36).slice(2);
       const onMsg = (e) => {
         if (e.source === window && e.data?.source === "ds-rec-dump" && e.data.id === id) {
@@ -664,7 +670,75 @@
         resolve({ log: [], base: location.href });
       }, 5e3);
     });
-    return { entryHtml, log, baseUrl: base };
+  }
+  async function captureSubresources(have) {
+    const MAX_TOTAL = 60 * 1024 * 1024;
+    const MAX_ONE = 15 * 1024 * 1024;
+    const CONCURRENCY3 = 8;
+    const urls = /* @__PURE__ */ new Set();
+    try {
+      performance.getEntriesByType("resource").forEach((e) => urls.add(e.name));
+    } catch {
+    }
+    document.querySelectorAll("script[src]").forEach((s) => s.src && urls.add(s.src));
+    document.querySelectorAll('link[rel="stylesheet"][href]').forEach((l) => l.href && urls.add(l.href));
+    document.querySelectorAll("img[src]").forEach((i2) => i2.src && urls.add(i2.src));
+    const origin = location.origin;
+    const targets = Array.from(urls).filter((u) => {
+      if (!u || u.startsWith("data:") || u.startsWith("blob:")) return false;
+      if (have.has("GET " + stripHash(u))) return false;
+      try {
+        return new URL(u).origin === origin;
+      } catch {
+        return false;
+      }
+    });
+    const out = [];
+    let total = 0;
+    let i = 0;
+    async function worker() {
+      while (i < targets.length && total < MAX_TOTAL) {
+        const u = targets[i++];
+        try {
+          const r = await fetch(u, { credentials: "include" });
+          if (!r.ok) continue;
+          const ct = r.headers.get("content-type") || "";
+          if (/text|json|javascript|ecmascript|xml|css|svg|html/i.test(ct)) {
+            const t = await r.text();
+            total += t.length;
+            out.push({ method: "GET", url: abs(u), status: r.status, ct, body: t, enc: "text" });
+          } else {
+            const b = await r.blob();
+            if (b.size > MAX_ONE) continue;
+            total += b.size;
+            out.push({ method: "GET", url: abs(u), status: r.status, ct, body: await blobToB64(b), enc: "b64" });
+          }
+        } catch {
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: CONCURRENCY3 }, worker));
+    return out;
+  }
+  function stripHash(u) {
+    const i = u.indexOf("#");
+    return i === -1 ? u : u.slice(0, i);
+  }
+  function abs(u) {
+    try {
+      return stripHash(new URL(u, location.href).href);
+    } catch {
+      return stripHash(u);
+    }
+  }
+  function blobToB64(blob) {
+    return blob.arrayBuffer().then((buf) => {
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      const CH = 32768;
+      for (let i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+      return btoa(bin);
+    });
   }
 
   // src/live-upload.js
@@ -732,6 +806,9 @@
     });
     announceExtId();
     initRecorderBar();
+    chrome.storage.local.get(["liveRecording"], (d) => {
+      if (d.liveRecording) startLiveRecording();
+    });
     chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       if (msg.type === "CAPTURE_SCREEN") {
         captureScreenWithFallback(msg.label).then(({ screen }) => uploadScreen(screen)).then((result) => respond(result)).catch((e) => respond({ ok: false, error: e.message }));
@@ -744,7 +821,15 @@
       }
       if (msg.type === "LIVE_FINISH") {
         stopLiveRecording();
-        harvestLive().then((capture) => uploadLive(capture)).then((result) => respond(result)).catch((e) => respond({ ok: false, error: e.message }));
+        const settle = (result) => {
+          const status = result.ok ? "Live environment captured \u2713" : `Live capture failed: ${result.error || "error"}`;
+          chrome.storage.local.set({ liveRecording: false, lastLiveStatus: status });
+          try {
+            respond(result);
+          } catch {
+          }
+        };
+        harvestLive().then((capture) => uploadLive(capture)).then(settle).catch((e) => settle({ ok: false, error: e.message }));
         return true;
       }
       return void 0;

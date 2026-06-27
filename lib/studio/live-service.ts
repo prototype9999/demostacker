@@ -6,7 +6,8 @@ import type { LiveCapture, LiveLogEntry } from './types'
 // fetched + inflated here, mirroring loadScreenHtml in replica-service.ts.
 
 export async function getLiveCapture(client: SupabaseClient, demoId: string): Promise<LiveCapture | null> {
-  const { data, error } = await client.from('live_captures').select('*').eq('demo_id', demoId).single()
+  // maybeSingle (not single) so a missing row returns null instead of a 406.
+  const { data, error } = await client.from('live_captures').select('*').eq('demo_id', demoId).maybeSingle()
   if (error || !data) return null
   const row = data as Record<string, unknown>
   return {

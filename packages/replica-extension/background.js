@@ -205,10 +205,16 @@ async function storeLiveCapture(meta, entryHtml, logJson) {
     apikey: conn.anonKey || '',
     Authorization: `Bearer ${conn.accessToken}`,
   }
-  // Upsert the live_captures row (unique by demo_id).
-  const rec = await fetch(`${base}/rest/v1/live_captures?on_conflict=demo_id`, {
+  // Replace any existing row, then insert. A PostgREST upsert (on_conflict) takes
+  // an INSERT…ON CONFLICT path that RLS rejects with 403 on an existing row; a
+  // delete + plain insert each satisfy the row-level policy cleanly.
+  await fetch(`${base}/rest/v1/live_captures?demo_id=eq.${demoId}`, {
+    method: 'DELETE',
+    headers: { ...restHeaders, Prefer: 'return=minimal' },
+  })
+  const rec = await fetch(`${base}/rest/v1/live_captures`, {
     method: 'POST',
-    headers: { ...restHeaders, Prefer: 'resolution=merge-duplicates,return=minimal' },
+    headers: { ...restHeaders, Prefer: 'return=minimal' },
     body: JSON.stringify({
       demo_id: demoId,
       entry_url: entryUrl,

@@ -12,7 +12,7 @@ $('ext-version').textContent = 'v' + chrome.runtime.getManifest().version
 async function getState() {
   return new Promise((resolve) => {
     chrome.storage.local.get(
-      ['accessToken', 'supabaseUrl', 'activeDemoId', 'appUrl', 'user', 'sessionScreens', 'recording', 'liveRecording', 'resizePreset'],
+      ['accessToken', 'supabaseUrl', 'activeDemoId', 'appUrl', 'user', 'sessionScreens', 'recording', 'liveRecording', 'lastLiveStatus', 'resizePreset'],
       resolve,
     )
   })
@@ -67,6 +67,10 @@ function render(state) {
     $('idle-controls').classList.toggle('hide', recording || live)
     $('recording-controls').classList.toggle('hide', !recording)
     $('live-controls').classList.toggle('hide', !live)
+    // Surface the outcome of a live capture that finished while the popup was closed.
+    if (!live && state.lastLiveStatus) {
+      setStatus(state.lastLiveStatus, /captured/.test(state.lastLiveStatus) === false)
+    }
     const screens = state.sessionScreens || []
     $('screen-count').textContent = String(screens.length)
     $('screen-list').innerHTML = screens
@@ -155,7 +159,7 @@ $('start-live-btn').addEventListener('click', async () => {
         else resolve(r)
       })
     })
-    await chrome.storage.local.set({ liveRecording: true })
+    await chrome.storage.local.set({ liveRecording: true, lastLiveStatus: '' })
     setStatus('Recording — reload the app, click through your flows, then Finish.', false)
     refresh()
   } catch (e) {

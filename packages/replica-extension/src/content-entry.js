@@ -39,6 +39,13 @@ announceExtId()
 // Show the on-page capture bar whenever a recording session is active.
 initRecorderBar()
 
+// Resume live network recording after a reload. The user is told to reload the app
+// after starting (so the full boot is captured); recording state lives in the
+// MAIN-world recorder's memory and resets on reload, so re-arm it here on load.
+chrome.storage.local.get(['liveRecording'], (d) => {
+  if (d.liveRecording) startLiveRecording()
+})
+
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (msg.type === 'CAPTURE_SCREEN') {
     captureScreenWithFallback(msg.label)
@@ -55,10 +62,17 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   }
   if (msg.type === 'LIVE_FINISH') {
     stopLiveRecording()
+    // Persist the outcome to storage so the popup reflects it even if it closed
+    // (its message channel dies on close, which looked like "nothing happened").
+    const settle = (result) => {
+      const status = result.ok ? 'Live environment captured ✓' : `Live capture failed: ${result.error || 'error'}`
+      chrome.storage.local.set({ liveRecording: false, lastLiveStatus: status })
+      try { respond(result) } catch { /* popup gone */ }
+    }
     harvestLive()
       .then((capture) => uploadLive(capture))
-      .then((result) => respond(result))
-      .catch((e) => respond({ ok: false, error: e.message }))
+      .then(settle)
+      .catch((e) => settle({ ok: false, error: e.message }))
     return true // async
   }
   return undefined
