@@ -70,10 +70,13 @@ async function processUrlRefs(css, baseUrl) {
       failures.push(url)
     }
   }
-  // Summarise misses once instead of one warning per ref, so a theme with many
-  // unreachable assets can't flood the console.
+  // Summarise misses once instead of one warning per ref. This is expected,
+  // non-fatal noise: many themes reference fonts/images that 404 or are
+  // CORS-blocked (the live site falls back to a system font too), so log at
+  // `debug` level — `warn`/`error` get collected into Chrome's extension Errors
+  // panel, where a routine font miss reads like a real failure.
   if (failures.length) {
-    console.warn(`[replica] ${failures.length} url() asset(s) could not be inlined`, failures)
+    console.debug(`[replica] ${failures.length} url() asset(s) could not be inlined`, failures)
   }
   return css
 }
