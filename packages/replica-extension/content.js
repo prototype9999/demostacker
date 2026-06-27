@@ -633,6 +633,89 @@
     });
   }
 
+  // src/capture/live-capture.js
+  var ORIGIN = () => location.origin;
+  function startLiveRecording() {
+    window.postMessage({ source: "ds-rec-ctl", cmd: "start" }, ORIGIN());
+  }
+  function stopLiveRecording() {
+    window.postMessage({ source: "ds-rec-ctl", cmd: "stop" }, ORIGIN());
+  }
+  async function harvestLive() {
+    let entryHtml = "";
+    try {
+      const r = await fetch(location.href, { credentials: "include" });
+      if (r.ok) entryHtml = await r.text();
+    } catch {
+    }
+    if (!entryHtml) entryHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    const { log, base } = await new Promise((resolve) => {
+      const id = Math.random().toString(36).slice(2);
+      const onMsg = (e) => {
+        if (e.source === window && e.data?.source === "ds-rec-dump" && e.data.id === id) {
+          window.removeEventListener("message", onMsg);
+          resolve({ log: e.data.log || [], base: e.data.base || location.href });
+        }
+      };
+      window.addEventListener("message", onMsg);
+      window.postMessage({ source: "ds-rec-ctl", cmd: "harvest", id }, ORIGIN());
+      setTimeout(() => {
+        window.removeEventListener("message", onMsg);
+        resolve({ log: [], base: location.href });
+      }, 5e3);
+    });
+    return { entryHtml, log, baseUrl: base };
+  }
+
+  // src/live-upload.js
+  var CHUNK2 = 24 * 1024 * 1024;
+  var UPLOAD_TIMEOUT_MS2 = 18e4;
+  function uploadLive(capture) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (res) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(guard);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        resolve(res);
+      };
+      const guard = setTimeout(() => finish({ ok: false, error: "Upload timed out" }), UPLOAD_TIMEOUT_MS2);
+      let port;
+      try {
+        port = chrome.runtime.connect({ name: "upload-live" });
+      } catch (e) {
+        finish({ ok: false, error: e.message });
+        return;
+      }
+      port.onMessage.addListener((msg) => {
+        if (msg && msg.kind === "result") finish({ ok: !!msg.ok, error: msg.error });
+      });
+      port.onDisconnect.addListener(() => {
+        finish({ ok: false, error: chrome.runtime.lastError?.message || "Upload connection closed" });
+      });
+      const entry = capture.entryHtml || "";
+      const logStr = JSON.stringify(capture.log || []);
+      const totalEntry = Math.ceil(entry.length / CHUNK2);
+      const totalLog = Math.ceil(logStr.length / CHUNK2);
+      try {
+        port.postMessage({ kind: "meta", baseUrl: capture.baseUrl, totalEntry, totalLog });
+        for (let i = 0, n = 0; i < entry.length; i += CHUNK2, n++) {
+          port.postMessage({ kind: "entry", index: n, data: entry.slice(i, i + CHUNK2) });
+        }
+        for (let i = 0, n = 0; i < logStr.length; i += CHUNK2, n++) {
+          port.postMessage({ kind: "log", index: n, data: logStr.slice(i, i + CHUNK2) });
+        }
+        port.postMessage({ kind: "end" });
+      } catch (e) {
+        finish({ ok: false, error: e.message });
+      }
+    });
+  }
+
   // src/content-entry.js
   if (window.__demostackerContentLoaded) {
     initRecorderBar();
@@ -652,6 +735,16 @@
     chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       if (msg.type === "CAPTURE_SCREEN") {
         captureScreenWithFallback(msg.label).then(({ screen }) => uploadScreen(screen)).then((result) => respond(result)).catch((e) => respond({ ok: false, error: e.message }));
+        return true;
+      }
+      if (msg.type === "LIVE_START") {
+        startLiveRecording();
+        respond({ ok: true });
+        return true;
+      }
+      if (msg.type === "LIVE_FINISH") {
+        stopLiveRecording();
+        harvestLive().then((capture) => uploadLive(capture)).then((result) => respond(result)).catch((e) => respond({ ok: false, error: e.message }));
         return true;
       }
       return void 0;

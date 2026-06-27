@@ -5,6 +5,8 @@
 import { captureScreenWithFallback } from './capture/fallback.js'
 import { initRecorderBar } from './recorder-bar.js'
 import { uploadScreen } from './upload.js'
+import { startLiveRecording, stopLiveRecording, harvestLive } from './capture/live-capture.js'
+import { uploadLive } from './live-upload.js'
 
 // The popup injects this script on demand (chrome.scripting) so a recording
 // session can start in a tab that was already open before the extension loaded —
@@ -41,6 +43,20 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (msg.type === 'CAPTURE_SCREEN') {
     captureScreenWithFallback(msg.label)
       .then(({ screen }) => uploadScreen(screen))
+      .then((result) => respond(result))
+      .catch((e) => respond({ ok: false, error: e.message }))
+    return true // async
+  }
+  // Live Capture: begin/finish recording the page's network for replay.
+  if (msg.type === 'LIVE_START') {
+    startLiveRecording()
+    respond({ ok: true })
+    return true
+  }
+  if (msg.type === 'LIVE_FINISH') {
+    stopLiveRecording()
+    harvestLive()
+      .then((capture) => uploadLive(capture))
       .then((result) => respond(result))
       .catch((e) => respond({ ok: false, error: e.message }))
     return true // async

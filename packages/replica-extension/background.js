@@ -129,8 +129,103 @@ chrome.runtime.onConnect.addListener((port) => {
   })
 })
 
+// Receive a live capture (entry HTML + network log) streamed over a Port, then
+// store both blobs in Storage and upsert the live_captures row.
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'upload-live') return
+  let meta = null
+  const entry = []
+  const log = []
+
+  port.onMessage.addListener(async (msg) => {
+    if (msg.kind === 'meta') { meta = msg; return }
+    if (msg.kind === 'entry') { entry[msg.index] = msg.data; return }
+    if (msg.kind === 'log') { log[msg.index] = msg.data; return }
+    if (msg.kind === 'end') {
+      try {
+        if (!meta) throw new Error('No capture metadata')
+        const result = await storeLiveCapture(meta, entry.join(''), log.join(''))
+        safePost(port, { kind: 'result', ok: true, result })
+      } catch (e) {
+        safePost(port, { kind: 'result', ok: false, error: e.message })
+      }
+    }
+  })
+})
+
 function safePost(port, msg) {
   try { port.postMessage(msg) } catch { /* receiver already gone */ }
+}
+
+// Upload one object to the public `media` bucket. Bounded so a stalled/oversized
+// request always settles. Shared by replica + live capture storage.
+async function uploadMediaObject(base, conn, path, body) {
+  const ctrl = new AbortController()
+  const timeout = setTimeout(() => ctrl.abort(), 120000)
+  try {
+    const up = await fetch(`${base}/storage/v1/object/media/${path}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${conn.accessToken}`,
+        apikey: conn.anonKey || '',
+        'Content-Type': 'application/gzip',
+        'x-upsert': 'true',
+      },
+      body,
+      signal: ctrl.signal,
+    })
+    if (up.status === 413) throw new Error('Capture too large to upload')
+    if (!up.ok) throw new Error(`Storage error: ${up.status}`)
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Upload timed out')
+    throw e
+  } finally {
+    clearTimeout(timeout)
+  }
+  return `${base}/storage/v1/object/public/media/${path}`
+}
+
+// Store a live capture: gzip + upload the entry HTML and network log, upsert the
+// live_captures row, and flag the demo as a 'live' capture so the viewer dispatches
+// to the replay player. Throws with a user-facing message on any failure.
+async function storeLiveCapture(meta, entryHtml, logJson) {
+  const conn = await getConnection()
+  if (!conn.accessToken || !conn.supabaseUrl) throw new Error('Not connected to DemoStacker')
+  if (!conn.activeDemoId) throw new Error('No active demo selected')
+  const userId = conn.user?.id || userIdFromToken(conn.accessToken)
+  if (!userId) throw new Error('Could not resolve account — reconnect to DemoStacker')
+
+  const base = conn.supabaseUrl.replace(/\/$/, '')
+  const demoId = conn.activeDemoId
+  const entryUrl = await uploadMediaObject(base, conn, `${userId}/demos/${demoId}/live/entry.html.gz`, await gzip(entryHtml))
+  const logUrl = await uploadMediaObject(base, conn, `${userId}/demos/${demoId}/live/log.json.gz`, await gzip(logJson))
+
+  const restHeaders = {
+    'Content-Type': 'application/json',
+    apikey: conn.anonKey || '',
+    Authorization: `Bearer ${conn.accessToken}`,
+  }
+  // Upsert the live_captures row (unique by demo_id).
+  const rec = await fetch(`${base}/rest/v1/live_captures?on_conflict=demo_id`, {
+    method: 'POST',
+    headers: { ...restHeaders, Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({
+      demo_id: demoId,
+      entry_url: entryUrl,
+      log_url: logUrl,
+      base_url: meta.baseUrl || null,
+      captured_at: new Date().toISOString(),
+    }),
+  })
+  if (!rec.ok) throw new Error(`Live record error: ${rec.status}`)
+
+  // Flag the demo so /d and /s render the live replay player.
+  await fetch(`${base}/rest/v1/demos?id=eq.${demoId}`, {
+    method: 'PATCH',
+    headers: { ...restHeaders, Prefer: 'return=minimal' },
+    body: JSON.stringify({ demo_type: 'live' }),
+  })
+  return { ok: true }
 }
 
 // Store one captured screen: upload the full HTML to the public `media` bucket,
