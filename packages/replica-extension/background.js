@@ -72,56 +72,125 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     return true
   }
 
-  // Upload a captured screen to DemoStacker.
-  if (msg.type === 'UPLOAD_SCREEN') {
-    getConnection().then(async (conn) => {
-      if (!conn.accessToken || !conn.supabaseUrl) {
-        respond({ ok: false, error: 'Not connected to DemoStacker' })
-        return
-      }
-      if (!conn.activeDemoId) {
-        respond({ ok: false, error: 'No active demo selected' })
-        return
-      }
-      // Bound the upload so a stalled/oversized request always settles — the
-      // screen HTML carries inlined assets and can be large. Without this the
-      // content script's callback never fires and the recorder bar hangs.
-      const ctrl = new AbortController()
-      const timeout = setTimeout(() => ctrl.abort(), 30000)
-      try {
-        let response
-        try {
-          response = await fetch(functionUrl(conn.supabaseUrl, 'replica-screens'), {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              apikey: conn.anonKey || '',
-              Authorization: `Bearer ${conn.accessToken}`,
-            },
-            body: JSON.stringify({ demoId: conn.activeDemoId, screen: msg.screen }),
-            signal: ctrl.signal,
-          })
-        } finally {
-          clearTimeout(timeout)
-        }
-        if (response.status === 413) throw new Error('Screen too large to upload')
-        if (!response.ok) throw new Error(`API error: ${response.status}`)
-        const result = await response.json()
-        // Track the session screen list locally for the popup.
-        const { sessionScreens = [] } = await chrome.storage.local.get('sessionScreens')
-        sessionScreens.push({ id: msg.screen.id, label: msg.screen.label, capturedAt: msg.screen.capturedAt })
-        await chrome.storage.local.set({ sessionScreens })
-        respond({ ok: true, result })
-      } catch (e) {
-        const error = e.name === 'AbortError' ? 'Upload timed out' : e.message
-        respond({ ok: false, error })
-      }
-    })
-    return true
-  }
-
   return undefined
 })
+
+// Receive a captured screen streamed over a Port. A self-contained capture can be
+// tens to hundreds of MB — past the 64 MiB single-message cap — so the content
+// script slices the HTML into sub-cap chunks. We reassemble them here, then store
+// the HTML in Supabase Storage (which handles large files, unlike the Edge
+// Function's small request-body limit) and record a metadata row.
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'upload-screen') return
+  let meta = null
+  let total = 0
+  let received = 0
+  const chunks = []
+
+  port.onMessage.addListener(async (msg) => {
+    if (msg.kind === 'meta') {
+      meta = msg.screen
+      total = msg.total || 0
+      return
+    }
+    if (msg.kind === 'chunk') {
+      chunks[msg.index] = msg.data
+      received++
+      return
+    }
+    if (msg.kind === 'end') {
+      try {
+        if (!meta) throw new Error('No screen metadata')
+        if (received !== total) throw new Error('Incomplete upload — please retry')
+        const result = await storeScreen(meta, chunks.join(''))
+        safePost(port, { kind: 'result', ok: true, result })
+      } catch (e) {
+        safePost(port, { kind: 'result', ok: false, error: e.message })
+      }
+    }
+  })
+})
+
+function safePost(port, msg) {
+  try { port.postMessage(msg) } catch { /* receiver already gone */ }
+}
+
+// Store one captured screen: upload the full HTML to the public `media` bucket,
+// then record a metadata row (with the storage URL) via the replica-screens
+// function. Throws with a user-facing message on any failure.
+async function storeScreen(meta, html) {
+  const conn = await getConnection()
+  if (!conn.accessToken || !conn.supabaseUrl) throw new Error('Not connected to DemoStacker')
+  if (!conn.activeDemoId) throw new Error('No active demo selected')
+  // The media bucket's RLS requires the first path segment to be the user's id.
+  // Prefer the stored id; fall back to the JWT's `sub` (the same id RLS checks)
+  // so connections made before the id was captured still work.
+  const userId = conn.user?.id || userIdFromToken(conn.accessToken)
+  if (!userId) throw new Error('Could not resolve account — reconnect to DemoStacker')
+
+  const base = conn.supabaseUrl.replace(/\/$/, '')
+  const path = `${userId}/demos/${conn.activeDemoId}/replica/${meta.id}.html`
+
+  // 1. Upload the HTML blob to Storage. Bounded so a stalled/oversized request
+  //    always settles rather than hanging the recorder bar.
+  const ctrl = new AbortController()
+  const timeout = setTimeout(() => ctrl.abort(), 120000)
+  try {
+    const up = await fetch(`${base}/storage/v1/object/media/${path}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${conn.accessToken}`,
+        apikey: conn.anonKey || '',
+        'Content-Type': 'text/html; charset=utf-8',
+        'x-upsert': 'true',
+      },
+      body: html,
+      signal: ctrl.signal,
+    })
+    if (up.status === 413) throw new Error('Screen too large to upload')
+    if (!up.ok) throw new Error(`Storage error: ${up.status}`)
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Upload timed out')
+    throw e
+  } finally {
+    clearTimeout(timeout)
+  }
+  const htmlUrl = `${base}/storage/v1/object/public/media/${path}`
+
+  // 2. Record the screen row — metadata only, so this body is tiny.
+  const response = await fetch(functionUrl(conn.supabaseUrl, 'replica-screens'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: conn.anonKey || '',
+      Authorization: `Bearer ${conn.accessToken}`,
+    },
+    body: JSON.stringify({
+      demoId: conn.activeDemoId,
+      screen: { id: meta.id, label: meta.label, html_url: htmlUrl, capturedAt: meta.capturedAt, baseUrl: meta.baseUrl },
+    }),
+  })
+  if (!response.ok) throw new Error(`API error: ${response.status}`)
+  const result = await response.json()
+
+  // 3. Track this session's screens locally for the popup.
+  const { sessionScreens = [] } = await chrome.storage.local.get('sessionScreens')
+  sessionScreens.push({ id: meta.id, label: meta.label, capturedAt: meta.capturedAt })
+  await chrome.storage.local.set({ sessionScreens })
+  return result
+}
+
+// Decode the `sub` (user id) claim from a Supabase JWT without a library. Storage
+// RLS authorizes writes by this same id, so it is the reliable source even when
+// the stored user object predates id capture.
+function userIdFromToken(token) {
+  try {
+    const payload = token.split('.')[1]
+    return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))).sub || null
+  } catch {
+    return null
+  }
+}
 
 // Auth handshake — the DemoStacker /extension-auth page calls
 // chrome.runtime.sendMessage(extensionId, { type: 'AUTH_TOKEN', ... }).

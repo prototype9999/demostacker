@@ -4,6 +4,7 @@
 
 import { captureScreen } from './capture/serialiser.js'
 import { initRecorderBar } from './recorder-bar.js'
+import { uploadScreen } from './upload.js'
 
 // The popup injects this script on demand (chrome.scripting) so a recording
 // session can start in a tab that was already open before the extension loaded —
@@ -39,9 +40,8 @@ initRecorderBar()
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (msg.type === 'CAPTURE_SCREEN') {
     captureScreen(msg.label)
-      .then((screen) => {
-        chrome.runtime.sendMessage({ type: 'UPLOAD_SCREEN', screen }, (result) => respond(result))
-      })
+      .then((screen) => uploadScreen(screen))
+      .then((result) => respond(result))
       .catch((e) => respond({ ok: false, error: e.message }))
     return true // async
   }

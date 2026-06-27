@@ -146,7 +146,7 @@
   }
 
   // src/capture/asset-inliner.js
-  var MAX_KB = 500;
+  var MAX_KB = 5e3;
   var PLACEHOLDER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
   async function inlineAllAssets(clone) {
     await Promise.all([inlineImages(clone), inlineSvgImages(clone)]);
@@ -272,20 +272,72 @@
     injectDemoRuntime(clone);
     const screenId = `screen-${Date.now()}`;
     clone.setAttribute("data-replica-screen", screenId);
+    const html = "<!DOCTYPE html>\n" + clone.outerHTML;
+    const bytes = new Blob([html]).size;
+    if (bytes > MAX_SCREEN_BYTES) {
+      throw new Error(
+        `Screen too large (${Math.round(bytes / (1024 * 1024))} MB). Try a smaller viewport or capturing fewer panels at once.`
+      );
+    }
     return {
       id: screenId,
       label,
-      html: "<!DOCTYPE html>\n" + clone.outerHTML,
+      html,
       capturedAt: (/* @__PURE__ */ new Date()).toISOString(),
       baseUrl: location.href
     };
   }
+  var MAX_SCREEN_BYTES = 190 * 1024 * 1024;
   function waitForIdle() {
     return new Promise((resolve) => {
       if (document.readyState === "complete") {
         setTimeout(resolve, 500);
       } else {
         window.addEventListener("load", () => setTimeout(resolve, 500));
+      }
+    });
+  }
+
+  // src/upload.js
+  var CHUNK = 24 * 1024 * 1024;
+  var UPLOAD_TIMEOUT_MS = 12e4;
+  function uploadScreen(screen) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (res) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(guard);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        resolve(res);
+      };
+      const guard = setTimeout(() => finish({ ok: false, error: "Upload timed out" }), UPLOAD_TIMEOUT_MS);
+      let port;
+      try {
+        port = chrome.runtime.connect({ name: "upload-screen" });
+      } catch (e) {
+        finish({ ok: false, error: e.message });
+        return;
+      }
+      port.onMessage.addListener((msg) => {
+        if (msg && msg.kind === "result") finish({ ok: !!msg.ok, error: msg.error });
+      });
+      port.onDisconnect.addListener(() => {
+        finish({ ok: false, error: chrome.runtime.lastError?.message || "Upload connection closed" });
+      });
+      const { html, ...meta } = screen;
+      const total = Math.ceil(html.length / CHUNK);
+      try {
+        port.postMessage({ kind: "meta", screen: meta, total });
+        for (let i = 0, n = 0; i < html.length; i += CHUNK, n++) {
+          port.postMessage({ kind: "chunk", index: n, data: html.slice(i, i + CHUNK) });
+        }
+        port.postMessage({ kind: "end" });
+      } catch (e) {
+        finish({ ok: false, error: e.message });
       }
     });
   }
@@ -359,25 +411,12 @@
       try {
         const screen = await captureScreen(document.title || location.hostname || "Screen");
         setStatus("Uploading\u2026");
-        let settled = false;
-        const finish = (status) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(guard);
-          $("cap").disabled = false;
-          setStatus(status);
-        };
-        const guard = setTimeout(() => finish("Upload timed out"), 35e3);
-        chrome.runtime.sendMessage({ type: "UPLOAD_SCREEN", screen }, (res) => {
-          if (chrome.runtime.lastError) {
-            finish(chrome.runtime.lastError.message);
-            return;
-          }
-          if (res?.ok) {
-            finish("Captured \u2713");
-            refreshCount();
-          } else finish(res?.error || "Failed");
-        });
+        const res = await uploadScreen(screen);
+        $("cap").disabled = false;
+        if (res.ok) {
+          setStatus("Captured \u2713");
+          refreshCount();
+        } else setStatus(res.error || "Failed");
       } catch (e) {
         $("cap").disabled = false;
         setStatus(e.message);
@@ -419,9 +458,7 @@
     initRecorderBar();
     chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       if (msg.type === "CAPTURE_SCREEN") {
-        captureScreen(msg.label).then((screen) => {
-          chrome.runtime.sendMessage({ type: "UPLOAD_SCREEN", screen }, (result) => respond(result));
-        }).catch((e) => respond({ ok: false, error: e.message }));
+        captureScreen(msg.label).then((screen) => uploadScreen(screen)).then((result) => respond(result)).catch((e) => respond({ ok: false, error: e.message }));
         return true;
       }
       return void 0;
