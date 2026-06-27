@@ -122,7 +122,7 @@ export default function LiveCaptureEditor() {
           </div>
         ) : (
           <div className="h-full overflow-hidden" style={{ borderRadius: 12, border: '1px solid var(--border)', background: 'var(--panel)' }}>
-            <LiveReplay demoId={demo.id} />
+            <LiveReplay demoId={demo.id} debug />
           </div>
         )}
       </main>

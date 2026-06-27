@@ -17,10 +17,23 @@ import { buildReplayDoc } from '@/lib/studio/live-replay'
  * inline srcDoc. Acceptable for the beta since the content is the customer's own
  * capture, gated behind publish.
  */
-export default function LiveReplay({ demoId }: { demoId: string }) {
+export default function LiveReplay({ demoId, debug = false }: { demoId: string; debug?: boolean }) {
   const { t } = useTranslation()
   const [doc, setDoc] = useState<string | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
+  // Diagnostics: requests the running app made that weren't in the recording.
+  const [misses, setMisses] = useState<string[]>([])
+  const [showDiag, setShowDiag] = useState(false)
+
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type !== 'ds-live-miss') return
+      const key = `${e.data.method || 'GET'} ${e.data.url}`
+      setMisses((prev) => (prev.includes(key) || prev.length > 300 ? prev : [...prev, key]))
+    }
+    window.addEventListener('message', onMsg)
+    return () => window.removeEventListener('message', onMsg)
+  }, [])
 
   useEffect(() => {
     if (!supabase) {
@@ -68,6 +81,15 @@ export default function LiveReplay({ demoId }: { demoId: string }) {
           {t('share.liveBeta')}
         </span>
         <span className="truncate">{t('share.liveHint')}</span>
+        {debug && (
+          <button
+            onClick={() => setShowDiag((v) => !v)}
+            className="ml-auto shrink-0"
+            style={{ fontSize: 11, fontWeight: 700, color: misses.length ? 'var(--rose)' : 'var(--text-muted)' }}
+          >
+            {t('share.liveMisses', { count: misses.length })}
+          </button>
+        )}
       </div>
       <iframe
         title="Live sandbox"
@@ -75,6 +97,15 @@ export default function LiveReplay({ demoId }: { demoId: string }) {
         sandbox="allow-scripts allow-same-origin"
         style={{ flex: 1, width: '100%', border: 'none', background: '#fff' }}
       />
+      {debug && showDiag && (
+        <div style={{ maxHeight: 180, overflow: 'auto', borderTop: '1px solid var(--border)', background: 'var(--panel)', padding: '8px 12px', fontFamily: 'monospace', fontSize: 10.5, color: 'var(--text-muted)' }}>
+          {misses.length === 0 ? (
+            <span>{t('share.liveNoMisses')}</span>
+          ) : (
+            misses.map((m) => <div key={m} className="truncate">{m}</div>)
+          )}
+        </div>
+      )}
     </div>
   )
 }
