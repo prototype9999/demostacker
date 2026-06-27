@@ -11,6 +11,7 @@ interface ScreenRow {
   demo_id: string
   label: string | null
   html: string | null
+  html_url: string | null
   position: number
   base_url: string | null
   captured_at: string
@@ -23,10 +24,35 @@ function mapScreen(row: ScreenRow): ReplicaScreen {
     demo_id: row.demo_id,
     label: row.label ?? 'Screen',
     html: row.html ?? '',
+    html_url: row.html_url ?? null,
     position: row.position,
     base_url: row.base_url,
     captured_at: row.captured_at,
     edits: row.edits ?? {},
+  }
+}
+
+/**
+ * Resolve a screen's HTML. Large captures store the HTML as an object in the
+ * public `media` bucket (so they're not bounded by the DB row / Edge Function
+ * limits); small/legacy captures keep it inline. Returns the inline html when
+ * present, otherwise fetches it from the public Storage URL.
+ */
+export async function loadScreenHtml(screen: ReplicaScreen): Promise<string> {
+  if (screen.html) return screen.html
+  if (!screen.html_url) return ''
+  try {
+    const res = await fetch(screen.html_url)
+    if (!res.ok) return ''
+    // Captures are stored gzipped (.html.gz) so heavy apps fit under the storage
+    // size limit; inflate them here. Legacy uncompressed .html objects read as-is.
+    if (screen.html_url.endsWith('.gz') && res.body) {
+      const stream = res.body.pipeThrough(new DecompressionStream('gzip'))
+      return await new Response(stream).text()
+    }
+    return await res.text()
+  } catch {
+    return ''
   }
 }
 

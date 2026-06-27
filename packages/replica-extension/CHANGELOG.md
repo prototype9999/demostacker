@@ -4,6 +4,30 @@ Versioning follows the `manifest.json` `version` field (the number the Chrome We
 Store ships). Bump it in **both** `manifest.json` and `package.json` with every
 release, and add an entry here.
 
+## 1.2.1
+
+- **Captures are now gzipped in storage.** The HTML is compressed before upload
+  (and inflated in the editor on read), which shrinks a heavy capture roughly
+  5–10×. This keeps large dashboards like MicroStrategy comfortably under the
+  storage per-file size limit — often without needing a higher limit at all — with
+  no loss of fidelity.
+
+## 1.2.0
+
+- **Large, heavy apps now capture.** Captures of asset-dense apps (e.g.
+  MicroStrategy Library, with dozens of visualization plugins and canvas charts)
+  produced a self-contained HTML blob bigger than Chrome's 64 MiB
+  `runtime.sendMessage` limit, so the upload silently failed and the recorder bar
+  hung until it reported "Upload timed out". The screen is now streamed to the
+  background over a chunked Port (no single-message cap) and stored in Supabase
+  **Storage** instead of a size-limited database row, so big captures go through.
+- **Higher-fidelity captures.** The per-image inline cap was raised from 500 KB to
+  5 MB now that captures land in Storage, so large images render instead of
+  falling back to a placeholder.
+- **Clear failure when a screen is genuinely too big.** If a capture exceeds the
+  storage bucket's per-file limit it now fails immediately with
+  "Screen too large (N MB)…" instead of a 35-second hang.
+
 ## 1.1.1
 
 - **Capture size now actually resizes the window.** The previous build sent the

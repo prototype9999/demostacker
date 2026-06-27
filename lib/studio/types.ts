@@ -244,7 +244,10 @@ export interface ReplicaScreen {
   id: string
   demo_id: string
   label: string
+  /** Inline HTML (legacy / small captures). Empty when the HTML lives in Storage. */
   html: string
+  /** Public Storage URL of the captured HTML, when stored as an object. */
+  html_url?: string | null
   position: number
   base_url?: string | null
   captured_at: string

@@ -35,7 +35,11 @@ serve(async (req) => {
 
     if (req.method === 'POST') {
       const { demoId, screen } = await req.json()
-      if (!demoId || !screen?.html) return json({ error: 'demoId and screen.html required' }, 400)
+      // The HTML now usually lives in Storage (screen.html_url); inline html is
+      // still accepted for small/legacy captures. Require one of them.
+      if (!demoId || !(screen?.html || screen?.html_url)) {
+        return json({ error: 'demoId and screen.html or screen.html_url required' }, 400)
+      }
 
       // Append after the current last screen.
       const { count } = await client
@@ -48,12 +52,13 @@ serve(async (req) => {
         .insert({
           demo_id: demoId,
           label: screen.label ?? 'Screen',
-          html: screen.html,
+          html: screen.html ?? '',
+          html_url: screen.html_url ?? null,
           position: count ?? 0,
           base_url: screen.baseUrl ?? null,
           captured_at: screen.capturedAt ?? new Date().toISOString(),
         })
-        .select('id, label, position, base_url, captured_at')
+        .select('id, label, position, base_url, captured_at, html_url')
         .single()
       if (error) throw error
       return json({ ok: true, screen: data }, 200)
@@ -64,7 +69,7 @@ serve(async (req) => {
       if (!demoId) return json({ error: 'demoId required' }, 400)
       const { data, error } = await client
         .from('replica_screens')
-        .select('id, label, position, base_url, captured_at, edits')
+        .select('id, label, position, base_url, captured_at, edits, html_url')
         .eq('demo_id', demoId)
         .order('position', { ascending: true })
       if (error) throw error

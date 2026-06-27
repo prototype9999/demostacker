@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import { getDemo, updateDemo, errorMessage } from '@/lib/studio/demo-service'
-import { listScreens, getLinkmap, saveLinkmap, saveScreenEdits } from '@/lib/studio/replica-service'
+import { listScreens, getLinkmap, saveLinkmap, saveScreenEdits, loadScreenHtml } from '@/lib/studio/replica-service'
 import { instrumentReplicaHtml, type ScreenEdits, type ReplicaElementEdit } from '@/lib/studio/replica-instrument'
 import type { Demo, ReplicaScreen, ReplicaVariable } from '@/lib/studio/types'
 
@@ -39,6 +39,9 @@ export default function ReplicaEditor() {
   const [variables, setVariables] = useState<ReplicaVariable[]>([])
   const [editsByScreen, setEditsByScreen] = useState<Record<string, ScreenEdits>>({})
   const [activeId, setActiveId] = useState<string | null>(null)
+  // Captured HTML is fetched on demand (it can live in Storage, not on the row),
+  // keyed by screen id. `undefined` = not yet loaded, `''` = loaded but empty.
+  const [htmlByScreen, setHtmlByScreen] = useState<Record<string, string>>({})
   const [mode, setMode] = useState<EditMode>('content')
   const [selected, setSelected] = useState<Selected | null>(null)
   const [loading, setLoading] = useState(true)
@@ -70,16 +73,31 @@ export default function ReplicaEditor() {
   const activeScreen = screens.find((s) => s.id === activeId) ?? null
   const activeEdits = (activeId && editsByScreen[activeId]) || {}
   const selectedEdit: ReplicaElementEdit = (selected && activeEdits[selected.selector]) || {}
+  const activeHtml = (activeScreen && htmlByScreen[activeScreen.id]) ?? ''
+  const htmlLoading = !!activeScreen && htmlByScreen[activeScreen.id] === undefined
 
   const varMap = useMemo(() => Object.fromEntries(variables.map((v) => [v.id, v.value])), [variables])
 
-  // srcDoc is rebuilt only when the screen or mode changes; live edits go over
-  // postMessage to avoid reloading the iframe (and losing the selection).
-  const srcDoc = useMemo(() => {
-    if (!activeScreen) return ''
-    return instrumentReplicaHtml(activeScreen.html, { edits: activeEdits, variables: varMap, selectable: true })
+  // Fetch the active screen's HTML on demand (it may live in Storage rather than
+  // on the row) and cache it by screen id.
+  useEffect(() => {
+    if (!activeScreen || htmlByScreen[activeScreen.id] !== undefined) return
+    let cancelled = false
+    loadScreenHtml(activeScreen).then((html) => {
+      if (!cancelled) setHtmlByScreen((prev) => ({ ...prev, [activeScreen.id]: html }))
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeScreen?.id, mode])
+  }, [activeScreen?.id])
+
+  // srcDoc is rebuilt only when the screen, its loaded HTML, or the mode changes;
+  // live edits go over postMessage to avoid reloading the iframe (and losing the
+  // selection).
+  const srcDoc = useMemo(() => {
+    if (!activeScreen || !activeHtml) return ''
+    return instrumentReplicaHtml(activeHtml, { edits: activeEdits, variables: varMap, selectable: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeScreen?.id, activeHtml, mode])
 
   // Receive selection events from the instrumented iframe.
   useEffect(() => {
@@ -182,7 +200,7 @@ export default function ReplicaEditor() {
         </div>
         <iframe
           title={activeScreen.label}
-          srcDoc={instrumentReplicaHtml(activeScreen.html, { edits: activeEdits, variables: varMap, selectable: false })}
+          srcDoc={instrumentReplicaHtml(activeHtml, { edits: activeEdits, variables: varMap, selectable: false })}
           sandbox="allow-scripts"
           className="flex-1 w-full"
           style={{ border: 'none', background: '#fff' }}
@@ -270,6 +288,11 @@ export default function ReplicaEditor() {
                 <span style={{ width: 7, height: 7, borderRadius: 999, background: 'var(--primary)' }} />
                 {t('studio.rpLiveReplica')} · {modeLabel}
               </div>
+              {htmlLoading && (
+                <div className="absolute inset-0 z-10 grid place-items-center" style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+                  {t('common.loading')}
+                </div>
+              )}
               <div className="w-full overflow-hidden" style={{ maxWidth: 940, background: 'var(--panel)', borderRadius: 14, boxShadow: '0 24px 64px -22px rgba(20,33,61,0.4)', border: '1px solid var(--border)' }}>
                 <div className="flex items-center gap-2" style={{ padding: '11px 14px', borderBottom: '1px solid var(--border)', background: 'var(--surface)' }}>
                   <span style={{ width: 11, height: 11, borderRadius: 999, background: '#ef6a5e' }} />

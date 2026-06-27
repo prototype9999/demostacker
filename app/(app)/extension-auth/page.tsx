@@ -104,7 +104,9 @@ function ExtensionAuth() {
       anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
       demoId,
       appUrl: window.location.origin,
-      user: { email: user?.email, demoTitle },
+      // id is required by the extension to namespace Storage uploads under the
+      // user (the media bucket's RLS keys on the first path segment).
+      user: { id: user?.id, email: user?.email, demoTitle },
     }
     // The extension is MV3, so its service worker may be asleep. The first message
     // wakes it but can be lost ("Receiving end does not exist"), so retry with a

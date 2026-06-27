@@ -20,14 +20,31 @@ export async function captureScreen(label) {
   const screenId = `screen-${Date.now()}`
   clone.setAttribute('data-replica-screen', screenId)
 
+  const html = '<!DOCTYPE html>\n' + clone.outerHTML
+
+  // Last-resort guard. Captures stream to Storage in chunks, so the old 64 MiB
+  // message ceiling is gone — but the `media` bucket still has a per-file limit.
+  // Fail fast with a clear, actionable message instead of a doomed upload.
+  const bytes = new Blob([html]).size
+  if (bytes > MAX_SCREEN_BYTES) {
+    throw new Error(
+      `Screen too large (${Math.round(bytes / (1024 * 1024))} MB). ` +
+        'Try a smaller viewport or capturing fewer panels at once.',
+    )
+  }
+
   return {
     id: screenId,
     label,
-    html: '<!DOCTYPE html>\n' + clone.outerHTML,
+    html,
     capturedAt: new Date().toISOString(),
     baseUrl: location.href,
   }
 }
+
+// Just under the media bucket's 200 MB per-file limit (see the replica html-storage
+// migration); leaves headroom for the metadata round-trip.
+const MAX_SCREEN_BYTES = 190 * 1024 * 1024
 
 function waitForIdle() {
   return new Promise((resolve) => {

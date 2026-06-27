@@ -4,7 +4,11 @@
 
 import { urlToDataUri } from './net.js'
 
-const MAX_KB = 500
+// Per-image inline cap. The capture aims to reproduce the live app faithfully, and
+// the full HTML now lands in Supabase Storage (not a size-limited message/row), so
+// this is generous — only a runaway asset (e.g. a multi-MB hero/video poster) falls
+// back to the placeholder. Fonts and CSS url() assets are inlined uncapped elsewhere.
+const MAX_KB = 5000
 const PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
 export async function inlineAllAssets(clone) {
