@@ -127,7 +127,11 @@ function buildShimSource(baseUrl: string, idx: Record<string, IdxEntry>): string
     var abs = norm(u);
     var hit = IDX[method.toUpperCase()+' '+abs];
     if (!hit && method.toUpperCase()==='GET') { try { hit = byPath[new URL(abs).pathname]; } catch(e){} }
-    if (!hit) { MISS++; if (parent !== window) try { parent.postMessage({ type:'ds-live-miss', url: abs, count: MISS }, '*'); } catch(e){} }
+    if (!hit) {
+      MISS++;
+      try { console.warn('[ds-replay] MISS', method, abs); } catch(e){}
+      if (parent !== window) try { parent.postMessage({ type:'ds-live-miss', method: method, url: abs }, '*'); } catch(e){}
+    }
     return hit || null;
   }
   function bytes(e){ var bin = atob(e.b), a = new Uint8Array(bin.length); for (var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }
