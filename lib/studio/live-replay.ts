@@ -115,24 +115,36 @@ function buildShimSource(baseUrl: string, idx: Record<string, IdxEntry>): string
     'window.__DS_BASE=' + JSON.stringify(baseUrl) + ';' +
     'window.__DS_IDX=' + JSON.stringify(idx) + ';' +
     String.raw`(function(){
-  var BASE = window.__DS_BASE, IDX = window.__DS_IDX, MISS = 0;
+  var BASE = window.__DS_BASE, IDX = window.__DS_IDX, MISS = 0, HITS = 0;
   // Fallback map by GET pathname for volatile query strings / cache-busters.
   var byPath = {};
   Object.keys(IDX).forEach(function(k){
     if (k.indexOf('GET ') !== 0) return;
     try { var p = new URL(k.slice(4)).pathname; if (!byPath[p]) byPath[p] = IDX[k]; } catch(e){}
   });
+  try { console.log('[ds-replay] active; recorded entries=' + Object.keys(IDX).length + '; base=' + BASE + '; location=' + location.href); } catch(e){}
+  // Surface app errors — a blank replay with zero network misses usually means the
+  // app threw early (often reading window.location/storage the sandbox lacks).
+  window.addEventListener('error', function(ev){
+    try { console.error('[ds-replay] ERROR', ev.message, (ev.filename||'')+':'+(ev.lineno||'')); } catch(e){}
+    if (parent !== window) try { parent.postMessage({ type:'ds-live-error', message: String(ev.message || 'error') }, '*'); } catch(e){}
+  }, true);
+  window.addEventListener('unhandledrejection', function(ev){
+    var m = (ev && ev.reason && ev.reason.message) || (ev && ev.reason) || 'rejection';
+    try { console.error('[ds-replay] REJECTION', String(m)); } catch(e){}
+    if (parent !== window) try { parent.postMessage({ type:'ds-live-error', message: 'rejection: ' + String(m) }, '*'); } catch(e){}
+  });
+  setTimeout(function(){ try { console.log('[ds-replay] summary hits=' + HITS + ' misses=' + MISS); } catch(e){} }, 6000);
   function norm(u){ try { var s = new URL(u, BASE).href; var h = s.indexOf('#'); return h===-1?s:s.slice(0,h); } catch(e){ return String(u); } }
   function find(method, u){
     var abs = norm(u);
     var hit = IDX[method.toUpperCase()+' '+abs];
     if (!hit && method.toUpperCase()==='GET') { try { hit = byPath[new URL(abs).pathname]; } catch(e){} }
-    if (!hit) {
-      MISS++;
-      try { console.warn('[ds-replay] MISS', method, abs); } catch(e){}
-      if (parent !== window) try { parent.postMessage({ type:'ds-live-miss', method: method, url: abs }, '*'); } catch(e){}
-    }
-    return hit || null;
+    if (hit) { HITS++; return hit; }
+    MISS++;
+    try { console.warn('[ds-replay] MISS', method, abs); } catch(e){}
+    if (parent !== window) try { parent.postMessage({ type:'ds-live-miss', method: method, url: abs }, '*'); } catch(e){}
+    return null;
   }
   function bytes(e){ var bin = atob(e.b), a = new Uint8Array(bin.length); for (var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }
   function bodyOf(e){ return e.e==='b64' ? bytes(e) : e.b; }

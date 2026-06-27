@@ -27,9 +27,12 @@ export default function LiveReplay({ demoId, debug = false }: { demoId: string; 
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
-      if (e.data?.type !== 'ds-live-miss') return
-      const key = `${e.data.method || 'GET'} ${e.data.url}`
-      setMisses((prev) => (prev.includes(key) || prev.length > 300 ? prev : [...prev, key]))
+      let key: string | null = null
+      if (e.data?.type === 'ds-live-miss') key = `MISS ${e.data.method || 'GET'} ${e.data.url}`
+      else if (e.data?.type === 'ds-live-error') key = `ERROR ${e.data.message}`
+      if (!key) return
+      const k = key
+      setMisses((prev) => (prev.includes(k) || prev.length > 300 ? prev : [...prev, k]))
     }
     window.addEventListener('message', onMsg)
     return () => window.removeEventListener('message', onMsg)
