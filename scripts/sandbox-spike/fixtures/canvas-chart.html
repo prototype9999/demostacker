@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Canvas chart (failure-mode fixture)</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; margin: 24px; color: #14213D; }
+    canvas { border: 1px solid #d8dee9; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Quarterly Revenue</h1>
+  <!-- The chart values ("Q1 $4.2M" etc.) are painted onto a <canvas> by script.
+       Once scripts are stripped, the canvas is BLANK and those labels are gone —
+       not recoverable as editable text. This fixture exists to demonstrate that
+       known limitation empirically, not to pass. -->
+  <canvas id="chart" width="360" height="180"></canvas>
+  <script>
+    var ctx = document.getElementById('chart').getContext('2d');
+    var data = [['Q1', 4.2], ['Q2', 5.1], ['Q3', 3.8], ['Q4', 6.4]];
+    ctx.font = '13px system-ui';
+    data.forEach(function (d, i) {
+      var x = 20 + i * 84;
+      var h = d[1] * 22;
+      ctx.fillStyle = '#FA660F';
+      ctx.fillRect(x, 160 - h, 50, h);
+      ctx.fillStyle = '#14213D';
+      ctx.fillText(d[0] + ' $' + d[1] + 'M', x, 175);
+    });
+  </script>
+</body>
+</html>

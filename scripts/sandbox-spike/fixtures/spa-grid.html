@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!-- A CSP that forbids inline scripts. The serialiser must strip this, or the
+       injected runtime won't run in the clone. -->
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self'" />
+  <title>Sentinel-like data grid (SPA-rendered)</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; margin: 24px; color: #14213D; }
+    h1 { font-size: 20px; }
+    table { border-collapse: collapse; margin-top: 12px; }
+    th, td { border: 1px solid #d8dee9; padding: 6px 12px; text-align: left; }
+    th { background: #f3f5f8; }
+  </style>
+</head>
+<body>
+  <h1>Mosaic Sentinel — Pipeline</h1>
+  <div id="grid">Loading…</div>
+  <!-- This data does NOT exist in the raw HTML. An external same-origin bundle
+       (allowed by the strict CSP above) injects it into the DOM at runtime, like
+       a real SPA hydrating a grid. The serialiser captures the *rendered* DOM, so
+       the rows must survive offline after the script is stripped. -->
+  <script src="spa-grid.js"></script>
+</body>
+</html>

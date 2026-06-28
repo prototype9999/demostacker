@@ -8,8 +8,10 @@ export type DemoStatus = 'draft' | 'published'
  *   - `standard` — screenshots → clickable step walkthrough (the original path)
  *   - `video`    — Video Mix: clips + still frames with timeline callouts
  *   - `replica`  — Clone Mode: screenshots connected by clickable hotspots (free-roam prototype)
+ *   - `sandbox`  — Sandbox Mode (beta): live, editable self-contained HTML clone of a
+ *                  captured page. Additive; capture/editor/player surfaces are a follow-up.
  */
-export type DemoType = 'standard' | 'video' | 'replica'
+export type DemoType = 'standard' | 'video' | 'replica' | 'sandbox'
 
 /** A callout card attached to an on-screen element. */
 export interface ElementCard {
