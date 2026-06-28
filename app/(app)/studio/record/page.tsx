@@ -14,8 +14,8 @@ import { uploadScreenshot, uploadDemoVideo } from '@/lib/studio/storage'
 import { Icons } from '@/components/studio/content/icons'
 import type { DraftFrame, DemoStep, DemoType } from '@/lib/studio/types'
 
-// Placeholder Chrome Web Store listing — replaced once the Replica extension is
-// published (Part 8 of the Replica Mode spec: unlisted first).
+// Placeholder Chrome Web Store listing — replaced once the capture extension is
+// published (unlisted first).
 const EXTENSION_STORE_URL = 'https://chrome.google.com/webstore'
 
 type IconKey = keyof typeof Icons
@@ -126,24 +126,6 @@ export default function RecordPage() {
       setCreating(false)
     }
   }, [frames, user, router, t, mode])
-
-  // Replica Mode has no in-app capture — create an empty replica demo and open the
-  // editor, where the screen list waits for the browser extension to upload screens.
-  const createReplicaDemo = useCallback(async () => {
-    if (!supabase || !user) {
-      setError(t('studio.needAccount'))
-      return
-    }
-    setCreating(true)
-    setError(null)
-    try {
-      const demo = await createDemo(supabase, user, t('studio.untitled'), 'replica')
-      router.push(`/studio/edit?id=${demo.id}`)
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to create demo.'))
-      setCreating(false)
-    }
-  }, [user, router, t])
 
   const MODES: ModeMeta[] = [
     {
@@ -282,22 +264,21 @@ export default function RecordPage() {
             {t('studio.ndGetStarted')} · {modeName(mode)}
           </span>
           <h2 style={{ margin: '0 0 6px', fontSize: 21, fontWeight: 800, letterSpacing: '-0.02em' }}>
-            {mode === 'replica' ? t('studio.ndReplicaPromptTitle') : t('studio.ndStartTitle')}
+            {t('studio.ndStartTitle')}
           </h2>
           <p style={{ margin: '0 0 22px', fontSize: 14, lineHeight: 1.5, color: 'var(--text-muted)', maxWidth: 440 }}>{helper}</p>
 
-          {mode === 'replica' ? (
-            <div className="flex flex-col gap-3" style={{ maxWidth: 440 }}>
-              <a href={EXTENSION_STORE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={{ alignSelf: 'flex-start' }}>
-                <Icons.download size={15} /> {t('studio.ndInstallExtension')}
+          {mode === 'replica' && (
+            <div className="flex items-center gap-3 mb-4 p-3 rounded-lg" style={{ background: 'var(--surface)', border: '1px solid var(--border)', maxWidth: 440 }}>
+              <Icons.globe size={16} />
+              <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{t('studio.ndCloneCaptureNote')}</span>
+              <a href={EXTENSION_STORE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={{ marginLeft: 'auto', flexShrink: 0 }}>
+                <Icons.download size={14} /> {t('studio.ndInstallExtension')}
               </a>
-              <button type="button" className="btn btn-primary" style={{ alignSelf: 'flex-start' }} disabled={creating} onClick={createReplicaDemo}>
-                {creating ? t('common.loading') : t('studio.ndCreateReplica')}
-              </button>
-              {error && <span style={{ fontSize: 12, color: 'var(--rose)' }}>{error}</span>}
             </div>
-          ) : (
-            <>
+          )}
+
+          <>
               {!videoBlob && (
                 <div className="flex flex-wrap items-center gap-3">
                   <ScreenRecorder onRecorded={setVideoBlob} />
@@ -351,7 +332,6 @@ export default function RecordPage() {
                 </div>
               )}
             </>
-          )}
         </div>
 
         {/* Right: capabilities */}

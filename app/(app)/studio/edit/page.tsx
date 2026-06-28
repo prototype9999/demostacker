@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { getDemo, getDemoType, listDemos, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
 import VideoMixEditor from '@/components/studio/editor/VideoMixEditor'
-import ReplicaEditor from '@/components/studio/editor/ReplicaEditor'
 import { uploadElementMedia } from '@/lib/studio/storage'
 import { reflowSteps } from '@/lib/studio/sections'
 import { useOrg } from '@/lib/org-context'
@@ -358,7 +357,7 @@ function StandardEditor() {
           </button>
         </div>
         <div className="flex-1 min-h-0">
-          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} />
+          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} freeRoam={demo.demo_type === 'replica'} />
         </div>
       </div>
     )
@@ -481,6 +480,7 @@ function StandardEditor() {
               <PropertiesPanel
                 demo={demo}
                 step={activeStep}
+                steps={steps}
                 selectedElementId={selectedElementId}
                 onChangeStep={updateStep}
                 onSelectElement={setSelectedElementId}
@@ -498,9 +498,10 @@ function StandardEditor() {
   )
 }
 
-// Route to the editor surface that matches the demo's capture type. Standard demos
-// keep the original three-pane screenshot editor; Video Mix and Replica Mode render
-// their own surfaces (which adapt the same shell to clips and HTML clones).
+// Route to the editor surface that matches the demo's capture type. Standard and
+// Clone Mode (internal `replica`) share the screenshot editor — Clone differs only
+// by hotspot navigation targets + a free-roam preview; Video Mix renders its own
+// clip-and-timeline surface.
 function EditorDispatcher() {
   const { t } = useTranslation()
   const params = useSearchParams()
@@ -519,7 +520,6 @@ function EditorDispatcher() {
     return <div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</div>
   }
   if (type === 'video') return <VideoMixEditor />
-  if (type === 'replica') return <ReplicaEditor />
   return <StandardEditor />
 }
 

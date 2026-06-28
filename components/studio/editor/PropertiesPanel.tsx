@@ -18,6 +18,7 @@ const TYPE_MAP: Record<string, ElementType> = { hotspot: 'hotspot', tooltip: 'to
 export default function PropertiesPanel({
   demo,
   step,
+  steps,
   selectedElementId,
   onChangeStep,
   onSelectElement,
@@ -26,6 +27,8 @@ export default function PropertiesPanel({
 }: {
   demo: Demo
   step: DemoStep | undefined
+  /** All steps in the demo — used by Clone Mode's "Navigate to screen" picker. */
+  steps?: DemoStep[]
   selectedElementId: string | null
   onChangeStep: (step: DemoStep) => void
   onSelectElement: (id: string | null) => void
@@ -33,6 +36,8 @@ export default function PropertiesPanel({
   onUploadMedia?: (file: File) => Promise<string>
 }) {
   const { t } = useTranslation()
+  // Clone Mode (internal `replica`): hotspots connect screens via a target step.
+  const clone = demo.demo_type === 'replica'
   const element = step?.hotspots.find((h) => h.id === selectedElementId)
   const kind = element ? elementKind(element) : null
   const isRegion = kind === 'hotspot' || kind === 'tooltip'
@@ -204,8 +209,25 @@ export default function PropertiesPanel({
 
       {/* Interaction (region only) */}
       {isRegion && (
-        <Section title={t('studio.propInteraction')} icon="⟳">
-          {element && (
+        <Section title={t('studio.propInteraction')} icon="⟳" defaultOpen={clone}>
+          {element && clone && (
+            <Field label={t('studio.navigateToScreen')}>
+              <select
+                className={inputCls}
+                style={inputStyle}
+                value={element.target ?? ''}
+                onChange={(e) => updateElement({ target: e.target.value || undefined })}
+              >
+                <option value="">{t('studio.navigateNone')}</option>
+                {(steps ?? []).map((s, i) => (
+                  <option key={s.id} value={s.id} disabled={s.id === step?.id}>
+                    {`${i + 1}. ${s.title || t('studio.untitledScreen', { n: i + 1 })}`}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          {element && !clone && (
             <Toggle label={t('studio.clickToAdvance')} checked={element.clickAdvance ?? false} onChange={(v) => updateElement({ clickAdvance: v })} />
           )}
         </Section>

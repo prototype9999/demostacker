@@ -45,6 +45,9 @@ interface ElementBase {
   card?: ElementCard
   /** Clicking the element advances to the next step. */
   clickAdvance?: boolean
+  /** Clone Mode: clicking the element jumps to this step id (free-roam navigation).
+   *  Takes precedence over `clickAdvance` in the free-roam player. */
+  target?: string
 }
 
 export type ElementType = 'hotspot' | 'tooltip' | 'mediaModal' | 'textModal' | 'leadForm'

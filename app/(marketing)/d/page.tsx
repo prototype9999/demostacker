@@ -7,7 +7,6 @@ import { supabase } from '@/lib/supabase'
 import { getDemoByToken } from '@/lib/studio/demo-service'
 import type { DemoWithSteps } from '@/lib/studio/types'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
-import ReplicaSandbox from '@/components/studio/player/ReplicaSandbox'
 
 // Public, unauthenticated share player. Static page that reads ?token= and
 // fetches a PUBLISHED demo via the anon client (allowed by public-read RLS).
@@ -48,11 +47,15 @@ function SharedDemo() {
         <span className="text-white font-semibold">{demo.title}</span>
       </header>
       <div className="flex-1 min-h-0">
-        {demo.demo_type === 'replica' ? (
-          <ReplicaSandbox demoId={demo.id} />
-        ) : (
-          <DemoPlayer steps={demo.steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} />
-        )}
+        <DemoPlayer
+          steps={demo.steps}
+          title={demo.title}
+          intro={demo.intro}
+          outro={demo.outro}
+          sections={demo.sections}
+          tour={demo.tour}
+          freeRoam={demo.demo_type === 'replica'}
+        />
       </div>
     </div>
   )

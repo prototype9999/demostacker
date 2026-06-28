@@ -62,15 +62,18 @@ export function BeaconDot({ accent, style }: { accent: string; style: 'pulse' | 
 // Region highlight (hotspot / tooltip): a softly-pulsing rounded frame that draws
 // the viewer's attention to an on-screen area, with a styled beacon dot at the
 // corner. Modal element types render via ModalView instead.
-export function Beacon({ element, onAdvance }: { element: StepElement; onAdvance: () => void }) {
+export function Beacon({ element, onAdvance, onNavigate }: { element: StepElement; onAdvance: () => void; onNavigate?: (target: string) => void }) {
   if (!isRegionElement(element)) return null
-  const clickable = element.clickAdvance
+  // Free-roam (Clone Mode): a target jumps to that step; otherwise fall back to
+  // the linear click-to-advance behaviour.
+  const onClick = element.target && onNavigate ? () => onNavigate(element.target!) : element.clickAdvance ? onAdvance : undefined
+  const clickable = !!onClick
   const accent = element.color || '#FA7A05'
   const style = element.beaconStyle ?? 'pulse'
   return (
     <div
       className="absolute"
-      onClick={clickable ? onAdvance : undefined}
+      onClick={onClick}
       style={{
         left: `${element.x * 100}%`,
         top: `${element.y * 100}%`,
