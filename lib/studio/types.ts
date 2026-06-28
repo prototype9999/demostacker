@@ -232,40 +232,6 @@ export interface DemoStep {
   callouts?: VideoCallout[]
 }
 
-/** A Personalize variable: one value swapped once, reused across replica screens. */
-export interface ReplicaVariable {
-  id: string
-  name: string
-  kind: 'text' | 'image'
-  value: string
-  /** How many elements across all screens are bound to it (display only). */
-  places?: number
-}
-
-/** A captured Replica Mode screen (one self-contained HTML page). */
-export interface ReplicaScreen {
-  id: string
-  demo_id: string
-  label: string
-  /** Inline HTML (legacy / small captures). Empty when the HTML lives in Storage. */
-  html: string
-  /** Public Storage URL of the captured HTML, when stored as an object. */
-  html_url?: string | null
-  position: number
-  base_url?: string | null
-  captured_at: string
-  /** Content/guide/mask edits keyed by element selector. */
-  edits?: Record<string, unknown>
-}
-
-/** Per-demo Replica link map (click → target screen) + Personalize variables. */
-export interface ReplicaLinkmap {
-  demo_id: string
-  /** `{ screenId: { selector: targetScreenId } }` */
-  map: Record<string, Record<string, string>>
-  variables: ReplicaVariable[]
-}
-
 export interface Demo {
   id: string
   user_id: string
