@@ -70,9 +70,11 @@ function ExtensionAuth() {
       if (data.user) {
         listDemos(supabase!, data.user)
           .then((all) => {
-            const replicas = all.filter((d) => d.demo_type === 'replica')
-            setDemos(replicas)
-            if (!presetDemo && replicas[0]) setDemoId(replicas[0].id)
+            // The extension captures screenshots into demo_steps, which feeds both
+            // Clone Mode (replica) and Video Mix demos.
+            const capturable = all.filter((d) => d.demo_type === 'replica' || d.demo_type === 'video')
+            setDemos(capturable)
+            if (!presetDemo && capturable[0]) setDemoId(capturable[0].id)
           })
           .finally(() => setLoading(false))
       } else {

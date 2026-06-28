@@ -1,415 +1,10 @@
 "use strict";
 (() => {
-  // src/capture/net.js
-  var FETCH_TIMEOUT_MS = 8e3;
-  var ASSET_TIMEOUT_MS = 5e3;
-  function createBudget({ deadlineMs = 2e4, maxFailures = 400 } = {}) {
-    const ctrl = new AbortController();
-    const deadline = Date.now() + deadlineMs;
-    let failures = 0;
-    const budget = {
-      cache: /* @__PURE__ */ new Map(),
-      blown: false,
-      get signal() {
-        return ctrl.signal;
-      },
-      trip() {
-        if (budget.blown) return;
-        budget.blown = true;
-        try {
-          ctrl.abort();
-        } catch {
-        }
-      },
-      /** True once the deadline passed or too many fetches failed. Trips the budget. */
-      expired() {
-        if (!budget.blown && (Date.now() > deadline || failures >= maxFailures)) budget.trip();
-        return budget.blown;
-      },
-      noteFailure() {
-        if (++failures >= maxFailures) budget.trip();
-      }
-    };
-    return budget;
-  }
-  async function pooled(items, limit, worker) {
-    const queue = items.slice();
-    const n = Math.max(1, Math.min(limit, queue.length));
-    const runners = Array.from({ length: n }, async () => {
-      while (queue.length) await worker(queue.shift());
-    });
-    await Promise.all(runners);
-  }
-  async function fetchWithFallback(url, budget) {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
-    const link = budget && linkAbort(budget.signal, ctrl);
-    try {
-      const r = await fetch(url, { signal: ctrl.signal });
-      if (r.ok) return await r.text();
-      throw new Error(`HTTP ${r.status}`);
-    } catch {
-      return new Promise((resolve, reject) => {
-        const bridgeTimer = setTimeout(
-          () => reject(new Error("Background fetch timed out")),
-          FETCH_TIMEOUT_MS
-        );
-        chrome.runtime.sendMessage({ type: "FETCH_URL", url }, (resp) => {
-          clearTimeout(bridgeTimer);
-          if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
-          else if (resp?.ok) resolve(resp.text);
-          else reject(new Error(resp?.error || "Background fetch failed"));
-        });
-      });
-    } finally {
-      clearTimeout(t);
-      if (link) link();
-    }
-  }
-  function inlineAsset(url, budget, maxKB = Infinity) {
-    if (budget.expired()) return Promise.resolve(null);
-    const cached = budget.cache.get(url);
-    if (cached) return cached;
-    const p = urlToDataUri(url, maxKB, budget.signal).catch(() => {
-      budget.noteFailure();
-      return null;
-    });
-    budget.cache.set(url, p);
-    return p;
-  }
-  async function urlToDataUri(url, maxKB = Infinity, signal) {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), ASSET_TIMEOUT_MS);
-    const link = signal && linkAbort(signal, ctrl);
-    let sameOrigin = false;
-    try {
-      sameOrigin = new URL(url, location.href).origin === location.origin;
-    } catch {
-    }
-    let r;
-    try {
-      r = await fetch(url, { signal: ctrl.signal, credentials: sameOrigin ? "include" : "omit" });
-    } finally {
-      clearTimeout(t);
-      if (link) link();
-    }
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const blob = await r.blob();
-    if (blob.size > maxKB * 1024) throw new Error("Too large");
-    return blobToDataUri(blob);
-  }
-  function blobToDataUri(blob) {
-    return new Promise((res, rej) => {
-      const reader = new FileReader();
-      reader.onload = () => res(reader.result);
-      reader.onerror = rej;
-      reader.readAsDataURL(blob);
-    });
-  }
-  function linkAbort(parent, child) {
-    if (parent.aborted) {
-      child.abort();
-      return null;
-    }
-    const onAbort = () => child.abort();
-    parent.addEventListener("abort", onAbort, { once: true });
-    return () => parent.removeEventListener("abort", onAbort);
-  }
-
-  // src/capture/css-inliner.js
-  var CONCURRENCY = 6;
-  async function inlineAllCSS(clone, budget) {
-    const rawBlocks = [];
-    for (const link of Array.from(clone.querySelectorAll('link[rel="stylesheet"]'))) {
-      if (!link.href) {
-        continue;
-      }
-      if (!budget.expired()) {
-        try {
-          rawBlocks.push({ css: await fetchWithFallback(link.href, budget), baseUrl: link.href });
-        } catch (e) {
-          console.warn(`[replica] Stylesheet failed: ${link.href}`, e.message);
-        }
-      }
-      link.remove();
-    }
-    for (const tag of Array.from(clone.querySelectorAll("style"))) {
-      rawBlocks.push({ css: tag.textContent, baseUrl: document.baseURI || location.href });
-      tag.remove();
-    }
-    const processedBlocks = await Promise.all(
-      rawBlocks.map(({ css, baseUrl }) => processUrlRefs(css, baseUrl, budget))
-    );
-    const pseudoCSS = extractPseudoElements();
-    const style = document.createElement("style");
-    style.id = "replica-captured-styles";
-    style.textContent = processedBlocks.join("\n\n") + "\n\n" + pseudoCSS;
-    clone.querySelector("head")?.prepend(style);
-  }
-  async function processUrlRefs(css, baseUrl, budget) {
-    const URL_REGEX = /url\(['"]?([^'")]+)['"]?\)/g;
-    const hits = [];
-    let match;
-    while ((match = URL_REGEX.exec(css)) !== null) {
-      const raw = match[1].trim();
-      if (raw.startsWith("data:")) continue;
-      if (raw.startsWith("#") || raw.startsWith("%23")) continue;
-      try {
-        const resolved = new URL(raw, baseUrl);
-        resolved.hash = "";
-        hits.push({ original: match[0], url: resolved.href });
-      } catch {
-      }
-    }
-    const replacements = [];
-    let failures = 0;
-    await pooled(hits, CONCURRENCY, async ({ original, url }) => {
-      const dataUri = await inlineAsset(url, budget);
-      if (dataUri) replacements.push([original, `url('${dataUri}')`]);
-      else failures++;
-    });
-    for (const [original, next] of replacements) css = css.replace(original, next);
-    if (failures) {
-      console.debug(`[replica] ${failures} url() asset(s) could not be inlined`);
-    }
-    return css;
-  }
-  function extractPseudoElements() {
-    const rules = [];
-    let n = 0;
-    const all = document.querySelectorAll("*");
-    const targets = all.length > 500 ? document.querySelectorAll(":is([class], [id])") : all;
-    targets.forEach((el) => {
-      for (const pseudo of ["::before", "::after"]) {
-        const cs = getComputedStyle(el, pseudo);
-        if (!cs.content || cs.content === "none" || cs.content === '""') continue;
-        const id = `r-${n++}`;
-        el.setAttribute("data-replica-id", id);
-        const props = [
-          "content",
-          "display",
-          "position",
-          "width",
-          "height",
-          "background",
-          "background-color",
-          "color",
-          "font-size",
-          "font-family",
-          "font-weight",
-          "border",
-          "padding",
-          "margin",
-          "top",
-          "right",
-          "bottom",
-          "left",
-          "transform",
-          "opacity",
-          "z-index"
-        ];
-        const decl = props.map((p) => `${p}: ${cs.getPropertyValue(p)}`).filter((d) => !d.endsWith(": ")).join("; ");
-        rules.push(`[data-replica-id="${id}"]${pseudo} { ${decl} }`);
-      }
-    });
-    return rules.join("\n");
-  }
-
-  // src/capture/asset-inliner.js
-  var MAX_KB = 5e3;
-  var CONCURRENCY2 = 6;
-  var PLACEHOLDER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-  async function inlineAllAssets(clone, budget) {
-    await Promise.all([inlineImages(clone, budget), inlineSvgImages(clone, budget)]);
-    await inlineCanvas(clone);
-  }
-  async function inlineImages(clone, budget) {
-    const liveImgs = Array.from(document.querySelectorAll("img"));
-    const clonedImgs = Array.from(clone.querySelectorAll("img"));
-    const jobs = [];
-    clonedImgs.forEach((img, i) => {
-      if (!img.getAttribute("src") || img.src.startsWith("data:")) return;
-      jobs.push({ img, live: liveImgs[i] });
-    });
-    await pooled(jobs, CONCURRENCY2, async ({ img, live }) => {
-      const drawn = drawImageToDataUri(live);
-      if (drawn) {
-        img.src = drawn;
-        return;
-      }
-      const dataUri = await inlineAsset(img.src, budget, MAX_KB);
-      if (dataUri) {
-        img.src = dataUri;
-      } else {
-        img.src = PLACEHOLDER;
-        img.setAttribute("data-replica-failed", "true");
-      }
-    });
-  }
-  function drawImageToDataUri(live) {
-    if (!live || !live.complete || !live.naturalWidth) return null;
-    try {
-      const canvas = document.createElement("canvas");
-      canvas.width = live.naturalWidth;
-      canvas.height = live.naturalHeight;
-      canvas.getContext("2d").drawImage(live, 0, 0);
-      return canvas.toDataURL("image/png");
-    } catch {
-      return null;
-    }
-  }
-  async function inlineCanvas(clone) {
-    const live = Array.from(document.querySelectorAll("canvas"));
-    const cloned = Array.from(clone.querySelectorAll("canvas"));
-    live.forEach((c, i) => {
-      if (!cloned[i]) return;
-      try {
-        const img = document.createElement("img");
-        img.src = c.toDataURL("image/png");
-        img.width = c.width;
-        img.height = c.height;
-        cloned[i].replaceWith(img);
-      } catch {
-        console.warn("[replica] Canvas tainted \u2014 skipping");
-      }
-    });
-  }
-  async function inlineSvgImages(clone, budget) {
-    const imgs = Array.from(clone.querySelectorAll("svg image")).filter((img) => {
-      const href = img.getAttribute("href") || img.getAttribute("xlink:href");
-      return href && !href.startsWith("data:");
-    });
-    await pooled(imgs, CONCURRENCY2, async (img) => {
-      const href = img.getAttribute("href") || img.getAttribute("xlink:href");
-      let url;
-      try {
-        url = new URL(href, location.href).href;
-      } catch {
-        return;
-      }
-      const dataUri = await inlineAsset(url, budget);
-      if (dataUri) {
-        img.setAttribute("href", dataUri);
-        img.removeAttribute("xlink:href");
-      }
-    });
-  }
-
-  // src/capture/script-stripper.js
-  function stripScripts(clone) {
-    clone.querySelectorAll("script").forEach((el) => el.remove());
-    clone.querySelectorAll('link[rel="manifest"]').forEach((el) => el.remove());
-    clone.querySelectorAll('meta[http-equiv="refresh"]').forEach((el) => el.remove());
-    clone.querySelectorAll("iframe").forEach((el) => el.remove());
-    const events = [
-      "onclick",
-      "ondblclick",
-      "onmouseover",
-      "onmouseout",
-      "onmousedown",
-      "onmouseup",
-      "onfocus",
-      "onblur",
-      "onchange",
-      "onsubmit",
-      "onreset",
-      "onkeydown",
-      "onkeyup",
-      "onkeypress",
-      "onload",
-      "onerror",
-      "onscroll"
-    ];
-    clone.querySelectorAll("*").forEach((el) => events.forEach((a) => el.removeAttribute(a)));
-    clone.querySelectorAll("form").forEach((f) => {
-      f.setAttribute("action", "#");
-      f.setAttribute("method", "get");
-      f.setAttribute("onsubmit", "return false");
-    });
-  }
-
-  // src/capture/demo-runtime.js
-  var RUNTIME_SRC = `(async function initReplicaRuntime() {
-  let linkmap;
-  try {
-    linkmap = await fetch('./linkmap.json').then(r => r.json());
-  } catch { return; } // static mode \u2014 no navigation
-
-  const screenId = document.documentElement.getAttribute('data-replica-screen');
-  const links = (linkmap[screenId]) || {};
-
-  Object.entries(links).forEach(([selector, target]) => {
-    document.querySelectorAll(selector).forEach(el => {
-      el.style.cursor = 'pointer';
-      el.setAttribute('data-replica-link', target);
-      el.addEventListener('click', e => {
-        e.preventDefault();
-        e.stopPropagation();
-        window.location.href = target + '.html';
-      });
-    });
-  });
-
-  // Hold Ctrl to highlight every wired element (handy during a live sales demo).
-  const highlight = on => document.querySelectorAll('[data-replica-link]').forEach(el => {
-    el.style.outline = on ? '2px solid #0066ff' : '';
-    el.style.outlineOffset = on ? '2px' : '';
-  });
-  document.addEventListener('keydown', e => e.key === 'Control' && highlight(true));
-  document.addEventListener('keyup',   e => e.key === 'Control' && highlight(false));
-})();`;
-  function injectDemoRuntime(clone) {
-    const script = document.createElement("script");
-    script.id = "replica-demo-runtime";
-    script.textContent = RUNTIME_SRC;
-    clone.querySelector("body")?.appendChild(script);
-  }
-
-  // src/capture/serialiser.js
-  async function captureScreen(label) {
-    await waitForIdle();
-    const clone = document.documentElement.cloneNode(true);
-    const budget = createBudget();
-    await inlineAllCSS(clone, budget);
-    await inlineAllAssets(clone, budget);
-    stripScripts(clone);
-    injectDemoRuntime(clone);
-    const screenId = `screen-${Date.now()}`;
-    clone.setAttribute("data-replica-screen", screenId);
-    const html = "<!DOCTYPE html>\n" + clone.outerHTML;
-    const bytes = new Blob([html]).size;
-    if (bytes > MAX_SCREEN_BYTES) {
-      throw new Error(
-        `Screen too large (${Math.round(bytes / (1024 * 1024))} MB). Try a smaller viewport or capturing fewer panels at once.`
-      );
-    }
-    return {
-      id: screenId,
-      label,
-      html,
-      capturedAt: (/* @__PURE__ */ new Date()).toISOString(),
-      baseUrl: location.href,
-      // True when the network budget tripped — the replica is likely missing
-      // styling, so the caller may prefer a screenshot of this screen instead.
-      budgetBlown: budget.blown
-    };
-  }
-  var MAX_SCREEN_BYTES = 190 * 1024 * 1024;
-  function waitForIdle() {
-    return new Promise((resolve) => {
-      if (document.readyState === "complete") {
-        setTimeout(resolve, 500);
-      } else {
-        window.addEventListener("load", () => setTimeout(resolve, 500));
-      }
-    });
-  }
-
   // src/capture/screenshot.js
   var BAND_DELAY_MS = 350;
   var MAX_BANDS = 20;
-  var JPEG_QUALITY = 0.85;
-  async function captureScreenshotScreen(label) {
+  var MAX_IMAGE_BYTES = 40 * 1024 * 1024;
+  async function captureScreenshotStep(label) {
     const dpr = window.devicePixelRatio || 1;
     const viewportH = window.innerHeight;
     const viewportW = window.innerWidth;
@@ -427,24 +22,24 @@
       docEl.scrollTop = targetY;
       await raf();
       await delay(BAND_DELAY_MS);
-      const dataUrl = await requestShot();
-      if (!dataUrl) break;
-      const bmp = await loadImage(dataUrl);
+      const dataUrl2 = await requestShot();
+      if (!dataUrl2) break;
+      const bmp = await loadImage(dataUrl2);
       ctx.drawImage(bmp, 0, Math.round(docEl.scrollTop * dpr));
       captured++;
     }
     docEl.scrollTop = startY;
     if (!captured) throw new Error("Screenshot capture failed");
-    const img = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
-    const html = buildScreenshotHtml(img);
-    const bytes = new Blob([html]).size;
-    if (bytes > MAX_SCREEN_BYTES) {
-      throw new Error(`Screenshot too large (${Math.round(bytes / (1024 * 1024))} MB).`);
+    const dataUrl = canvas.toDataURL("image/png");
+    if (dataUrl.length * 0.75 > MAX_IMAGE_BYTES) {
+      throw new Error("Screenshot too large \u2014 try a smaller capture size.");
     }
     return {
-      id: `screen-${Date.now()}`,
+      id: crypto.randomUUID(),
       label,
-      html,
+      dataUrl,
+      width: canvas.width,
+      height: canvas.height,
       capturedAt: (/* @__PURE__ */ new Date()).toISOString(),
       baseUrl: location.href
     };
@@ -456,10 +51,6 @@
         else resolve(resp.dataUrl);
       });
     });
-  }
-  function buildScreenshotHtml(dataUrl) {
-    return `<!DOCTYPE html>
-<html lang="en" data-replica-kind="screenshot"><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#fff}img{display:block;width:100%;height:auto}</style></head><body><img src="${dataUrl}" alt="Captured screen"></body></html>`;
   }
   function raf() {
     return new Promise((r) => requestAnimationFrame(() => r()));
@@ -476,25 +67,10 @@
     });
   }
 
-  // src/capture/fallback.js
-  async function captureScreenWithFallback(label) {
-    try {
-      const screen = await captureScreen(label);
-      if (!screen.budgetBlown) return { screen, mode: "replica" };
-      try {
-        return { screen: await captureScreenshotScreen(label), mode: "screenshot" };
-      } catch {
-        return { screen, mode: "replica" };
-      }
-    } catch {
-      return { screen: await captureScreenshotScreen(label), mode: "screenshot" };
-    }
-  }
-
   // src/upload.js
   var CHUNK = 24 * 1024 * 1024;
   var UPLOAD_TIMEOUT_MS = 12e4;
-  function uploadScreen(screen) {
+  function uploadStep(step) {
     return new Promise((resolve) => {
       let settled = false;
       const finish = (res) => {
@@ -510,7 +86,7 @@
       const guard = setTimeout(() => finish({ ok: false, error: "Upload timed out" }), UPLOAD_TIMEOUT_MS);
       let port;
       try {
-        port = chrome.runtime.connect({ name: "upload-screen" });
+        port = chrome.runtime.connect({ name: "upload-step" });
       } catch (e) {
         finish({ ok: false, error: e.message });
         return;
@@ -521,12 +97,12 @@
       port.onDisconnect.addListener(() => {
         finish({ ok: false, error: chrome.runtime.lastError?.message || "Upload connection closed" });
       });
-      const { html, ...meta } = screen;
-      const total = Math.ceil(html.length / CHUNK);
+      const { dataUrl, ...meta } = step;
+      const total = Math.ceil(dataUrl.length / CHUNK);
       try {
-        port.postMessage({ kind: "meta", screen: meta, total });
-        for (let i = 0, n = 0; i < html.length; i += CHUNK, n++) {
-          port.postMessage({ kind: "chunk", index: n, data: html.slice(i, i + CHUNK) });
+        port.postMessage({ kind: "meta", step: meta, total });
+        for (let i = 0, n = 0; i < dataUrl.length; i += CHUNK, n++) {
+          port.postMessage({ kind: "chunk", index: n, data: dataUrl.slice(i, i + CHUNK) });
         }
         port.postMessage({ kind: "end" });
       } catch (e) {
@@ -602,12 +178,12 @@
       $("cap").disabled = true;
       setStatus("Capturing\u2026");
       try {
-        const { screen, mode } = await captureScreenWithFallback(document.title || location.hostname || "Screen");
+        const step = await captureScreenshotStep(document.title || location.hostname || "Screen");
         setStatus("Uploading\u2026");
-        const res = await uploadScreen(screen);
+        const res = await uploadStep(step);
         $("cap").disabled = false;
         if (res.ok) {
-          setStatus(mode === "screenshot" ? "Captured (image) \u2713" : "Captured \u2713");
+          setStatus("Captured \u2713");
           refreshCount();
         } else setStatus(res.error || "Failed");
       } catch (e) {
@@ -651,7 +227,7 @@
     initRecorderBar();
     chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       if (msg.type === "CAPTURE_SCREEN") {
-        captureScreenWithFallback(msg.label).then(({ screen }) => uploadScreen(screen)).then((result) => respond(result)).catch((e) => respond({ ok: false, error: e.message }));
+        captureScreenshotStep(msg.label).then((step) => uploadStep(step)).then((result) => respond(result)).catch((e) => respond({ ok: false, error: e.message }));
         return true;
       }
       return void 0;

@@ -1,10 +1,10 @@
 // Esbuild entry point for the content script. Listens for the capture trigger
-// from the popup, runs the pipeline, and hands the screen to the background
-// service worker for upload to DemoStacker.
+// from the popup, grabs a full-page screenshot, and hands it to the background
+// service worker for upload as a DemoStacker `demo_steps` row.
 
-import { captureScreenWithFallback } from './capture/fallback.js'
+import { captureScreenshotStep } from './capture/screenshot.js'
 import { initRecorderBar } from './recorder-bar.js'
-import { uploadScreen } from './upload.js'
+import { uploadStep } from './upload.js'
 
 // The popup injects this script on demand (chrome.scripting) so a recording
 // session can start in a tab that was already open before the extension loaded —
@@ -39,8 +39,8 @@ initRecorderBar()
 
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (msg.type === 'CAPTURE_SCREEN') {
-    captureScreenWithFallback(msg.label)
-      .then(({ screen }) => uploadScreen(screen))
+    captureScreenshotStep(msg.label)
+      .then((step) => uploadStep(step))
       .then((result) => respond(result))
       .catch((e) => respond({ ok: false, error: e.message }))
     return true // async

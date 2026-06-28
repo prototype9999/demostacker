@@ -93,6 +93,34 @@ $('resize-preset').addEventListener('change', () => {
   chrome.storage.local.set({ resizePreset: $('resize-preset').value })
 })
 
+// Create a new demo (name + type) from the extension, then drop straight into a
+// recording session for it (Storylane-style "record new demo").
+$('create-demo-btn').addEventListener('click', async () => {
+  const name = $('new-demo-name').value.trim()
+  const demoType = $('new-demo-type').value
+  $('create-demo-btn').disabled = true
+  setCreateStatus('Creating…', false)
+  chrome.runtime.sendMessage({ type: 'CREATE_DEMO', name, demoType }, async (resp) => {
+    $('create-demo-btn').disabled = false
+    if (chrome.runtime.lastError || !resp?.ok) {
+      setCreateStatus(resp?.error || chrome.runtime.lastError?.message || 'Could not create demo', true)
+      return
+    }
+    setCreateStatus('Created ✓', false)
+    $('new-demo-name').value = ''
+    await applyResize()
+    await chrome.storage.local.set({ recording: true, sessionScreens: [] })
+    await injectContentScript()
+    window.close()
+  })
+})
+
+function setCreateStatus(msg, isError) {
+  const el = $('create-status')
+  el.textContent = msg
+  el.className = `status ${isError ? 'error' : ''}`
+}
+
 // Capture the active tab's current screen.
 $('capture-btn').addEventListener('click', async () => {
   const label = $('screen-label').value.trim() || 'Screen'
