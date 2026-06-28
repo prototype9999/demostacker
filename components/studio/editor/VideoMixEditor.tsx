@@ -6,8 +6,11 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import { getDemo, replaceSteps, updateDemo, errorMessage } from '@/lib/studio/demo-service'
-import type { Demo, DemoStep, MediaKind, VideoCallout } from '@/lib/studio/types'
+import type { Demo, DemoStep, MediaKind, VideoCallout, StepElement } from '@/lib/studio/types'
+import { defaultZoomRegion } from '@/lib/studio/types'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
+import StepCanvas from '@/components/studio/editor/StepCanvas'
+import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
 
 // ── time helpers ─────────────────────────────────────────────────────────────
 const SPEEDS = [0.5, 1, 1.5, 2, 4]
@@ -47,6 +50,10 @@ export default function VideoMixEditor() {
   const [steps, setSteps] = useState<DemoStep[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const [selectedCalloutId, setSelectedCalloutId] = useState<string | null>(null)
+  // Coordinate-overlay authoring (hotspot/tooltip/zoom) on still frames — the same
+  // surface Standard demos use, so Video Mix stills can carry the same overlays.
+  const [tool, setTool] = useState<EditorTool>('select')
+  const [selectedElementId, setSelectedElementId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
@@ -139,6 +146,63 @@ export default function VideoMixEditor() {
     [updateStep],
   )
 
+  // StepCanvas hands back the whole step (it mutates hotspots/zoom immutably).
+  const replaceActiveStep = useCallback(
+    (next: DemoStep) => {
+      setSteps((prev) => prev.map((s, i) => (i === activeIndex ? next : s)))
+      setDirty(true)
+    },
+    [activeIndex],
+  )
+
+  const insertModal = useCallback(
+    (type: 'mediaModal' | 'textModal') => {
+      if (!activeStep) return
+      const el: StepElement = {
+        type,
+        id: crypto.randomUUID(),
+        x: 0.2, y: 0.18, w: 0.6, h: 0.64,
+        color: '#FA7A05',
+        modal: { title: '', body: '', button: t('studio.done') },
+        ...(type === 'mediaModal' ? { media: { kind: 'image', fill: 100 } } : {}),
+      }
+      replaceActiveStep({ ...activeStep, hotspots: [...activeStep.hotspots, el] })
+      setSelectedElementId(el.id)
+    },
+    [activeStep, replaceActiveStep, t],
+  )
+
+  const pickTool = useCallback(
+    (tl: EditorTool) => {
+      if (tl === 'text') { insertModal('textModal'); setTool('select'); return }
+      if (tl === 'media') { insertModal('mediaModal'); setTool('select'); return }
+      setSelectedElementId(null)
+      setTool(tl)
+    },
+    [insertModal],
+  )
+
+  const toggleZoom = useCallback(() => {
+    if (!activeStep) return
+    const prev = activeStep.zoom ?? { enabled: false }
+    const enabled = !(prev.enabled ?? false)
+    const region = enabled && !prev.region ? defaultZoomRegion() : prev.region
+    replaceActiveStep({ ...activeStep, zoom: { ...prev, enabled, region } })
+  }, [activeStep, replaceActiveStep])
+
+  const deleteElementById = useCallback(
+    (elId: string) => {
+      if (!activeStep) return
+      replaceActiveStep({ ...activeStep, hotspots: activeStep.hotspots.filter((h) => h.id !== elId) })
+      setSelectedElementId((cur) => (cur === elId ? null : cur))
+    },
+    [activeStep, replaceActiveStep],
+  )
+
+  const deleteSelectedEl = useCallback(() => {
+    if (selectedElementId) deleteElementById(selectedElementId)
+  }, [selectedElementId, deleteElementById])
+
   const patchClip = useCallback(
     (p: Record<string, unknown>) => updateStep({ clip: { ...(activeStep?.clip ?? {}), ...p } }),
     [activeStep, updateStep],
@@ -179,6 +243,8 @@ export default function VideoMixEditor() {
   const selectStep = useCallback((i: number) => {
     setActiveIndex(i)
     setSelectedCalloutId(null)
+    setSelectedElementId(null)
+    setTool('select')
   }, [])
 
   const save = useCallback(async () => {
@@ -314,10 +380,36 @@ export default function VideoMixEditor() {
         {/* Center: canvas + timeline */}
         <div className="flex-1 min-w-0 flex flex-col">
           <main className="flex-1 min-h-0 relative flex items-center justify-center overflow-hidden" style={{ padding: '30px 34px' }}>
-            {activeStep ? (
+            {!activeStep ? (
+              <div className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('studio.noSteps')}</div>
+            ) : !isClip ? (
+              // Still frame → full coordinate-overlay authoring (hotspot/tooltip/zoom),
+              // the same surface Standard demos use.
+              <div className="relative w-full h-full">
+                <div className="absolute left-2 top-2 z-30">
+                  <EditorToolbar
+                    tool={tool}
+                    onTool={pickTool}
+                    zoomEnabled={activeStep.zoom?.enabled ?? false}
+                    onToggleZoom={toggleZoom}
+                    canDelete={!!selectedElementId}
+                    onDelete={deleteSelectedEl}
+                  />
+                </div>
+                <StepCanvas
+                  step={activeStep}
+                  tool={tool}
+                  selectedElementId={selectedElementId}
+                  onSelectElement={setSelectedElementId}
+                  onChange={replaceActiveStep}
+                  onDeleteElement={deleteElementById}
+                  onEditElement={(elId) => setSelectedElementId(elId)}
+                />
+              </div>
+            ) : (
               <div className="w-full overflow-hidden" style={{ maxWidth: 920, background: '#0b1220', borderRadius: 14, boxShadow: '0 24px 64px -22px rgba(20,33,61,0.5)', border: '1px solid var(--border)' }}>
                 <div className="relative" style={{ aspectRatio: '16/9', background: '#0b1220' }}>
-                  {isClip ? (
+                  {
                     // eslint-disable-next-line jsx-a11y/media-has-caption
                     <video
                       ref={videoRef}
@@ -330,10 +422,7 @@ export default function VideoMixEditor() {
                       className="w-full h-full object-contain"
                       style={{ cursor: 'pointer' }}
                     />
-                  ) : activeStep.image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={activeStep.image_url} alt={activeStep.title || ''} className="w-full h-full object-contain" />
-                  ) : null}
+                  }
 
                   {/* Selected callout bubble (visual placement) */}
                   {selectedCallout && (
@@ -368,8 +457,6 @@ export default function VideoMixEditor() {
                   )}
                 </div>
               </div>
-            ) : (
-              <div className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('studio.noSteps')}</div>
             )}
           </main>
 
