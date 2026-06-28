@@ -7,11 +7,9 @@ export type DemoStatus = 'draft' | 'published'
  * a demo opens into.
  *   - `standard` — screenshots → clickable step walkthrough (the original path)
  *   - `video`    — Video Mix: clips + still frames with timeline callouts
- *   - `replica`  — Replica Mode: self-contained HTML clones captured via the extension
- *   - `live`     — Live Capture: one entry document + recorded network log, replayed
- *                  so the app's own JS runs (interactive sandbox; e.g. MicroStrategy)
+ *   - `replica`  — Clone Mode: screenshots connected by clickable hotspots (free-roam prototype)
  */
-export type DemoType = 'standard' | 'video' | 'replica' | 'live'
+export type DemoType = 'standard' | 'video' | 'replica'
 
 /** A callout card attached to an on-screen element. */
 export interface ElementCard {
@@ -255,31 +253,6 @@ export interface ReplicaScreen {
   captured_at: string
   /** Content/guide/mask edits keyed by element selector. */
   edits?: Record<string, unknown>
-}
-
-/** A Live Capture: one entry document + a recorded network log (both in Storage),
- *  replayed by the viewer so the captured app's own JS runs against the recording. */
-export interface LiveCapture {
-  demo_id: string
-  /** Public Storage URL of the gzipped entry HTML (scripts intact). */
-  entry_url: string | null
-  /** Public Storage URL of the gzipped network log (JSON array of responses). */
-  log_url: string | null
-  /** Original captured URL — runtime relative requests resolve against this. */
-  base_url: string | null
-  captured_at: string
-}
-
-/** One recorded network response in a live capture's log. */
-export interface LiveLogEntry {
-  method: string
-  url: string
-  status: number
-  /** Content-Type of the response. */
-  ct: string
-  /** Response body: raw text, or base64 when `enc === 'b64'` (binary). */
-  body: string
-  enc: 'text' | 'b64'
 }
 
 /** Per-demo Replica link map (click → target screen) + Personalize variables. */

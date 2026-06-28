@@ -7,7 +7,6 @@ import { supabase } from '@/lib/supabase'
 import { getDemo, getDemoType, listDemos, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
 import VideoMixEditor from '@/components/studio/editor/VideoMixEditor'
 import ReplicaEditor from '@/components/studio/editor/ReplicaEditor'
-import LiveCaptureEditor from '@/components/studio/editor/LiveCaptureEditor'
 import { uploadElementMedia } from '@/lib/studio/storage'
 import { reflowSteps } from '@/lib/studio/sections'
 import { useOrg } from '@/lib/org-context'
@@ -521,7 +520,6 @@ function EditorDispatcher() {
   }
   if (type === 'video') return <VideoMixEditor />
   if (type === 'replica') return <ReplicaEditor />
-  if (type === 'live') return <LiveCaptureEditor />
   return <StandardEditor />
 }
 
