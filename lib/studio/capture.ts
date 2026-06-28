@@ -38,8 +38,11 @@ export async function startScreenRecording(): Promise<ScreenRecording> {
     throw new Error('Screen recording is not supported in this browser. Try desktop Chrome or Edge.')
   }
 
+  // Request the source at native/high resolution so extracted UI frames stay
+  // crisp. Capping at 1080p (the old default) was the main cause of blurry
+  // screenshots; ask for up to 4K and let the browser clamp to the real size.
   const stream = await navigator.mediaDevices.getDisplayMedia({
-    video: { frameRate: 30, aspectRatio: { ideal: 16 / 9 }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+    video: { frameRate: 30, width: { ideal: 3840 }, height: { ideal: 2160 } },
     audio: false,
   })
 

@@ -1,23 +1,19 @@
-// Screenshot capture — the bulletproof fallback for apps the HTML replica can't
-// reproduce (heavy SPAs like MicroStrategy that serve assets dynamically). A
-// screenshot is a raster of exactly what's on screen, so it never depends on
-// re-fetching resources.
+// Full-page screenshot capture for Clone Mode.
 //
 // chrome.tabs.captureVisibleTab only grabs the visible viewport, so for a full
-// page we scroll band-by-band and stitch the bands onto one canvas. The result is
-// modelled as a normal replica screen whose HTML is a minimal full-bleed <img>
-// document — so it flows through the exact same upload → store → render → instrument
-// pipeline as an HTML replica, with no schema or editor-storage changes.
-
-import { MAX_SCREEN_BYTES } from './serialiser.js'
+// page we scroll band-by-band and stitch the bands onto one canvas at the
+// device pixel ratio (crisp on HiDPI screens). The result is a single PNG that
+// becomes one `demo_steps` row in DemoStacker — the same image model Standard
+// demos use — which the editor then makes clickable with hotspots.
 
 // captureVisibleTab is rate-limited (~2/sec); pace bands to stay under it and to
 // let lazy content paint. Cap the band count so a very long page can't run away.
 const BAND_DELAY_MS = 350
 const MAX_BANDS = 20
-const JPEG_QUALITY = 0.85
+// Sanity cap so a giant HiDPI page can't produce an un-uploadable image.
+const MAX_IMAGE_BYTES = 40 * 1024 * 1024
 
-export async function captureScreenshotScreen(label) {
+export async function captureScreenshotStep(label) {
   const dpr = window.devicePixelRatio || 1
   const viewportH = window.innerHeight
   const viewportW = window.innerWidth
@@ -53,18 +49,19 @@ export async function captureScreenshotScreen(label) {
 
   if (!captured) throw new Error('Screenshot capture failed')
 
-  const img = canvas.toDataURL('image/jpeg', JPEG_QUALITY)
-  const html = buildScreenshotHtml(img)
-
-  const bytes = new Blob([html]).size
-  if (bytes > MAX_SCREEN_BYTES) {
-    throw new Error(`Screenshot too large (${Math.round(bytes / (1024 * 1024))} MB).`)
+  // PNG keeps UI text and thin lines lossless — the whole point of Clone Mode is
+  // a close-to-real, crisp screenshot.
+  const dataUrl = canvas.toDataURL('image/png')
+  if (dataUrl.length * 0.75 > MAX_IMAGE_BYTES) {
+    throw new Error('Screenshot too large — try a smaller capture size.')
   }
 
   return {
-    id: `screen-${Date.now()}`,
+    id: crypto.randomUUID(),
     label,
-    html,
+    dataUrl,
+    width: canvas.width,
+    height: canvas.height,
     capturedAt: new Date().toISOString(),
     baseUrl: location.href,
   }
@@ -79,20 +76,6 @@ function requestShot() {
       else resolve(resp.dataUrl)
     })
   })
-}
-
-// A self-contained document that displays the screenshot full-width. The
-// data-replica-kind marker lets the editor tailor its hints (text editing is
-// unavailable on an image, but mask/guide overlays still work).
-function buildScreenshotHtml(dataUrl) {
-  return (
-    '<!DOCTYPE html>\n' +
-    '<html lang="en" data-replica-kind="screenshot">' +
-    '<head><meta charset="utf-8">' +
-    '<style>html,body{margin:0;padding:0;background:#fff}' +
-    'img{display:block;width:100%;height:auto}</style></head>' +
-    `<body><img src="${dataUrl}" alt="Captured screen"></body></html>`
-  )
 }
 
 function raf() {

@@ -1,13 +1,13 @@
 {
   "name": "replica-extension",
-  "version": "1.4.0",
+  "version": "1.6.0",
   "private": true,
   "description": "DemoStacker Replica capture extension (Chrome MV3)",
   "scripts": {
     "build": "esbuild src/content-entry.js --bundle --outfile=content.js --format=iife --platform=browser",
     "watch": "npm run build -- --watch",
     "icons": "python3 scripts/make-icons.py",
-    "zip": "zip -r replica-extension.zip manifest.json background.js content.js net-recorder.js popup/ icons/"
+    "zip": "zip -r replica-extension.zip manifest.json background.js content.js popup/ icons/"
   },
   "devDependencies": {
     "esbuild": "^0.21.0"

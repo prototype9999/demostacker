@@ -5,8 +5,15 @@ import type { SupabaseClient, User } from '@supabase/supabase-js'
 // are namespaced under <userId>/demos/<demoId>/<stepId>.jpg.
 const BUCKET = 'media'
 
-export function screenshotPath(userId: string, demoId: string, stepId: string): string {
-  return `${userId}/demos/${demoId}/${stepId}.jpg`
+export function screenshotPath(userId: string, demoId: string, stepId: string, ext = 'jpg'): string {
+  return `${userId}/demos/${demoId}/${stepId}.${ext}`
+}
+
+/** File extension matching an image blob's MIME type (PNG screenshots stay lossless). */
+function imageExt(type: string): string {
+  if (type === 'image/png') return 'png'
+  if (type === 'image/webp') return 'webp'
+  return 'jpg'
 }
 
 /**
@@ -20,7 +27,7 @@ export async function uploadScreenshot(
   stepId: string,
   blob: Blob,
 ): Promise<string> {
-  const path = screenshotPath(user.id, demoId, stepId)
+  const path = screenshotPath(user.id, demoId, stepId, imageExt(blob.type))
   const { error } = await client.storage.from(BUCKET).upload(path, blob, {
     upsert: true,
     contentType: blob.type || 'image/jpeg',

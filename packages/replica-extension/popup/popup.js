@@ -12,7 +12,7 @@ $('ext-version').textContent = 'v' + chrome.runtime.getManifest().version
 async function getState() {
   return new Promise((resolve) => {
     chrome.storage.local.get(
-      ['accessToken', 'supabaseUrl', 'activeDemoId', 'appUrl', 'user', 'sessionScreens', 'recording', 'liveRecording', 'lastLiveStatus', 'resizePreset'],
+      ['accessToken', 'supabaseUrl', 'activeDemoId', 'appUrl', 'user', 'sessionScreens', 'recording', 'resizePreset'],
       resolve,
     )
   })
@@ -63,14 +63,8 @@ function render(state) {
       $('resize-preset').value = state.resizePreset
     }
     const recording = !!state.recording
-    const live = !!state.liveRecording
-    $('idle-controls').classList.toggle('hide', recording || live)
+    $('idle-controls').classList.toggle('hide', recording)
     $('recording-controls').classList.toggle('hide', !recording)
-    $('live-controls').classList.toggle('hide', !live)
-    // Surface the outcome of a live capture that finished while the popup was closed.
-    if (!live && state.lastLiveStatus) {
-      setStatus(state.lastLiveStatus, /captured/.test(state.lastLiveStatus) === false)
-    }
     const screens = state.sessionScreens || []
     $('screen-count').textContent = String(screens.length)
     $('screen-list').innerHTML = screens
@@ -98,6 +92,34 @@ $('connect-btn').addEventListener('click', async () => {
 $('resize-preset').addEventListener('change', () => {
   chrome.storage.local.set({ resizePreset: $('resize-preset').value })
 })
+
+// Create a new demo (name + type) from the extension, then drop straight into a
+// recording session for it (Storylane-style "record new demo").
+$('create-demo-btn').addEventListener('click', async () => {
+  const name = $('new-demo-name').value.trim()
+  const demoType = $('new-demo-type').value
+  $('create-demo-btn').disabled = true
+  setCreateStatus('Creating…', false)
+  chrome.runtime.sendMessage({ type: 'CREATE_DEMO', name, demoType }, async (resp) => {
+    $('create-demo-btn').disabled = false
+    if (chrome.runtime.lastError || !resp?.ok) {
+      setCreateStatus(resp?.error || chrome.runtime.lastError?.message || 'Could not create demo', true)
+      return
+    }
+    setCreateStatus('Created ✓', false)
+    $('new-demo-name').value = ''
+    await applyResize()
+    await chrome.storage.local.set({ recording: true, sessionScreens: [] })
+    await injectContentScript()
+    window.close()
+  })
+})
+
+function setCreateStatus(msg, isError) {
+  const el = $('create-status')
+  el.textContent = msg
+  el.className = `status ${isError ? 'error' : ''}`
+}
 
 // Capture the active tab's current screen.
 $('capture-btn').addEventListener('click', async () => {
@@ -141,53 +163,6 @@ $('start-session-btn').addEventListener('click', async () => {
 $('stop-session-btn').addEventListener('click', async () => {
   await chrome.storage.local.set({ recording: false })
   refresh()
-})
-
-// Start a live-capture session: inject the content script and tell it to begin
-// recording the page's network. The MAIN-world recorder captures fresh page loads
-// automatically, so the user should reload the app after starting.
-$('start-live-btn').addEventListener('click', async () => {
-  setStatus('Starting live capture…', false)
-  try {
-    await applyResize()
-    await injectContentScript()
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
-    if (!tab?.id) throw new Error('No active tab')
-    await new Promise((resolve, reject) => {
-      chrome.tabs.sendMessage(tab.id, { type: 'LIVE_START' }, (r) => {
-        if (chrome.runtime.lastError) reject(new Error('Reload the page and try again.'))
-        else resolve(r)
-      })
-    })
-    await chrome.storage.local.set({ liveRecording: true, lastLiveStatus: '' })
-    setStatus('Recording — reload the app, click through your flows, then Finish.', false)
-    refresh()
-  } catch (e) {
-    setStatus(e.message, true)
-  }
-})
-
-$('finish-live-btn').addEventListener('click', async () => {
-  setStatus('Uploading live capture…', false)
-  $('finish-live-btn').disabled = true
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
-    if (!tab?.id) throw new Error('No active tab')
-    chrome.tabs.sendMessage(tab.id, { type: 'LIVE_FINISH' }, async (result) => {
-      $('finish-live-btn').disabled = false
-      if (chrome.runtime.lastError) {
-        setStatus('Reload the page and try again.', true)
-        return
-      }
-      await chrome.storage.local.set({ liveRecording: false })
-      if (result?.ok) setStatus('Live environment captured ✓', false)
-      else setStatus(result?.error || 'Capture failed', true)
-      refresh()
-    })
-  } catch (e) {
-    $('finish-live-btn').disabled = false
-    setStatus(e.message, true)
-  }
 })
 
 $('open-editor').addEventListener('click', async () => {

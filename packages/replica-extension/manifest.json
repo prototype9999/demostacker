@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "DemoStacker",
-  "version": "1.4.0",
+  "version": "1.6.0",
   "description": "Capture any web app screen for your DemoStacker demos",
   "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": ["<all_urls>"],
@@ -24,12 +24,6 @@
       "matches": ["<all_urls>"],
       "js": ["content.js"],
       "run_at": "document_idle"
-    },
-    {
-      "matches": ["<all_urls>"],
-      "js": ["net-recorder.js"],
-      "run_at": "document_start",
-      "world": "MAIN"
     }
   ],
   "icons": {

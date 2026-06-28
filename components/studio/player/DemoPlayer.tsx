@@ -47,6 +47,7 @@ export default function DemoPlayer({
   outro,
   sections,
   tour,
+  freeRoam,
   onStepChange,
   onComplete,
 }: {
@@ -56,6 +57,9 @@ export default function DemoPlayer({
   outro?: ExitCard | null
   sections?: SectionMeta[]
   tour?: TourConfig | null
+  /** Clone Mode: clicking a hotspot with a `target` jumps to that step instead
+   *  of advancing linearly, and a screen switcher is shown for free navigation. */
+  freeRoam?: boolean
   /** Fired with the current step index whenever it changes (for share tracking). */
   onStepChange?: (index: number) => void
   /** Fired once the viewer reaches the end of the demo (for share tracking). */
@@ -100,6 +104,13 @@ export default function DemoPlayer({
     if (ended) setEnded(false)
     else setIndex((i) => Math.max(i - 1, 0))
   }, [ended])
+
+  // Free-roam (Clone Mode): jump straight to a target step id when a hotspot is
+  // clicked, so the viewer clicks through screens like the real app.
+  const navigateTo = useCallback((targetId: string) => {
+    const i = steps.findIndex((s) => s.id === targetId)
+    if (i >= 0) { setEnded(false); setStarted(true); setIndex(i) }
+  }, [steps])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -158,7 +169,7 @@ export default function DemoPlayer({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={step.image_url} alt={step.title || `Step ${index + 1}`} className="block w-full h-full" />
               {step.hotspots.map((el) => (
-                <Beacon key={el.id} element={el} onAdvance={advance} />
+                <Beacon key={el.id} element={el} onAdvance={advance} onNavigate={freeRoam ? navigateTo : undefined} />
               ))}
             </div>
           </div>

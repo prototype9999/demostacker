@@ -1,22 +1,15 @@
-// Streams a captured screen to the background worker over a chunked Port.
+// Streams a captured screenshot to the background worker over a chunked Port.
 //
-// A captured screen is a single self-contained HTML string with every asset
-// inlined, so a heavy app (e.g. a MicroStrategy dashboard) can run to tens or
-// hundreds of MB. `chrome.runtime.sendMessage` caps a single message at 64 MiB,
-// which silently rejected those captures — the callback never fired and the
-// recorder bar hung until its timeout. A long-lived Port lets us slice the HTML
-// into sub-cap chunks; the background reassembles them, stores the HTML in
-// Supabase Storage, and records a metadata row. Resolves to { ok, error? }.
+// A full-page PNG data URL can exceed chrome.runtime.sendMessage's 64 MiB
+// per-message cap, so we slice it into sub-cap chunks over a long-lived Port.
+// The background reassembles them, uploads the image to Supabase Storage, and
+// inserts a `demo_steps` row. Resolves to { ok, error? }.
 
-// Chars per slice. HTML carrying base64 assets is mostly single-byte, so this is
-// ~24 MiB on the wire — comfortably under the 64 MiB per-message cap even if some
-// runs are multi-byte.
+// Chars per slice (~24 MiB on the wire, well under the 64 MiB cap).
 const CHUNK = 24 * 1024 * 1024
-// Large captures over a slow link legitimately take a while; bound it so the bar
-// always leaves the in-progress state even if the background never replies.
 const UPLOAD_TIMEOUT_MS = 120000
 
-export function uploadScreen(screen) {
+export function uploadStep(step) {
   return new Promise((resolve) => {
     let settled = false
     const finish = (res) => {
@@ -30,7 +23,7 @@ export function uploadScreen(screen) {
 
     let port
     try {
-      port = chrome.runtime.connect({ name: 'upload-screen' })
+      port = chrome.runtime.connect({ name: 'upload-step' })
     } catch (e) {
       finish({ ok: false, error: e.message })
       return
@@ -38,17 +31,16 @@ export function uploadScreen(screen) {
     port.onMessage.addListener((msg) => {
       if (msg && msg.kind === 'result') finish({ ok: !!msg.ok, error: msg.error })
     })
-    // Fires if the service worker dies mid-upload (or rejects the connection).
     port.onDisconnect.addListener(() => {
       finish({ ok: false, error: chrome.runtime.lastError?.message || 'Upload connection closed' })
     })
 
-    const { html, ...meta } = screen
-    const total = Math.ceil(html.length / CHUNK)
+    const { dataUrl, ...meta } = step
+    const total = Math.ceil(dataUrl.length / CHUNK)
     try {
-      port.postMessage({ kind: 'meta', screen: meta, total })
-      for (let i = 0, n = 0; i < html.length; i += CHUNK, n++) {
-        port.postMessage({ kind: 'chunk', index: n, data: html.slice(i, i + CHUNK) })
+      port.postMessage({ kind: 'meta', step: meta, total })
+      for (let i = 0, n = 0; i < dataUrl.length; i += CHUNK, n++) {
+        port.postMessage({ kind: 'chunk', index: n, data: dataUrl.slice(i, i + CHUNK) })
       }
       port.postMessage({ kind: 'end' })
     } catch (e) {

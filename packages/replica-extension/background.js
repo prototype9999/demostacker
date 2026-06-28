@@ -17,19 +17,11 @@ async function getConnection() {
   })
 }
 
-function functionUrl(supabaseUrl, name) {
-  return `${supabaseUrl.replace(/\/$/, '')}/functions/v1/${name}`
-}
-
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
-  // CORS bridge — fetch a URL on behalf of the content script.
-  if (msg.type === 'FETCH_URL') {
-    fetch(msg.url, { credentials: 'omit' })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`)
-        return r.text()
-      })
-      .then((text) => respond({ ok: true, text }))
+  // Create a new demo (name + type) from the popup and make it the active target.
+  if (msg.type === 'CREATE_DEMO') {
+    createDemoRow(msg.name, msg.demoType)
+      .then((demo) => respond({ ok: true, demo }))
       .catch((e) => respond({ ok: false, error: e.message }))
     return true
   }
@@ -93,13 +85,12 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   return undefined
 })
 
-// Receive a captured screen streamed over a Port. A self-contained capture can be
-// tens to hundreds of MB — past the 64 MiB single-message cap — so the content
-// script slices the HTML into sub-cap chunks. We reassemble them here, then store
-// the HTML in Supabase Storage (which handles large files, unlike the Edge
-// Function's small request-body limit) and record a metadata row.
+// Receive a captured screenshot streamed over a Port. A full-page PNG data URL
+// can exceed the 64 MiB single-message cap, so the content script slices it into
+// sub-cap chunks. We reassemble them here, then upload the image to Storage and
+// insert a `demo_steps` row.
 chrome.runtime.onConnect.addListener((port) => {
-  if (port.name !== 'upload-screen') return
+  if (port.name !== 'upload-step') return
   let meta = null
   let total = 0
   let received = 0
@@ -107,7 +98,7 @@ chrome.runtime.onConnect.addListener((port) => {
 
   port.onMessage.addListener(async (msg) => {
     if (msg.kind === 'meta') {
-      meta = msg.screen
+      meta = msg.step
       total = msg.total || 0
       return
     }
@@ -118,33 +109,9 @@ chrome.runtime.onConnect.addListener((port) => {
     }
     if (msg.kind === 'end') {
       try {
-        if (!meta) throw new Error('No screen metadata')
+        if (!meta) throw new Error('No screenshot metadata')
         if (received !== total) throw new Error('Incomplete upload — please retry')
-        const result = await storeScreen(meta, chunks.join(''))
-        safePost(port, { kind: 'result', ok: true, result })
-      } catch (e) {
-        safePost(port, { kind: 'result', ok: false, error: e.message })
-      }
-    }
-  })
-})
-
-// Receive a live capture (entry HTML + network log) streamed over a Port, then
-// store both blobs in Storage and upsert the live_captures row.
-chrome.runtime.onConnect.addListener((port) => {
-  if (port.name !== 'upload-live') return
-  let meta = null
-  const entry = []
-  const log = []
-
-  port.onMessage.addListener(async (msg) => {
-    if (msg.kind === 'meta') { meta = msg; return }
-    if (msg.kind === 'entry') { entry[msg.index] = msg.data; return }
-    if (msg.kind === 'log') { log[msg.index] = msg.data; return }
-    if (msg.kind === 'end') {
-      try {
-        if (!meta) throw new Error('No capture metadata')
-        const result = await storeLiveCapture(meta, entry.join(''), log.join(''))
+        const result = await storeStep(meta, chunks.join(''))
         safePost(port, { kind: 'result', ok: true, result })
       } catch (e) {
         safePost(port, { kind: 'result', ok: false, error: e.message })
@@ -157,105 +124,23 @@ function safePost(port, msg) {
   try { port.postMessage(msg) } catch { /* receiver already gone */ }
 }
 
-// Upload one object to the public `media` bucket. Bounded so a stalled/oversized
-// request always settles. Shared by replica + live capture storage.
-async function uploadMediaObject(base, conn, path, body) {
-  const ctrl = new AbortController()
-  const timeout = setTimeout(() => ctrl.abort(), 120000)
-  try {
-    const up = await fetch(`${base}/storage/v1/object/media/${path}`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${conn.accessToken}`,
-        apikey: conn.anonKey || '',
-        'Content-Type': 'application/gzip',
-        'x-upsert': 'true',
-      },
-      body,
-      signal: ctrl.signal,
-    })
-    if (up.status === 413) throw new Error('Capture too large to upload')
-    if (!up.ok) throw new Error(`Storage error: ${up.status}`)
-  } catch (e) {
-    if (e.name === 'AbortError') throw new Error('Upload timed out')
-    throw e
-  } finally {
-    clearTimeout(timeout)
-  }
-  return `${base}/storage/v1/object/public/media/${path}`
-}
-
-// Store a live capture: gzip + upload the entry HTML and network log, upsert the
-// live_captures row, and flag the demo as a 'live' capture so the viewer dispatches
-// to the replay player. Throws with a user-facing message on any failure.
-async function storeLiveCapture(meta, entryHtml, logJson) {
-  const conn = await getConnection()
-  if (!conn.accessToken || !conn.supabaseUrl) throw new Error('Not connected to DemoStacker')
-  if (!conn.activeDemoId) throw new Error('No active demo selected')
-  const userId = conn.user?.id || userIdFromToken(conn.accessToken)
-  if (!userId) throw new Error('Could not resolve account — reconnect to DemoStacker')
-
-  const base = conn.supabaseUrl.replace(/\/$/, '')
-  const demoId = conn.activeDemoId
-  const entryUrl = await uploadMediaObject(base, conn, `${userId}/demos/${demoId}/live/entry.html.gz`, await gzip(entryHtml))
-  const logUrl = await uploadMediaObject(base, conn, `${userId}/demos/${demoId}/live/log.json.gz`, await gzip(logJson))
-
-  const restHeaders = {
-    'Content-Type': 'application/json',
-    apikey: conn.anonKey || '',
-    Authorization: `Bearer ${conn.accessToken}`,
-  }
-  // Replace any existing row, then insert. A PostgREST upsert (on_conflict) takes
-  // an INSERT…ON CONFLICT path that RLS rejects with 403 on an existing row; a
-  // delete + plain insert each satisfy the row-level policy cleanly.
-  await fetch(`${base}/rest/v1/live_captures?demo_id=eq.${demoId}`, {
-    method: 'DELETE',
-    headers: { ...restHeaders, Prefer: 'return=minimal' },
-  })
-  const rec = await fetch(`${base}/rest/v1/live_captures`, {
-    method: 'POST',
-    headers: { ...restHeaders, Prefer: 'return=minimal' },
-    body: JSON.stringify({
-      demo_id: demoId,
-      entry_url: entryUrl,
-      log_url: logUrl,
-      base_url: meta.baseUrl || null,
-      captured_at: new Date().toISOString(),
-    }),
-  })
-  if (!rec.ok) throw new Error(`Live record error: ${rec.status}`)
-
-  // Flag the demo so /d and /s render the live replay player.
-  await fetch(`${base}/rest/v1/demos?id=eq.${demoId}`, {
-    method: 'PATCH',
-    headers: { ...restHeaders, Prefer: 'return=minimal' },
-    body: JSON.stringify({ demo_type: 'live' }),
-  })
-  return { ok: true }
-}
-
-// Store one captured screen: upload the full HTML to the public `media` bucket,
-// then record a metadata row (with the storage URL) via the replica-screens
-// function. Throws with a user-facing message on any failure.
-async function storeScreen(meta, html) {
+// Store one captured screenshot as a demo step: upload the PNG to the public
+// `media` bucket (same path scheme as the web app's uploadScreenshot), then
+// insert a `demo_steps` row via PostgREST. RLS scopes both writes to the user.
+async function storeStep(meta, dataUrl) {
   const conn = await getConnection()
   if (!conn.accessToken || !conn.supabaseUrl) throw new Error('Not connected to DemoStacker')
   if (!conn.activeDemoId) throw new Error('No active demo selected')
   // The media bucket's RLS requires the first path segment to be the user's id.
-  // Prefer the stored id; fall back to the JWT's `sub` (the same id RLS checks)
-  // so connections made before the id was captured still work.
   const userId = conn.user?.id || userIdFromToken(conn.accessToken)
   if (!userId) throw new Error('Could not resolve account — reconnect to DemoStacker')
 
   const base = conn.supabaseUrl.replace(/\/$/, '')
-  // Stored gzipped: HTML compresses heavily (repeated markup/CSS), shrinking a
-  // heavy capture ~5-10x so it fits well under the bucket's per-file size limit.
-  // The editor inflates it on read (see loadScreenHtml).
-  const path = `${userId}/demos/${conn.activeDemoId}/replica/${meta.id}.html.gz`
-  const body = await gzip(html)
+  const blob = await (await fetch(dataUrl)).blob()
+  const path = `${userId}/demos/${conn.activeDemoId}/${meta.id}.png`
 
-  // 1. Upload the gzipped HTML to Storage. Bounded so a stalled/oversized request
-  //    always settles rather than hanging the recorder bar.
+  // 1. Upload the PNG to Storage. Bounded so a stalled/oversized request always
+  //    settles rather than hanging the recorder bar.
   const ctrl = new AbortController()
   const timeout = setTimeout(() => ctrl.abort(), 120000)
   try {
@@ -264,13 +149,13 @@ async function storeScreen(meta, html) {
       headers: {
         Authorization: `Bearer ${conn.accessToken}`,
         apikey: conn.anonKey || '',
-        'Content-Type': 'application/gzip',
+        'Content-Type': 'image/png',
         'x-upsert': 'true',
       },
-      body,
+      body: blob,
       signal: ctrl.signal,
     })
-    if (up.status === 413) throw new Error('Screen too large to upload')
+    if (up.status === 413) throw new Error('Screenshot too large to upload')
     if (!up.ok) throw new Error(`Storage error: ${up.status}`)
   } catch (e) {
     if (e.name === 'AbortError') throw new Error('Upload timed out')
@@ -278,36 +163,99 @@ async function storeScreen(meta, html) {
   } finally {
     clearTimeout(timeout)
   }
-  const htmlUrl = `${base}/storage/v1/object/public/media/${path}`
+  const imageUrl = `${base}/storage/v1/object/public/media/${path}`
 
-  // 2. Record the screen row — metadata only, so this body is tiny.
-  const response = await fetch(functionUrl(conn.supabaseUrl, 'replica-screens'), {
+  // 2. Insert the step row at the next position via PostgREST.
+  const position = await nextStepPosition(base, conn)
+  const insert = await fetch(`${base}/rest/v1/demo_steps`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       apikey: conn.anonKey || '',
       Authorization: `Bearer ${conn.accessToken}`,
+      Prefer: 'return=minimal',
     },
     body: JSON.stringify({
-      demoId: conn.activeDemoId,
-      screen: { id: meta.id, label: meta.label, html_url: htmlUrl, capturedAt: meta.capturedAt, baseUrl: meta.baseUrl },
+      id: meta.id,
+      demo_id: conn.activeDemoId,
+      position,
+      image_url: imageUrl,
+      image_width: meta.width ?? null,
+      image_height: meta.height ?? null,
+      title: meta.label || null,
+      hotspots: [],
+      media_kind: 'still',
     }),
   })
-  if (!response.ok) throw new Error(`API error: ${response.status}`)
-  const result = await response.json()
+  if (!insert.ok) throw new Error(`API error: ${insert.status}`)
 
-  // 3. Track this session's screens locally for the popup.
+  // 3. Touch the demo so its updated_at / gallery cover refresh.
+  await fetch(`${base}/rest/v1/demos?id=eq.${conn.activeDemoId}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: conn.anonKey || '',
+      Authorization: `Bearer ${conn.accessToken}`,
+      Prefer: 'return=minimal',
+    },
+    body: JSON.stringify({ updated_at: new Date().toISOString() }),
+  }).catch(() => {})
+
+  // 4. Track this session's screens locally for the popup.
   const { sessionScreens = [] } = await chrome.storage.local.get('sessionScreens')
   sessionScreens.push({ id: meta.id, label: meta.label, capturedAt: meta.capturedAt })
   await chrome.storage.local.set({ sessionScreens })
-  return result
+  return { id: meta.id, position }
 }
 
-// gzip a string to bytes using the platform CompressionStream (available in the
-// service worker). Returns an ArrayBuffer suitable as a fetch body.
-async function gzip(str) {
-  const compressed = new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))
-  return new Response(compressed).arrayBuffer()
+// Highest existing step position + 1 (0 for the first), so extension captures
+// append after any steps already on the demo.
+async function nextStepPosition(base, conn) {
+  try {
+    const r = await fetch(
+      `${base}/rest/v1/demo_steps?demo_id=eq.${conn.activeDemoId}&select=position&order=position.desc&limit=1`,
+      { headers: { apikey: conn.anonKey || '', Authorization: `Bearer ${conn.accessToken}` } },
+    )
+    if (!r.ok) return 0
+    const rows = await r.json()
+    const max = Array.isArray(rows) && rows[0] ? Number(rows[0].position) : -1
+    return Number.isFinite(max) ? max + 1 : 0
+  } catch {
+    return 0
+  }
+}
+
+// Create a new demo (name + type) straight from the extension and make it the
+// active capture target. Returns { id, title }.
+async function createDemoRow(name, type) {
+  const conn = await getConnection()
+  if (!conn.accessToken || !conn.supabaseUrl) throw new Error('Not connected to DemoStacker')
+  const userId = conn.user?.id || userIdFromToken(conn.accessToken)
+  if (!userId) throw new Error('Could not resolve account — reconnect to DemoStacker')
+  const base = conn.supabaseUrl.replace(/\/$/, '')
+  const demoType = type === 'video' ? 'video' : 'replica'
+  const title = (name || '').trim() || 'Untitled demo'
+
+  const r = await fetch(`${base}/rest/v1/demos`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: conn.anonKey || '',
+      Authorization: `Bearer ${conn.accessToken}`,
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify({ user_id: userId, title, demo_type: demoType }),
+  })
+  if (!r.ok) throw new Error(`Could not create demo (${r.status})`)
+  const rows = await r.json()
+  const demo = Array.isArray(rows) ? rows[0] : rows
+  if (!demo?.id) throw new Error('Create returned no demo')
+  await chrome.storage.local.set({
+    activeDemoId: demo.id,
+    sessionScreens: [],
+    user: { ...(conn.user || {}), id: userId, demoTitle: demo.title },
+  })
+  return { id: demo.id, title: demo.title }
 }
 
 // Decode the `sub` (user id) claim from a Supabase JWT without a library. Storage

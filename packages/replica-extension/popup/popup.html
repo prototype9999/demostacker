@@ -54,7 +54,20 @@
 
   <!-- Connected -->
   <div id="view-connected" class="body hide">
-    <div class="ctx">Uploading to <b id="demo-name">your demo</b></div>
+    <div class="ctx">Capturing into <b id="demo-name">your demo</b></div>
+
+    <!-- Create a new demo straight from the extension -->
+    <details id="new-demo">
+      <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--primary);margin-bottom:6px;">+ New demo</summary>
+      <input id="new-demo-name" type="text" placeholder="Demo name (e.g. Q3 walkthrough)" />
+      <label class="field-label" for="new-demo-type">Type</label>
+      <select id="new-demo-type">
+        <option value="replica">Clone Mode — clickable screenshots</option>
+        <option value="video">Video Mix — clips + stills</option>
+      </select>
+      <button class="primary" id="create-demo-btn">Create &amp; record</button>
+      <p id="create-status" class="status"></p>
+    </details>
 
     <!-- Idle: start a session or grab a single screen -->
     <div id="idle-controls">
@@ -72,15 +85,6 @@
       <p class="status">Capture every screen as you click through the app.</p>
       <input id="screen-label" type="text" placeholder="Screen label (e.g. Dashboard)" />
       <button class="secondary" id="capture-btn">Capture single screen</button>
-      <button class="secondary" id="start-live-btn" style="margin-top:10px;">Capture live environment (beta)</button>
-      <p class="status">Records the app's network so prospects can interact with it live — best for apps that don't replicate as screens (e.g. MicroStrategy). Reload the app after starting so the full load is recorded.</p>
-    </div>
-
-    <!-- Live recording -->
-    <div id="live-controls" class="hide">
-      <div class="ctx" style="color:#FA7A05;font-weight:700;">● Recording live environment</div>
-      <p class="status">Click through the flows you want the prospect to explore, then finish.</p>
-      <button class="primary" id="finish-live-btn">Finish &amp; upload</button>
     </div>
 
     <!-- Recording -->

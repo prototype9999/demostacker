@@ -65,7 +65,7 @@ function seek(video: HTMLVideoElement, time: number): Promise<void> {
   })
 }
 
-function grab(video: HTMLVideoElement, quality = 0.85): Promise<DraftFrame> {
+function grab(video: HTMLVideoElement): Promise<DraftFrame> {
   const canvas = document.createElement('canvas')
   canvas.width = video.videoWidth
   canvas.height = video.videoHeight
@@ -73,6 +73,8 @@ function grab(video: HTMLVideoElement, quality = 0.85): Promise<DraftFrame> {
   if (!ctx) throw new Error('Canvas 2D context unavailable.')
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
   return new Promise((resolve, reject) => {
+    // PNG (lossless) keeps UI text and thin lines crisp — JPEG artifacts were a
+    // big part of the old "blurry capture" problem.
     canvas.toBlob(
       (blob) => {
         if (!blob) return reject(new Error('Failed to extract frame (canvas may be tainted by a cross-origin source).'))
@@ -85,8 +87,7 @@ function grab(video: HTMLVideoElement, quality = 0.85): Promise<DraftFrame> {
           timestamp: video.currentTime,
         })
       },
-      'image/jpeg',
-      quality,
+      'image/png',
     )
   })
 }

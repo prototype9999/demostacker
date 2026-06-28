@@ -7,11 +7,9 @@ export type DemoStatus = 'draft' | 'published'
  * a demo opens into.
  *   - `standard` — screenshots → clickable step walkthrough (the original path)
  *   - `video`    — Video Mix: clips + still frames with timeline callouts
- *   - `replica`  — Replica Mode: self-contained HTML clones captured via the extension
- *   - `live`     — Live Capture: one entry document + recorded network log, replayed
- *                  so the app's own JS runs (interactive sandbox; e.g. MicroStrategy)
+ *   - `replica`  — Clone Mode: screenshots connected by clickable hotspots (free-roam prototype)
  */
-export type DemoType = 'standard' | 'video' | 'replica' | 'live'
+export type DemoType = 'standard' | 'video' | 'replica'
 
 /** A callout card attached to an on-screen element. */
 export interface ElementCard {
@@ -47,6 +45,9 @@ interface ElementBase {
   card?: ElementCard
   /** Clicking the element advances to the next step. */
   clickAdvance?: boolean
+  /** Clone Mode: clicking the element jumps to this step id (free-roam navigation).
+   *  Takes precedence over `clickAdvance` in the free-roam player. */
+  target?: string
 }
 
 export type ElementType = 'hotspot' | 'tooltip' | 'mediaModal' | 'textModal' | 'leadForm'
@@ -229,65 +230,6 @@ export interface DemoStep {
   clip?: ClipMeta | null
   /** Video Mix: time-bound callouts layered over the clip. */
   callouts?: VideoCallout[]
-}
-
-/** A Personalize variable: one value swapped once, reused across replica screens. */
-export interface ReplicaVariable {
-  id: string
-  name: string
-  kind: 'text' | 'image'
-  value: string
-  /** How many elements across all screens are bound to it (display only). */
-  places?: number
-}
-
-/** A captured Replica Mode screen (one self-contained HTML page). */
-export interface ReplicaScreen {
-  id: string
-  demo_id: string
-  label: string
-  /** Inline HTML (legacy / small captures). Empty when the HTML lives in Storage. */
-  html: string
-  /** Public Storage URL of the captured HTML, when stored as an object. */
-  html_url?: string | null
-  position: number
-  base_url?: string | null
-  captured_at: string
-  /** Content/guide/mask edits keyed by element selector. */
-  edits?: Record<string, unknown>
-}
-
-/** A Live Capture: one entry document + a recorded network log (both in Storage),
- *  replayed by the viewer so the captured app's own JS runs against the recording. */
-export interface LiveCapture {
-  demo_id: string
-  /** Public Storage URL of the gzipped entry HTML (scripts intact). */
-  entry_url: string | null
-  /** Public Storage URL of the gzipped network log (JSON array of responses). */
-  log_url: string | null
-  /** Original captured URL — runtime relative requests resolve against this. */
-  base_url: string | null
-  captured_at: string
-}
-
-/** One recorded network response in a live capture's log. */
-export interface LiveLogEntry {
-  method: string
-  url: string
-  status: number
-  /** Content-Type of the response. */
-  ct: string
-  /** Response body: raw text, or base64 when `enc === 'b64'` (binary). */
-  body: string
-  enc: 'text' | 'b64'
-}
-
-/** Per-demo Replica link map (click → target screen) + Personalize variables. */
-export interface ReplicaLinkmap {
-  demo_id: string
-  /** `{ screenId: { selector: targetScreenId } }` */
-  map: Record<string, Record<string, string>>
-  variables: ReplicaVariable[]
 }
 
 export interface Demo {
