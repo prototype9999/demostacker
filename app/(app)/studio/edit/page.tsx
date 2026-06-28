@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { getDemo, getDemoType, listDemos, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
 import VideoMixEditor from '@/components/studio/editor/VideoMixEditor'
 import { uploadElementMedia } from '@/lib/studio/storage'
+import { detectTextRegions, regionsToHotspots } from '@/lib/studio/ocr'
 import { reflowSteps } from '@/lib/studio/sections'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
@@ -47,6 +48,7 @@ function StandardEditor() {
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
+  const [ocrBusy, setOcrBusy] = useState(false)
 
   // Global undo: snapshot the document ({demo, steps}) before each change. All
   // mutators update demo/steps immutably, so an effect can record the previous
@@ -228,6 +230,25 @@ function StandardEditor() {
     updateStep({ ...activeStep, hotspots: activeStep.hotspots.filter((h) => h.id !== selectedElementId) })
     setSelectedElementId(null)
   }, [activeStep, selectedElementId, updateStep])
+
+  // Clone Mode: OCR the screenshot and pre-place hotspots over detected text
+  // (likely buttons/links) so the author wires navigation instead of drawing
+  // every region by hand. Imperfect — results stay editable on the canvas.
+  const autoDetectText = useCallback(async () => {
+    if (!activeStep || ocrBusy) return
+    setOcrBusy(true)
+    try {
+      const regions = await detectTextRegions(activeStep.image_url)
+      const hotspots = regionsToHotspots(regions)
+      if (hotspots.length > 0) {
+        updateStep({ ...activeStep, hotspots: [...activeStep.hotspots, ...hotspots] })
+      }
+    } catch {
+      // OCR is best-effort; a failure leaves the step untouched.
+    } finally {
+      setOcrBusy(false)
+    }
+  }, [activeStep, ocrBusy, updateStep])
 
   // Drop a centered modal element (media / text) onto the active step.
   const insertModal = useCallback(
@@ -456,6 +477,18 @@ function StandardEditor() {
                   onDelete={deleteSelected}
                 />
               </div>
+              {demo.demo_type === 'replica' && (
+                <button
+                  onClick={autoDetectText}
+                  disabled={ocrBusy}
+                  className="absolute right-3 top-3 z-30 flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold disabled:opacity-60"
+                  style={{ background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}
+                  title={t('studio.autoDetectHint')}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M4 17v2a1 1 0 0 0 1 1h2M20 7V5a1 1 0 0 0-1-1h-2M20 17v2a1 1 0 0 1-1 1h-2M8 12h8M8 9h5M8 15h6" /></svg>
+                  {ocrBusy ? t('studio.autoDetecting') : t('studio.autoDetectText')}
+                </button>
+              )}
             </>
           ) : (
             <div className="flex items-center justify-center h-full text-sm" style={{ color: 'var(--text-muted)' }}>
