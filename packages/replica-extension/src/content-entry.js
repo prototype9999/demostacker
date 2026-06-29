@@ -2,7 +2,7 @@
 // from the popup, grabs a full-page screenshot, and hands it to the background
 // service worker for upload as a DemoStacker `demo_steps` row.
 
-import { captureScreenshotStep } from './capture/screenshot.js'
+import { captureActiveStep } from './capture/dispatch.js'
 import { initRecorderBar } from './recorder-bar.js'
 import { uploadStep } from './upload.js'
 
@@ -39,7 +39,7 @@ initRecorderBar()
 
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (msg.type === 'CAPTURE_SCREEN') {
-    captureScreenshotStep(msg.label)
+    captureActiveStep(msg.label)
       .then((step) => uploadStep(step))
       .then((result) => respond(result))
       .catch((e) => respond({ ok: false, error: e.message }))

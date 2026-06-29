@@ -11,6 +11,7 @@ import type { ResolvedShare } from '@/lib/studio/share-types'
 import type { DemoWithSteps } from '@/lib/studio/types'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
 import SharedStackPlayer from '@/components/share/SharedStackPlayer'
+import SandboxShare from '@/components/studio/sandbox/SandboxShare'
 import ShareWelcome from '@/components/share/ShareWelcome'
 
 function SharedContent() {
@@ -75,6 +76,8 @@ function SharedContent() {
       <div className="flex-1 min-h-0">
         {resolved.share.target_kind === 'stack' && resolved.share.stack_snapshot ? (
           <SharedStackPlayer stack={resolved.share.stack_snapshot} onItemView={trackStep} />
+        ) : demo && demo.demo_type === 'sandbox' ? (
+          <SandboxShare demoId={demo.id} />
         ) : demo ? (
           <DemoPlayer
             steps={demo.steps}

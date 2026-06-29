@@ -96,6 +96,27 @@ export async function uploadElementMedia(
   return client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
 }
 
+/**
+ * Upload a Sandbox Mode screen (a self-contained HTML clone) and return its public
+ * URL. Namespaced under the user's id to satisfy the `media` bucket's RLS, in a
+ * `screens/` subfolder so it doesn't collide with screenshot step ids.
+ */
+export async function uploadSandboxScreen(
+  client: SupabaseClient,
+  user: User,
+  demoId: string,
+  screenId: string,
+  htmlBlob: Blob,
+): Promise<string> {
+  const path = `${user.id}/demos/${demoId}/screens/${screenId}.html`
+  const { error } = await client.storage.from(BUCKET).upload(path, htmlBlob, {
+    upsert: true,
+    contentType: 'text/html',
+  })
+  if (error) throw error
+  return client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+}
+
 /** Remove all stored screenshots for a demo (best-effort cleanup on delete). */
 export async function removeDemoScreenshots(
   client: SupabaseClient,

@@ -70,9 +70,11 @@ function ExtensionAuth() {
       if (data.user) {
         listDemos(supabase!, data.user)
           .then((all) => {
-            // The extension captures screenshots into demo_steps, which feeds both
-            // Clone Mode (replica) and Video Mix demos.
-            const capturable = all.filter((d) => d.demo_type === 'replica' || d.demo_type === 'video')
+            // The extension captures into demo_steps (screenshots — Clone Mode +
+            // Video Mix) or sandbox_screens (Sandbox Mode HTML clones).
+            const capturable = all.filter(
+              (d) => d.demo_type === 'replica' || d.demo_type === 'video' || d.demo_type === 'sandbox',
+            )
             setDemos(capturable)
             if (!presetDemo && capturable[0]) setDemoId(capturable[0].id)
           })
@@ -98,13 +100,17 @@ function ExtensionAuth() {
       setError(t('studio.eaSignInFirst'))
       return
     }
-    const demoTitle = demos.find((d) => d.id === demoId)?.title
+    const selectedDemo = demos.find((d) => d.id === demoId)
+    const demoTitle = selectedDemo?.title
     const payload = {
       type: 'AUTH_TOKEN',
       accessToken: token,
       supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
       anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
       demoId,
+      // So the on-page capture bar picks the right capture method (HTML clone for
+      // sandbox demos vs full-page screenshot otherwise).
+      demoType: selectedDemo?.demo_type,
       appUrl: window.location.origin,
       // id is required by the extension to namespace Storage uploads under the
       // user (the media bucket's RLS keys on the first path segment).

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cross-origin assets</title>
+  <!-- Stylesheet, font (@font-face) and background image all live on a DIFFERENT
+       origin (__ASSET_ORIGIN__). The serialiser must fetch + inline all of them so
+       the clone makes ZERO external requests offline. -->
+  <link rel="stylesheet" href="__ASSET_ORIGIN__/style.css" />
+</head>
+<body>
+  <h1 class="branded">Acme Analytics</h1>
+  <p class="lead" id="tagline">Personalise this text for the prospect.</p>
+  <div class="hero"></div>
+  <img id="logo" src="__ASSET_ORIGIN__/logo.png" width="48" height="48" alt="logo" />
+</body>
+</html>
