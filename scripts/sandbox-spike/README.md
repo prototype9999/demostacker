@@ -60,6 +60,21 @@ All four fixtures pass. Concretely:
    later mitigation: neutralise `opacity:0`/transform start-states (or settle
    animations) before capture.
 
+## Real-target validation (2026-06-29)
+
+Probe run on the actual authenticated Strategy app:
+
+- ✅ **Sentinel** (`studio.strategy.com/MosaicSentinel`) — captured in seconds. The
+  1.4MB clone renders offline with **zero external requests**; the full usage grid
+  (model names, owners, sources) comes back as real editable text. This is the
+  primary target, confirmed end-to-end.
+- 🐛 **Mosaic Studio** — first run crashed with `RangeError: Invalid string length`:
+  Mosaic inlines large same-origin assets referenced at many `url()` sites, and the
+  multiplied output blew past V8's ~512MB string cap. Fixed by per-asset
+  (`MAX_ASSET_BYTES`) and total-output (`MAX_TOTAL_INLINE_BYTES`) budgets — an
+  over-budget asset is left as its original URL and counted in `stats.skippedLarge`
+  instead of crashing the capture. Re-run the probe to measure Mosaic's content.
+
 ## Validate the *real* targets yourself
 
 This container can't reach authenticated `studio.strategy.com`. To test a real

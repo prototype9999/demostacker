@@ -36,13 +36,14 @@ const snippet = `/* DemoStacker — Sandbox capture probe. Paste into the DevToo
 (async () => {
 ${serializerSrc.replace(/^if \(typeof window[\s\S]*?\n}\n/m, '')}
   const SANDBOX_RUNTIME = ${JSON.stringify(SANDBOX_RUNTIME)};
-  const { html, bytes } = await serializeSandbox(document, { fetchAsset: defaultFetchAsset, runtimeScript: SANDBOX_RUNTIME });
+  const { html, bytes, stats } = await serializeSandbox(document, { fetchAsset: defaultFetchAsset, runtimeScript: SANDBOX_RUNTIME });
   const blob = new Blob([html], { type: 'text/html' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = (document.title || 'sandbox').replace(/[^a-z0-9]+/gi, '-').slice(0, 48) + '.sandbox.html';
   document.body.appendChild(a); a.click(); a.remove();
-  console.log('[sandbox] captured ' + Math.round(bytes / 1024) + 'KB — check the download, open it with the network OFFLINE, and confirm the data is real editable text.');
+  console.log('[sandbox] captured ' + Math.round(bytes / 1024) + 'KB  assets inlined=' + stats.inlined + ', skipped(too large)=' + stats.skippedLarge + ', failed(CORS/net)=' + stats.failed);
+  console.log('[sandbox] open the download with the network OFFLINE and confirm the data is real editable text. skipped/failed assets are styling only — content survives regardless.');
 })();
 `
 

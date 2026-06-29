@@ -17,12 +17,30 @@
 //     using window.fetch directly
 //
 // fetchAsset(url) => Promise<{ ok, contentType, base64, text } | { ok:false }>
+//
+// Asset-heavy SPAs (e.g. Mosaic Studio) can reference multi-MB assets at many
+// url() sites; inlining them naively builds a string past V8's ~512MB max length
+// (RangeError: Invalid string length). Two budgets prevent that and are reported
+// back as diagnostics: a per-asset cap and a total projected-output cap. Over
+// budget, an asset is left as its original URL (counted in stats.skippedLarge)
+// rather than crashing the capture.
+
+const MAX_ASSET_BYTES = 3 * 1024 * 1024 // skip inlining any single asset bigger than this (pre-base64)
+const MAX_TOTAL_INLINE_BYTES = 80 * 1024 * 1024 // cap total inlined output (well under the 200MB Storage limit and V8's string cap)
 
 async function serializeSandbox(doc, opts) {
   const options = opts || {}
-  const fetchAsset = options.fetchAsset || defaultFetchAsset
   const runtimeScript = options.runtimeScript || ''
   const baseHref = doc.baseURI || (doc.location && doc.location.href) || ''
+
+  // Shared inlining context: fetch fn, budgets, and running diagnostics.
+  const ctx = {
+    fetchAsset: options.fetchAsset || defaultFetchAsset,
+    maxAsset: options.maxAssetBytes || MAX_ASSET_BYTES,
+    budget: options.maxTotalBytes || MAX_TOTAL_INLINE_BYTES,
+    outBytes: 0, // projected bytes added to the output by inlined data URIs
+    stats: { inlined: 0, skippedLarge: 0, failed: 0 },
+  }
 
   // Clone the *rendered* DOM. Captures what the app actually painted, including
   // anything an SPA injected after load — the whole point of Sandbox Mode.
@@ -34,28 +52,26 @@ async function serializeSandbox(doc, opts) {
   // 2. Strip CSP meta tags. A carried-over policy that forbids inline scripts
   //    would block our injected runtime. Also drop <base> so no relative URL
   //    silently resolves to the network after we have inlined everything.
-  root
-    .querySelectorAll('meta[http-equiv]')
-    .forEach((m) => {
-      const v = (m.getAttribute('http-equiv') || '').toLowerCase()
-      if (v === 'content-security-policy' || v === 'x-content-security-policy') m.remove()
-    })
+  root.querySelectorAll('meta[http-equiv]').forEach((m) => {
+    const v = (m.getAttribute('http-equiv') || '').toLowerCase()
+    if (v === 'content-security-policy' || v === 'x-content-security-policy') m.remove()
+  })
   root.querySelectorAll('base').forEach((b) => b.remove())
 
   // 3. Inline stylesheets (<link rel=stylesheet>) and process their url() refs.
   const links = Array.from(root.querySelectorAll('link[rel~="stylesheet"][href]'))
   for (const link of links) {
     const href = absUrl(link.getAttribute('href'), baseHref)
-    const asset = href ? await fetchAsset(href) : { ok: false }
+    const asset = href ? await ctx.fetchAsset(href) : { ok: false }
     const style = doc.createElement('style')
     if (asset.ok && typeof asset.text === 'string') {
-      style.textContent = await inlineCssUrls(asset.text, href, fetchAsset, new Set())
+      style.textContent = await inlineCssUrls(asset.text, href, ctx, new Set())
     } else {
+      ctx.stats.failed++
       // Couldn't fetch (CORS / network) — leave a marker so it's visible in the
       // output rather than a mystery missing-styles bug.
       style.textContent = `/* sandbox: failed to inline ${href} */`
     }
-    // Preserve media attribute if present.
     const media = link.getAttribute('media')
     if (media) style.setAttribute('media', media)
     link.replaceWith(style)
@@ -64,7 +80,7 @@ async function serializeSandbox(doc, opts) {
   // 4. Process url() refs inside existing inline <style> blocks.
   for (const style of Array.from(root.querySelectorAll('style'))) {
     if (style.textContent && /url\(/i.test(style.textContent)) {
-      style.textContent = await inlineCssUrls(style.textContent, baseHref, fetchAsset, new Set())
+      style.textContent = await inlineCssUrls(style.textContent, baseHref, ctx, new Set())
     }
   }
 
@@ -72,7 +88,7 @@ async function serializeSandbox(doc, opts) {
   for (const img of Array.from(root.querySelectorAll('img'))) {
     const src = img.getAttribute('src')
     if (src && !src.startsWith('data:')) {
-      const dataUri = await assetToDataUri(absUrl(src, baseHref), fetchAsset)
+      const dataUri = await assetToDataUri(absUrl(src, baseHref), ctx)
       if (dataUri) img.setAttribute('src', dataUri)
     }
     // srcset can't carry data URIs cleanly across descriptors; drop it so the
@@ -84,7 +100,7 @@ async function serializeSandbox(doc, opts) {
   for (const im of Array.from(root.querySelectorAll('image'))) {
     const href = im.getAttribute('href') || im.getAttribute('xlink:href')
     if (href && !href.startsWith('data:')) {
-      const dataUri = await assetToDataUri(absUrl(href, baseHref), fetchAsset)
+      const dataUri = await assetToDataUri(absUrl(href, baseHref), ctx)
       if (dataUri) {
         im.setAttribute('href', dataUri)
         im.removeAttribute('xlink:href')
@@ -95,7 +111,7 @@ async function serializeSandbox(doc, opts) {
   // 6. Inline url() refs inside style="" attributes (e.g. background-image).
   for (const el of Array.from(root.querySelectorAll('[style*="url("]'))) {
     const css = el.getAttribute('style')
-    el.setAttribute('style', await inlineCssUrls(css, baseHref, fetchAsset, new Set()))
+    el.setAttribute('style', await inlineCssUrls(css, baseHref, ctx, new Set()))
   }
 
   // 7. Inject the runtime as the only surviving script, just before </body>.
@@ -108,13 +124,16 @@ async function serializeSandbox(doc, opts) {
   }
 
   const html = '<!DOCTYPE html>\n' + root.outerHTML
-  return { html, bytes: utf8Bytes(html) }
+  return { html, bytes: utf8Bytes(html), stats: ctx.stats }
 }
 
 // Replace url(...) and @import refs in a CSS string with inlined data URIs / CSS.
-// `seen` guards against @import cycles. Depth is bounded by the seen-set growth.
-async function inlineCssUrls(cssText, baseUrl, fetchAsset, seen) {
+// `seen` guards against @import cycles. Honours the context's output budget.
+async function inlineCssUrls(cssText, baseUrl, ctx, seen) {
   let css = cssText
+  // A single stylesheet already near the budget can't be url-processed without
+  // risking the string-length cap — leave it untouched rather than crash.
+  if (css.length > ctx.budget) return css
 
   // 7a. Resolve @import "..." / @import url(...) by fetching and inlining.
   const imports = matchAll(css, /@import\s+(?:url\(\s*)?["']?([^"')]+)["']?\s*\)?[^;]*;/gi)
@@ -123,17 +142,21 @@ async function inlineCssUrls(cssText, baseUrl, fetchAsset, seen) {
     let replacement = ''
     if (importUrl && !seen.has(importUrl)) {
       seen.add(importUrl)
-      const asset = await fetchAsset(importUrl)
+      const asset = await ctx.fetchAsset(importUrl)
       if (asset.ok && typeof asset.text === 'string') {
-        replacement = await inlineCssUrls(asset.text, importUrl, fetchAsset, seen)
+        replacement = await inlineCssUrls(asset.text, importUrl, ctx, seen)
+      } else {
+        ctx.stats.failed++
       }
     }
     css = css.replace(m[0], replacement)
   }
 
-  // 7b. Inline url(...) references (fonts, background images).
+  // 7b. Inline url() references (fonts, background images). De-dupe so an asset
+  //     referenced many times is fetched once, and budget by PROJECTED output
+  //     (data-URI length × occurrences) — the multiplication is what blows the
+  //     string-length limit on asset-heavy pages.
   const urls = matchAll(css, /url\(\s*(["']?)([^"')]+)\1\s*\)/gi)
-  // De-dupe so a font referenced many times is fetched once.
   const unique = new Map()
   for (const m of urls) {
     const raw = m[2].trim()
@@ -141,24 +164,51 @@ async function inlineCssUrls(cssText, baseUrl, fetchAsset, seen) {
     if (!unique.has(raw)) unique.set(raw, null)
   }
   for (const raw of unique.keys()) {
-    const dataUri = await assetToDataUri(absUrl(raw, baseUrl), fetchAsset)
-    if (dataUri) unique.set(raw, dataUri)
+    const dataUri = await assetToDataUri(absUrl(raw, baseUrl), ctx, /*chargeBudget=*/ false)
+    if (!dataUri) continue
+    const occurrences = css.split(raw).length - 1
+    const projected = dataUri.length * Math.max(1, occurrences)
+    if (ctx.outBytes + projected > ctx.budget) {
+      ctx.stats.skippedLarge++
+      continue // leave original url() — keeps the file under the cap
+    }
+    ctx.outBytes += projected
+    unique.set(raw, dataUri)
   }
   css = css.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (full, _q, raw) => {
-    const key = raw.trim()
-    const data = unique.get(key)
+    const data = unique.get(raw.trim())
     return data ? `url(${data})` : full
   })
 
   return css
 }
 
-async function assetToDataUri(url, fetchAsset) {
+// Fetch an asset and return a data: URI, enforcing the per-asset cap. When
+// `chargeBudget` is true the asset's bytes are charged against the output budget
+// (single-use sites like <img>); CSS url() sites charge later, by occurrence.
+async function assetToDataUri(url, ctx, chargeBudget) {
   if (!url) return null
-  const asset = await fetchAsset(url)
-  if (!asset.ok || !asset.base64) return null
+  const asset = await ctx.fetchAsset(url)
+  if (!asset.ok || !asset.base64) {
+    ctx.stats.failed++
+    return null
+  }
+  const approxBytes = Math.floor(asset.base64.length * 0.75)
+  if (approxBytes > ctx.maxAsset) {
+    ctx.stats.skippedLarge++
+    return null
+  }
   const ct = asset.contentType || guessType(url)
-  return `data:${ct};base64,${asset.base64}`
+  const dataUri = `data:${ct};base64,${asset.base64}`
+  if (chargeBudget !== false) {
+    if (ctx.outBytes + dataUri.length > ctx.budget) {
+      ctx.stats.skippedLarge++
+      return null
+    }
+    ctx.outBytes += dataUri.length
+  }
+  ctx.stats.inlined++
+  return dataUri
 }
 
 // ── helpers ──────────────────────────────────────────────────────────────────
