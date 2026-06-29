@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { getDemo, getDemoType, listDemos, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
 import VideoMixEditor from '@/components/studio/editor/VideoMixEditor'
+import SandboxEditor from '@/components/studio/editor/SandboxEditor'
 import { uploadElementMedia } from '@/lib/studio/storage'
 import { detectTextRegions, regionsToHotspots } from '@/lib/studio/ocr'
 import { reflowSteps } from '@/lib/studio/sections'
@@ -553,6 +554,7 @@ function EditorDispatcher() {
     return <div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</div>
   }
   if (type === 'video') return <VideoMixEditor />
+  if (type === 'sandbox') return <SandboxEditor />
   return <StandardEditor />
 }
 

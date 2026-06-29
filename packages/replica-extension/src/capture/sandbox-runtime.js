@@ -53,13 +53,24 @@ export const SANDBOX_RUNTIME = `(function () {
   }
 
   // 1. Click handling — capture phase so we see it before any (absent) handlers.
+  //    Report the clicked element's selector plus its text + editability, so the
+  //    editor can open an inline text input (edit mode) or wire navigation (link
+  //    mode) from a single message. The public player uses the same selector to
+  //    look up linkmap navigation.
   document.addEventListener('click', function (e) {
     var link = e.target.closest && e.target.closest('a[href]');
     if (link) e.preventDefault(); // never navigate away from the clone
-    var target = e.target.closest ? (e.target.closest('a, button, [role="link"], [role="button"]') || e.target) : e.target;
-    var selector = cssPath(target);
+    var node = e.target;
+    var selector = cssPath(node);
     if (selector) {
-      post({ type: 'sandbox:click', selector: selector });
+      var r = node.getBoundingClientRect ? node.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
+      post({
+        type: 'sandbox:click',
+        selector: selector,
+        text: (node.textContent || '').trim(),
+        editable: isEditableText(node),
+        rect: { x: r.left, y: r.top, w: r.width, h: r.height },
+      });
       post({ type: 'sandbox:event', selector: selector, at: new Date().toISOString() });
     }
   }, true);

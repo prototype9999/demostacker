@@ -4,7 +4,7 @@
 // permission-compliant alternative to auto-capture-on-navigation, which would
 // need webNavigation/tabs (deliberately excluded from the manifest).
 
-import { captureScreenshotStep } from './capture/screenshot.js'
+import { captureActiveStep } from './capture/dispatch.js'
 import { uploadStep } from './upload.js'
 
 const HOST_ID = 'replica-recorder-bar-host'
@@ -52,11 +52,15 @@ function mountBar() {
       .cap:disabled { opacity:.6; cursor:default; }
       .stop { background:rgba(255,255,255,.12); color:#fff; }
       .status { font-size:11px; color:rgba(255,255,255,.7); min-width:64px; }
+      .progress { width:72px; height:4px; border-radius:999px; background:rgba(255,255,255,.18); overflow:hidden; display:none; }
+      .progress.on { display:block; }
+      .progress .fill { height:100%; width:0%; background:#FA7A05; border-radius:999px; transition:width .15s ease; }
     </style>
     <div class="bar">
       <span class="rec"><span class="dot"></span>REC</span>
       <span class="count" id="count">0</span>
       <span class="status" id="status"></span>
+      <span class="progress" id="progress"><span class="fill" id="progress-fill"></span></span>
       <span class="sep"></span>
       <button class="cap" id="cap">Capture screen</button>
       <button class="stop" id="stop">Stop &amp; review</button>
@@ -65,23 +69,43 @@ function mountBar() {
 
   const $ = (id) => shadow.getElementById(id)
   const setStatus = (s) => { $('status').textContent = s }
+  const showProgress = (on) => {
+    $('progress').classList.toggle('on', on)
+    if (!on) $('progress-fill').style.width = '0%'
+  }
+  const setProgress = (frac) => {
+    $('progress-fill').style.width = `${Math.max(0, Math.min(1, frac)) * 100}%`
+  }
 
   $('cap').addEventListener('click', async () => {
     $('cap').disabled = true
     setStatus('Capturing…')
+    showProgress(true)
     try {
-      // A full-page screenshot of the current screen — always yields an image,
-      // regardless of how the app renders (canvas/WebGL SPAs included).
-      const step = await captureScreenshotStep(document.title || location.hostname || 'Screen')
+      // Screenshot demos take a full-page image; sandbox demos serialise the DOM
+      // into a self-contained HTML clone. captureActiveStep picks by demo type.
+      // Sandbox capture fetches many assets, so report progress as it inlines them.
+      const step = await captureActiveStep(
+        document.title || location.hostname || 'Screen',
+        (done, total) => setProgress(total ? done / total : 0),
+      )
       setStatus('Uploading…')
-      // uploadStep streams the (potentially large) PNG to the background over a
+      setProgress(0)
+      // uploadStep streams the (potentially large) payload to the background over a
       // chunked Port and self-bounds with a timeout, so the bar always settles.
-      const res = await uploadStep(step)
+      const res = await uploadStep(step, (sent, total) => setProgress(total ? sent / total : 1))
       $('cap').disabled = false
-      if (res.ok) { setStatus('Captured ✓'); refreshCount() }
-      else setStatus(res.error || 'Failed')
+      showProgress(false)
+      if (res.ok) {
+        // Surface the serialiser diagnostics so a heavy/partial sandbox capture is
+        // visible rather than a silent mystery.
+        const s = step.stats
+        setStatus(s ? `Captured ✓ (${s.inlined} assets${s.skippedLarge ? `, ${s.skippedLarge} skipped` : ''})` : 'Captured ✓')
+        refreshCount()
+      } else setStatus(res.error || 'Failed')
     } catch (e) {
       $('cap').disabled = false
+      showProgress(false)
       setStatus(e.message)
     }
   })

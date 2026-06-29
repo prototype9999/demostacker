@@ -26,6 +26,18 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     return true
   }
 
+  // Asset bridge — fetch a cross-origin stylesheet/font/image on behalf of the
+  // content script's Sandbox serialiser. The extension's host_permissions make
+  // background fetches exempt from CORS, so assets a page-context fetch couldn't
+  // read (no Access-Control-Allow-Origin) still inline. Returns the serialiser's
+  // fetchAsset shape: { ok, contentType, base64, text }.
+  if (msg.type === 'FETCH_ASSET') {
+    fetchAssetForSerializer(msg.url)
+      .then((res) => respond(res))
+      .catch(() => respond({ ok: false }))
+    return true
+  }
+
   // Screenshot bridge — the tabs API isn't reachable from a content script, so
   // it asks us to grab the visible viewport. The content script scrolls + stitches
   // the bands into a full-page image. activeTab + the <all_urls> host permission
@@ -109,9 +121,11 @@ chrome.runtime.onConnect.addListener((port) => {
     }
     if (msg.kind === 'end') {
       try {
-        if (!meta) throw new Error('No screenshot metadata')
+        if (!meta) throw new Error('No capture metadata')
         if (received !== total) throw new Error('Incomplete upload — please retry')
-        const result = await storeStep(meta, chunks.join(''))
+        const data = chunks.join('')
+        const result =
+          meta.kind === 'sandbox' ? await storeSandboxScreen(meta, data) : await storeStep(meta, data)
         safePost(port, { kind: 'result', ok: true, result })
       } catch (e) {
         safePost(port, { kind: 'result', ok: false, error: e.message })
@@ -225,6 +239,136 @@ async function nextStepPosition(base, conn) {
   }
 }
 
+// Store one captured Sandbox screen: upload the self-contained HTML to the public
+// `media` bucket (under a `screens/` subfolder so it can't collide with screenshot
+// step ids), then insert a `sandbox_screens` row via PostgREST. RLS scopes both
+// writes to the user, exactly like storeStep.
+async function storeSandboxScreen(meta, html) {
+  const conn = await getConnection()
+  if (!conn.accessToken || !conn.supabaseUrl) throw new Error('Not connected to DemoStacker')
+  if (!conn.activeDemoId) throw new Error('No active demo selected')
+  const userId = conn.user?.id || userIdFromToken(conn.accessToken)
+  if (!userId) throw new Error('Could not resolve account — reconnect to DemoStacker')
+
+  const base = conn.supabaseUrl.replace(/\/$/, '')
+  const blob = new Blob([html], { type: 'text/html' })
+  const path = `${userId}/demos/${conn.activeDemoId}/screens/${meta.id}.html`
+
+  // 1. Upload the HTML to Storage (bounded so a stalled request always settles).
+  const ctrl = new AbortController()
+  const timeout = setTimeout(() => ctrl.abort(), 120000)
+  try {
+    const up = await fetch(`${base}/storage/v1/object/media/${path}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${conn.accessToken}`,
+        apikey: conn.anonKey || '',
+        'Content-Type': 'text/html',
+        'x-upsert': 'true',
+      },
+      body: blob,
+      signal: ctrl.signal,
+    })
+    if (up.status === 413) throw new Error('Captured page too large to upload')
+    if (!up.ok) throw new Error(`Storage error: ${up.status}`)
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Upload timed out')
+    throw e
+  } finally {
+    clearTimeout(timeout)
+  }
+  const htmlUrl = `${base}/storage/v1/object/public/media/${path}`
+
+  // 2. Insert the sandbox_screens row at the next position.
+  const position = await nextSandboxPosition(base, conn)
+  const insert = await fetch(`${base}/rest/v1/sandbox_screens`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: conn.anonKey || '',
+      Authorization: `Bearer ${conn.accessToken}`,
+      Prefer: 'return=minimal',
+    },
+    body: JSON.stringify({
+      id: meta.id,
+      demo_id: conn.activeDemoId,
+      position,
+      html_url: htmlUrl,
+      label: meta.label || 'Screen',
+      base_url: meta.baseUrl || null,
+    }),
+  })
+  if (!insert.ok) throw new Error(`API error: ${insert.status}`)
+
+  // 3. Touch the demo so its updated_at refreshes.
+  await fetch(`${base}/rest/v1/demos?id=eq.${conn.activeDemoId}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: conn.anonKey || '',
+      Authorization: `Bearer ${conn.accessToken}`,
+      Prefer: 'return=minimal',
+    },
+    body: JSON.stringify({ updated_at: new Date().toISOString() }),
+  }).catch(() => {})
+
+  // 4. Track this session's screens locally for the popup.
+  const { sessionScreens = [] } = await chrome.storage.local.get('sessionScreens')
+  sessionScreens.push({ id: meta.id, label: meta.label, capturedAt: meta.capturedAt })
+  await chrome.storage.local.set({ sessionScreens })
+  return { id: meta.id, position }
+}
+
+// Highest existing sandbox screen position + 1, so captures append in order.
+async function nextSandboxPosition(base, conn) {
+  try {
+    const r = await fetch(
+      `${base}/rest/v1/sandbox_screens?demo_id=eq.${conn.activeDemoId}&select=position&order=position.desc&limit=1`,
+      { headers: { apikey: conn.anonKey || '', Authorization: `Bearer ${conn.accessToken}` } },
+    )
+    if (!r.ok) return 0
+    const rows = await r.json()
+    const max = Array.isArray(rows) && rows[0] ? Number(rows[0].position) : -1
+    return Number.isFinite(max) ? max + 1 : 0
+  } catch {
+    return 0
+  }
+}
+
+// Fetch an asset for the Sandbox serialiser, returning both a base64 (binary) and
+// text view so it can inline images/fonts as data URIs and process CSS. Background
+// fetches with host_permissions bypass CORS, so cross-origin assets that a page
+// context couldn't read still inline.
+async function fetchAssetForSerializer(url) {
+  try {
+    const r = await fetch(url)
+    if (!r.ok) return { ok: false }
+    const contentType = (r.headers.get('content-type') || '').split(';')[0]
+    const buf = await r.arrayBuffer()
+    return { ok: true, contentType, base64: bufferToBase64(buf), text: utf8Decode(buf) }
+  } catch {
+    return { ok: false }
+  }
+}
+
+function bufferToBase64(buf) {
+  const bytes = new Uint8Array(buf)
+  let binary = ''
+  const CHUNK = 0x8000
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK))
+  }
+  return btoa(binary)
+}
+
+function utf8Decode(buf) {
+  try {
+    return new TextDecoder('utf-8').decode(buf)
+  } catch {
+    return ''
+  }
+}
+
 // Create a new demo (name + type) straight from the extension and make it the
 // active capture target. Returns { id, title }.
 async function createDemoRow(name, type) {
@@ -233,7 +377,7 @@ async function createDemoRow(name, type) {
   const userId = conn.user?.id || userIdFromToken(conn.accessToken)
   if (!userId) throw new Error('Could not resolve account — reconnect to DemoStacker')
   const base = conn.supabaseUrl.replace(/\/$/, '')
-  const demoType = type === 'video' ? 'video' : 'replica'
+  const demoType = type === 'video' || type === 'sandbox' ? type : 'replica'
   const title = (name || '').trim() || 'Untitled demo'
 
   const r = await fetch(`${base}/rest/v1/demos`, {
@@ -252,6 +396,7 @@ async function createDemoRow(name, type) {
   if (!demo?.id) throw new Error('Create returned no demo')
   await chrome.storage.local.set({
     activeDemoId: demo.id,
+    activeDemoType: demoType,
     sessionScreens: [],
     user: { ...(conn.user || {}), id: userId, demoTitle: demo.title },
   })
@@ -280,6 +425,7 @@ chrome.runtime.onMessageExternal.addListener((msg, sender, respond) => {
         supabaseUrl: msg.supabaseUrl,
         anonKey: msg.anonKey || '',
         activeDemoId: msg.demoId || null,
+        activeDemoType: msg.demoType || null,
         appUrl: msg.appUrl || (sender.origin ?? ''),
         user: msg.user || null,
         sessionScreens: [],

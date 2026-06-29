@@ -33,18 +33,37 @@ async function serializeSandbox(doc, opts) {
   const runtimeScript = options.runtimeScript || ''
   const baseHref = doc.baseURI || (doc.location && doc.location.href) || ''
 
-  // Shared inlining context: fetch fn, budgets, and running diagnostics.
+  // Shared inlining context: fetch fn, budgets, and running diagnostics. Every
+  // asset fetch bumps a counter and reports progress, so the capture UI can show a
+  // determinate-ish bar (estTotal is a lower bound; CSS-internal url()s add more,
+  // so callers should clamp at 100%).
   const ctx = {
-    fetchAsset: options.fetchAsset || defaultFetchAsset,
     maxAsset: options.maxAssetBytes || MAX_ASSET_BYTES,
     budget: options.maxTotalBytes || MAX_TOTAL_INLINE_BYTES,
     outBytes: 0, // projected bytes added to the output by inlined data URIs
     stats: { inlined: 0, skippedLarge: 0, failed: 0 },
+    onProgress: options.onProgress,
+    done: 0,
+    estTotal: 1,
+  }
+  const rawFetch = options.fetchAsset || defaultFetchAsset
+  ctx.fetchAsset = async (url) => {
+    const r = await rawFetch(url)
+    ctx.done++
+    if (ctx.onProgress) ctx.onProgress(ctx.done, ctx.estTotal)
+    return r
   }
 
   // Clone the *rendered* DOM. Captures what the app actually painted, including
   // anything an SPA injected after load — the whole point of Sandbox Mode.
   const root = doc.documentElement.cloneNode(true)
+
+  // Lower-bound estimate of asset fetches, for the progress bar.
+  ctx.estTotal =
+    root.querySelectorAll('link[rel~="stylesheet"][href]').length +
+    root.querySelectorAll('img[src]').length +
+    root.querySelectorAll('image').length +
+    root.querySelectorAll('[style*="url("]').length || 1
 
   // 1. Strip all scripts. The clone must never run the original app's JS.
   root.querySelectorAll('script').forEach((n) => n.remove())
