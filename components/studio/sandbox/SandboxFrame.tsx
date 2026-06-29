@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Edits } from '@/lib/studio/sandbox-types'
 
 /** A clicked element reported by the sandbox runtime. */
@@ -15,6 +15,12 @@ export interface SandboxClick {
 /**
  * Renders a captured Sandbox screen (self-contained HTML at `htmlUrl`) in an
  * isolated iframe and bridges the injected runtime's postMessage protocol.
+ *
+ * The HTML is fetched and loaded via a Blob URL (explicit `text/html`) rather than
+ * pointing the iframe straight at `htmlUrl`: Supabase neutralizes how public-bucket
+ * HTML is served, so a direct `src` makes the browser show the source as text
+ * instead of rendering the page. A client-built Blob URL renders reliably regardless
+ * of Storage's response headers.
  *
  * `sandbox="allow-scripts"` (no `allow-same-origin`) gives the clone an opaque
  * origin: its runtime can run and talk to us, but it can't reach the app's session,
@@ -41,6 +47,9 @@ export default function SandboxFrame({
 }) {
   const ref = useRef<HTMLIFrameElement>(null)
   const readyRef = useRef(false)
+  // The iframe src: a Blob URL built from the fetched HTML (or the raw htmlUrl as a
+  // best-effort fallback if the fetch fails).
+  const [frameSrc, setFrameSrc] = useState<string | undefined>(undefined)
   // Keep the latest callbacks/edits without re-subscribing the message listener.
   const onClickRef = useRef(onClick)
   const onEventRef = useRef(onEvent)
@@ -78,6 +87,33 @@ export default function SandboxFrame({
     return () => window.removeEventListener('message', onMessage)
   }, [])
 
+  // Fetch the HTML and load it via a Blob URL so it renders as a page regardless of
+  // how Storage serves the object. Revoke the previous Blob URL on swap / unmount.
+  useEffect(() => {
+    let cancelled = false
+    let objectUrl: string | null = null
+    readyRef.current = false
+    setFrameSrc(undefined)
+    fetch(htmlUrl)
+      .then((r) => {
+        if (!r.ok) throw new Error(`Failed to load screen (${r.status})`)
+        return r.text()
+      })
+      .then((html) => {
+        if (cancelled) return
+        objectUrl = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
+        setFrameSrc(objectUrl)
+      })
+      .catch(() => {
+        // Best-effort fallback: point straight at the URL (may render as text).
+        if (!cancelled) setFrameSrc(htmlUrl)
+      })
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [htmlUrl])
+
   // Re-apply when edits change or the screen is swapped.
   useEffect(() => {
     if (readyRef.current) applyEdits()
@@ -86,7 +122,7 @@ export default function SandboxFrame({
   return (
     <iframe
       ref={ref}
-      src={htmlUrl}
+      src={frameSrc}
       onLoad={() => {
         // A swapped src resets the runtime; wait for its 'ready' before applying.
         readyRef.current = false
