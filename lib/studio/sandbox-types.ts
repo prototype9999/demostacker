@@ -8,8 +8,32 @@
 /** Per-element text overrides for one screen: { cssSelector: newTextContent }. */
 export type Edits = Record<string, string>
 
-/** Click→screen wiring for a whole demo: { screenId: { cssSelector: targetScreenId } }. */
-export type LinkMap = Record<string, Record<string, string>>
+/**
+ * What clicking a wired element does. `overlay` opens the target screen as a
+ * dismissible panel over the current one (dropdown/popover feel); `navigate` swaps
+ * to it. The author wires these in the editor's Interactions mode.
+ */
+export interface Interaction {
+  type: 'overlay' | 'navigate'
+  target: string // target screen id
+}
+
+/**
+ * On disk a wired value may be a bare target screen id (legacy "Link" entries) or a
+ * typed Interaction. Normalize with `asInteraction` before use.
+ */
+export type StoredInteraction = string | Interaction
+
+/** Click→behavior wiring for a whole demo: { screenId: { cssSelector: StoredInteraction } }. */
+export type InteractionMap = Record<string, Record<string, StoredInteraction>>
+
+/** Back-compat alias — the jsonb column/shape is unchanged. */
+export type LinkMap = InteractionMap
+
+/** Coerce a stored value (legacy string or typed) into an Interaction. */
+export function asInteraction(value: StoredInteraction): Interaction {
+  return typeof value === 'string' ? { type: 'navigate', target: value } : value
+}
 
 /** One captured page. */
 export interface SandboxScreen {

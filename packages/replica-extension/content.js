@@ -364,6 +364,14 @@
     return t.length > 0;
   }
 
+  // A dedicated <style> the runtime owns, for visual cues (annotate) / hints (pulse).
+  function styleNode(id) {
+    var el = document.getElementById(id);
+    if (!el) { el = document.createElement('style'); el.id = id; (document.head || document.documentElement).appendChild(el); }
+    return el;
+  }
+  var hintTimer = null;
+
   // 1. Click handling \u2014 capture phase so we see it before any (absent) handlers.
   //    Report the clicked element's selector plus its text + editability, so the
   //    editor can open an inline text input (edit mode) or wire navigation (link
@@ -401,6 +409,32 @@
     if (data.type === 'sandbox:probe' && typeof data.x === 'number') {
       var el = document.elementFromPoint(data.x, data.y);
       if (el) post({ type: 'sandbox:probed', selector: cssPath(el), text: (el.textContent || '').trim(), editable: isEditableText(el) });
+    }
+    // Editor cue: persistently outline wired (interaction) + edited elements so the
+    // author can see what's already configured on the canvas.
+    if (data.type === 'sandbox:annotate') {
+      var css = '';
+      (data.interactions || []).forEach(function (sel) {
+        css += sel + '{outline:2px solid #FA7A05 !important;outline-offset:1px !important;cursor:pointer !important;}\\n';
+      });
+      (data.edits || []).forEach(function (sel) {
+        css += sel + '{outline:1px dashed #6366f1 !important;outline-offset:1px !important;}\\n';
+      });
+      try { styleNode('__sbx_annotate').textContent = css; } catch (err) {}
+    }
+    // Player hint: briefly pulse an outline on the given selectors (e.g. after a
+    // viewer clicks a non-wired area) so they can see what IS clickable.
+    if (data.type === 'sandbox:hint' && data.selectors) {
+      var pcss = '@keyframes __sbxPulse{0%,100%{outline-color:rgba(250,122,5,0);}50%{outline-color:rgba(250,122,5,1);}}\\n';
+      data.selectors.forEach(function (sel) {
+        pcss += sel + '{outline:2px solid rgba(250,122,5,0) !important;outline-offset:2px !important;animation:__sbxPulse .6s ease-in-out 3;}\\n';
+      });
+      try {
+        var hn = styleNode('__sbx_hint');
+        hn.textContent = pcss;
+        clearTimeout(hintTimer);
+        hintTimer = setTimeout(function () { hn.textContent = ''; }, 2200);
+      } catch (err) {}
     }
   });
 

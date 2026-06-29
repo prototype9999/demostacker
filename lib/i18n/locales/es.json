@@ -383,7 +383,14 @@
     "sbxCancel": "Cancelar",
     "sbxRemove": "Quitar",
     "sbxMoveUp": "Subir",
-    "sbxMoveDown": "Bajar"
+    "sbxMoveDown": "Bajar",
+    "sbxInteractions": "Interacciones",
+    "sbxNoInteractions": "Aún no hay interacciones",
+    "sbxStart": "Inicio",
+    "sbxStartHint": "La pantalla que los visitantes abren primero",
+    "sbxMakeStart": "Definir como pantalla inicial",
+    "sbxHome": "Inicio",
+    "sbxClose": "Cerrar"
   },
   "hub": {
     "loadingApp": "Cargando DemoStacker…",

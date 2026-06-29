@@ -32,14 +32,23 @@ export interface SandboxClick {
  */
 export default function SandboxFrame({
   htmlUrl,
+  src,
   edits,
+  annotate,
+  hint,
   onClick,
   onEvent,
   className,
   style,
 }: {
   htmlUrl: string
+  /** Preloaded Blob URL (from useSandboxPreload). When set, skips the per-mount fetch. */
+  src?: string
   edits?: Edits
+  /** Editor cue: selectors to persistently outline (wired interactions + edited text). */
+  annotate?: { interactions: string[]; edits: string[] }
+  /** Player hint: bump `token` to briefly pulse `selectors` (e.g. on a mis-click). */
+  hint?: { token: number; selectors: string[] }
   onClick?: (click: SandboxClick) => void
   onEvent?: (selector: string) => void
   className?: string
@@ -49,18 +58,24 @@ export default function SandboxFrame({
   const readyRef = useRef(false)
   // The iframe src: a Blob URL built from the fetched HTML (or the raw htmlUrl as a
   // best-effort fallback if the fetch fails).
-  const [frameSrc, setFrameSrc] = useState<string | undefined>(undefined)
-  // Keep the latest callbacks/edits without re-subscribing the message listener.
+  const [frameSrc, setFrameSrc] = useState<string | undefined>(src)
+  // Keep the latest callbacks/edits/cues without re-subscribing the message listener.
   const onClickRef = useRef(onClick)
   const onEventRef = useRef(onEvent)
   const editsRef = useRef(edits)
+  const annotateRef = useRef(annotate)
   onClickRef.current = onClick
   onEventRef.current = onEvent
   editsRef.current = edits
+  annotateRef.current = annotate
 
-  const applyEdits = () => {
+  const postToFrame = (msg: unknown) => {
     const win = ref.current?.contentWindow
-    if (win) win.postMessage({ type: 'sandbox:applyEdits', edits: editsRef.current || {} }, '*')
+    if (win) win.postMessage(msg, '*')
+  }
+  const applyEdits = () => postToFrame({ type: 'sandbox:applyEdits', edits: editsRef.current || {} })
+  const applyAnnotate = () => {
+    if (annotateRef.current) postToFrame({ type: 'sandbox:annotate', ...annotateRef.current })
   }
 
   useEffect(() => {
@@ -71,6 +86,7 @@ export default function SandboxFrame({
       if (data.type === 'sandbox:ready') {
         readyRef.current = true
         applyEdits()
+        applyAnnotate()
       } else if (data.type === 'sandbox:click') {
         const r = data.rect || {}
         onClickRef.current?.({
@@ -87,9 +103,15 @@ export default function SandboxFrame({
     return () => window.removeEventListener('message', onMessage)
   }, [])
 
-  // Fetch the HTML and load it via a Blob URL so it renders as a page regardless of
-  // how Storage serves the object. Revoke the previous Blob URL on swap / unmount.
+  // Load the HTML via a Blob URL so it renders as a page regardless of how Storage
+  // serves the object. If a preloaded `src` is supplied (useSandboxPreload), use it
+  // directly — instant, and the hook owns its revocation. Otherwise self-fetch.
   useEffect(() => {
+    if (src) {
+      readyRef.current = false
+      setFrameSrc(src)
+      return
+    }
     let cancelled = false
     let objectUrl: string | null = null
     readyRef.current = false
@@ -105,19 +127,29 @@ export default function SandboxFrame({
         setFrameSrc(objectUrl)
       })
       .catch(() => {
-        // Best-effort fallback: point straight at the URL (may render as text).
         if (!cancelled) setFrameSrc(htmlUrl)
       })
     return () => {
       cancelled = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [htmlUrl])
+  }, [htmlUrl, src])
 
-  // Re-apply when edits change or the screen is swapped.
+  // Re-apply edits / annotations when they change or the screen is swapped.
   useEffect(() => {
     if (readyRef.current) applyEdits()
-  }, [edits, htmlUrl])
+  }, [edits, htmlUrl, src])
+  useEffect(() => {
+    if (readyRef.current) applyAnnotate()
+  }, [annotate, htmlUrl, src])
+
+  // Pulse a hint when the token changes.
+  useEffect(() => {
+    if (readyRef.current && hint && hint.token > 0) {
+      postToFrame({ type: 'sandbox:hint', selectors: hint.selectors })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hint?.token])
 
   return (
     <iframe
