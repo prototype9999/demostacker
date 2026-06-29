@@ -10,8 +10,13 @@ import { useEffect, useState } from 'react'
  * The Blob URL (explicit `text/html`) is also what makes the clone render as a page
  * rather than source — see SandboxFrame for the rationale.
  */
-export function useSandboxPreload(htmlUrls: string[]): Record<string, string> {
+export function useSandboxPreload(
+  htmlUrls: string[],
+  overrides?: Record<string, string>,
+): Record<string, string> {
   const key = htmlUrls.join('|')
+  // Re-run when overridden HTML changes (e.g. unsaved editor edits in Preview).
+  const overrideKey = overrides ? htmlUrls.map((u) => (overrides[u] ? overrides[u].length : 0)).join(',') : ''
   const [blobs, setBlobs] = useState<Record<string, string>>({})
 
   useEffect(() => {
@@ -21,9 +26,11 @@ export function useSandboxPreload(htmlUrls: string[]): Record<string, string> {
     Promise.all(
       urls.map(async (url) => {
         try {
-          const r = await fetch(url)
-          if (!r.ok) return [url, url] as const // fallback to the raw URL
-          const blobUrl = URL.createObjectURL(new Blob([await r.text()], { type: 'text/html' }))
+          // Prefer in-memory HTML (editor preview) over fetching the stored file.
+          const provided = overrides && overrides[url]
+          const text = provided != null ? provided : await fetchText(url)
+          if (text == null) return [url, url] as const
+          const blobUrl = URL.createObjectURL(new Blob([text], { type: 'text/html' }))
           created.push(blobUrl)
           return [url, blobUrl] as const
         } catch {
@@ -41,7 +48,18 @@ export function useSandboxPreload(htmlUrls: string[]): Record<string, string> {
       cancelled = true
       created.forEach((u) => URL.revokeObjectURL(u))
     }
-  }, [key])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, overrideKey])
 
   return blobs
+}
+
+async function fetchText(url: string): Promise<string | null> {
+  try {
+    const r = await fetch(url)
+    if (!r.ok) return null
+    return await r.text()
+  } catch {
+    return null
+  }
 }

@@ -390,7 +390,18 @@
     "sbxStartHint": "La pantalla que los visitantes abren primero",
     "sbxMakeStart": "Definir como pantalla inicial",
     "sbxHome": "Inicio",
-    "sbxClose": "Cerrar"
+    "sbxClose": "Cerrar",
+    "sbxClickToEditEl": "Haz clic en un elemento para editarlo, difuminarlo o eliminarlo",
+    "sbxExpand": "Seleccionar elemento superior",
+    "sbxExpandHint": "Selecciona el elemento contenedor",
+    "sbxBlur": "Difuminar",
+    "sbxUnblur": "Quitar difuminado",
+    "sbxDelete": "Eliminar",
+    "sbxDeleteNote": "Permanente para esta captura",
+    "sbxBlurred": "Difuminados",
+    "sbxNoBlurred": "Nada difuminado",
+    "sbxInPlace": "En el lugar",
+    "sbxOverlay": "Superpuesto"
   },
   "hub": {
     "loadingApp": "Cargando DemoStacker…",

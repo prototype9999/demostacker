@@ -390,7 +390,18 @@
     "sbxStartHint": "閲覧者が最初に開く画面",
     "sbxMakeStart": "開始画面に設定",
     "sbxHome": "ホーム",
-    "sbxClose": "閉じる"
+    "sbxClose": "閉じる",
+    "sbxClickToEditEl": "要素をクリックして編集・ぼかし・削除できます",
+    "sbxExpand": "親要素を選択",
+    "sbxExpandHint": "親（コンテナ）要素を選択します",
+    "sbxBlur": "ぼかす",
+    "sbxUnblur": "ぼかし解除",
+    "sbxDelete": "削除",
+    "sbxDeleteNote": "このキャプチャでは元に戻せません",
+    "sbxBlurred": "ぼかし",
+    "sbxNoBlurred": "ぼかしなし",
+    "sbxInPlace": "その場で",
+    "sbxOverlay": "オーバーレイ"
   },
   "hub": {
     "loadingApp": "DemoStacker を読み込み中…",
