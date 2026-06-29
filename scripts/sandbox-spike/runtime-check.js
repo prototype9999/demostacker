@@ -98,6 +98,14 @@ async function main() {
     const resolved = await frame.locator(click.selector).first().textContent().catch(() => null)
     assert('selector round-trips to clicked element', (resolved || '').includes('Contoso Ltd'), `selector=${click.selector} → "${(resolved || '').trim()}"`)
     assert('click carries editable text', !!click.text && typeof click.editable === 'boolean', JSON.stringify({ text: click.text, editable: click.editable }))
+
+    // 5. annotate: a wired selector gets a visible outline in the clone (editor cue).
+    await vp.evaluate((sel) => {
+      document.getElementById('f').contentWindow.postMessage({ type: 'sandbox:annotate', interactions: [sel], edits: [] }, '*')
+    }, click.selector)
+    await vp.waitForTimeout(150)
+    const outlineW = await frame.locator(click.selector).first().evaluate((el) => getComputedStyle(el).outlineWidth).catch(() => '0px')
+    assert('sandbox:annotate outlines a wired element', outlineW !== '0px' && outlineW !== '', `outlineWidth=${outlineW}`)
   }
 
   await vp.close()

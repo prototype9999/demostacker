@@ -54,9 +54,43 @@ async function serializeSandbox(doc, opts) {
     return r
   }
 
+  // Capture CSS that lives only in the CSSOM BEFORE cloning (the live <style>
+  // elements still have a `.sheet`; the clones won't). CSS-in-JS libraries
+  // (emotion / styled-components / MUI in production) inject rules via
+  // `sheet.insertRule(...)`, which leaves the <style> element's textContent EMPTY —
+  // so a naive clone loses those rules (e.g. MUI's SvgIcon sizing → unsized black
+  // icons). Recover them from `sheet.cssRules` in document order.
+  const recoveredStyleCss = Array.from(doc.querySelectorAll('style')).map((el) => {
+    if (el.textContent && el.textContent.trim()) return null // has its own text — keep as-is
+    try {
+      const rules = el.sheet && el.sheet.cssRules
+      if (rules && rules.length) return Array.from(rules).map((r) => r.cssText).join('\n')
+    } catch {
+      /* cross-origin / inaccessible sheet */
+    }
+    return null
+  })
+  // Constructable stylesheets adopted on the document aren't <style>/<link> at all.
+  const adoptedCss = readAdoptedCss(doc)
+
   // Clone the *rendered* DOM. Captures what the app actually painted, including
   // anything an SPA injected after load — the whole point of Sandbox Mode.
   const root = doc.documentElement.cloneNode(true)
+
+  // Fill the emptied CSS-in-JS <style> clones with their recovered rules (same
+  // document order → indices align with the live query above).
+  const cloneStyles = Array.from(root.querySelectorAll('style'))
+  recoveredStyleCss.forEach((css, i) => {
+    if (css != null && cloneStyles[i]) cloneStyles[i].textContent = css
+  })
+  // Append any adopted stylesheet rules as a real <style> so they survive.
+  if (adoptedCss) {
+    const st = doc.createElement('style')
+    st.setAttribute('data-sandbox-adopted', '1')
+    st.textContent = adoptedCss
+    const head = root.querySelector('head') || root
+    head.appendChild(st)
+  }
 
   // Lower-bound estimate of asset fetches, for the progress bar.
   ctx.estTotal =
@@ -231,6 +265,25 @@ async function assetToDataUri(url, ctx, chargeBudget) {
 }
 
 // ── helpers ──────────────────────────────────────────────────────────────────
+
+// Concatenated cssText of the document's adopted (constructable) stylesheets, or ''.
+function readAdoptedCss(doc) {
+  try {
+    const sheets = doc.adoptedStyleSheets || []
+    return Array.from(sheets)
+      .map((s) => {
+        try {
+          return Array.from(s.cssRules).map((r) => r.cssText).join('\n')
+        } catch {
+          return ''
+        }
+      })
+      .filter(Boolean)
+      .join('\n')
+  } catch {
+    return ''
+  }
+}
 
 function absUrl(url, base) {
   if (!url) return ''

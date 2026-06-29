@@ -383,7 +383,14 @@
     "sbxCancel": "취소",
     "sbxRemove": "삭제",
     "sbxMoveUp": "위로 이동",
-    "sbxMoveDown": "아래로 이동"
+    "sbxMoveDown": "아래로 이동",
+    "sbxInteractions": "인터랙션",
+    "sbxNoInteractions": "아직 인터랙션이 없습니다",
+    "sbxStart": "시작",
+    "sbxStartHint": "방문자가 처음 여는 화면",
+    "sbxMakeStart": "시작 화면으로 설정",
+    "sbxHome": "홈",
+    "sbxClose": "닫기"
   },
   "hub": {
     "loadingApp": "DemoStacker 로딩 중…",

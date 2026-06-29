@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { getSandboxScreens, getSandboxLinkmap, logSandboxEvent } from '@/lib/studio/sandbox-service'
-import type { SandboxScreen, LinkMap } from '@/lib/studio/sandbox-types'
+import type { SandboxScreen, InteractionMap } from '@/lib/studio/sandbox-types'
 import SandboxPlayer from './SandboxPlayer'
 
 /**
@@ -15,7 +15,7 @@ import SandboxPlayer from './SandboxPlayer'
 export default function SandboxShare({ demoId }: { demoId: string }) {
   const { t } = useTranslation()
   const [screens, setScreens] = useState<SandboxScreen[]>([])
-  const [linkmap, setLinkmap] = useState<LinkMap>({})
+  const [interactions, setInteractions] = useState<InteractionMap>({})
   const [loading, setLoading] = useState(true)
   const sessionId = useRef<string>('')
 
@@ -29,7 +29,7 @@ export default function SandboxShare({ demoId }: { demoId: string }) {
     Promise.all([getSandboxScreens(supabase, demoId), getSandboxLinkmap(supabase, demoId)])
       .then(([scr, lm]) => {
         setScreens(scr)
-        setLinkmap(lm)
+        setInteractions(lm)
       })
       .finally(() => setLoading(false))
   }, [demoId])
@@ -41,7 +41,7 @@ export default function SandboxShare({ demoId }: { demoId: string }) {
   return (
     <SandboxPlayer
       screens={screens}
-      linkmap={linkmap}
+      interactions={interactions}
       onEvent={(screenId, selector) => {
         if (supabase) logSandboxEvent(supabase, { demoId, screenId, sessionId: sessionId.current, selector })
       }}

@@ -383,7 +383,14 @@
     "sbxCancel": "キャンセル",
     "sbxRemove": "削除",
     "sbxMoveUp": "上へ移動",
-    "sbxMoveDown": "下へ移動"
+    "sbxMoveDown": "下へ移動",
+    "sbxInteractions": "インタラクション",
+    "sbxNoInteractions": "インタラクションはまだありません",
+    "sbxStart": "開始",
+    "sbxStartHint": "閲覧者が最初に開く画面",
+    "sbxMakeStart": "開始画面に設定",
+    "sbxHome": "ホーム",
+    "sbxClose": "閉じる"
   },
   "hub": {
     "loadingApp": "DemoStacker を読み込み中…",
