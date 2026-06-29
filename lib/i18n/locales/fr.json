@@ -390,7 +390,18 @@
     "sbxStartHint": "L’écran que les visiteurs ouvrent en premier",
     "sbxMakeStart": "Définir comme écran de départ",
     "sbxHome": "Accueil",
-    "sbxClose": "Fermer"
+    "sbxClose": "Fermer",
+    "sbxClickToEditEl": "Cliquez sur un élément pour le modifier, le flouter ou le supprimer",
+    "sbxExpand": "Sélectionner le parent",
+    "sbxExpandHint": "Sélectionner l’élément conteneur",
+    "sbxBlur": "Flouter",
+    "sbxUnblur": "Annuler le flou",
+    "sbxDelete": "Supprimer",
+    "sbxDeleteNote": "Définitif pour cette capture",
+    "sbxBlurred": "Floutés",
+    "sbxNoBlurred": "Rien de flouté",
+    "sbxInPlace": "Sur place",
+    "sbxOverlay": "Superposition"
   },
   "hub": {
     "loadingApp": "Chargement de DemoStacker…",

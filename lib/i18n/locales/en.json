@@ -390,7 +390,18 @@
     "sbxStartHint": "The screen viewers open first",
     "sbxMakeStart": "Set as start screen",
     "sbxHome": "Home",
-    "sbxClose": "Close"
+    "sbxClose": "Close",
+    "sbxClickToEditEl": "Click an element to edit, blur, or remove it",
+    "sbxExpand": "Select parent",
+    "sbxExpandHint": "Select the containing element",
+    "sbxBlur": "Blur",
+    "sbxUnblur": "Unblur",
+    "sbxDelete": "Delete",
+    "sbxDeleteNote": "Permanent for this capture",
+    "sbxBlurred": "Blurred",
+    "sbxNoBlurred": "Nothing blurred",
+    "sbxInPlace": "In place",
+    "sbxOverlay": "Overlay"
   },
   "hub": {
     "loadingApp": "Loading DemoStacker…",

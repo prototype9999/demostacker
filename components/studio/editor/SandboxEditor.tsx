@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
@@ -12,22 +12,35 @@ import {
   deleteSandboxScreen,
   saveSandboxLinkmap,
 } from '@/lib/studio/sandbox-service'
+import { uploadSandboxScreen } from '@/lib/studio/storage'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import type { Demo } from '@/lib/studio/types'
 import { asInteraction } from '@/lib/studio/sandbox-types'
-import type { SandboxScreen, InteractionMap } from '@/lib/studio/sandbox-types'
+import type { SandboxScreen, InteractionMap, Interaction } from '@/lib/studio/sandbox-types'
+import {
+  buildCueStyle,
+  injectBeforeBodyEnd,
+  parseHtml,
+  serializeDoc,
+  applyDelete,
+  applyBlur,
+  blurredSelectors,
+  parentSelector,
+  describeElement,
+} from '@/lib/studio/sandbox-dom'
 import DemoPublishBar from '@/components/studio/editor/DemoPublishBar'
 import SandboxFrame, { type SandboxClick } from '@/components/studio/sandbox/SandboxFrame'
 import SandboxPlayer from '@/components/studio/sandbox/SandboxPlayer'
-import { useSandboxPreload } from '@/components/studio/sandbox/useSandboxPreload'
 
 type Mode = 'edit' | 'interactions'
+type Rect = SandboxClick['rect']
 
-// Editor surface for demo_type === 'sandbox': a screen rail, an iframe canvas with
-// click-to-edit text + click-to-wire navigation, and an inspector listing the
-// per-screen text edits and link targets. Mirrors the StandardEditor three-pane
-// shell + save/dirty/publish flow, but over sandbox_screens / sandbox_linkmaps.
+// Editor for demo_type === 'sandbox'. Edit mode: click any element to edit its text,
+// blur it, or delete it (delete/blur are baked into the captured HTML and re-uploaded
+// on save). Interactions mode: wire an element to open another screen, in place or as
+// an overlay. Wired/edited elements are cued (outline + hover tooltip) via a stylesheet
+// injected into the editor's display copy only.
 export default function SandboxEditor() {
   const { t } = useTranslation()
   const router = useRouter()
@@ -43,36 +56,99 @@ export default function SandboxEditor() {
   const [demo, setDemo] = useState<Demo | null>(null)
   const [screens, setScreens] = useState<SandboxScreen[]>([])
   const [interactions, setInteractions] = useState<InteractionMap>({})
+  const [htmlText, setHtmlText] = useState<Record<string, string>>({})
   const [activeIndex, setActiveIndex] = useState(0)
   const [mode, setMode] = useState<Mode>('edit')
-  const [editing, setEditing] = useState<{ selector: string; value: string; rect: SandboxClick['rect'] } | null>(null)
-  const [linking, setLinking] = useState<{ selector: string; rect: SandboxClick['rect'] } | null>(null)
+  const [selection, setSelection] = useState<{ selector: string; rect: Rect } | null>(null)
+  const [editingText, setEditingText] = useState<{ selector: string; value: string } | null>(null)
+  const [linking, setLinking] = useState<{ selector: string; rect: Rect } | null>(null)
+  const [linkType, setLinkType] = useState<Interaction['type']>('navigate')
+  const [displaySrc, setDisplaySrc] = useState<string | undefined>(undefined)
+  const [rev, setRev] = useState(0)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
+
+  const docsRef = useRef<Record<string, Document>>({})
+  const changedRef = useRef<Set<string>>(new Set())
+  const canvasRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!supabase || !id) {
       setLoading(false)
       return
     }
-    Promise.all([
-      getDemo(supabase, id),
-      getSandboxScreens(supabase, id),
-      getSandboxLinkmap(supabase, id),
-    ])
-      .then(([d, scr, lm]) => {
-        // DemoWithSteps is a superset of Demo; sandbox demos have no demo_steps.
+    Promise.all([getDemo(supabase, id), getSandboxScreens(supabase, id), getSandboxLinkmap(supabase, id)])
+      .then(async ([d, scr, lm]) => {
         if (d) setDemo(d)
         setScreens(scr)
         setInteractions(lm)
+        const texts = await Promise.all(
+          scr.map(async (s) => {
+            try {
+              const r = await fetch(s.html_url)
+              return [s.id, r.ok ? await r.text() : ''] as const
+            } catch {
+              return [s.id, ''] as const
+            }
+          }),
+        )
+        setHtmlText(Object.fromEntries(texts))
       })
       .finally(() => setLoading(false))
   }, [id])
 
   const screen = screens[activeIndex]
-  const blobs = useSandboxPreload(useMemo(() => screens.map((s) => s.html_url), [screens]))
+
+  const clearOverlays = useCallback(() => {
+    setSelection(null)
+    setEditingText(null)
+    setLinking(null)
+  }, [])
+
+  // Parse the active screen's HTML once (lazily) so it can be cued + mutated.
+  useEffect(() => {
+    if (!screen) return
+    if (!docsRef.current[screen.id] && htmlText[screen.id]) {
+      docsRef.current[screen.id] = parseHtml(htmlText[screen.id])
+      setRev((r) => r + 1)
+    }
+  }, [screen, htmlText])
+
+  const currentInteractions = useMemo(() => (screen ? interactions[screen.id] || {} : {}), [interactions, screen])
+  const labelFor = useCallback((sid: string) => screens.find((s) => s.id === sid)?.label || sid, [screens])
+
+  // Editor-only cue stylesheet (outlines + hover tooltip + selection).
+  const cueStyle = useMemo(
+    () =>
+      buildCueStyle({
+        wired: Object.entries(currentInteractions).map(([selector, val]) => ({
+          selector,
+          label: labelFor(asInteraction(val).target),
+        })),
+        edited: Object.keys(screen?.edits || {}),
+        selection: selection?.selector ?? null,
+      }),
+    [currentInteractions, screen, selection, labelFor],
+  )
+
+  // Build the display blob = captured HTML (from the parsed doc) + cue stylesheet.
+  useEffect(() => {
+    if (!screen) {
+      setDisplaySrc(undefined)
+      return
+    }
+    const doc = docsRef.current[screen.id]
+    if (!doc) {
+      setDisplaySrc(undefined)
+      return
+    }
+    const html = injectBeforeBodyEnd(serializeDoc(doc), cueStyle)
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
+    setDisplaySrc(url)
+    return () => URL.revokeObjectURL(url)
+  }, [screen, cueStyle, rev])
 
   const patchMeta = useCallback((patch: Partial<Demo>) => {
     setDemo((prev) => (prev ? { ...prev, ...patch } : prev))
@@ -81,7 +157,8 @@ export default function SandboxEditor() {
 
   const selectScreen = useCallback((i: number) => {
     setActiveIndex(i)
-    setEditing(null)
+    setSelection(null)
+    setEditingText(null)
     setLinking(null)
   }, [])
 
@@ -102,6 +179,18 @@ export default function SandboxEditor() {
     setDirty(true)
   }, [])
 
+  const setStart = useCallback((index: number) => {
+    setScreens((prev) => {
+      if (index <= 0 || index >= prev.length) return prev
+      const next = [...prev]
+      const [moved] = next.splice(index, 1)
+      next.unshift(moved)
+      return next
+    })
+    setActiveIndex(0)
+    setDirty(true)
+  }, [])
+
   const removeScreen = useCallback(
     async (index: number) => {
       const target = screens[index]
@@ -114,18 +203,15 @@ export default function SandboxEditor() {
     [screens],
   )
 
-  // Apply a text override to the active screen and re-apply live in the frame.
+  // ── text edits (runtime overrides) ──
   const setEdit = useCallback(
     (selector: string, text: string) => {
       if (!screen) return
-      setScreens((prev) =>
-        prev.map((s) => (s.id === screen.id ? { ...s, edits: { ...s.edits, [selector]: text } } : s)),
-      )
+      setScreens((prev) => prev.map((s) => (s.id === screen.id ? { ...s, edits: { ...s.edits, [selector]: text } } : s)))
       setDirty(true)
     },
     [screen],
   )
-
   const removeEdit = useCallback(
     (selector: string) => {
       if (!screen) return
@@ -142,19 +228,52 @@ export default function SandboxEditor() {
     [screen],
   )
 
-  // Wire an element to open a target screen as an overlay (dropdown/popover feel).
-  const setInteraction = useCallback(
-    (selector: string, targetScreenId: string) => {
+  // ── structural ops (baked into the HTML) ──
+  const mutateDoc = useCallback(
+    (fn: (doc: Document) => boolean) => {
       if (!screen) return
-      setInteractions((prev) => ({
-        ...prev,
-        [screen.id]: { ...prev[screen.id], [selector]: { type: 'overlay', target: targetScreenId } },
-      }))
+      const doc = docsRef.current[screen.id]
+      if (!doc) return
+      if (fn(doc)) {
+        changedRef.current.add(screen.id)
+        setDirty(true)
+        setRev((r) => r + 1)
+      }
+    },
+    [screen],
+  )
+  const deleteSelected = useCallback(() => {
+    if (!selection) return
+    mutateDoc((doc) => applyDelete(doc, selection.selector))
+    clearOverlays()
+  }, [selection, mutateDoc, clearOverlays])
+  const blurSelected = useCallback(
+    (on: boolean) => {
+      if (!selection) return
+      mutateDoc((doc) => applyBlur(doc, selection.selector, on))
+    },
+    [selection, mutateDoc],
+  )
+  const expandSelection = useCallback(() => {
+    if (!selection || !screen) return
+    const doc = docsRef.current[screen.id]
+    if (!doc) return
+    const parent = parentSelector(doc, selection.selector)
+    if (parent) {
+      setSelection({ selector: parent, rect: selection.rect })
+      setEditingText(null)
+    }
+  }, [selection, screen])
+
+  // ── interactions ──
+  const setInteraction = useCallback(
+    (selector: string, target: string, type: Interaction['type']) => {
+      if (!screen) return
+      setInteractions((prev) => ({ ...prev, [screen.id]: { ...prev[screen.id], [selector]: { type, target } } }))
       setDirty(true)
     },
     [screen],
   )
-
   const removeInteraction = useCallback(
     (selector: string) => {
       if (!screen) return
@@ -168,31 +287,17 @@ export default function SandboxEditor() {
     [screen],
   )
 
-  // Move a screen to the front so it's the demo's entry point (free-roam start).
-  const setStart = useCallback((index: number) => {
-    setScreens((prev) => {
-      if (index <= 0 || index >= prev.length) return prev
-      const next = [...prev]
-      const [moved] = next.splice(index, 1)
-      next.unshift(moved)
-      return next
-    })
-    setActiveIndex(0)
-    setDirty(true)
-  }, [])
-
-  // Click in the canvas: open the inline text editor (edit mode) or the interaction picker.
   const onFrameClick = useCallback(
     (c: SandboxClick) => {
+      if (!c.selector) return
       if (mode === 'edit') {
-        if (!c.editable || !c.selector) return
-        const current = screen?.edits[c.selector]
-        setEditing({ selector: c.selector, value: current ?? c.text, rect: c.rect })
+        setSelection({ selector: c.selector, rect: c.rect })
+        setEditingText(c.editable ? { selector: c.selector, value: screen?.edits[c.selector] ?? c.text } : null)
         setLinking(null)
       } else {
-        if (!c.selector) return
         setLinking({ selector: c.selector, rect: c.rect })
-        setEditing(null)
+        setSelection(null)
+        setEditingText(null)
       }
     },
     [mode, screen],
@@ -207,19 +312,40 @@ export default function SandboxEditor() {
         screens.map((s, i) => updateSandboxScreen(supabase!, s.id, { label: s.label, position: i, edits: s.edits })),
       )
       await saveSandboxLinkmap(supabase, demo.id, interactions)
+      // Re-upload screens whose HTML was structurally edited (delete / blur).
+      if (user) {
+        for (const sid of Array.from(changedRef.current)) {
+          const doc = docsRef.current[sid]
+          if (!doc) continue
+          const blob = new Blob([serializeDoc(doc)], { type: 'text/html' })
+          await uploadSandboxScreen(supabase, user, demo.id, sid, blob)
+        }
+      }
+      changedRef.current.clear()
       setDirty(false)
     } finally {
       setSaving(false)
     }
-  }, [demo, screens, interactions])
+  }, [demo, screens, interactions, user])
 
-  const currentInteractions = useMemo(() => (screen ? interactions[screen.id] || {} : {}), [interactions, screen])
-  const labelFor = useCallback((sid: string) => screens.find((s) => s.id === sid)?.label || sid, [screens])
-  // Canvas cue: outline wired (interaction) + edited elements on the active screen.
-  const annotate = useMemo(
-    () => ({ interactions: Object.keys(currentInteractions), edits: Object.keys(screen?.edits || {}) }),
-    [currentInteractions, screen],
-  )
+  // Position a popover near the clicked element, clamped to the canvas width.
+  const popoverPos = useCallback((rect: Rect, width = 240) => {
+    const cw = canvasRef.current?.clientWidth ?? 1200
+    return { left: Math.max(8, Math.min(rect.x, cw - width - 8)), top: Math.max(8, rect.y) }
+  }, [])
+
+  const activeDoc = screen ? docsRef.current[screen.id] : null
+  const blurs = useMemo(() => (activeDoc ? blurredSelectors(activeDoc) : []), [activeDoc, rev])
+  const selectionBlurred = !!(selection && activeDoc && activeDoc.querySelector(`${selection.selector}[data-sbx-blur]`))
+  const htmlByUrl = useMemo(() => {
+    const m: Record<string, string> = {}
+    screens.forEach((s) => {
+      const doc = docsRef.current[s.id]
+      m[s.html_url] = doc ? serializeDoc(doc) : htmlText[s.id] || ''
+    })
+    return m
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screens, htmlText, rev])
 
   if (loading) {
     return <div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</div>
@@ -249,7 +375,7 @@ export default function SandboxEditor() {
           </button>
         </div>
         <div className="flex-1 min-h-0">
-          <SandboxPlayer screens={screens} interactions={interactions} />
+          <SandboxPlayer screens={screens} interactions={interactions} htmlByUrl={htmlByUrl} />
         </div>
       </div>
     )
@@ -265,10 +391,10 @@ export default function SandboxEditor() {
         </div>
         <div className="flex items-center gap-2">
           <div className="flex rounded-lg overflow-hidden" style={{ border: '1px solid var(--border)' }}>
-            {(['edit', 'link'] as Mode[]).map((m) => (
+            {(['edit', 'interactions'] as Mode[]).map((m) => (
               <button
                 key={m}
-                onClick={() => { setMode(m); setEditing(null); setLinking(null) }}
+                onClick={() => { setMode(m); clearOverlays() }}
                 className="px-3 py-1.5 text-sm font-medium"
                 style={{
                   background: mode === m ? 'var(--primary-soft)' : 'transparent',
@@ -305,11 +431,7 @@ export default function SandboxEditor() {
                   onClick={() => selectScreen(i)}
                 >
                   {i === 0 ? (
-                    <span
-                      className="text-[9px] font-bold uppercase tracking-wide shrink-0 px-1 rounded"
-                      style={{ color: 'var(--primary-ink)', background: 'var(--primary-soft)' }}
-                      title={t('studio.sbxStartHint')}
-                    >
+                    <span className="text-[9px] font-bold uppercase tracking-wide shrink-0 px-1 rounded" style={{ color: 'var(--primary-ink)', background: 'var(--primary-soft)' }} title={t('studio.sbxStartHint')}>
                       {t('studio.sbxStart')}
                     </span>
                   ) : (
@@ -323,9 +445,7 @@ export default function SandboxEditor() {
                     style={{ color: 'var(--text)' }}
                   />
                   <span className="hidden group-hover:flex items-center gap-1 shrink-0">
-                    {i !== 0 && (
-                      <button onClick={(e) => { e.stopPropagation(); setStart(i) }} title={t('studio.sbxMakeStart')} className="text-xs px-1" style={{ color: 'var(--text-muted)' }}>★</button>
-                    )}
+                    {i !== 0 && <button onClick={(e) => { e.stopPropagation(); setStart(i) }} title={t('studio.sbxMakeStart')} className="text-xs px-1" style={{ color: 'var(--text-muted)' }}>★</button>}
                     <button onClick={(e) => { e.stopPropagation(); reorderScreen(i, -1) }} title={t('studio.sbxMoveUp')} className="text-xs px-1" style={{ color: 'var(--text-muted)' }}>↑</button>
                     <button onClick={(e) => { e.stopPropagation(); reorderScreen(i, 1) }} title={t('studio.sbxMoveDown')} className="text-xs px-1" style={{ color: 'var(--text-muted)' }}>↓</button>
                     <button onClick={(e) => { e.stopPropagation(); removeScreen(i) }} title={t('studio.sbxRemove')} className="text-xs px-1" style={{ color: '#e11d48' }}>✕</button>
@@ -336,74 +456,83 @@ export default function SandboxEditor() {
           )}
         </div>
 
-        {/* Center: iframe canvas with click-to-edit / click-to-link overlays */}
-        <div className="flex-1 min-w-0 h-full relative" style={{ background: 'var(--bg)' }}>
-          {screen ? (
+        {/* Center: iframe canvas + contextual popovers */}
+        <div ref={canvasRef} className="flex-1 min-w-0 h-full relative" style={{ background: 'var(--bg)' }}>
+          {screen && displaySrc ? (
             <>
               <SandboxFrame
                 htmlUrl={screen.html_url}
-                src={blobs[screen.html_url]}
+                src={displaySrc}
                 edits={screen.edits}
-                annotate={annotate}
                 onClick={onFrameClick}
                 className="absolute inset-0 h-full w-full"
                 style={{ border: 'none' }}
               />
-              {/* Hint banner */}
               <div
                 className="absolute left-1/2 top-3 -translate-x-1/2 px-3 py-1.5 rounded-full text-xs pointer-events-none"
                 style={{ background: 'var(--panel)', border: '1px solid var(--border)', color: 'var(--text-muted)', boxShadow: 'var(--sh-sm)' }}
               >
-                {mode === 'edit' ? t('studio.sbxClickToEdit') : t('studio.sbxClickToLink')}
+                {mode === 'edit' ? t('studio.sbxClickToEditEl') : t('studio.sbxClickToLink')}
               </div>
 
-              {/* Inline text editor positioned over the clicked element */}
-              {editing && (
+              {/* Edit-mode element popover: text + delete/blur/expand */}
+              {mode === 'edit' && selection && (
                 <div
-                  className="absolute z-30 flex items-center gap-1 p-1 rounded-lg"
-                  style={{
-                    left: editing.rect.x,
-                    top: editing.rect.y,
-                    minWidth: Math.max(editing.rect.w, 160),
-                    background: 'var(--panel)',
-                    border: '1px solid var(--primary-border)',
-                    boxShadow: 'var(--sh-md)',
-                  }}
+                  className="absolute z-30 p-2 rounded-lg"
+                  style={{ ...popoverPos(selection.rect, 280), width: 280, background: 'var(--panel)', border: '1px solid var(--primary-border)', boxShadow: 'var(--sh-md)' }}
                 >
-                  <input
-                    autoFocus
-                    value={editing.value}
-                    onChange={(e) => setEditing({ ...editing, value: e.target.value })}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') { setEdit(editing.selector, editing.value); setEditing(null) }
-                      if (e.key === 'Escape') setEditing(null)
-                    }}
-                    className="input flex-1 min-w-0 text-sm"
-                    style={{ height: 30 }}
-                  />
-                  <button className="btn btn-primary btn-sm" onClick={() => { setEdit(editing.selector, editing.value); setEditing(null) }}>{t('studio.sbxSave')}</button>
-                  <button className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>{t('studio.sbxCancel')}</button>
+                  <div className="text-[11px] mb-1.5 truncate" style={{ color: 'var(--text-dim)' }} title={selection.selector}>
+                    {activeDoc ? describeElement(activeDoc, selection.selector) : selection.selector}
+                  </div>
+                  {editingText && (
+                    <div className="flex items-center gap-1 mb-2">
+                      <input
+                        autoFocus
+                        value={editingText.value}
+                        onChange={(e) => setEditingText({ ...editingText, value: e.target.value })}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') { setEdit(editingText.selector, editingText.value); clearOverlays() }
+                          if (e.key === 'Escape') clearOverlays()
+                        }}
+                        className="input flex-1 min-w-0 text-sm"
+                        style={{ height: 30 }}
+                      />
+                      <button className="btn btn-primary btn-sm" onClick={() => { setEdit(editingText.selector, editingText.value); clearOverlays() }}>{t('studio.sbxSave')}</button>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button className="btn btn-soft btn-sm" onClick={expandSelection} title={t('studio.sbxExpandHint')}>⤴ {t('studio.sbxExpand')}</button>
+                    <button className="btn btn-soft btn-sm" onClick={() => blurSelected(!selectionBlurred)}>{selectionBlurred ? t('studio.sbxUnblur') : t('studio.sbxBlur')}</button>
+                    <button className="btn btn-sm" style={{ background: '#e11d48', color: '#fff' }} onClick={deleteSelected} title={t('studio.sbxDeleteNote')}>{t('studio.sbxDelete')}</button>
+                    <button className="btn btn-ghost btn-sm ml-auto" onClick={clearOverlays}>{t('studio.sbxCancel')}</button>
+                  </div>
                 </div>
               )}
 
-              {/* Link target picker positioned over the clicked element */}
-              {linking && (
+              {/* Interactions-mode wiring popover: type + target screen */}
+              {mode === 'interactions' && linking && (
                 <div
-                  className="absolute z-30 p-2 rounded-lg w-56"
-                  style={{
-                    left: linking.rect.x,
-                    top: linking.rect.y,
-                    background: 'var(--panel)',
-                    border: '1px solid var(--primary-border)',
-                    boxShadow: 'var(--sh-md)',
-                  }}
+                  className="absolute z-30 p-2 rounded-lg"
+                  style={{ ...popoverPos(linking.rect, 230), width: 230, background: 'var(--panel)', border: '1px solid var(--primary-border)', boxShadow: 'var(--sh-md)' }}
                 >
+                  <div className="flex rounded-md overflow-hidden mb-2" style={{ border: '1px solid var(--border)' }}>
+                    {(['navigate', 'overlay'] as Interaction['type'][]).map((tp) => (
+                      <button
+                        key={tp}
+                        onClick={() => setLinkType(tp)}
+                        className="flex-1 px-2 py-1 text-xs font-medium"
+                        style={{ background: linkType === tp ? 'var(--primary-soft)' : 'transparent', color: linkType === tp ? 'var(--primary)' : 'var(--text-muted)' }}
+                      >
+                        {tp === 'navigate' ? t('studio.sbxInPlace') : t('studio.sbxOverlay')}
+                      </button>
+                    ))}
+                  </div>
                   <div className="text-xs font-semibold mb-1.5" style={{ color: 'var(--text-muted)' }}>{t('studio.sbxPickTarget')}</div>
                   <div className="flex flex-col gap-1 max-h-48 overflow-y-auto">
                     {screens.filter((s) => s.id !== screen.id).map((s) => (
                       <button
                         key={s.id}
-                        onClick={() => { setInteraction(linking.selector, s.id); setLinking(null) }}
+                        onClick={() => { setInteraction(linking.selector, s.id, linkType); setLinking(null) }}
                         className="text-left text-sm px-2 py-1.5 rounded-md"
                         style={{ background: 'var(--surface)', color: 'var(--text)' }}
                       >
@@ -416,11 +545,13 @@ export default function SandboxEditor() {
               )}
             </>
           ) : (
-            <div className="flex items-center justify-center h-full text-sm" style={{ color: 'var(--text-muted)' }}>{t('studio.sbxNoScreens')}</div>
+            <div className="flex items-center justify-center h-full text-sm" style={{ color: 'var(--text-muted)' }}>
+              {screen ? t('common.loading') : t('studio.sbxNoScreens')}
+            </div>
           )}
         </div>
 
-        {/* Right: edits + links + publish */}
+        {/* Right: details + edits + blurs + interactions + publish */}
         <div className="w-80 shrink-0 h-full flex flex-col" style={{ borderLeft: '1px solid var(--border)', background: 'var(--panel)' }}>
           <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-5">
             {screen && (
@@ -435,40 +566,32 @@ export default function SandboxEditor() {
                   )}
                 </div>
 
-                <div>
-                  <div className="text-xs font-semibold mb-1.5" style={{ color: 'var(--text-muted)' }}>{t('studio.sbxEdits')}</div>
-                  {Object.keys(screen.edits).length === 0 ? (
-                    <div className="text-xs" style={{ color: 'var(--text-dim)' }}>{t('studio.sbxNoEdits')}</div>
-                  ) : (
-                    <ul className="flex flex-col gap-1.5">
-                      {Object.entries(screen.edits).map(([selector, text]) => (
-                        <li key={selector} className="flex items-center gap-2 text-sm px-2 py-1.5 rounded-md" style={{ background: 'var(--surface)' }}>
-                          <span className="flex-1 min-w-0 truncate" title={selector}>{text || '—'}</span>
-                          <button onClick={() => removeEdit(selector)} className="text-xs shrink-0" style={{ color: '#e11d48' }} title={t('studio.sbxRemove')}>✕</button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+                <Section title={t('studio.sbxEdits')} empty={Object.keys(screen.edits).length === 0} emptyText={t('studio.sbxNoEdits')}>
+                  {Object.entries(screen.edits).map(([selector, text]) => (
+                    <Row key={selector} label={text || '—'} title={selector} onRemove={() => removeEdit(selector)} removeTitle={t('studio.sbxRemove')} />
+                  ))}
+                </Section>
 
-                <div>
-                  <div className="text-xs font-semibold mb-1.5" style={{ color: 'var(--text-muted)' }}>{t('studio.sbxInteractions')}</div>
-                  {Object.keys(currentInteractions).length === 0 ? (
-                    <div className="text-xs" style={{ color: 'var(--text-dim)' }}>{t('studio.sbxNoInteractions')}</div>
-                  ) : (
-                    <ul className="flex flex-col gap-1.5">
-                      {Object.entries(currentInteractions).map(([selector, value]) => {
-                        const it = asInteraction(value)
-                        return (
-                          <li key={selector} className="flex items-center gap-2 text-sm px-2 py-1.5 rounded-md" style={{ background: 'var(--surface)' }}>
-                            <span className="flex-1 min-w-0 truncate" title={selector}>↗ {labelFor(it.target)}</span>
-                            <button onClick={() => removeInteraction(selector)} className="text-xs shrink-0" style={{ color: '#e11d48' }} title={t('studio.sbxRemove')}>✕</button>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                </div>
+                <Section title={t('studio.sbxBlurred')} empty={blurs.length === 0} emptyText={t('studio.sbxNoBlurred')}>
+                  {blurs.map((selector) => (
+                    <Row key={selector} label={activeDoc ? describeElement(activeDoc, selector) : selector} title={selector} onRemove={() => mutateDoc((doc) => applyBlur(doc, selector, false))} removeTitle={t('studio.sbxUnblur')} />
+                  ))}
+                </Section>
+
+                <Section title={t('studio.sbxInteractions')} empty={Object.keys(currentInteractions).length === 0} emptyText={t('studio.sbxNoInteractions')}>
+                  {Object.entries(currentInteractions).map(([selector, value]) => {
+                    const it = asInteraction(value)
+                    return (
+                      <Row
+                        key={selector}
+                        label={`${it.type === 'overlay' ? '▢' : '↗'} ${labelFor(it.target)}`}
+                        title={selector}
+                        onRemove={() => removeInteraction(selector)}
+                        removeTitle={t('studio.sbxRemove')}
+                      />
+                    )
+                  })}
+                </Section>
               </>
             )}
           </div>
@@ -478,5 +601,27 @@ export default function SandboxEditor() {
         </div>
       </div>
     </div>
+  )
+}
+
+function Section({ title, empty, emptyText, children }: { title: string; empty: boolean; emptyText: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="text-xs font-semibold mb-1.5" style={{ color: 'var(--text-muted)' }}>{title}</div>
+      {empty ? (
+        <div className="text-xs" style={{ color: 'var(--text-dim)' }}>{emptyText}</div>
+      ) : (
+        <ul className="flex flex-col gap-1.5">{children}</ul>
+      )}
+    </div>
+  )
+}
+
+function Row({ label, title, onRemove, removeTitle }: { label: string; title: string; onRemove: () => void; removeTitle: string }) {
+  return (
+    <li className="flex items-center gap-2 text-sm px-2 py-1.5 rounded-md" style={{ background: 'var(--surface)' }}>
+      <span className="flex-1 min-w-0 truncate" title={title}>{label}</span>
+      <button onClick={onRemove} className="text-xs shrink-0" style={{ color: '#e11d48' }} title={removeTitle}>✕</button>
+    </li>
   )
 }

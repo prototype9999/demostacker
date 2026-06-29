@@ -390,7 +390,18 @@
     "sbxStartHint": "방문자가 처음 여는 화면",
     "sbxMakeStart": "시작 화면으로 설정",
     "sbxHome": "홈",
-    "sbxClose": "닫기"
+    "sbxClose": "닫기",
+    "sbxClickToEditEl": "요소를 클릭해 편집·블러·삭제하세요",
+    "sbxExpand": "상위 요소 선택",
+    "sbxExpandHint": "상위(컨테이너) 요소 선택",
+    "sbxBlur": "블러",
+    "sbxUnblur": "블러 해제",
+    "sbxDelete": "삭제",
+    "sbxDeleteNote": "이 캡처에서는 되돌릴 수 없음",
+    "sbxBlurred": "블러 처리됨",
+    "sbxNoBlurred": "블러 없음",
+    "sbxInPlace": "현재 화면에서",
+    "sbxOverlay": "오버레이"
   },
   "hub": {
     "loadingApp": "DemoStacker 로딩 중…",

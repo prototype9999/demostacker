@@ -18,10 +18,13 @@ export default function SandboxPlayer({
   screens,
   interactions,
   onEvent,
+  htmlByUrl,
 }: {
   screens: SandboxScreen[]
   interactions: InteractionMap
   onEvent?: (screenId: string, selector: string) => void
+  /** In-memory HTML per html_url — used by the editor Preview to show unsaved edits. */
+  htmlByUrl?: Record<string, string>
 }) {
   const { t } = useTranslation()
   const [activeIndex, setActiveIndex] = useState(0)
@@ -29,7 +32,7 @@ export default function SandboxPlayer({
   const [hint, setHint] = useState<{ token: number; selectors: string[]; screenId: string } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
 
-  const blobs = useSandboxPreload(useMemo(() => screens.map((s) => s.html_url), [screens]))
+  const blobs = useSandboxPreload(useMemo(() => screens.map((s) => s.html_url), [screens]), htmlByUrl)
   const indexById = useMemo(() => {
     const m: Record<string, number> = {}
     screens.forEach((s, i) => (m[s.id] = i))
