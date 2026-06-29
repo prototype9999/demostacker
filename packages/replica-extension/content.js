@@ -91,7 +91,28 @@
       if (ctx.onProgress) ctx.onProgress(ctx.done, ctx.estTotal);
       return r;
     };
+    const recoveredStyleCss = Array.from(doc.querySelectorAll("style")).map((el) => {
+      if (el.textContent && el.textContent.trim()) return null;
+      try {
+        const rules = el.sheet && el.sheet.cssRules;
+        if (rules && rules.length) return Array.from(rules).map((r) => r.cssText).join("\n");
+      } catch {
+      }
+      return null;
+    });
+    const adoptedCss = readAdoptedCss(doc);
     const root = doc.documentElement.cloneNode(true);
+    const cloneStyles = Array.from(root.querySelectorAll("style"));
+    recoveredStyleCss.forEach((css, i) => {
+      if (css != null && cloneStyles[i]) cloneStyles[i].textContent = css;
+    });
+    if (adoptedCss) {
+      const st = doc.createElement("style");
+      st.setAttribute("data-sandbox-adopted", "1");
+      st.textContent = adoptedCss;
+      const head = root.querySelector("head") || root;
+      head.appendChild(st);
+    }
     ctx.estTotal = root.querySelectorAll('link[rel~="stylesheet"][href]').length + root.querySelectorAll("img[src]").length + root.querySelectorAll("image").length + root.querySelectorAll('[style*="url("]').length || 1;
     root.querySelectorAll("script").forEach((n) => n.remove());
     root.querySelectorAll("meta[http-equiv]").forEach((m) => {
@@ -223,6 +244,20 @@
     }
     ctx.stats.inlined++;
     return dataUri;
+  }
+  function readAdoptedCss(doc) {
+    try {
+      const sheets = doc.adoptedStyleSheets || [];
+      return Array.from(sheets).map((s) => {
+        try {
+          return Array.from(s.cssRules).map((r) => r.cssText).join("\n");
+        } catch {
+          return "";
+        }
+      }).filter(Boolean).join("\n");
+    } catch {
+      return "";
+    }
   }
   function absUrl(url, base) {
     if (!url) return "";

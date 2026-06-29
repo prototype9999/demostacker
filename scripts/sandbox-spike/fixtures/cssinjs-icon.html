@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CSS-in-JS icon</title>
+</head>
+<body>
+  <h1>Filter</h1>
+  <button id="btn" style="font:14px system-ui;display:inline-flex;align-items:center;gap:6px">
+    Past 7 Days
+    <!-- Inline SVG with NO width/height attributes — sized purely by a CSS class,
+         exactly like a MUI SvgIcon. Without the fix it falls back to the ~300x150
+         SVG default and renders huge + black. -->
+    <svg id="chev" viewBox="0 0 24 24" class="ico"><path d="M7 10l5 5 5-5z" fill="currentColor"></path></svg>
+  </button>
+  <script>
+    // Emulate emotion / styled-components / MUI in production "speedy" mode: inject
+    // the sizing rule via insertRule into an EMPTY <style>, so its textContent stays
+    // blank and the rule lives only in the CSSOM.
+    var s = document.createElement('style')
+    document.head.appendChild(s)
+    s.sheet.insertRule('.ico{width:18px;height:18px;color:#666;flex:none}', 0)
+  </script>
+</body>
+</html>
