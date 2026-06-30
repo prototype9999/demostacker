@@ -377,7 +377,10 @@ async function createDemoRow(name, type) {
   const userId = conn.user?.id || userIdFromToken(conn.accessToken)
   if (!userId) throw new Error('Could not resolve account — reconnect to DemoStacker')
   const base = conn.supabaseUrl.replace(/\/$/, '')
-  const demoType = type === 'video' || type === 'sandbox' ? type : 'replica'
+  // Clone Mode ('replica') is retired as a creatable type — the extension only
+  // creates Video Mix or Sandbox demos now. Existing replica demos still capture
+  // (screenshots into demo_steps), they just can't be created from here anymore.
+  const demoType = type === 'sandbox' ? 'sandbox' : 'video'
   const title = (name || '').trim() || 'Untitled demo'
 
   const r = await fetch(`${base}/rest/v1/demos`, {

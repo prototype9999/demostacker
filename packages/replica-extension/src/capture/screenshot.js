@@ -1,4 +1,5 @@
-// Full-page screenshot capture for Clone Mode.
+// Full-page screenshot capture — the capture path for every non-Sandbox demo
+// type (Standard, Video Mix, and existing Clone Mode demos).
 //
 // chrome.tabs.captureVisibleTab only grabs the visible viewport, so for a full
 // page we scroll band-by-band and stitch the bands onto one canvas at the
@@ -49,8 +50,8 @@ export async function captureScreenshotStep(label) {
 
   if (!captured) throw new Error('Screenshot capture failed')
 
-  // PNG keeps UI text and thin lines lossless — the whole point of Clone Mode is
-  // a close-to-real, crisp screenshot.
+  // PNG keeps UI text and thin lines lossless — the point is a close-to-real,
+  // crisp screenshot.
   const dataUrl = canvas.toDataURL('image/png')
   if (dataUrl.length * 0.75 > MAX_IMAGE_BYTES) {
     throw new Error('Screenshot too large — try a smaller capture size.')
