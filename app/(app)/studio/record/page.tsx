@@ -169,17 +169,6 @@ export default function RecordPage() {
       ],
     },
     {
-      key: 'replica',
-      icon: 'globe',
-      badge: { label: t('studio.ndBadgeBeta'), tone: 'beta' },
-      features: [t('studio.ndReplicaF1'), t('studio.ndReplicaF2'), t('studio.ndReplicaF3')],
-      capabilities: [
-        { icon: 'globe', titleKey: 'studio.ndCapRep1T', bodyKey: 'studio.ndCapRep1B' },
-        { icon: 'repeat', titleKey: 'studio.ndCapRep2T', bodyKey: 'studio.ndCapRep2B' },
-        { icon: 'cursor', titleKey: 'studio.ndCapRep3T', bodyKey: 'studio.ndCapRep3B' },
-      ],
-    },
-    {
       key: 'sandbox',
       icon: 'sparkle',
       badge: { label: t('studio.ndBadgeBeta'), tone: 'beta' },
@@ -195,19 +184,16 @@ export default function RecordPage() {
   const modeName = (k: DemoType) =>
     k === 'standard' ? t('studio.ndStandard')
       : k === 'video' ? t('studio.ndVideo')
-      : k === 'replica' ? t('studio.ndReplica')
       : t('studio.ndSandbox')
 
   const active = MODES.find((m) => m.key === mode)!
   const helper =
     mode === 'standard' ? t('studio.ndHelperStandard')
       : mode === 'video' ? t('studio.ndHelperVideo')
-      : mode === 'replica' ? t('studio.ndHelperReplica')
       : t('studio.ndHelperSandbox')
   const hint =
     mode === 'standard' ? t('studio.ndHintStandard')
       : mode === 'video' ? t('studio.ndHintVideo')
-      : mode === 'replica' ? t('studio.ndHintReplica')
       : t('studio.ndHintSandbox')
 
   return (
@@ -230,7 +216,7 @@ export default function RecordPage() {
       )}
 
       {/* Capture-style tiles */}
-      <div className="grid gap-4 mb-8" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+      <div className="grid gap-4 mb-8" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
         {MODES.map((m) => {
           const Icon = Icons[m.icon]
           const selected = m.key === mode
@@ -306,16 +292,6 @@ export default function RecordPage() {
             {t('studio.ndStartTitle')}
           </h2>
           <p style={{ margin: '0 0 22px', fontSize: 14, lineHeight: 1.5, color: 'var(--text-muted)', maxWidth: 440 }}>{helper}</p>
-
-          {mode === 'replica' && (
-            <div className="flex items-center gap-3 mb-4 p-3 rounded-lg" style={{ background: 'var(--surface)', border: '1px solid var(--border)', maxWidth: 440 }}>
-              <Icons.globe size={16} />
-              <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{t('studio.ndCloneCaptureNote')}</span>
-              <a href={EXTENSION_STORE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={{ marginLeft: 'auto', flexShrink: 0 }}>
-                <Icons.download size={14} /> {t('studio.ndInstallExtension')}
-              </a>
-            </div>
-          )}
 
           {mode === 'sandbox' ? (
             <div className="rounded-xl p-5" style={{ background: 'var(--surface)', border: '1px solid var(--border)', maxWidth: 460 }}>
@@ -427,6 +403,5 @@ export default function RecordPage() {
 function modeDesc(t: (k: string) => string, k: DemoType): string {
   return k === 'standard' ? t('studio.ndStandardDesc')
     : k === 'video' ? t('studio.ndVideoDesc')
-    : k === 'replica' ? t('studio.ndReplicaDesc')
     : t('studio.ndSandboxDesc')
 }
