@@ -210,6 +210,42 @@ export async function uploadSandboxScreen(
   return client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
 }
 
+/**
+ * Upload a personal Library asset (video / image / slide deck / PDF) and return its
+ * public URL. Namespaced under the user's id in a `library/` subfolder to satisfy
+ * the `media` bucket's first-segment-is-userId RLS, keyed by the asset's id so the
+ * stored object and its metadata row stay in sync.
+ */
+export async function uploadLibraryAsset(
+  client: SupabaseClient,
+  user: User,
+  assetId: string,
+  file: File,
+): Promise<string> {
+  const ext = (file.name.split('.').pop() || 'bin').toLowerCase()
+  const path = `${user.id}/library/${assetId}.${ext}`
+  const { error } = await client.storage.from(BUCKET).upload(path, file, {
+    upsert: true,
+    contentType: file.type || undefined,
+  })
+  if (error) throw error
+  return client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+}
+
+/**
+ * Remove a stored Library asset's object (best-effort cleanup on delete). The
+ * extension is recovered from the stored public URL.
+ */
+export async function removeLibraryAsset(
+  client: SupabaseClient,
+  user: User,
+  assetId: string,
+  url: string,
+): Promise<void> {
+  const ext = (url.split('?')[0].split('.').pop() || 'bin').toLowerCase()
+  await client.storage.from(BUCKET).remove([`${user.id}/library/${assetId}.${ext}`])
+}
+
 /** Remove all stored screenshots for a demo (best-effort cleanup on delete). */
 export async function removeDemoScreenshots(
   client: SupabaseClient,

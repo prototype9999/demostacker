@@ -288,6 +288,51 @@ export interface DemoListItem extends Demo {
   stepCount: number
 }
 
+/** The broad media families the personal Library groups assets into. */
+export type AssetKind = 'video' | 'image' | 'slides' | 'pdf'
+
+/**
+ * A file the user uploaded into their personal Library (videos, images, slide
+ * decks, PDFs) to reuse across demos. Stored in the public `media` bucket under
+ * `<userId>/library/<id>.<ext>`; the row keeps the metadata.
+ */
+export interface LibraryAsset {
+  id: string
+  user_id: string
+  name: string
+  kind: AssetKind
+  /** Public media-bucket URL. */
+  url: string
+  mime?: string | null
+  /** Byte size, for the "84 MB" metadata line. */
+  size_bytes?: number | null
+  /** Pixel dimensions — images and videos, where cheaply probed. */
+  width?: number | null
+  height?: number | null
+  /** Video length in seconds. */
+  duration?: number | null
+  /** Free-form labels (display-only for now). */
+  tags: string[]
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * Classify an upload into a Library {@link AssetKind} from its MIME type, falling
+ * back to the filename extension. Slide decks (pptx/key/odp) have no single MIME,
+ * so the extension is the reliable signal.
+ */
+export function kindFromFile(file: { name: string; type?: string }): AssetKind {
+  const mime = (file.type || '').toLowerCase()
+  const ext = (file.name.split('.').pop() || '').toLowerCase()
+  if (mime === 'application/pdf' || ext === 'pdf') return 'pdf'
+  if (['pptx', 'ppt', 'key', 'odp'].includes(ext) || mime.includes('presentation')) return 'slides'
+  if (mime.startsWith('video/') || ['mp4', 'mov', 'webm', 'm4v'].includes(ext)) return 'video'
+  if (mime.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif'].includes(ext)) return 'image'
+  // Unknown binaries land in "image" only if they truly look visual; otherwise treat as a generic doc → pdf bucket.
+  return 'pdf'
+}
+
 /** A screenshot captured/extracted client-side, before it is uploaded. */
 export interface DraftFrame {
   id: string
