@@ -477,7 +477,7 @@ function StandardEditor() {
 
         {/* Tool column — its own space so the palette never covers the canvas. */}
         {!pageMode && activeStep && (
-          <div className="shrink-0 flex flex-col items-center py-3" style={{ width: 56, borderRight: '1px solid var(--border)', background: 'var(--panel)' }}>
+          <div className="shrink-0 flex flex-col items-center justify-center" style={{ width: 56, borderRight: '1px solid var(--border)', background: 'var(--panel)' }}>
             <EditorToolbar
               tool={tool}
               onTool={pickTool}

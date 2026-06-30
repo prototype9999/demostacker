@@ -313,6 +313,7 @@
     "vmBuildYourselfHelp": "Scrub to a moment in the player and mark a step at the playhead.",
     "vmFit": "Fit",
     "vmTimeOnClip": "Time on clip",
+    "vmTimingDragHint": "Drag to move · drag the right edge to resize",
     "vmStill": "Still",
     "vmStepType": "Step type",
     "vmVideoClip": "Video clip",

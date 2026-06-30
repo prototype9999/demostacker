@@ -313,6 +313,7 @@
     "vmBuildYourselfHelp": "Naviguez jusqu’à un moment du lecteur et marquez une étape à la position de lecture.",
     "vmFit": "Ajuster",
     "vmTimeOnClip": "Caler sur le clip",
+    "vmTimingDragHint": "Glisser pour déplacer · glisser le bord droit pour redimensionner",
     "vmStill": "Fixe",
     "vmStepType": "Type d’étape",
     "vmVideoClip": "Clip vidéo",

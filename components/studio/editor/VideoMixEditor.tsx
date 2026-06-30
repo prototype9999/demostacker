@@ -81,6 +81,7 @@ export default function VideoMixEditor() {
   // In-editor capture overlay (opened by "Capture Now" via ?capture=1, or Add step).
   const [captureOpen, setCaptureOpen] = useState(() => params.get('capture') === '1')
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const timelineTrackRef = useRef<HTMLDivElement | null>(null)
   const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(0) // playhead, seconds from clip start
 
@@ -188,6 +189,55 @@ export default function VideoMixEditor() {
     [activeIndex],
   )
 
+  // Patch a single element on the active step (used by the timeline timing pill).
+  const patchElement = useCallback(
+    (elId: string, patch: Partial<StepElement>) => {
+      setSteps((prev) =>
+        prev.map((s, i) =>
+          i === activeIndex ? { ...s, hotspots: s.hotspots.map((h) => (h.id === elId ? { ...h, ...patch } : h)) } : s,
+        ),
+      )
+      setDirty(true)
+    },
+    [activeIndex],
+  )
+
+  // Drag the timeline timing pill: body → move (`at`), right handle → resize
+  // (`duration`). Converts pixel delta to seconds via the track width + clip length.
+  const startPillDrag = useCallback(
+    (e: React.PointerEvent, el: StepElement, mode: 'move' | 'resize') => {
+      e.preventDefault()
+      e.stopPropagation()
+      setSelectedElementId(el.id)
+      const track = timelineTrackRef.current
+      if (!track || !activeStep) return
+      const len = clipLen(activeStep)
+      const trackW = track.clientWidth || 1
+      const startX = e.clientX
+      const startAt = el.at ?? 0
+      const startDur = el.duration ?? Math.max(0.5, len - startAt)
+      const target = e.currentTarget as HTMLElement
+      const r2 = (n: number) => Math.round(n * 10) / 10
+      try { target.setPointerCapture(e.pointerId) } catch { /* unsupported */ }
+      const onMove = (ev: PointerEvent) => {
+        const dSec = ((ev.clientX - startX) / trackW) * len
+        if (mode === 'move') {
+          patchElement(el.id, { at: r2(Math.max(0, Math.min(len - startDur, startAt + dSec))), duration: r2(startDur) })
+        } else {
+          patchElement(el.id, { at: r2(startAt), duration: r2(Math.max(0.3, Math.min(len - startAt, startDur + dSec))) })
+        }
+      }
+      const onUp = () => {
+        target.removeEventListener('pointermove', onMove)
+        target.removeEventListener('pointerup', onUp)
+        try { target.releasePointerCapture(e.pointerId) } catch { /* already released */ }
+      }
+      target.addEventListener('pointermove', onMove)
+      target.addEventListener('pointerup', onUp)
+    },
+    [activeStep, patchElement],
+  )
+
   const insertModal = useCallback(
     (type: 'mediaModal' | 'textModal') => {
       if (!activeStep) return
@@ -240,6 +290,35 @@ export default function VideoMixEditor() {
     (p: Record<string, unknown>) => updateStep({ clip: { ...(activeStep?.clip ?? {}), ...p } }),
     [activeStep, updateStep],
   )
+
+  // Playback keyboard shortcuts (clip steps): Space/K play-pause, ←/→ scrub ∓1s,
+  // M mute. Disabled while previewing, on a page, or when typing in a field.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (preview || pageMode || !isClip) return
+      const el = e.target as HTMLElement | null
+      const tag = el?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || el?.isContentEditable) return
+      const v = videoRef.current
+      const key = e.key.toLowerCase()
+      if (e.code === 'Space' || key === 'k') {
+        e.preventDefault()
+        togglePlay()
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        if (!v || !activeStep?.clip) return
+        e.preventDefault()
+        const inT = activeStep.clip.in ?? 0
+        const outT = activeStep.clip.out ?? v.duration
+        v.currentTime = Math.max(inT, Math.min(outT, v.currentTime + (e.key === 'ArrowRight' ? 1 : -1)))
+        setCurrent(Math.max(0, v.currentTime - inT))
+      } else if (key === 'm') {
+        e.preventDefault()
+        patchClip({ muted: !activeStep?.clip?.muted })
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [preview, pageMode, isClip, activeStep, togglePlay, patchClip])
 
   // Intro / Outro pages (shared model + page editor with the Standard editor).
   const updateIntro = useCallback((patch: Partial<IntroCard>) => {
@@ -574,7 +653,7 @@ export default function VideoMixEditor() {
         {/* Tool column — its own space so the palette never covers the canvas
             (consistent with the Standard editor). */}
         {activeStep && !pageMode && (
-          <div className="shrink-0 flex flex-col items-center py-3" style={{ width: 56, borderRight: '1px solid var(--border)', background: 'var(--panel)' }}>
+          <div className="shrink-0 flex flex-col items-center justify-center" style={{ width: 56, borderRight: '1px solid var(--border)', background: 'var(--panel)' }}>
             <EditorToolbar
               tool={tool}
               onTool={pickTool}
@@ -720,30 +799,38 @@ export default function VideoMixEditor() {
                     <span style={{ position: 'absolute', top: 0, bottom: 0, left: `${Math.min(100, (current / clipLen(activeStep)) * 100)}%`, width: 2, background: 'var(--primary)' }} />
                   )}
                 </div>
-                {/* element timing track — elements time-bound to the clip */}
-                <div className="relative" style={{ height: 26 }}>
+                {/* element timing track — drag the pill body to move, right edge to resize */}
+                <div ref={timelineTrackRef} className="relative" style={{ height: 26 }}>
                   {isClip && activeStep.hotspots.filter((el) => el.at != null || el.duration != null).map((el) => {
                     const len = clipLen(activeStep)
                     const sel = el.id === selectedElementId
                     const at = el.at ?? 0
                     const dur = el.duration ?? Math.max(0.5, len - at)
                     return (
-                      <button
+                      <div
                         key={el.id}
-                        onClick={() => setSelectedElementId(el.id)}
-                        className="absolute top-0 bottom-0 flex items-center px-2 overflow-hidden whitespace-nowrap"
+                        onPointerDown={(e) => startPillDrag(e, el, 'move')}
+                        title={t('studio.vmTimingDragHint')}
+                        className="absolute top-0 bottom-0 flex items-center pl-2 pr-3 overflow-hidden whitespace-nowrap select-none"
                         style={{
-                          left: `${Math.min(95, (at / len) * 100)}%`,
-                          width: `${Math.max(8, (dur / len) * 100)}%`,
+                          left: `${Math.min(99, (at / len) * 100)}%`,
+                          width: `${Math.max(6, (dur / len) * 100)}%`,
                           borderRadius: 7, fontSize: 10.5, fontWeight: 700,
                           background: sel ? 'var(--primary)' : 'var(--surface-hover)',
                           color: sel ? '#fff' : 'var(--text-muted)',
                           border: sel ? 'none' : '1px solid var(--border)',
                           boxShadow: sel ? 'var(--sh-primary)' : 'none',
+                          cursor: 'grab', touchAction: 'none',
                         }}
                       >
-                        {el.label || el.modal?.title || t('studio.element')}
-                      </button>
+                        <span className="truncate">{el.label || el.modal?.title || t('studio.element')}</span>
+                        {/* right-edge resize handle */}
+                        <span
+                          onPointerDown={(e) => startPillDrag(e, el, 'resize')}
+                          className="absolute top-0 bottom-0 right-0"
+                          style={{ width: 12, cursor: 'ew-resize', borderTopRightRadius: 7, borderBottomRightRadius: 7, background: sel ? 'rgba(255,255,255,0.35)' : 'var(--border)' }}
+                        />
+                      </div>
                     )
                   })}
                 </div>

@@ -313,6 +313,7 @@
     "vmBuildYourselfHelp": "플레이어에서 특정 지점으로 이동한 뒤 재생 위치에 단계를 표시하세요.",
     "vmFit": "맞춤",
     "vmTimeOnClip": "클립에 시간 지정",
+    "vmTimingDragHint": "드래그하여 이동 · 오른쪽 가장자리를 드래그하여 길이 조절",
     "vmStill": "정지",
     "vmStepType": "단계 유형",
     "vmVideoClip": "동영상 클립",

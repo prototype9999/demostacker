@@ -313,6 +313,7 @@
     "vmBuildYourselfHelp": "Desplázate a un momento del reproductor y marca un paso en la posición actual.",
     "vmFit": "Ajustar",
     "vmTimeOnClip": "Sincronizar con el clip",
+    "vmTimingDragHint": "Arrastra para mover · arrastra el borde derecho para cambiar la duración",
     "vmStill": "Fija",
     "vmStepType": "Tipo de paso",
     "vmVideoClip": "Clip de vídeo",

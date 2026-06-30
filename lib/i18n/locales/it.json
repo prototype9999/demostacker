@@ -313,6 +313,7 @@
     "vmBuildYourselfHelp": "Scorri fino a un momento nel player e segna un passaggio alla posizione corrente.",
     "vmFit": "Adatta",
     "vmTimeOnClip": "Temporizza sul clip",
+    "vmTimingDragHint": "Trascina per spostare · trascina il bordo destro per ridimensionare",
     "vmStill": "Statica",
     "vmStepType": "Tipo di passaggio",
     "vmVideoClip": "Clip video",
