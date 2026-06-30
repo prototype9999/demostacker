@@ -151,6 +151,30 @@ export default function PropertiesPanel({
                 <Swatches value={element.color ?? '#FA7A05'} onChange={(c) => updateElement({ color: c })} />
               </Field>
             )}
+
+            {/* Video Mix: time-bind the element to a window of the clip (replaces
+                the old separate "callout" concept — any element can be timed). */}
+            {step.media_kind === 'clip' && (
+              <div className="pt-1 mt-1" style={{ borderTop: '1px solid var(--border)' }}>
+                <div className="mb-2">
+                  <Toggle
+                    label={t('studio.vmTimeOnClip')}
+                    checked={element.at != null || element.duration != null}
+                    onChange={(v) => updateElement(v ? { at: element.at ?? 0, duration: element.duration ?? 3 } : { at: undefined, duration: undefined })}
+                  />
+                </div>
+                {(element.at != null || element.duration != null) && (
+                  <div className="flex items-center gap-2.5">
+                    <Field label={t('studio.vmAppearsAt')}>
+                      <input className={inputCls} style={inputStyle} value={String(element.at ?? 0)} onChange={(e) => updateElement({ at: parseFloat(e.target.value) || 0 })} />
+                    </Field>
+                    <Field label={t('studio.vmDuration')}>
+                      <input className={inputCls} style={inputStyle} value={String(element.duration ?? 0)} onChange={(e) => updateElement({ duration: parseFloat(e.target.value) || 0 })} />
+                    </Field>
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
       </Section>

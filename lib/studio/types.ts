@@ -50,6 +50,11 @@ interface ElementBase {
   /** Clone Mode: clicking the element jumps to this step id (free-roam navigation).
    *  Takes precedence over `clickAdvance` in the free-roam player. */
   target?: string
+  /** Video Mix: when the step is a clip, only show this element while the clip
+   *  playhead is within [at, at+duration] (seconds, relative to the trimmed clip).
+   *  Absent → the element shows for the whole step. */
+  at?: number
+  duration?: number
 }
 
 export type ElementType = 'hotspot' | 'tooltip' | 'mediaModal' | 'textModal' | 'leadForm'

@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { DemoStep, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
+import type { DemoStep, StepElement, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
 import { elementKind, zoomScaleFromRegion } from '@/lib/studio/types'
 import { groupSteps } from '@/lib/studio/sections'
 import { Beacon, ElementCardView, ModalView, IntroOverlay, ExitOverlay } from './ElementOverlay'
@@ -48,6 +48,7 @@ export default function DemoPlayer({
   sections,
   tour,
   freeRoam,
+  initialIndex = 0,
   onStepChange,
   onComplete,
 }: {
@@ -60,13 +61,15 @@ export default function DemoPlayer({
   /** Clone Mode: clicking a hotspot with a `target` jumps to that step instead
    *  of advancing linearly, and a screen switcher is shown for free navigation. */
   freeRoam?: boolean
+  /** Open on this step (e.g. the editor preview starts on the step being edited). */
+  initialIndex?: number
   /** Fired with the current step index whenever it changes (for share tracking). */
   onStepChange?: (index: number) => void
   /** Fired once the viewer reaches the end of the demo (for share tracking). */
   onComplete?: () => void
 }) {
   const { t } = useTranslation()
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(() => Math.min(Math.max(0, initialIndex), Math.max(0, steps.length - 1)))
   const [started, setStarted] = useState(false)
   const [ended, setEnded] = useState(false)
   const [tourOpen, setTourOpen] = useState(false)
@@ -123,6 +126,67 @@ export default function DemoPlayer({
 
   const zoom = useMemo(() => (step ? computeZoom(step) : { scale: 1, tx: 0, ty: 0 }), [step])
 
+  // Video Mix: a clip step plays its trimmed source range as video.
+  const isClip = !!(step && step.media_kind === 'clip' && step.clip?.src)
+  const introVisible = !!intro?.enabled && !started && index === 0
+  // A centered modal element (media / text) takes over the step until dismissed.
+  const modalEl = step?.hotspots.find((el) => {
+    const k = elementKind(el)
+    return k === 'mediaModal' || k === 'textModal'
+  })
+  const blocking = !!modalEl
+
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+  const [clipT, setClipT] = useState(0)
+  const advanced = useRef(false)
+
+  // Seek a clip step to its trim-in and auto-play it (when not gated by the intro).
+  // A fallback timer guarantees auto-advance even if the browser blocks autoplay
+  // (so the playthrough never stalls on a clip that wouldn't start).
+  useEffect(() => {
+    advanced.current = false
+    setClipT(0)
+    const v = videoRef.current
+    if (!v || !isClip || !step?.clip || introVisible || ended) return
+    const speed = step.clip.speed ?? 1
+    v.playbackRate = speed
+    v.muted = step.clip.muted ?? false
+    const inT = step.clip.in ?? 0
+    const outT = step.clip.out
+    const start = () => {
+      try { v.currentTime = inT } catch { /* not ready yet */ }
+      v.play().catch(() => { /* autoplay may be blocked — fallback timer covers it */ })
+    }
+    if (v.readyState >= 1) start()
+    else v.addEventListener('loadedmetadata', start, { once: true })
+    const fallbackMs = outT != null ? ((outT - inT) / speed) * 1000 + 500 : null
+    const fb = fallbackMs != null ? setTimeout(() => { if (!advanced.current) { advanced.current = true; advance() } }, fallbackMs) : null
+    return () => { if (fb) clearTimeout(fb) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, isClip, introVisible, ended])
+
+  // Surface the clip playhead (relative to trim-in) and auto-advance at trim-out.
+  const onClipTime = useCallback(() => {
+    const v = videoRef.current
+    if (!v || !step?.clip) return
+    const inT = step.clip.in ?? 0
+    const outT = step.clip.out ?? v.duration
+    setClipT(Math.max(0, v.currentTime - inT))
+    if (!advanced.current && v.currentTime >= outT - 0.05) {
+      advanced.current = true
+      v.pause()
+      advance()
+    }
+  }, [step, advance])
+
+  // Still steps hold for clip.hold seconds, then auto-advance (continuous playback).
+  useEffect(() => {
+    if (isClip || introVisible || ended || blocking) return
+    const holdMs = Math.max(0.5, step?.clip?.hold ?? 3) * 1000
+    const id = setTimeout(() => advance(), holdMs)
+    return () => clearTimeout(id)
+  }, [index, isClip, introVisible, ended, blocking, step, advance])
+
   if (total === 0 || !step) {
     return (
       <div className="flex items-center justify-center h-full" style={{ color: 'var(--text-muted)' }}>
@@ -132,13 +196,13 @@ export default function DemoPlayer({
   }
 
   const aspect = step.image_width && step.image_height ? `${step.image_width}/${step.image_height}` : undefined
-  const introVisible = !!intro?.enabled && !started && index === 0
 
-  // A centered modal element (media / text) takes over the step until dismissed.
-  const modalEl = step.hotspots.find((el) => {
-    const k = elementKind(el)
-    return k === 'mediaModal' || k === 'textModal'
-  })
+  // On a clip, an element with timing only shows while the playhead is inside it.
+  const elementVisible = (el: StepElement) => {
+    if (!isClip || (el.at == null && el.duration == null)) return true
+    const s = el.at ?? 0
+    return clipT >= s && clipT <= s + (el.duration ?? Infinity)
+  }
 
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>
@@ -166,9 +230,21 @@ export default function DemoPlayer({
                 willChange: 'transform',
               }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={step.image_url} alt={step.title || `Step ${index + 1}`} className="block w-full h-full" />
-              {step.hotspots.map((el) => (
+              {isClip ? (
+                // eslint-disable-next-line jsx-a11y/media-has-caption
+                <video
+                  ref={videoRef}
+                  src={step.clip!.src}
+                  poster={step.image_url || undefined}
+                  playsInline
+                  onTimeUpdate={onClipTime}
+                  className="block w-full h-full object-cover"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={step.image_url} alt={step.title || `Step ${index + 1}`} className="block w-full h-full" />
+              )}
+              {step.hotspots.filter(elementVisible).map((el) => (
                 <Beacon key={el.id} element={el} onAdvance={advance} onNavigate={freeRoam ? navigateTo : undefined} />
               ))}
             </div>
@@ -177,7 +253,7 @@ export default function DemoPlayer({
           {/* Overlay layer: NOT zoomed and NOT clipped — crisp callout cards. */}
           <div className="absolute inset-0 pointer-events-none">
             {!introVisible && !ended &&
-              step.hotspots.map((el) => {
+              step.hotspots.filter(elementVisible).map((el) => {
                 const manual = el.card?.x != null && el.card?.y != null
                 const ax = manual
                   ? clamp(el.card!.x! * zoom.scale + zoom.tx / 100, 0, 1)

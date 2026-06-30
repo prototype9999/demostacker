@@ -312,6 +312,7 @@
     "vmBuildYourself": "または自分で作成",
     "vmBuildYourselfHelp": "プレーヤーで任意の位置までスクラブし、再生位置でステップをマークします。",
     "vmFit": "フィット",
+    "vmTimeOnClip": "クリップに時間指定",
     "vmStill": "静止",
     "vmStepType": "ステップの種類",
     "vmVideoClip": "動画クリップ",

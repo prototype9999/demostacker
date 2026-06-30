@@ -424,7 +424,7 @@ function StandardEditor() {
           </button>
         </div>
         <div className="flex-1 min-h-0">
-          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} freeRoam={demo.demo_type === 'replica'} />
+          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} freeRoam={demo.demo_type === 'replica'} initialIndex={activeIndex} />
         </div>
       </div>
     )
@@ -475,6 +475,20 @@ function StandardEditor() {
           />
         </div>
 
+        {/* Tool column — its own space so the palette never covers the canvas. */}
+        {!pageMode && activeStep && (
+          <div className="shrink-0 flex flex-col items-center py-3" style={{ width: 56, borderRight: '1px solid var(--border)', background: 'var(--panel)' }}>
+            <EditorToolbar
+              tool={tool}
+              onTool={pickTool}
+              zoomEnabled={activeStep.zoom?.enabled ?? false}
+              onToggleZoom={toggleZoom}
+              canDelete={!!selectedElementId}
+              onDelete={deleteSelected}
+            />
+          </div>
+        )}
+
         {/* Center: page editor or annotation canvas */}
         <div className="flex-1 min-w-0 h-full relative">
           {pageMode ? (
@@ -513,16 +527,6 @@ function StandardEditor() {
                   <div className="absolute left-0 right-0 top-2/3 h-px" style={{ background: 'var(--border)' }} />
                 </div>
               )}
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 z-30">
-                <EditorToolbar
-                  tool={tool}
-                  onTool={pickTool}
-                  zoomEnabled={activeStep.zoom?.enabled ?? false}
-                  onToggleZoom={toggleZoom}
-                  canDelete={!!selectedElementId}
-                  onDelete={deleteSelected}
-                />
-              </div>
               {demo.demo_type === 'replica' && (
                 <button
                   onClick={autoDetectText}

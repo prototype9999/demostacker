@@ -6,19 +6,20 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import { deleteDemo, getDemo, replaceSteps, updateDemo, errorMessage } from '@/lib/studio/demo-service'
-import { framesToSteps } from '@/lib/studio/storage'
+import { deleteDemo, getDemo, listDemos, replaceSteps, updateDemo, errorMessage } from '@/lib/studio/demo-service'
+import { framesToSteps, uploadElementMedia } from '@/lib/studio/storage'
 import { autoSampleFrames, extractFrameAt } from '@/lib/studio/frame-extraction'
-import type { Demo, DemoStep, DemoAsset, MediaKind, VideoCallout, StepElement } from '@/lib/studio/types'
+import type { Demo, DemoStep, DemoAsset, DemoListItem, MediaKind, StepElement, IntroCard, ExitCard } from '@/lib/studio/types'
 import { defaultZoomRegion } from '@/lib/studio/types'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
 import EditorCaptureOverlay from '@/components/studio/capture/EditorCaptureOverlay'
+import PropertiesPanel from '@/components/studio/editor/PropertiesPanel'
+import { PagePreview, PageSettings } from '@/components/studio/editor/PageEditor'
 
 // ── time helpers ─────────────────────────────────────────────────────────────
 const SPEEDS = [0.5, 1, 1.5, 2, 4]
-const COLORS = ['#FA7A05', '#14213D', '#2dd4bf', '#fb7185', '#6366f1']
 
 function fmt(sec: number): string {
   const s = Math.max(0, Math.round(sec))
@@ -65,9 +66,11 @@ export default function VideoMixEditor() {
   // Editor-only preview zoom (does not affect published output).
   const [displayScale, setDisplayScale] = useState<'fit' | '125' | '150'>('fit')
   const [activeIndex, setActiveIndex] = useState(0)
-  const [selectedCalloutId, setSelectedCalloutId] = useState<string | null>(null)
-  // Coordinate-overlay authoring (hotspot/tooltip/zoom) on still frames — the same
-  // surface Standard demos use, so Video Mix stills can carry the same overlays.
+  // Intro / Outro page editing (shared with the Standard editor).
+  const [pageMode, setPageMode] = useState<'intro' | 'outro' | null>(null)
+  const [otherDemos, setOtherDemos] = useState<DemoListItem[]>([])
+  // Coordinate-overlay authoring (hotspot/tooltip/zoom/text/media) — the same
+  // surface Standard demos use, so Video Mix steps carry the same elements.
   const [tool, setTool] = useState<EditorTool>('select')
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -103,9 +106,14 @@ export default function VideoMixEditor() {
   }, [id])
 
   const activeAsset = assets.find((a) => a.id === activeAssetId) ?? assets[0] ?? null
-  const showSource = canvasView === 'source' && !!activeAsset
-  const activeStep = showSource ? undefined : steps[activeIndex]
-  const selectedCallout = activeStep?.callouts?.find((c) => c.id === selectedCalloutId) ?? null
+  const showSource = !pageMode && canvasView === 'source' && !!activeAsset
+  const activeStep = pageMode || showSource ? undefined : steps[activeIndex]
+
+  // Other demos for the exit-card "link a demo" picker.
+  useEffect(() => {
+    if (!supabase || !user) return
+    listDemos(supabase, user).then(setOtherDemos).catch(() => { /* non-fatal */ })
+  }, [user])
   const isClip = activeStep?.media_kind === 'clip' && !!activeStep?.clip?.src
 
   // Reset/sync the <video> when the active clip step changes.
@@ -233,42 +241,35 @@ export default function VideoMixEditor() {
     [activeStep, updateStep],
   )
 
-  const addCallout = useCallback(() => {
-    if (!activeStep) return
-    const callout: VideoCallout = {
-      id: crypto.randomUUID(),
-      kind: 'bubble',
-      title: t('studio.vmCalloutTitlePlaceholder'),
-      body: '',
-      at: 0,
-      duration: 6,
-      color: COLORS[0],
-      transition: 'crossfade',
-    }
-    updateStep({ callouts: [...(activeStep.callouts ?? []), callout] })
-    setSelectedCalloutId(callout.id)
-  }, [activeStep, updateStep, t])
-
-  const patchCallout = useCallback(
-    (p: Partial<VideoCallout>) => {
-      if (!activeStep || !selectedCalloutId) return
-      updateStep({
-        callouts: (activeStep.callouts ?? []).map((c) => (c.id === selectedCalloutId ? { ...c, ...p } : c)),
-      })
+  // Intro / Outro pages (shared model + page editor with the Standard editor).
+  const updateIntro = useCallback((patch: Partial<IntroCard>) => {
+    setDemo((prev) => (prev ? { ...prev, intro: { enabled: prev.intro?.enabled ?? false, ...prev.intro, ...patch } } : prev))
+    setDirty(true)
+  }, [])
+  const updateOutro = useCallback((patch: Partial<ExitCard>) => {
+    setDemo((prev) => (prev ? { ...prev, outro: { enabled: prev.outro?.enabled ?? false, ...prev.outro, ...patch } } : prev))
+    setDirty(true)
+  }, [])
+  const selectPage = useCallback((mode: 'intro' | 'outro') => {
+    setPageMode(mode)
+    setSelectedElementId(null)
+  }, [])
+  const patchMeta = useCallback((patch: Partial<Pick<Demo, 'title' | 'description' | 'tour'>>) => {
+    setDemo((prev) => (prev ? { ...prev, ...patch } : prev))
+    setDirty(true)
+  }, [])
+  const uploadMedia = useCallback(
+    async (file: File) => {
+      if (!supabase || !user || !demo) throw new Error('Not ready')
+      return uploadElementMedia(supabase, user, demo.id, file)
     },
-    [activeStep, selectedCalloutId, updateStep],
+    [user, demo],
   )
-
-  const deleteCallout = useCallback(() => {
-    if (!activeStep || !selectedCalloutId) return
-    updateStep({ callouts: (activeStep.callouts ?? []).filter((c) => c.id !== selectedCalloutId) })
-    setSelectedCalloutId(null)
-  }, [activeStep, selectedCalloutId, updateStep])
 
   const selectStep = useCallback((i: number) => {
     setActiveIndex(i)
     setCanvasView('step')
-    setSelectedCalloutId(null)
+    setPageMode(null)
     setSelectedElementId(null)
     setTool('select')
   }, [])
@@ -276,7 +277,7 @@ export default function VideoMixEditor() {
   const selectAsset = useCallback((assetId: string) => {
     setActiveAssetId(assetId)
     setCanvasView('source')
-    setSelectedCalloutId(null)
+    setPageMode(null)
     setSelectedElementId(null)
     setTool('select')
   }, [])
@@ -296,7 +297,13 @@ export default function VideoMixEditor() {
     setSaving(true)
     setError(null)
     try {
-      await updateDemo(supabase, demo.id, { title: demo.title, status: demo.status })
+      await updateDemo(supabase, demo.id, {
+        title: demo.title,
+        status: demo.status,
+        intro: demo.intro ?? null,
+        outro: demo.outro ?? null,
+        sections: demo.sections,
+      })
       await replaceSteps(supabase, demo.id, steps)
       setDirty(false)
     } catch (e) {
@@ -426,7 +433,7 @@ export default function VideoMixEditor() {
           </button>
         </div>
         <div className="flex-1 min-h-0">
-          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} />
+          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} initialIndex={activeIndex} />
         </div>
       </div>
     )
@@ -449,10 +456,6 @@ export default function VideoMixEditor() {
         <TypeBadge label={t('studio.ndVideo')} />
         <SavedDot saving={saving} dirty={dirty} />
         <div className="flex-1" />
-        <button onClick={addCallout} className="btn btn-primary btn-sm" disabled={!activeStep}>
-          + {t('studio.vmAddCallout')}
-        </button>
-        <Sep />
         <SoonTool label={t('studio.aiVoice')} />
         <SoonTool label={t('studio.videoAvatar')} />
         <Sep />
@@ -484,7 +487,7 @@ export default function VideoMixEditor() {
                     <button
                       key={a.id}
                       onClick={() => selectAsset(a.id)}
-                      className="flex items-center gap-2.5 text-left rounded-xl px-2.5 py-2"
+                      className="shrink-0 flex items-center gap-2.5 text-left rounded-xl px-2.5 py-2"
                       style={{ background: 'var(--panel)', border: `1.5px solid ${sel ? 'var(--primary)' : 'var(--border)'}`, boxShadow: sel ? 'var(--sh-sm)' : 'none' }}
                     >
                       <span className="grid place-items-center shrink-0" style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--primary-soft)', color: 'var(--primary-ink)' }}>
@@ -508,6 +511,14 @@ export default function VideoMixEditor() {
             <span className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>{fmt(totalDuration)} {t('studio.vmTotal')}</span>
           </div>
           <div className="flex-1 overflow-y-auto px-3.5 pb-3.5 flex flex-col gap-2">
+            <PageRailCard
+              label={t('studio.introPage')}
+              sub={t('studio.introHero')}
+              active={pageMode === 'intro'}
+              enabled={!!demo.intro?.enabled}
+              onSelect={() => selectPage('intro')}
+              onToggle={() => updateIntro({ enabled: !demo.intro?.enabled })}
+            />
             {steps.length === 0 && (
               <p className="text-xs px-1" style={{ color: 'var(--text-muted)' }}>{t('studio.noSteps')}</p>
             )}
@@ -518,7 +529,7 @@ export default function VideoMixEditor() {
                 <button
                   key={s.id}
                   onClick={() => selectStep(i)}
-                  className="relative text-left rounded-xl overflow-hidden"
+                  className="relative shrink-0 text-left rounded-xl overflow-hidden"
                   style={{ background: 'var(--panel)', border: `1.5px solid ${sel ? 'var(--primary)' : 'var(--border)'}`, boxShadow: sel ? 'var(--sh-md)' : 'var(--sh-sm)' }}
                 >
                   <span
@@ -538,6 +549,14 @@ export default function VideoMixEditor() {
                 </button>
               )
             })}
+            <PageRailCard
+              label={t('studio.outroPage')}
+              sub={t('studio.outroCta')}
+              active={pageMode === 'outro'}
+              enabled={!!demo.outro?.enabled}
+              onSelect={() => selectPage('outro')}
+              onToggle={() => updateOutro({ enabled: !demo.outro?.enabled })}
+            />
           </div>
           <div className="p-3.5" style={{ borderTop: '1px solid var(--border)' }}>
             <button
@@ -552,8 +571,27 @@ export default function VideoMixEditor() {
           </div>
         </aside>
 
-        {/* Center: canvas + timeline */}
+        {/* Tool column — its own space so the palette never covers the canvas
+            (consistent with the Standard editor). */}
+        {activeStep && !pageMode && (
+          <div className="shrink-0 flex flex-col items-center py-3" style={{ width: 56, borderRight: '1px solid var(--border)', background: 'var(--panel)' }}>
+            <EditorToolbar
+              tool={tool}
+              onTool={pickTool}
+              zoomEnabled={activeStep.zoom?.enabled ?? false}
+              onToggleZoom={toggleZoom}
+              canDelete={!!selectedElementId}
+              onDelete={deleteSelectedEl}
+            />
+          </div>
+        )}
+
+        {/* Center: page editor, or canvas + timeline */}
         <div className="flex-1 min-w-0 flex flex-col">
+          {pageMode ? (
+            <PagePreview mode={pageMode} demo={demo} />
+          ) : (
+          <>
           <main className="flex-1 min-h-0 relative flex items-center justify-center" style={{ padding: '30px 34px', overflow: displayScale === 'fit' ? 'hidden' : 'auto' }}>
             {/* Editor-only display zoom */}
             {(showSource || activeStep) && (
@@ -613,16 +651,6 @@ export default function VideoMixEditor() {
               // toolbar and on-screen elements are available; a clip layers its <video>
               // (and control bar) as the canvas underlay.
               <div className="relative w-full h-full" style={{ transform: displayScale === 'fit' ? undefined : `scale(${displayScale === '125' ? 1.25 : 1.5})`, transformOrigin: 'top center' }}>
-                <div className="absolute left-2 top-2 z-30">
-                  <EditorToolbar
-                    tool={tool}
-                    onTool={pickTool}
-                    zoomEnabled={activeStep.zoom?.enabled ?? false}
-                    onToggleZoom={toggleZoom}
-                    canDelete={!!selectedElementId}
-                    onDelete={deleteSelectedEl}
-                  />
-                </div>
                 <StepCanvas
                   step={activeStep}
                   tool={tool}
@@ -692,19 +720,21 @@ export default function VideoMixEditor() {
                     <span style={{ position: 'absolute', top: 0, bottom: 0, left: `${Math.min(100, (current / clipLen(activeStep)) * 100)}%`, width: 2, background: 'var(--primary)' }} />
                   )}
                 </div>
-                {/* callout track */}
+                {/* element timing track — elements time-bound to the clip */}
                 <div className="relative" style={{ height: 26 }}>
-                  {(activeStep.callouts ?? []).map((c) => {
+                  {isClip && activeStep.hotspots.filter((el) => el.at != null || el.duration != null).map((el) => {
                     const len = clipLen(activeStep)
-                    const sel = c.id === selectedCalloutId
+                    const sel = el.id === selectedElementId
+                    const at = el.at ?? 0
+                    const dur = el.duration ?? Math.max(0.5, len - at)
                     return (
                       <button
-                        key={c.id}
-                        onClick={() => setSelectedCalloutId(c.id)}
+                        key={el.id}
+                        onClick={() => setSelectedElementId(el.id)}
                         className="absolute top-0 bottom-0 flex items-center px-2 overflow-hidden whitespace-nowrap"
                         style={{
-                          left: `${Math.min(95, (c.at / len) * 100)}%`,
-                          width: `${Math.max(8, (c.duration / len) * 100)}%`,
+                          left: `${Math.min(95, (at / len) * 100)}%`,
+                          width: `${Math.max(8, (dur / len) * 100)}%`,
                           borderRadius: 7, fontSize: 10.5, fontWeight: 700,
                           background: sel ? 'var(--primary)' : 'var(--surface-hover)',
                           color: sel ? '#fff' : 'var(--text-muted)',
@@ -712,7 +742,7 @@ export default function VideoMixEditor() {
                           boxShadow: sel ? 'var(--sh-primary)' : 'none',
                         }}
                       >
-                        {c.title || t('studio.vmCalloutTag')}
+                        {el.label || el.modal?.title || t('studio.element')}
                       </button>
                     )
                   })}
@@ -720,11 +750,22 @@ export default function VideoMixEditor() {
               </div>
             </div>
           )}
+          </>
+          )}
         </div>
 
         {/* Right panel */}
         <aside className="shrink-0 flex flex-col overflow-y-auto" style={{ width: 328, background: 'var(--panel)', borderLeft: '1px solid var(--border)' }}>
-          {showSource ? (
+          {pageMode ? (
+            <PageSettings
+              mode={pageMode}
+              demo={demo}
+              otherDemos={otherDemos}
+              onUpdateIntro={updateIntro}
+              onUpdateOutro={updateOutro}
+              onUploadMedia={uploadMedia}
+            />
+          ) : showSource ? (
             <div className="p-5 flex flex-col gap-4">
               <SecLabel>{t('studio.vmCreateSteps')}</SecLabel>
               <div className="rounded-xl p-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
@@ -798,46 +839,19 @@ export default function VideoMixEditor() {
                 </div>
               )}
 
-              {/* Callout */}
-              <Section title={`${t('studio.vmCallout')}${selectedCallout ? ` · ${calloutKindLabel(t, selectedCallout.kind)}` : ''}`}>
-                {selectedCallout ? (
-                  <div className="flex flex-col gap-3.5">
-                    <Seg
-                      value={selectedCallout.kind}
-                      onChange={(v) => patchCallout({ kind: v as VideoCallout['kind'] })}
-                      options={[{ value: 'bubble', label: t('studio.vmBubble') }, { value: 'arrow', label: t('studio.vmArrow') }, { value: 'highlight', label: t('studio.vmHighlight') }]}
-                    />
-                    <input className="input" value={selectedCallout.title ?? ''} onChange={(e) => patchCallout({ title: e.target.value })} placeholder={t('studio.vmCalloutTitlePlaceholder')} />
-                    <textarea className="input" rows={2} style={{ resize: 'none' }} value={selectedCallout.body ?? ''} onChange={(e) => patchCallout({ body: e.target.value })} />
-                    <div>
-                      <FieldLabel>{t('studio.vmTiming')}</FieldLabel>
-                      <div className="flex items-center gap-2.5">
-                        <LabeledInput label={t('studio.vmAppearsAt')} value={fmt(selectedCallout.at)} onChange={(v) => patchCallout({ at: parse(v) })} mono />
-                        <LabeledInput label={t('studio.vmDuration')} value={`${selectedCallout.duration}`} onChange={(v) => patchCallout({ duration: parseFloat(v) || 0 })} mono />
-                      </div>
-                    </div>
-                    <div>
-                      <FieldLabel>{t('studio.vmColor')}</FieldLabel>
-                      <div className="flex gap-2.5 items-center">
-                        {COLORS.map((col) => (
-                          <button key={col} onClick={() => patchCallout({ color: col })} aria-label={col} style={{ width: 24, height: 24, borderRadius: 999, background: col, border: `2px solid ${selectedCallout.color === col ? 'var(--text)' : 'transparent'}` }} />
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <FieldLabel>{t('studio.vmTransition')}</FieldLabel>
-                      <Seg
-                        value={selectedCallout.transition ?? 'crossfade'}
-                        onChange={(v) => patchCallout({ transition: v as VideoCallout['transition'] })}
-                        options={[{ value: 'crossfade', label: t('studio.vmCrossfade') }, { value: 'cut', label: t('studio.vmCut') }, { value: 'slide', label: t('studio.vmSlide') }]}
-                      />
-                    </div>
-                    <button onClick={deleteCallout} className="text-left text-sm font-semibold" style={{ color: 'var(--rose)' }}>{t('studio.removeElement')}</button>
-                  </div>
-                ) : (
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{t('studio.vmNoCallout')}</p>
-                )}
-              </Section>
+              {/* Element inspector — shared with the Standard editor so annotations
+                  (spotlight / tooltip / text / media) are consistent. On a clip,
+                  the Element section gains an "Appears at / Duration" timing block. */}
+              <PropertiesPanel
+                demo={demo}
+                step={activeStep}
+                steps={steps}
+                selectedElementId={selectedElementId}
+                onChangeStep={replaceActiveStep}
+                onSelectElement={setSelectedElementId}
+                onPatchMeta={patchMeta}
+                onUploadMedia={uploadMedia}
+              />
             </>
           ) : (
             <div className="p-5 text-sm" style={{ color: 'var(--text-muted)' }}>{t('studio.selectStepToEdit')}</div>
@@ -867,8 +881,30 @@ export default function VideoMixEditor() {
 }
 
 // ── small presentational helpers ─────────────────────────────────────────────
-function calloutKindLabel(t: (k: string) => string, kind: VideoCallout['kind']) {
-  return kind === 'bubble' ? t('studio.vmBubble') : kind === 'arrow' ? t('studio.vmArrow') : t('studio.vmHighlight')
+// Intro / Outro rail card with an enable toggle (mirrors the Standard rail).
+function PageRailCard({ label, sub, active, enabled, onSelect, onToggle }: { label: string; sub: string; active: boolean; enabled: boolean; onSelect: () => void; onToggle: () => void }) {
+  return (
+    <div
+      className="shrink-0 flex items-center gap-2.5 rounded-xl px-2.5 py-2"
+      style={{ background: 'var(--panel)', border: `1.5px solid ${active ? 'var(--primary)' : 'var(--border)'}`, boxShadow: active ? 'var(--sh-sm)' : 'none' }}
+    >
+      <button onClick={onSelect} className="flex items-center gap-2.5 text-left flex-1 min-w-0">
+        <span className="grid place-items-center shrink-0" style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--surface)', color: 'var(--text-muted)' }}>◰</span>
+        <span className="min-w-0">
+          <span className="block truncate text-xs font-bold">{label}</span>
+          <span className="block truncate" style={{ fontSize: 10.5, color: 'var(--text-dim)' }}>{sub}</span>
+        </span>
+      </button>
+      <button
+        onClick={onToggle}
+        aria-label={label}
+        className="shrink-0 rounded-full relative"
+        style={{ width: 34, height: 19, background: enabled ? 'var(--primary)' : 'var(--border)', transition: 'background .15s' }}
+      >
+        <span className="absolute rounded-full bg-white" style={{ top: 2, left: enabled ? 17 : 2, width: 15, height: 15, transition: 'left .15s' }} />
+      </button>
+    </div>
+  )
 }
 function FilmIcon() { return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" /></svg> }
 function PlayIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg> }
