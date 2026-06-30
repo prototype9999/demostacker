@@ -7,7 +7,9 @@ import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { deleteDemo, getDemo, replaceSteps, updateDemo, errorMessage } from '@/lib/studio/demo-service'
-import type { Demo, DemoStep, MediaKind, VideoCallout, StepElement } from '@/lib/studio/types'
+import { framesToSteps } from '@/lib/studio/storage'
+import { autoSampleFrames, extractFrameAt } from '@/lib/studio/frame-extraction'
+import type { Demo, DemoStep, DemoAsset, MediaKind, VideoCallout, StepElement } from '@/lib/studio/types'
 import { defaultZoomRegion } from '@/lib/studio/types'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
@@ -51,6 +53,17 @@ export default function VideoMixEditor() {
 
   const [demo, setDemo] = useState<Demo | null>(null)
   const [steps, setSteps] = useState<DemoStep[]>([])
+  // Source recordings live on the demo; the editor cuts steps from them.
+  const [assets, setAssets] = useState<DemoAsset[]>([])
+  const [activeAssetId, setActiveAssetId] = useState<string | null>(null)
+  // Which surface the canvas shows: a selected step, or a source for detection.
+  const [canvasView, setCanvasView] = useState<'step' | 'source'>('source')
+  const sourceVideoRef = useRef<HTMLVideoElement | null>(null)
+  const [sourceTime, setSourceTime] = useState(0)
+  const [sourceDur, setSourceDur] = useState(0)
+  const [detecting, setDetecting] = useState(false)
+  // Editor-only preview zoom (does not affect published output).
+  const [displayScale, setDisplayScale] = useState<'fit' | '125' | '150'>('fit')
   const [activeIndex, setActiveIndex] = useState(0)
   const [selectedCalloutId, setSelectedCalloutId] = useState<string | null>(null)
   // Coordinate-overlay authoring (hotspot/tooltip/zoom) on still frames — the same
@@ -79,12 +92,19 @@ export default function VideoMixEditor() {
           const { steps, ...meta } = d
           setDemo(meta)
           setSteps(steps.map((s) => ({ ...s, media_kind: s.media_kind ?? 'still' })))
+          const a = meta.assets ?? []
+          setAssets(a)
+          setActiveAssetId(a[0]?.id ?? null)
+          // Land on a step if there are any, otherwise on a source to detect from.
+          setCanvasView(steps.length > 0 ? 'step' : 'source')
         }
       })
       .finally(() => setLoading(false))
   }, [id])
 
-  const activeStep = steps[activeIndex]
+  const activeAsset = assets.find((a) => a.id === activeAssetId) ?? assets[0] ?? null
+  const showSource = canvasView === 'source' && !!activeAsset
+  const activeStep = showSource ? undefined : steps[activeIndex]
   const selectedCallout = activeStep?.callouts?.find((c) => c.id === selectedCalloutId) ?? null
   const isClip = activeStep?.media_kind === 'clip' && !!activeStep?.clip?.src
 
@@ -247,10 +267,29 @@ export default function VideoMixEditor() {
 
   const selectStep = useCallback((i: number) => {
     setActiveIndex(i)
+    setCanvasView('step')
     setSelectedCalloutId(null)
     setSelectedElementId(null)
     setTool('select')
   }, [])
+
+  const selectAsset = useCallback((assetId: string) => {
+    setActiveAssetId(assetId)
+    setCanvasView('source')
+    setSelectedCalloutId(null)
+    setSelectedElementId(null)
+    setTool('select')
+  }, [])
+
+  // Append + persist steps in one place (Video Mix has no section reflow).
+  const persistSteps = useCallback(
+    async (next: DemoStep[]) => {
+      if (!supabase || !demo) return
+      await replaceSteps(supabase, demo.id, next)
+      setSteps(next)
+    },
+    [demo],
+  )
 
   const save = useCallback(async () => {
     if (!supabase || !demo) return
@@ -282,26 +321,88 @@ export default function VideoMixEditor() {
     async (newSteps: DemoStep[]) => {
       if (!supabase || !demo) return
       const firstNew = steps.length
-      const combined = [...steps, ...newSteps]
-      await replaceSteps(supabase, demo.id, combined)
-      setSteps(combined)
+      await persistSteps([...steps, ...newSteps])
       setActiveIndex(firstNew)
+      setCanvasView('step')
       setCaptureOpen(false)
       clearCaptureFlag()
     },
-    [demo, steps, clearCaptureFlag],
+    [demo, steps, persistSteps, clearCaptureFlag],
   )
 
-  // Back from capture: a still-empty demo is an abandoned draft — delete it.
+  // A captured source recording becomes a demo asset; persist + select it.
+  const onAssetCaptured = useCallback(
+    async (asset: DemoAsset) => {
+      if (!supabase || !demo) return
+      const named = { ...asset, name: asset.name ?? t('studio.vmSourceN', { n: assets.length + 1 }) }
+      const next = [...assets, named]
+      setAssets(next)
+      setActiveAssetId(named.id)
+      setCanvasView('source')
+      await updateDemo(supabase, demo.id, { assets: next })
+      setCaptureOpen(false)
+      clearCaptureFlag()
+    },
+    [assets, demo, t, clearCaptureFlag],
+  )
+
+  // Back from capture: a demo with no steps AND no sources is an abandoned draft.
   const onAbandonCapture = useCallback(async () => {
-    if (steps.length === 0 && supabase && demo) {
+    if (steps.length === 0 && assets.length === 0 && supabase && demo) {
       await deleteDemo(supabase, demo.id)
       router.push('/studio/record')
       return
     }
     setCaptureOpen(false)
     clearCaptureFlag()
-  }, [steps.length, demo, router, clearCaptureFlag])
+  }, [steps.length, assets.length, demo, router, clearCaptureFlag])
+
+  // Manual step: cut a clip at the source playhead. The poster is a frame grabbed
+  // at that time; the clip runs from there to +5s (capped at the source end).
+  const addStepFromPlayhead = useCallback(async () => {
+    if (!supabase || !demo || !activeAsset || !user) return
+    setError(null)
+    try {
+      const at = sourceVideoRef.current?.currentTime ?? sourceTime
+      const frame = await extractFrameAt(activeAsset.url, at)
+      const firstNew = steps.length
+      const newSteps = await framesToSteps(supabase, user!, demo.id, [{ ...frame, timestamp: at }], {
+        mode: 'video',
+        videoUrl: activeAsset.url,
+        videoDuration: activeAsset.duration,
+        startPosition: firstNew,
+      })
+      await persistSteps([...steps, ...newSteps])
+      setActiveIndex(firstNew)
+      setCanvasView('step')
+    } catch (e) {
+      setError(errorMessage(e, 'Could not add a step from the video.'))
+    }
+  }, [demo, activeAsset, sourceTime, steps, user, persistSteps])
+
+  // Auto-detect: scene-sample the source into clip steps split at screen changes.
+  const autoDetect = useCallback(async () => {
+    if (!supabase || !demo || !activeAsset || !user) return
+    setDetecting(true)
+    setError(null)
+    try {
+      const frames = await autoSampleFrames(activeAsset.url)
+      const firstNew = steps.length
+      const newSteps = await framesToSteps(supabase, user!, demo.id, frames, {
+        mode: 'video',
+        videoUrl: activeAsset.url,
+        videoDuration: activeAsset.duration,
+        startPosition: firstNew,
+      })
+      await persistSteps([...steps, ...newSteps])
+      setActiveIndex(firstNew)
+      setCanvasView('step')
+    } catch (e) {
+      setError(errorMessage(e, 'Could not auto-detect steps.'))
+    } finally {
+      setDetecting(false)
+    }
+  }, [demo, activeAsset, steps, user, persistSteps])
 
   const totalDuration = useMemo(() => steps.reduce((sum, s) => sum + clipLen(s), 0), [steps])
 
@@ -362,8 +463,45 @@ export default function VideoMixEditor() {
       </header>
 
       <div className="flex flex-1 min-h-0">
-        {/* Steps rail */}
+        {/* Sources + Steps rail */}
         <aside className="shrink-0 flex flex-col" style={{ width: 274, background: 'var(--panel)', borderRight: '1px solid var(--border)' }}>
+          {/* Sources section */}
+          <div style={{ borderBottom: '1px solid var(--border)' }}>
+            <div className="flex items-center px-4 pt-4 pb-3">
+              <SecLabel>{t('studio.vmSources')}</SecLabel>
+              <div className="flex-1" />
+              <button onClick={() => setCaptureOpen(true)} className="text-xs font-bold" style={{ color: 'var(--primary)' }}>
+                + {t('studio.vmAddSource')}
+              </button>
+            </div>
+            <div className="px-3.5 pb-3.5 flex flex-col gap-2" style={{ maxHeight: 188, overflowY: 'auto' }}>
+              {assets.length === 0 ? (
+                <p className="text-xs px-1" style={{ color: 'var(--text-muted)' }}>{t('studio.vmNoSources')}</p>
+              ) : (
+                assets.map((a) => {
+                  const sel = showSource && a.id === activeAsset?.id
+                  return (
+                    <button
+                      key={a.id}
+                      onClick={() => selectAsset(a.id)}
+                      className="flex items-center gap-2.5 text-left rounded-xl px-2.5 py-2"
+                      style={{ background: 'var(--panel)', border: `1.5px solid ${sel ? 'var(--primary)' : 'var(--border)'}`, boxShadow: sel ? 'var(--sh-sm)' : 'none' }}
+                    >
+                      <span className="grid place-items-center shrink-0" style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--primary-soft)', color: 'var(--primary-ink)' }}>
+                        <FilmIcon />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-bold">{a.name || t('studio.vmSourceN', { n: 1 })}</span>
+                        <span className="block font-mono" style={{ fontSize: 10.5, color: 'var(--text-dim)' }}>{fmt(a.duration ?? 0)}</span>
+                      </span>
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Steps section */}
           <div className="flex items-center px-4 pt-4 pb-3">
             <SecLabel>{t('studio.steps')}</SecLabel>
             <div className="flex-1" />
@@ -375,7 +513,7 @@ export default function VideoMixEditor() {
             )}
             {steps.map((s, i) => {
               const still = s.media_kind === 'still'
-              const sel = i === activeIndex
+              const sel = canvasView === 'step' && i === activeIndex
               return (
                 <button
                   key={s.id}
@@ -403,9 +541,11 @@ export default function VideoMixEditor() {
           </div>
           <div className="p-3.5" style={{ borderTop: '1px solid var(--border)' }}>
             <button
-              onClick={() => setCaptureOpen(true)}
-              className="w-full flex items-center justify-center gap-2 font-bold text-sm"
+              onClick={addStepFromPlayhead}
+              disabled={!activeAsset}
+              className="w-full flex items-center justify-center gap-2 font-bold text-sm disabled:opacity-50"
               style={{ border: '1.5px solid var(--primary-border)', background: 'var(--primary-soft)', color: 'var(--primary-ink)', padding: 11, borderRadius: 12 }}
+              title={!activeAsset ? t('studio.vmNoSources') : undefined}
             >
               + {t('studio.addStep')}
             </button>
@@ -414,13 +554,65 @@ export default function VideoMixEditor() {
 
         {/* Center: canvas + timeline */}
         <div className="flex-1 min-w-0 flex flex-col">
-          <main className="flex-1 min-h-0 relative flex items-center justify-center overflow-hidden" style={{ padding: '30px 34px' }}>
-            {!activeStep ? (
-              <div className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('studio.noSteps')}</div>
-            ) : !isClip ? (
-              // Still frame → full coordinate-overlay authoring (hotspot/tooltip/zoom),
-              // the same surface Standard demos use.
-              <div className="relative w-full h-full">
+          <main className="flex-1 min-h-0 relative flex items-center justify-center" style={{ padding: '30px 34px', overflow: displayScale === 'fit' ? 'hidden' : 'auto' }}>
+            {/* Editor-only display zoom */}
+            {(showSource || activeStep) && (
+              <div className="absolute z-30 flex items-center gap-1" style={{ top: 12, right: 16, background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 10, padding: 3, boxShadow: 'var(--sh-sm)' }}>
+                {(['fit', '125', '150'] as const).map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setDisplayScale(s)}
+                    className="font-mono"
+                    style={{ fontSize: 11, fontWeight: 700, padding: '4px 9px', borderRadius: 7, color: displayScale === s ? 'var(--primary-ink)' : 'var(--text-muted)', background: displayScale === s ? 'var(--primary-soft)' : 'transparent' }}
+                  >
+                    {s === 'fit' ? t('studio.vmFit') : `${s}%`}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {showSource && activeAsset ? (
+              // Source detection view — split the recording into steps from here.
+              <div className="w-full flex flex-col items-center" style={{ maxWidth: 1040, transform: displayScale === 'fit' ? undefined : `scale(${displayScale === '125' ? 1.25 : 1.5})`, transformOrigin: 'top center' }}>
+                <div className="flex items-center gap-3 mb-3 px-3.5 py-2.5 rounded-2xl" style={{ background: 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--sh-md)' }}>
+                  <div className="leading-tight pr-1">
+                    <div style={{ fontSize: 12.5, fontWeight: 700 }}>{t('studio.vmDetectBarTitle', { dur: fmt(sourceDur || activeAsset.duration || 0) })}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{t('studio.vmDetectBarSub')}</div>
+                  </div>
+                  <button onClick={autoDetect} disabled={detecting} className="btn btn-primary btn-sm">
+                    {detecting ? t('studio.autoDetecting') : t('studio.autoDetect')}
+                  </button>
+                  <button onClick={addStepFromPlayhead} className="btn btn-ghost btn-sm">{t('studio.vmAddStepManual')}</button>
+                </div>
+                <div className="relative w-full overflow-hidden" style={{ aspectRatio: '16/9', background: '#0b1220', borderRadius: 14, border: '1px solid var(--border)', boxShadow: '0 24px 64px -22px rgba(20,33,61,0.5)' }}>
+                  {
+                    // eslint-disable-next-line jsx-a11y/media-has-caption
+                    <video
+                      ref={sourceVideoRef}
+                      src={activeAsset.url}
+                      crossOrigin="anonymous"
+                      controls
+                      onLoadedMetadata={(e) => setSourceDur(e.currentTarget.duration || activeAsset.duration || 0)}
+                      onTimeUpdate={(e) => setSourceTime(e.currentTarget.currentTime)}
+                      className="w-full h-full object-contain"
+                    />
+                  }
+                </div>
+              </div>
+            ) : !activeStep ? (
+              <div className="text-center">
+                <div className="text-sm" style={{ color: 'var(--text-muted)' }}>
+                  {assets.length === 0 ? t('studio.vmNoSourcesBody') : t('studio.noSteps')}
+                </div>
+                {assets.length === 0 && (
+                  <button onClick={() => setCaptureOpen(true)} className="btn btn-primary mt-3">+ {t('studio.vmAddSource')}</button>
+                )}
+              </div>
+            ) : (
+              // A step is selected. Both still and clip use StepCanvas so the floating
+              // toolbar and on-screen elements are available; a clip layers its <video>
+              // (and control bar) as the canvas underlay.
+              <div className="relative w-full h-full" style={{ transform: displayScale === 'fit' ? undefined : `scale(${displayScale === '125' ? 1.25 : 1.5})`, transformOrigin: 'top center' }}>
                 <div className="absolute left-2 top-2 z-30">
                   <EditorToolbar
                     tool={tool}
@@ -439,58 +631,40 @@ export default function VideoMixEditor() {
                   onChange={replaceActiveStep}
                   onDeleteElement={deleteElementById}
                   onEditElement={(elId) => setSelectedElementId(elId)}
+                  underlay={isClip ? (
+                    <>
+                      {
+                        // eslint-disable-next-line jsx-a11y/media-has-caption
+                        <video
+                          ref={videoRef}
+                          src={activeStep.clip!.src}
+                          poster={activeStep.image_url || undefined}
+                          onTimeUpdate={onTimeUpdate}
+                          onPlay={() => setPlaying(true)}
+                          onPause={() => setPlaying(false)}
+                          className="w-full h-full object-contain"
+                        />
+                      }
+                      {/* Control bar re-enables pointer events over the non-interactive underlay. */}
+                      <div className="absolute left-0 right-0 bottom-0" style={{ padding: '12px 16px', background: 'linear-gradient(transparent, rgba(0,0,0,0.55))', pointerEvents: 'auto' }}>
+                        <div
+                          onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); seekToFraction((e.clientX - r.left) / r.width) }}
+                          style={{ height: 4, borderRadius: 9, background: 'rgba(255,255,255,0.22)', position: 'relative', marginBottom: 11, cursor: 'pointer' }}
+                        >
+                          <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.min(100, (current / clipLen(activeStep)) * 100)}%`, background: 'var(--primary)', borderRadius: 9 }} />
+                        </div>
+                        <div className="flex items-center gap-3.5" style={{ color: '#fff' }}>
+                          <button onClick={togglePlay} style={{ color: '#fff', display: 'inline-flex' }} aria-label={playing ? 'Pause' : 'Play'}>
+                            {playing ? <PauseIcon /> : <PlayIcon />}
+                          </button>
+                          <span className="font-mono" style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)' }}>{fmt(current)} / {fmt(clipLen(activeStep))}</span>
+                          <div className="flex-1" />
+                          <span className="font-mono" style={{ fontSize: 11, fontWeight: 800, padding: '2px 8px', borderRadius: 6, background: 'rgba(255,255,255,0.16)' }}>{activeStep.clip?.speed ?? 1}×</span>
+                        </div>
+                      </div>
+                    </>
+                  ) : undefined}
                 />
-              </div>
-            ) : (
-              <div className="w-full overflow-hidden" style={{ maxWidth: 920, background: '#0b1220', borderRadius: 14, boxShadow: '0 24px 64px -22px rgba(20,33,61,0.5)', border: '1px solid var(--border)' }}>
-                <div className="relative" style={{ aspectRatio: '16/9', background: '#0b1220' }}>
-                  {
-                    // eslint-disable-next-line jsx-a11y/media-has-caption
-                    <video
-                      ref={videoRef}
-                      src={activeStep.clip!.src}
-                      poster={activeStep.image_url || undefined}
-                      onTimeUpdate={onTimeUpdate}
-                      onPlay={() => setPlaying(true)}
-                      onPause={() => setPlaying(false)}
-                      onClick={togglePlay}
-                      className="w-full h-full object-contain"
-                      style={{ cursor: 'pointer' }}
-                    />
-                  }
-
-                  {/* Selected callout bubble (visual placement) */}
-                  {selectedCallout && (
-                    <div className="absolute" style={{ left: '52%', top: '30%', width: 236, background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 14, boxShadow: 'var(--sh-lg)', padding: 14 }}>
-                      <div className="flex items-center gap-2 mb-1.5">
-                        <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.05em', color: 'var(--primary-ink)', background: 'var(--primary-soft)', padding: '2px 7px', borderRadius: 5 }}>{t('studio.vmCalloutTag')}</span>
-                        <span className="ml-auto font-mono" style={{ fontSize: 10.5, color: 'var(--text-dim)' }}>{fmt(selectedCallout.at)} – {fmt(selectedCallout.at + selectedCallout.duration)}</span>
-                      </div>
-                      <div style={{ fontSize: 13.5, fontWeight: 700, marginBottom: 4 }}>{selectedCallout.title || t('studio.vmCalloutTitlePlaceholder')}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{selectedCallout.body}</div>
-                    </div>
-                  )}
-
-                  {/* Live clip control bar (clip steps only) */}
-                  {isClip && (
-                    <div className="absolute left-0 right-0 bottom-0" style={{ padding: '12px 16px', background: 'linear-gradient(transparent, rgba(0,0,0,0.55))' }}>
-                      <div
-                        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); seekToFraction((e.clientX - r.left) / r.width) }}
-                        style={{ height: 4, borderRadius: 9, background: 'rgba(255,255,255,0.22)', position: 'relative', marginBottom: 11, cursor: 'pointer' }}
-                      >
-                        <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.min(100, (current / clipLen(activeStep)) * 100)}%`, background: 'var(--primary)', borderRadius: 9 }} />
-                      </div>
-                      <div className="flex items-center gap-3.5" style={{ color: '#fff' }}>
-                        <button onClick={togglePlay} style={{ color: '#fff', display: 'inline-flex' }} aria-label={playing ? 'Pause' : 'Play'}>
-                          {playing ? <PauseIcon /> : <PlayIcon />}
-                        </button>
-                        <span className="font-mono" style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)' }}>{fmt(current)} / {fmt(clipLen(activeStep))}</span>
-                        <div className="flex-1" />
-                        <span className="font-mono" style={{ fontSize: 11, fontWeight: 800, padding: '2px 8px', borderRadius: 6, background: 'rgba(255,255,255,0.16)' }}>{activeStep.clip?.speed ?? 1}×</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
               </div>
             )}
           </main>
@@ -550,7 +724,27 @@ export default function VideoMixEditor() {
 
         {/* Right panel */}
         <aside className="shrink-0 flex flex-col overflow-y-auto" style={{ width: 328, background: 'var(--panel)', borderLeft: '1px solid var(--border)' }}>
-          {activeStep ? (
+          {showSource ? (
+            <div className="p-5 flex flex-col gap-4">
+              <SecLabel>{t('studio.vmCreateSteps')}</SecLabel>
+              <div className="rounded-xl p-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="grid place-items-center" style={{ width: 26, height: 26, borderRadius: 7, background: 'var(--primary-soft)', color: 'var(--primary-ink)' }}><FilmIcon /></span>
+                  <span style={{ fontSize: 13, fontWeight: 700 }}>{t('studio.autoDetect')}</span>
+                </div>
+                <p style={{ margin: '0 0 12px', fontSize: 12, lineHeight: 1.5, color: 'var(--text-muted)' }}>{t('studio.vmDetectHelp')}</p>
+                <button onClick={autoDetect} disabled={detecting} className="btn btn-primary w-full">
+                  {detecting ? t('studio.autoDetecting') : t('studio.autoDetect')}
+                </button>
+              </div>
+              <div className="rounded-xl p-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{t('studio.vmBuildYourself')}</div>
+                <p style={{ margin: '0 0 12px', fontSize: 12, lineHeight: 1.5, color: 'var(--text-muted)' }}>{t('studio.vmBuildYourselfHelp')}</p>
+                <button onClick={addStepFromPlayhead} className="btn btn-ghost w-full">{t('studio.vmAddStepManual')}</button>
+              </div>
+              {error && <p style={{ fontSize: 12, color: 'var(--rose)' }}>{error}</p>}
+            </div>
+          ) : activeStep ? (
             <>
               {/* Step type */}
               <div style={{ borderBottom: '1px solid var(--border)', padding: '16px 18px' }}>
@@ -664,6 +858,7 @@ export default function VideoMixEditor() {
           user={user}
           startPosition={steps.length}
           onCaptured={onCaptured}
+          onAssetCaptured={onAssetCaptured}
           onAbandon={onAbandonCapture}
         />
       )}
@@ -675,6 +870,7 @@ export default function VideoMixEditor() {
 function calloutKindLabel(t: (k: string) => string, kind: VideoCallout['kind']) {
   return kind === 'bubble' ? t('studio.vmBubble') : kind === 'arrow' ? t('studio.vmArrow') : t('studio.vmHighlight')
 }
+function FilmIcon() { return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" /></svg> }
 function PlayIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg> }
 function PauseIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg> }
 function Sep() { return <span style={{ width: 1, height: 24, background: 'var(--border)' }} /> }

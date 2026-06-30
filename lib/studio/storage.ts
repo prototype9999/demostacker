@@ -78,15 +78,39 @@ export async function uploadDemoVideo(
 }
 
 /**
+ * Upload one Video Mix source recording and return its public URL. Unlike
+ * `uploadDemoVideo` (single fixed `source.<ext>`), each asset gets its own path so
+ * a demo can hold several source recordings (the `demos.assets` list). Steps cut
+ * from a source reference it via `DemoStep.clip.src`.
+ */
+export async function uploadDemoAsset(
+  client: SupabaseClient,
+  user: User,
+  demoId: string,
+  assetId: string,
+  blob: Blob,
+): Promise<string> {
+  const ext = blob.type.includes('mp4') ? 'mp4' : 'webm'
+  const path = `${user.id}/demos/${demoId}/sources/${assetId}.${ext}`
+  const { error } = await client.storage.from(BUCKET).upload(path, blob, {
+    upsert: true,
+    contentType: blob.type || 'video/webm',
+  })
+  if (error) throw error
+  return client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+}
+
+/**
  * Upload captured draft frames into a demo and return the resulting steps, ready
  * to append to the demo's existing step list. Shared by the in-editor capture
  * overlay (the New Demo "Capture Now" flow lands in the editor, where capture and
  * editing now live together).
  *
- * For Video Mix the source recording is uploaded once (so each clip step can play
- * a trimmed range of it); frames extracted from that video carry a `timestamp`,
- * which is paired with the next frame's time (or +5s) to form the clip's trim
- * range. Image uploads and Standard demos stay frozen frames.
+ * For Video Mix the clips reference a source recording: pass `videoUrl` to build
+ * clips against an already-stored asset, or `videoBlob` to upload the source first.
+ * Frames carry a `timestamp`, paired with the next frame's time (or `videoDuration`
+ * / +5s for the last one) to form each clip's trim range. Image uploads and
+ * Standard demos stay frozen frames.
  *
  * `startPosition` is the index the first new step takes, so callers appending to a
  * non-empty demo keep positions contiguous.
@@ -98,16 +122,21 @@ export async function framesToSteps(
   frames: DraftFrame[],
   opts: {
     mode: DemoType
+    /** Existing source URL — clips reference it directly (no upload). */
+    videoUrl?: string | null
+    /** Raw source to upload first when no `videoUrl` is given. */
     videoBlob?: Blob | null
+    /** Source duration (seconds) — used as the last clip's out point. */
+    videoDuration?: number
     startPosition?: number
     onVideoUpload?: () => void
     onStepUpload?: (current: number, total: number) => void
   },
 ): Promise<DemoStep[]> {
-  const { mode, videoBlob, startPosition = 0 } = opts
+  const { mode, videoBlob, videoDuration, startPosition = 0 } = opts
 
-  let videoUrl: string | null = null
-  if (mode === 'video' && videoBlob) {
+  let videoUrl: string | null = opts.videoUrl ?? null
+  if (mode === 'video' && !videoUrl && videoBlob) {
     opts.onVideoUpload?.()
     videoUrl = await uploadDemoVideo(client, user, demoId, videoBlob)
   }
@@ -121,7 +150,8 @@ export async function framesToSteps(
     const isClip = videoUrl != null && f.timestamp != null
     const nextTs = frames[i + 1]?.timestamp
     const inTs = f.timestamp ?? 0
-    const outTs = nextTs != null && nextTs > inTs ? nextTs : inTs + 5
+    const outTs =
+      nextTs != null && nextTs > inTs ? nextTs : videoDuration != null && videoDuration > inTs ? videoDuration : inTs + 5
     steps.push({
       id: stepId,
       position: startPosition + i,

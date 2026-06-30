@@ -4,13 +4,14 @@ import { useState, useCallback } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
-import { framesToSteps } from '@/lib/studio/storage'
+import { framesToSteps, uploadDemoAsset } from '@/lib/studio/storage'
+import { probeVideo } from '@/lib/studio/frame-extraction'
 import { errorMessage } from '@/lib/studio/demo-service'
 import { Icons } from '@/components/studio/content/icons'
 import ScreenRecorder from './ScreenRecorder'
 import MediaUploader from './MediaUploader'
 import FrameExtractor from './FrameExtractor'
-import type { Demo, DemoStep, DraftFrame } from '@/lib/studio/types'
+import type { Demo, DemoStep, DemoAsset, DraftFrame } from '@/lib/studio/types'
 
 // Placeholder Chrome Web Store listing — replaced once the capture extension is
 // published (unlisted first). Mirrors the constant in the New Demo page.
@@ -21,29 +22,33 @@ const EXTENSION_STORE_URL = 'https://chrome.google.com/webstore'
  * page only picks a style and creates the demo), so this overlay sits on top of
  * the real, empty editor — its toolbar shows through behind the scrim — and hosts
  * the record / upload step per mode:
- *   - standard / video → screen-record or upload, extract frames, append as steps
- *   - sandbox          → extension-only (the browser extension serialises pages)
+ *   - standard → screen-record or upload, extract frames, append as steps
+ *   - video    → record/upload a source recording; it becomes a demo asset and the
+ *                editor cuts steps from it (detection lives in the editor now)
+ *   - sandbox  → extension-only (the browser extension serialises pages)
  *
- * Captured steps are handed up via `onCaptured` so the editor appends + persists
- * them through its own save path. `onAbandon` backs out (the editor deletes the
- * demo if it's still empty).
+ * Captured steps are handed up via `onCaptured`; a Video Mix source is handed up via
+ * `onAssetCaptured`. `onAbandon` backs out (the editor deletes the demo if empty).
  */
 export default function EditorCaptureOverlay({
   demo,
   user,
   startPosition,
   onCaptured,
+  onAssetCaptured,
   onAbandon,
 }: {
   demo: Demo
   user: User
   startPosition: number
   onCaptured: (steps: DemoStep[]) => void
+  onAssetCaptured?: (asset: DemoAsset) => void
   onAbandon: () => void
 }) {
   const { t } = useTranslation()
   const mode = demo.demo_type
   const isSandbox = mode === 'sandbox'
+  const isVideo = mode === 'video'
 
   const [videoBlob, setVideoBlob] = useState<Blob | null>(null)
   const [frames, setFrames] = useState<DraftFrame[]>([])
@@ -110,6 +115,36 @@ export default function EditorCaptureOverlay({
     }
   }, [frames, user, demo.id, mode, videoBlob, startPosition, onCaptured, t])
 
+  // Video Mix: upload the recording as a source asset (no frame extraction here —
+  // step detection happens in the editor) and hand it up.
+  const finishAsset = useCallback(async () => {
+    if (!supabase || !user || !videoBlob) {
+      setError(t('studio.needAccount'))
+      return
+    }
+    setCreating(true)
+    setError(null)
+    try {
+      const assetId = crypto.randomUUID()
+      setProgress(t('studio.uploadingVideo'))
+      const url = await uploadDemoAsset(supabase, user, demo.id, assetId, videoBlob)
+      let meta = { duration: 0, width: 0, height: 0 }
+      try { meta = await probeVideo(videoBlob) } catch { /* dimensions optional */ }
+      const asset: DemoAsset = {
+        id: assetId,
+        url,
+        duration: meta.duration,
+        width: meta.width,
+        height: meta.height,
+        createdAt: new Date().toISOString(),
+      }
+      onAssetCaptured?.(asset)
+    } catch (err) {
+      setError(errorMessage(err, 'Failed to add source.'))
+      setCreating(false)
+    }
+  }, [user, demo.id, videoBlob, onAssetCaptured, t])
+
   return (
     <div
       className="absolute inset-0 z-40 flex items-center justify-center p-6"
@@ -137,7 +172,43 @@ export default function EditorCaptureOverlay({
           </h2>
           <p style={{ margin: '0 0 20px', fontSize: 14, lineHeight: 1.5, color: 'var(--text-muted)' }}>{helper}</p>
 
-          {!isSandbox && (
+          {/* Video Mix: capture a source recording; the editor cuts steps from it. */}
+          {isVideo && (
+            <>
+              {!videoBlob ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <ScreenRecorder onRecorded={setVideoBlob} />
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-dim)' }}>{t('studio.or')}</span>
+                  <MediaUploader onVideo={setVideoBlob} onImages={() => { /* video mode ignores image drops */ }} />
+                </div>
+              ) : (
+                <div className="rounded-xl p-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Icons.film size={16} />
+                    <span className="font-semibold" style={{ fontSize: 13.5 }}>{t('studio.vmSourceReady')}</span>
+                    <button onClick={() => setVideoBlob(null)} className="ml-auto" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      {t('studio.useDifferentSource')}
+                    </button>
+                  </div>
+                  <p style={{ margin: '0 0 14px', fontSize: 12.5, lineHeight: 1.5, color: 'var(--text-muted)' }}>{t('studio.vmSourceReadyHint')}</p>
+                  <div className="flex items-center gap-3">
+                    <button onClick={finishAsset} disabled={creating} className="btn btn-primary">
+                      {creating ? progress || t('common.loading') : t('studio.vmAddSourceCta')}
+                    </button>
+                    {error && <span style={{ fontSize: 12, color: 'var(--rose)' }}>{error}</span>}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 mt-4" style={{ fontSize: 12.5, color: 'var(--text-dim)' }}>
+                <Icons.check size={14} />
+                <span>{hint}</span>
+              </div>
+            </>
+          )}
+
+          {/* Standard: capture screenshots / frames and append them as steps. */}
+          {!isSandbox && !isVideo && (
             <>
               {!videoBlob && (
                 <div className="flex flex-wrap items-center gap-3">
