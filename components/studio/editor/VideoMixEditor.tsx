@@ -5,12 +5,14 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
-import { getDemo, replaceSteps, updateDemo, errorMessage } from '@/lib/studio/demo-service'
+import { useStudioAuth } from '@/components/studio/StudioAuthGate'
+import { deleteDemo, getDemo, replaceSteps, updateDemo, errorMessage } from '@/lib/studio/demo-service'
 import type { Demo, DemoStep, MediaKind, VideoCallout, StepElement } from '@/lib/studio/types'
 import { defaultZoomRegion } from '@/lib/studio/types'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
+import EditorCaptureOverlay from '@/components/studio/capture/EditorCaptureOverlay'
 
 // ── time helpers ─────────────────────────────────────────────────────────────
 const SPEEDS = [0.5, 1, 1.5, 2, 4]
@@ -40,6 +42,7 @@ export default function VideoMixEditor() {
   const router = useRouter()
   const params = useSearchParams()
   const { canCreate, loading: orgLoading } = useOrg()
+  const { user } = useStudioAuth()
   const id = params.get('id')
 
   useEffect(() => {
@@ -59,6 +62,8 @@ export default function VideoMixEditor() {
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // In-editor capture overlay (opened by "Capture Now" via ?capture=1, or Add step).
+  const [captureOpen, setCaptureOpen] = useState(() => params.get('capture') === '1')
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(0) // playhead, seconds from clip start
@@ -268,6 +273,36 @@ export default function VideoMixEditor() {
     await save()
   }, [demo, save])
 
+  const clearCaptureFlag = useCallback(() => {
+    if (id && params.get('capture')) router.replace(`/studio/edit?id=${id}`)
+  }, [id, params, router])
+
+  // Captured frames arrive as ready-to-store steps; append and persist them.
+  const onCaptured = useCallback(
+    async (newSteps: DemoStep[]) => {
+      if (!supabase || !demo) return
+      const firstNew = steps.length
+      const combined = [...steps, ...newSteps]
+      await replaceSteps(supabase, demo.id, combined)
+      setSteps(combined)
+      setActiveIndex(firstNew)
+      setCaptureOpen(false)
+      clearCaptureFlag()
+    },
+    [demo, steps, clearCaptureFlag],
+  )
+
+  // Back from capture: a still-empty demo is an abandoned draft — delete it.
+  const onAbandonCapture = useCallback(async () => {
+    if (steps.length === 0 && supabase && demo) {
+      await deleteDemo(supabase, demo.id)
+      router.push('/studio/record')
+      return
+    }
+    setCaptureOpen(false)
+    clearCaptureFlag()
+  }, [steps.length, demo, router, clearCaptureFlag])
+
   const totalDuration = useMemo(() => steps.reduce((sum, s) => sum + clipLen(s), 0), [steps])
 
   if (loading) return <div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</div>
@@ -297,7 +332,7 @@ export default function VideoMixEditor() {
   }
 
   return (
-    <div className="cs-app flex flex-col h-full" style={{ color: 'var(--text)', background: 'var(--panel-2)' }}>
+    <div className="cs-app relative flex flex-col h-full" style={{ color: 'var(--text)', background: 'var(--panel-2)' }}>
       {/* Top bar */}
       <header className="flex items-center gap-3 px-4 shrink-0" style={{ height: 56, background: 'var(--panel)', borderBottom: '1px solid var(--border)', zIndex: 30 }}>
         <button onClick={() => router.push('/studio/demos')} className="flex items-center gap-1.5 text-sm font-bold" style={{ color: 'var(--text-muted)' }}>
@@ -368,7 +403,7 @@ export default function VideoMixEditor() {
           </div>
           <div className="p-3.5" style={{ borderTop: '1px solid var(--border)' }}>
             <button
-              onClick={() => id && router.push(`/studio/record?id=${id}`)}
+              onClick={() => setCaptureOpen(true)}
               className="w-full flex items-center justify-center gap-2 font-bold text-sm"
               style={{ border: '1.5px solid var(--primary-border)', background: 'var(--primary-soft)', color: 'var(--primary-ink)', padding: 11, borderRadius: 12 }}
             >
@@ -622,6 +657,16 @@ export default function VideoMixEditor() {
           </div>
         </aside>
       </div>
+
+      {captureOpen && user && (
+        <EditorCaptureOverlay
+          demo={demo}
+          user={user}
+          startPosition={steps.length}
+          onCaptured={onCaptured}
+          onAbandon={onAbandonCapture}
+        />
+      )}
     </div>
   )
 }

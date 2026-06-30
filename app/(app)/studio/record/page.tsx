@@ -6,13 +6,9 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import ScreenRecorder from '@/components/studio/capture/ScreenRecorder'
-import MediaUploader from '@/components/studio/capture/MediaUploader'
-import FrameExtractor from '@/components/studio/capture/FrameExtractor'
-import { createDemo, replaceSteps, errorMessage } from '@/lib/studio/demo-service'
-import { uploadScreenshot, uploadDemoVideo } from '@/lib/studio/storage'
+import { createDemo, errorMessage } from '@/lib/studio/demo-service'
 import { Icons } from '@/components/studio/content/icons'
-import type { DraftFrame, DemoStep, DemoType } from '@/lib/studio/types'
+import type { DemoType } from '@/lib/studio/types'
 
 // Placeholder Chrome Web Store listing — replaced once the capture extension is
 // published (unlisted first).
@@ -41,110 +37,27 @@ export default function RecordPage() {
   }, [orgLoading, canCreate, router])
 
   const [mode, setMode] = useState<DemoType>('standard')
-  const [videoBlob, setVideoBlob] = useState<Blob | null>(null)
-  const [frames, setFrames] = useState<DraftFrame[]>([])
   const [creating, setCreating] = useState(false)
-  const [progress, setProgress] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  const addFrames = useCallback((incoming: DraftFrame[]) => {
-    setFrames((prev) => [...prev, ...incoming])
-  }, [])
-
-  const removeFrame = useCallback((id: string) => {
-    setFrames((prev) => {
-      const target = prev.find((f) => f.id === id)
-      if (target) URL.revokeObjectURL(target.objectUrl)
-      return prev.filter((f) => f.id !== id)
-    })
-  }, [])
-
-  const move = useCallback((id: string, delta: number) => {
-    setFrames((prev) => {
-      const i = prev.findIndex((f) => f.id === id)
-      const j = i + delta
-      if (i < 0 || j < 0 || j >= prev.length) return prev
-      const next = [...prev]
-      ;[next[i], next[j]] = [next[j], next[i]]
-      return next
-    })
-  }, [])
-
-  // Standard + Video Mix both capture screenshots client-side, then create a demo
-  // tagged with the chosen type so the editor opens the right surface. (Persisting
-  // the source video for true clip playback is a later phase for Video Mix.)
-  const createDemoFromFrames = useCallback(async () => {
+  // Capture moved into the editor: this page only picks a style and creates an
+  // empty demo of that type, then lands in the editor with ?capture=1 so the
+  // record/upload (or extension) step opens there with room to work.
+  const captureNow = useCallback(async () => {
     if (!supabase || !user) {
       setError(t('studio.needAccount'))
       return
     }
-    if (frames.length === 0) return
     setCreating(true)
     setError(null)
     try {
       const demo = await createDemo(supabase, user, t('studio.untitled'), mode)
-
-      // Video Mix: persist the source recording so steps can play as real clips
-      // (each step references a trimmed range of it). Stills-only sources (image
-      // uploads) skip this and stay frozen frames.
-      let videoUrl: string | null = null
-      if (mode === 'video' && videoBlob) {
-        setProgress(t('studio.uploadingVideo'))
-        videoUrl = await uploadDemoVideo(supabase, user, demo.id, videoBlob)
-      }
-
-      const steps: DemoStep[] = []
-      for (let i = 0; i < frames.length; i++) {
-        const f = frames[i]
-        setProgress(t('studio.uploadingStep', { current: i + 1, total: frames.length }))
-        const stepId = crypto.randomUUID()
-        const imageUrl = await uploadScreenshot(supabase, user, demo.id, stepId, f.blob)
-        // A frame extracted from the video carries its source timestamp; pair it
-        // with the next frame's time (or +5s) to form the clip's trim range.
-        const isClip = videoUrl != null && f.timestamp != null
-        const nextTs = frames[i + 1]?.timestamp
-        const inTs = f.timestamp ?? 0
-        const outTs = nextTs != null && nextTs > inTs ? nextTs : inTs + 5
-        steps.push({
-          id: stepId,
-          position: i,
-          image_url: imageUrl,
-          image_width: f.width,
-          image_height: f.height,
-          hotspots: [],
-          ...(mode === 'video'
-            ? isClip
-              ? { media_kind: 'clip' as const, clip: { src: videoUrl!, in: inTs, out: outTs, speed: 1 } }
-              : { media_kind: 'still' as const }
-            : {}),
-        })
-      }
-      await replaceSteps(supabase, demo.id, steps)
-      router.push(`/studio/edit?id=${demo.id}`)
+      router.push(`/studio/edit?id=${demo.id}&capture=1`)
     } catch (err) {
       setError(errorMessage(err, 'Failed to create demo.'))
       setCreating(false)
     }
-  }, [frames, user, router, t, mode])
-
-  // Sandbox demos are captured by the browser extension (it serialises live pages
-  // into editable HTML clones), not from uploaded frames. Create the empty demo
-  // here, then the user connects the extension to it and captures pages.
-  const createSandboxDemo = useCallback(async () => {
-    if (!supabase || !user) {
-      setError(t('studio.needAccount'))
-      return
-    }
-    setCreating(true)
-    setError(null)
-    try {
-      const demo = await createDemo(supabase, user, t('studio.untitled'), 'sandbox')
-      router.push(`/studio/edit?id=${demo.id}`)
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to create demo.'))
-      setCreating(false)
-    }
-  }, [user, router, t])
+  }, [user, router, t, mode])
 
   const MODES: ModeMeta[] = [
     {
@@ -191,10 +104,6 @@ export default function RecordPage() {
     mode === 'standard' ? t('studio.ndHelperStandard')
       : mode === 'video' ? t('studio.ndHelperVideo')
       : t('studio.ndHelperSandbox')
-  const hint =
-    mode === 'standard' ? t('studio.ndHintStandard')
-      : mode === 'video' ? t('studio.ndHintVideo')
-      : t('studio.ndHintSandbox')
 
   return (
     <div className="cs-app max-w-6xl mx-auto px-6 py-10" style={{ color: 'var(--text)' }}>
@@ -283,91 +192,30 @@ export default function RecordPage() {
         className="grid overflow-hidden"
         style={{ background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 'var(--r-xl)', boxShadow: 'var(--sh-sm)', gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr)' }}
       >
-        {/* Left: start / capture */}
+        {/* Left: launch the editor (capture happens there now) */}
         <div className="p-7">
           <span className="block mb-2.5" style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-dim)' }}>
-            {t('studio.ndGetStarted')} · {modeName(mode)}
+            {t('studio.ndSelected')} · {modeName(mode)}
           </span>
           <h2 style={{ margin: '0 0 6px', fontSize: 21, fontWeight: 800, letterSpacing: '-0.02em' }}>
-            {t('studio.ndStartTitle')}
+            {t('studio.ndBuildTitle', { mode: modeName(mode) })}
           </h2>
           <p style={{ margin: '0 0 22px', fontSize: 14, lineHeight: 1.5, color: 'var(--text-muted)', maxWidth: 440 }}>{helper}</p>
 
-          {mode === 'sandbox' ? (
-            <div className="rounded-xl p-5" style={{ background: 'var(--surface)', border: '1px solid var(--border)', maxWidth: 460 }}>
-              <div className="flex items-center gap-3 mb-3">
-                <Icons.sparkle size={18} />
-                <span style={{ fontSize: 13.5, fontWeight: 700 }}>{t('studio.ndSandboxCaptureTitle')}</span>
-              </div>
-              <p style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--text-muted)', margin: '0 0 16px' }}>
-                {t('studio.ndSandboxCaptureNote')}
-              </p>
-              <div className="flex items-center gap-3 flex-wrap">
-                <button onClick={createSandboxDemo} disabled={creating} className="btn btn-primary">
-                  {creating ? progress || t('common.loading') : t('studio.ndSandboxCreate')}
-                </button>
-                <a href={EXTENSION_STORE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
-                  <Icons.download size={14} /> {t('studio.ndInstallExtension')}
-                </a>
-              </div>
-              {error && <span className="block mt-3" style={{ fontSize: 12, color: 'var(--rose)' }}>{error}</span>}
-            </div>
-          ) : (
-          <>
-              {!videoBlob && (
-                <div className="flex flex-wrap items-center gap-3">
-                  <ScreenRecorder onRecorded={setVideoBlob} />
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-dim)' }}>{t('studio.or')}</span>
-                  <MediaUploader onVideo={setVideoBlob} onImages={addFrames} />
-                </div>
-              )}
+          <div className="flex items-center gap-3 flex-wrap">
+            <button onClick={captureNow} disabled={creating} className="btn btn-primary">
+              <Icons.cursor size={17} /> {creating ? t('common.loading') : t('studio.ndCaptureNow')}
+            </button>
+            <a href={EXTENSION_STORE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+              <Icons.download size={14} /> {t('studio.ndInstallExtension')}
+            </a>
+          </div>
 
-              {videoBlob && (
-                <div className="rounded-xl p-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold">{t('studio.extractStep')}</h3>
-                    <button onClick={() => setVideoBlob(null)} style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {t('studio.useDifferentSource')}
-                    </button>
-                  </div>
-                  <FrameExtractor videoBlob={videoBlob} onFrames={addFrames} />
-                </div>
-              )}
-
-              <div className="flex items-center gap-2 mt-5" style={{ fontSize: 12.5, color: 'var(--text-dim)' }}>
-                <Icons.check size={14} />
-                <span>{hint}</span>
-              </div>
-
-              {frames.length > 0 && (
-                <div className="rounded-xl p-4 mt-5" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
-                  <h3 className="font-semibold mb-3">{t('studio.stepsCaptured', { count: frames.length })}</h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {frames.map((f, i) => (
-                      <div key={f.id} className="relative rounded-lg overflow-hidden group" style={{ border: '1px solid var(--border)' }}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={f.objectUrl} alt={`Frame ${i + 1}`} className="w-full aspect-video object-cover" />
-                        <span className="absolute top-1 left-1 text-[10px] font-bold text-white px-1.5 rounded" style={{ background: 'rgba(0,0,0,0.6)' }}>
-                          {i + 1}
-                        </span>
-                        <div className="absolute inset-x-0 bottom-0 flex justify-between items-center px-1 py-0.5 opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: 'rgba(0,0,0,0.6)' }}>
-                          <button onClick={() => move(f.id, -1)} className="text-white text-xs px-1" title={t('studio.moveLeft')}>‹</button>
-                          <button onClick={() => removeFrame(f.id)} className="text-white text-xs px-1" title={t('studio.delete')}>✕</button>
-                          <button onClick={() => move(f.id, 1)} className="text-white text-xs px-1" title={t('studio.moveRight')}>›</button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-3 mt-4">
-                    <button onClick={createDemoFromFrames} disabled={creating} className="btn btn-primary">
-                      {creating ? progress || t('common.loading') : t('studio.createDemo')}
-                    </button>
-                    {error && <span style={{ fontSize: 12, color: 'var(--rose)' }}>{error}</span>}
-                  </div>
-                </div>
-              )}
-            </>
-          )}
+          <div className="flex items-center gap-2 mt-5" style={{ fontSize: 12.5, color: 'var(--text-dim)' }}>
+            <Icons.check size={14} />
+            <span>{t('studio.ndCaptureNowNote')}</span>
+          </div>
+          {error && <span className="block mt-3" style={{ fontSize: 12, color: 'var(--rose)' }}>{error}</span>}
         </div>
 
         {/* Right: capabilities */}

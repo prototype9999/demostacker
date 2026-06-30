@@ -1,4 +1,5 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
+import type { DemoStep, DemoType, DraftFrame } from './types'
 
 // Reuses the existing public `media` bucket (same bucket the content Admin uploads to).
 // The bucket's RLS requires the FIRST path segment to be the user's id, so screenshots
@@ -74,6 +75,68 @@ export async function uploadDemoVideo(
   })
   if (error) throw error
   return client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+}
+
+/**
+ * Upload captured draft frames into a demo and return the resulting steps, ready
+ * to append to the demo's existing step list. Shared by the in-editor capture
+ * overlay (the New Demo "Capture Now" flow lands in the editor, where capture and
+ * editing now live together).
+ *
+ * For Video Mix the source recording is uploaded once (so each clip step can play
+ * a trimmed range of it); frames extracted from that video carry a `timestamp`,
+ * which is paired with the next frame's time (or +5s) to form the clip's trim
+ * range. Image uploads and Standard demos stay frozen frames.
+ *
+ * `startPosition` is the index the first new step takes, so callers appending to a
+ * non-empty demo keep positions contiguous.
+ */
+export async function framesToSteps(
+  client: SupabaseClient,
+  user: User,
+  demoId: string,
+  frames: DraftFrame[],
+  opts: {
+    mode: DemoType
+    videoBlob?: Blob | null
+    startPosition?: number
+    onVideoUpload?: () => void
+    onStepUpload?: (current: number, total: number) => void
+  },
+): Promise<DemoStep[]> {
+  const { mode, videoBlob, startPosition = 0 } = opts
+
+  let videoUrl: string | null = null
+  if (mode === 'video' && videoBlob) {
+    opts.onVideoUpload?.()
+    videoUrl = await uploadDemoVideo(client, user, demoId, videoBlob)
+  }
+
+  const steps: DemoStep[] = []
+  for (let i = 0; i < frames.length; i++) {
+    const f = frames[i]
+    opts.onStepUpload?.(i + 1, frames.length)
+    const stepId = crypto.randomUUID()
+    const imageUrl = await uploadScreenshot(client, user, demoId, stepId, f.blob)
+    const isClip = videoUrl != null && f.timestamp != null
+    const nextTs = frames[i + 1]?.timestamp
+    const inTs = f.timestamp ?? 0
+    const outTs = nextTs != null && nextTs > inTs ? nextTs : inTs + 5
+    steps.push({
+      id: stepId,
+      position: startPosition + i,
+      image_url: imageUrl,
+      image_width: f.width,
+      image_height: f.height,
+      hotspots: [],
+      ...(mode === 'video'
+        ? isClip
+          ? { media_kind: 'clip' as const, clip: { src: videoUrl!, in: inTs, out: outTs, speed: 1 } }
+          : { media_kind: 'still' as const }
+        : {}),
+    })
+  }
+  return steps
 }
 
 /**

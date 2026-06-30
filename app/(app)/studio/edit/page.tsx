@@ -4,9 +4,10 @@ import { Suspense, useEffect, useRef, useState, useCallback } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
-import { getDemo, getDemoType, listDemos, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
+import { deleteDemo, getDemo, getDemoType, listDemos, replaceSteps, updateDemo } from '@/lib/studio/demo-service'
 import VideoMixEditor from '@/components/studio/editor/VideoMixEditor'
 import SandboxEditor from '@/components/studio/editor/SandboxEditor'
+import EditorCaptureOverlay from '@/components/studio/capture/EditorCaptureOverlay'
 import { uploadElementMedia } from '@/lib/studio/storage'
 import { detectTextRegions, regionsToHotspots } from '@/lib/studio/ocr'
 import { reflowSteps } from '@/lib/studio/sections'
@@ -50,6 +51,9 @@ function StandardEditor() {
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
   const [ocrBusy, setOcrBusy] = useState(false)
+  // Capture happens inside the editor now: "Capture Now" on the New Demo page
+  // creates an empty demo and lands here with ?capture=1 to open the overlay.
+  const [captureOpen, setCaptureOpen] = useState(() => params.get('capture') === '1')
 
   // Global undo: snapshot the document ({demo, steps}) before each change. All
   // mutators update demo/steps immutably, so an effect can record the previous
@@ -315,11 +319,52 @@ function StandardEditor() {
         selectPage('intro')
         return
       }
-      // Library / Upload / Import all route to the capture flow for this demo.
+      // Upload / Import open the in-editor capture overlay to append more steps.
+      if (kind === 'upload' || kind === 'import') {
+        setCaptureOpen(true)
+        return
+      }
+      // Library still routes to the standalone capture flow for now.
       if (id) router.push(`/studio/record?id=${id}`)
     },
     [id, router, selectPage],
   )
+
+  // Clear the ?capture=1 flag so a reload doesn't reopen the overlay over a
+  // demo that now has steps.
+  const clearCaptureFlag = useCallback(() => {
+    if (id && params.get('capture')) router.replace(`/studio/edit?id=${id}`)
+  }, [id, params, router])
+
+  // Captured frames arrive as ready-to-store steps; append them, persist through
+  // the same reflow/replaceSteps path as a save, and close the overlay.
+  const onCaptured = useCallback(
+    async (newSteps: DemoStep[]) => {
+      if (!supabase || !demo) return
+      const firstNew = steps.length
+      const combined = [...steps, ...newSteps]
+      const ordered = reflowSteps(combined, demo.sections)
+      await replaceSteps(supabase, demo.id, ordered)
+      skipSnapshot.current = true
+      setSteps(ordered)
+      setActiveIndex(firstNew)
+      setCaptureOpen(false)
+      clearCaptureFlag()
+    },
+    [demo, steps, clearCaptureFlag],
+  )
+
+  // Back from the capture overlay: a still-empty demo is an abandoned draft, so
+  // delete it and return to the New Demo page; otherwise just close the overlay.
+  const onAbandonCapture = useCallback(async () => {
+    if (steps.length === 0 && supabase && demo) {
+      await deleteDemo(supabase, demo.id)
+      router.push('/studio/record')
+      return
+    }
+    setCaptureOpen(false)
+    clearCaptureFlag()
+  }, [steps.length, demo, router, clearCaptureFlag])
 
   const save = useCallback(async () => {
     if (!supabase || !demo) return
@@ -386,7 +431,7 @@ function StandardEditor() {
   }
 
   return (
-    <div className="flex flex-col h-full" style={{ color: 'var(--text)' }}>
+    <div className="relative flex flex-col h-full" style={{ color: 'var(--text)' }}>
       <EditorTopBar
         title={demo.title}
         tool={tool}
@@ -528,6 +573,16 @@ function StandardEditor() {
           </div>
         </div>
       </div>
+
+      {captureOpen && user && (
+        <EditorCaptureOverlay
+          demo={demo}
+          user={user}
+          startPosition={steps.length}
+          onCaptured={onCaptured}
+          onAbandon={onAbandonCapture}
+        />
+      )}
     </div>
   )
 }
