@@ -58,6 +58,7 @@ export default function StepCanvas({
   onDeleteElement,
   onEditElement,
   cardOverlay,
+  underlay,
 }: {
   step: DemoStep
   tool: EditorTool
@@ -68,6 +69,10 @@ export default function StepCanvas({
   onEditElement: (id: string) => void
   /** Demo-level card previews (welcome / exit / tour) drawn over the screenshot. */
   cardOverlay?: ReactNode
+  /** Media layered over the still poster, sized to it (e.g. a Video Mix clip's
+   *  <video>). The poster `image_url` still sizes the canvas so element geometry
+   *  stays correct; the underlay fills the same box behind the overlays. */
+  underlay?: ReactNode
 }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
@@ -287,8 +292,15 @@ export default function StepCanvas({
           alt={step.title || 'Step'}
           draggable={false}
           className="block max-w-full max-h-[calc(100vh-200px)] rounded-lg"
-          style={{ boxShadow: '0 4px 24px rgba(0,0,0,0.2)' }}
+          style={{ boxShadow: '0 4px 24px rgba(0,0,0,0.2)', opacity: underlay ? 0 : 1 }}
         />
+
+        {/* Media underlay (e.g. a clip's <video>) sized to the poster box. Non-
+            interactive so element drawing still works; interactive bits inside
+            (a control bar) re-enable pointer events themselves. */}
+        {underlay && (
+          <div className="absolute inset-0 rounded-lg overflow-hidden" style={{ pointerEvents: 'none' }}>{underlay}</div>
+        )}
 
         {/* Region elements: pulsing highlight + beacon dot + selection chrome */}
         {regionEls.map((el) => {

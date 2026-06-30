@@ -50,6 +50,11 @@ interface ElementBase {
   /** Clone Mode: clicking the element jumps to this step id (free-roam navigation).
    *  Takes precedence over `clickAdvance` in the free-roam player. */
   target?: string
+  /** Video Mix: when the step is a clip, only show this element while the clip
+   *  playhead is within [at, at+duration] (seconds, relative to the trimmed clip).
+   *  Absent → the element shows for the whole step. */
+  at?: number
+  duration?: number
 }
 
 export type ElementType = 'hotspot' | 'tooltip' | 'mediaModal' | 'textModal' | 'leadForm'
@@ -251,12 +256,30 @@ export interface Demo {
   outro?: ExitCard | null
   /** Optional guided tour (chapter navigator over sections). */
   tour?: TourConfig | null
+  /** Video Mix: uploaded source recordings. Steps reference these by URL. */
+  assets?: DemoAsset[]
   created_at: string
   updated_at: string
 }
 
 export interface DemoWithSteps extends Demo {
   steps: DemoStep[]
+}
+
+/**
+ * A source video uploaded into a Video Mix demo. Steps are clips that reference an
+ * asset by URL (`DemoStep.clip.src`); the asset list lets a demo hold several
+ * source recordings and survive a reload before any steps are cut from them.
+ */
+export interface DemoAsset {
+  id: string
+  url: string
+  name?: string
+  /** Duration in seconds, probed on upload. */
+  duration?: number
+  width?: number
+  height?: number
+  createdAt?: string
 }
 
 /** A demo plus a cover thumbnail + step count, for the gallery list. */

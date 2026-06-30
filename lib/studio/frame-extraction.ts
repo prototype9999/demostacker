@@ -92,6 +92,20 @@ function grab(video: HTMLVideoElement): Promise<DraftFrame> {
   })
 }
 
+/** Probe a video's duration (seconds) and pixel dimensions without extracting a frame. */
+export async function probeVideo(src: Blob | string): Promise<{ duration: number; width: number; height: number }> {
+  const { video, revoke } = await loadVideo(src)
+  try {
+    return {
+      duration: isFinite(video.duration) ? video.duration : 0,
+      width: video.videoWidth,
+      height: video.videoHeight,
+    }
+  } finally {
+    revoke()
+  }
+}
+
 /** Extract a single frame at a given timestamp (seconds). */
 export async function extractFrameAt(src: Blob | string, time: number): Promise<DraftFrame> {
   const { video, revoke } = await loadVideo(src)

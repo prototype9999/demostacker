@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
-import { getDemo, updateDemo } from '@/lib/studio/demo-service'
+import { deleteDemo, getDemo, updateDemo } from '@/lib/studio/demo-service'
 import {
   getSandboxScreens,
   getSandboxLinkmap,
@@ -32,6 +32,7 @@ import {
 import DemoPublishBar from '@/components/studio/editor/DemoPublishBar'
 import SandboxFrame, { type SandboxClick } from '@/components/studio/sandbox/SandboxFrame'
 import SandboxPlayer from '@/components/studio/sandbox/SandboxPlayer'
+import EditorCaptureOverlay from '@/components/studio/capture/EditorCaptureOverlay'
 
 type Mode = 'edit' | 'interactions'
 type Rect = SandboxClick['rect']
@@ -69,6 +70,9 @@ export default function SandboxEditor() {
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
+  // Capture landing (extension-only for sandbox). Opened by "Capture Now" via
+  // ?capture=1; screens are captured by the browser extension, not this overlay.
+  const [captureOpen, setCaptureOpen] = useState(() => params.get('capture') === '1')
 
   const docsRef = useRef<Record<string, Document>>({})
   const changedRef = useRef<Set<string>>(new Set())
@@ -161,6 +165,18 @@ export default function SandboxEditor() {
     setEditingText(null)
     setLinking(null)
   }, [])
+
+  // Back from the capture landing: a sandbox demo with no captured screens is an
+  // abandoned draft, so delete it and return to the New Demo page.
+  const onAbandonCapture = useCallback(async () => {
+    if (screens.length === 0 && supabase && demo) {
+      await deleteDemo(supabase, demo.id)
+      router.push('/studio/record')
+      return
+    }
+    setCaptureOpen(false)
+    if (id && params.get('capture')) router.replace(`/studio/edit?id=${id}`)
+  }, [screens.length, demo, id, params, router])
 
   const renameScreen = useCallback((screenId: string, label: string) => {
     setScreens((prev) => prev.map((s) => (s.id === screenId ? { ...s, label } : s)))
@@ -382,7 +398,7 @@ export default function SandboxEditor() {
   }
 
   return (
-    <div className="cs-app flex flex-col h-full" style={{ color: 'var(--text)' }}>
+    <div className="cs-app relative flex flex-col h-full" style={{ color: 'var(--text)' }}>
       {/* Top bar: mode toggle + preview */}
       <div className="flex items-center justify-between px-4 py-2" style={{ borderBottom: '1px solid var(--border)' }}>
         <div className="flex items-center gap-2">
@@ -600,6 +616,16 @@ export default function SandboxEditor() {
           </div>
         </div>
       </div>
+
+      {captureOpen && user && (
+        <EditorCaptureOverlay
+          demo={demo}
+          user={user}
+          startPosition={screens.length}
+          onCaptured={() => setCaptureOpen(false)}
+          onAbandon={onAbandonCapture}
+        />
+      )}
     </div>
   )
 }
