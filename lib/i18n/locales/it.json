@@ -58,6 +58,12 @@
     "orgAdmin": "Admin Org"
   },
   "studio": {
+    "pageVisible": "Visibile",
+    "toolbarToggle": "Barra strumenti",
+    "pickImageTitle": "Aggiungi dalla libreria",
+    "pickImageSub": "Scegli un'immagine salvata",
+    "pickImageEmpty": "Nessuna immagine nella tua libreria. Carica un'immagine per iniziare.",
+    "sbxAddStepHint": "Cattura una nuova schermata con l'estensione del browser",
     "navDemos": "Libreria",
     "vmAddClip": "Cattura clip",
     "vmAddClipDesc": "Taglia un clip alla posizione della sorgente",

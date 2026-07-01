@@ -489,7 +489,7 @@ export function IntroOverlay({
         bodyPlaceholder={t('studio.welcomeBody')}
         button={
           <button onClick={onStart} className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ background: '#FA7A05' }}>
-            {t('studio.startTour')} →
+            {intro.buttonLabel?.trim() || t('studio.startTour')} →
           </button>
         }
       />

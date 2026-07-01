@@ -58,6 +58,12 @@
     "orgAdmin": "組織管理"
   },
   "studio": {
+    "pageVisible": "表示",
+    "toolbarToggle": "ツールバー",
+    "pickImageTitle": "ライブラリから追加",
+    "pickImageSub": "保存した画像を選択",
+    "pickImageEmpty": "ライブラリにまだ画像がありません。画像をアップロードして始めましょう。",
+    "sbxAddStepHint": "ブラウザ拡張機能で新しい画面をキャプチャ",
     "navDemos": "ライブラリ",
     "vmAddClip": "クリップを取り込む",
     "vmAddClipDesc": "ソースの再生位置でクリップを切り出す",

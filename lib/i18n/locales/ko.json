@@ -58,6 +58,12 @@
     "orgAdmin": "조직 관리"
   },
   "studio": {
+    "pageVisible": "표시",
+    "toolbarToggle": "도구 모음",
+    "pickImageTitle": "라이브러리에서 추가",
+    "pickImageSub": "저장된 이미지 선택",
+    "pickImageEmpty": "라이브러리에 이미지가 없습니다. 이미지를 업로드하여 시작하세요.",
+    "sbxAddStepHint": "브라우저 확장 프로그램으로 새 화면 캡처",
     "navDemos": "라이브러리",
     "vmAddClip": "클립 캡처",
     "vmAddClipDesc": "소스 재생 위치에서 클립을 잘라냅니다",

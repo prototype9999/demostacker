@@ -59,7 +59,7 @@ export default function SandboxEditor() {
   const [interactions, setInteractions] = useState<InteractionMap>({})
   const [htmlText, setHtmlText] = useState<Record<string, string>>({})
   const [activeIndex, setActiveIndex] = useState(0)
-  const [mode, setMode] = useState<Mode>('edit')
+  const [mode, setMode] = useState<Mode>('interactions')
   const [selection, setSelection] = useState<{ selector: string; rect: Rect } | null>(null)
   const [editingText, setEditingText] = useState<{ selector: string; value: string } | null>(null)
   const [linking, setLinking] = useState<{ selector: string; rect: Rect } | null>(null)
@@ -403,11 +403,17 @@ export default function SandboxEditor() {
       <div className="flex items-center justify-between px-4 py-2" style={{ borderBottom: '1px solid var(--border)' }}>
         <div className="flex items-center gap-2">
           <button onClick={() => router.push('/studio/demos')} className="btn btn-ghost btn-sm">←</button>
-          <span className="font-semibold truncate" style={{ color: 'var(--text)' }}>{demo.title}</span>
+          <input
+            value={demo.title}
+            onChange={(e) => patchMeta({ title: e.target.value })}
+            className="font-semibold bg-transparent outline-none"
+            style={{ width: 230, padding: '6px 8px', borderRadius: 8, color: 'var(--text)' }}
+            aria-label={t('studio.demoTitle')}
+          />
         </div>
         <div className="flex items-center gap-2">
           <div className="flex rounded-lg overflow-hidden" style={{ border: '1px solid var(--border)' }}>
-            {(['edit', 'interactions'] as Mode[]).map((m) => (
+            {(['interactions', 'edit'] as Mode[]).map((m) => (
               <button
                 key={m}
                 onClick={() => { setMode(m); clearOverlays() }}
@@ -427,7 +433,8 @@ export default function SandboxEditor() {
 
       <div className="flex flex-1 min-h-0">
         {/* Left: screen rail */}
-        <div className="w-72 shrink-0 h-full overflow-y-auto p-3" style={{ borderRight: '1px solid var(--border)', background: 'var(--panel)' }}>
+        <div className="w-72 shrink-0 h-full flex flex-col" style={{ borderRight: '1px solid var(--border)', background: 'var(--panel)' }}>
+          <div className="flex-1 min-h-0 overflow-y-auto p-3">
           <div className="text-xs font-semibold mb-2" style={{ color: 'var(--text-muted)' }}>{t('studio.sbxScreens')}</div>
           {screens.length === 0 ? (
             <div className="text-sm mt-4" style={{ color: 'var(--text-muted)' }}>
@@ -470,6 +477,20 @@ export default function SandboxEditor() {
               ))}
             </ul>
           )}
+          </div>
+
+          {/* Add new step — sandbox captures are added via the browser extension. */}
+          <div className="p-3" style={{ borderTop: '1px solid var(--border)' }}>
+            <button
+              onClick={() => setCaptureOpen(true)}
+              title={t('studio.sbxAddStepHint')}
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white"
+              style={{ background: 'var(--primary)', boxShadow: 'var(--sh-primary)' }}
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5v14" /></svg>
+              {t('studio.addStep')}
+            </button>
+          </div>
         </div>
 
         {/* Center: iframe canvas + contextual popovers */}
