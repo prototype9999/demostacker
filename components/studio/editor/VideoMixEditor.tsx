@@ -10,8 +10,9 @@ import { deleteDemo, getDemo, listDemos, replaceSteps, updateDemo, errorMessage 
 import { framesToSteps, uploadElementMedia } from '@/lib/studio/storage'
 import { autoSampleFrames, extractFrameAt } from '@/lib/studio/frame-extraction'
 import type { Demo, DemoStep, DemoAsset, DemoListItem, MediaKind, StepElement, IntroCard, ExitCard } from '@/lib/studio/types'
-import { defaultZoomRegion } from '@/lib/studio/types'
+import { defaultZoomRegion, elementVisibleAt } from '@/lib/studio/types'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
+import DemoPublishBar from '@/components/studio/editor/DemoPublishBar'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
 import EditorCaptureOverlay from '@/components/studio/capture/EditorCaptureOverlay'
@@ -87,6 +88,9 @@ export default function VideoMixEditor() {
   // Floating "Add step" menu + the "From library" source picker it can open.
   const [addOpen, setAddOpen] = useState(false)
   const [libraryOpen, setLibraryOpen] = useState(false)
+  // Step-rail drag-and-drop reordering.
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [dropIndex, setDropIndex] = useState<number | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const timelineTrackRef = useRef<HTMLDivElement | null>(null)
   const [playing, setPlaying] = useState(false)
@@ -245,6 +249,15 @@ export default function VideoMixEditor() {
     [activeStep, patchElement],
   )
 
+  // Default timing for a new element on a clip: start at the current playhead,
+  // run for up to 3s (clamped to the remaining clip), rounded to 0.1s.
+  const defaultTiming = useCallback((): { at: number; duration: number } => {
+    const len = activeStep ? clipLen(activeStep) : 0
+    const r2 = (n: number) => Math.round(n * 10) / 10
+    const at = Math.max(0, Math.min(current, Math.max(0, len - 0.5)))
+    return { at: r2(at), duration: r2(Math.max(1, Math.min(3, len - at))) }
+  }, [activeStep, current])
+
   const insertModal = useCallback(
     (type: 'mediaModal' | 'textModal') => {
       if (!activeStep) return
@@ -255,11 +268,39 @@ export default function VideoMixEditor() {
         color: '#FA7A05',
         modal: { title: '', body: '', button: t('studio.done') },
         ...(type === 'mediaModal' ? { media: { kind: 'image', fill: 100 } } : {}),
+        // On a clip, bind the element to the current playhead so it appears in the
+        // timeline and only shows around that moment.
+        ...(isClip ? defaultTiming() : {}),
       }
       replaceActiveStep({ ...activeStep, hotspots: [...activeStep.hotspots, el] })
       setSelectedElementId(el.id)
     },
-    [activeStep, replaceActiveStep, t],
+    [activeStep, replaceActiveStep, t, isClip, defaultTiming],
+  )
+
+  // StepCanvas creates hotspots/tooltips without timing; on a clip step, stamp
+  // any freshly-added element with the current playhead so it lands on the
+  // timeline and becomes time-bound (issues 1 & 2).
+  const onCanvasChange = useCallback(
+    (next: DemoStep) => {
+      if (!isClip || !activeStep) { replaceActiveStep(next); return }
+      const prevIds = new Set(activeStep.hotspots.map((h) => h.id))
+      const timing = defaultTiming()
+      replaceActiveStep({
+        ...next,
+        hotspots: next.hotspots.map((h) =>
+          !prevIds.has(h.id) && h.at == null && h.duration == null ? { ...h, ...timing } : h,
+        ),
+      })
+    },
+    [isClip, activeStep, defaultTiming, replaceActiveStep],
+  )
+
+  // While a clip plays, hide elements outside their timing window on the canvas
+  // (the selected element stays visible via StepCanvas so it's still editable).
+  const hideElement = useCallback(
+    (el: StepElement) => isClip && playing && !elementVisibleAt(el, current, true),
+    [isClip, playing, current],
   )
 
   const pickTool = useCallback(
@@ -340,7 +381,7 @@ export default function VideoMixEditor() {
     setPageMode(mode)
     setSelectedElementId(null)
   }, [])
-  const patchMeta = useCallback((patch: Partial<Pick<Demo, 'title' | 'description' | 'tour'>>) => {
+  const patchMeta = useCallback((patch: Partial<Pick<Demo, 'title' | 'description' | 'tour' | 'status'>>) => {
     setDemo((prev) => (prev ? { ...prev, ...patch } : prev))
     setDirty(true)
   }, [])
@@ -366,6 +407,50 @@ export default function VideoMixEditor() {
     setPageMode(null)
     setSelectedElementId(null)
     setTool('select')
+  }, [])
+
+  // ── Step management (delete / duplicate / drag-reorder) ─────────────────────
+  // All mutate local state + mark dirty; Save persists the whole array via
+  // replaceSteps (which re-numbers positions by array order).
+  const deleteStep = useCallback((i: number) => {
+    setSteps((prev) => prev.filter((_, idx) => idx !== i))
+    setActiveIndex((cur) => (cur > i ? cur - 1 : cur === i ? Math.max(0, i - 1) : cur))
+    setSelectedElementId(null)
+    setDirty(true)
+  }, [])
+
+  const duplicateStep = useCallback((i: number) => {
+    setSteps((prev) => {
+      const src = prev[i]
+      if (!src) return prev
+      const copy: DemoStep = {
+        ...src,
+        id: crypto.randomUUID(),
+        hotspots: src.hotspots.map((h) => ({ ...h, id: crypto.randomUUID() })),
+      }
+      return [...prev.slice(0, i + 1), copy, ...prev.slice(i + 1)]
+    })
+    setActiveIndex(i + 1)
+    setCanvasView('step')
+    setSelectedElementId(null)
+    setDirty(true)
+  }, [])
+
+  const moveStep = useCallback((from: number, to: number) => {
+    setSteps((prev) => {
+      if (from === to || to < 0 || to >= prev.length) return prev
+      const next = [...prev]
+      const [m] = next.splice(from, 1)
+      next.splice(to, 0, m)
+      return next
+    })
+    setActiveIndex((cur) => {
+      if (cur === from) return to
+      if (from < cur && to >= cur) return cur - 1
+      if (from > cur && to <= cur) return cur + 1
+      return cur
+    })
+    setDirty(true)
   }, [])
 
   // Append + persist steps in one place (Video Mix has no section reflow).
@@ -398,12 +483,6 @@ export default function VideoMixEditor() {
       setSaving(false)
     }
   }, [demo, steps])
-
-  const publish = useCallback(async () => {
-    if (!demo) return
-    if (demo.status !== 'published') setDemo({ ...demo, status: 'published' })
-    await save()
-  }, [demo, save])
 
   const clearCaptureFlag = useCallback(() => {
     if (id && params.get('capture')) router.replace(`/studio/edit?id=${id}`)
@@ -570,8 +649,8 @@ export default function VideoMixEditor() {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>
         </button>
         <button onClick={() => setPreview(true)} className="btn btn-ghost btn-sm">{t('studio.preview')}</button>
-        <button onClick={publish} disabled={saving} className="btn btn-primary btn-sm">
-          {saving ? t('studio.saving') : demo.status === 'published' ? t('studio.published') : t('studio.publish')}
+        <button onClick={save} disabled={saving || !dirty} className="btn btn-primary btn-sm">
+          {saving ? t('studio.saving') : dirty ? t('studio.save') : t('studio.saved')}
         </button>
       </header>
 
@@ -635,12 +714,19 @@ export default function VideoMixEditor() {
             {steps.map((s, i) => {
               const still = s.media_kind === 'still'
               const sel = canvasView === 'step' && i === activeIndex
+              const isDropTarget = dropIndex === i && dragIndex !== null && dragIndex !== i
               return (
-                <button
+                <div
                   key={s.id}
+                  draggable
+                  onDragStart={(e) => { setDragIndex(i); e.dataTransfer.effectAllowed = 'move' }}
+                  onDragOver={(e) => { e.preventDefault(); if (dragIndex !== null && dragIndex !== i) setDropIndex(i) }}
+                  onDrop={(e) => { e.preventDefault(); if (dragIndex !== null) moveStep(dragIndex, i); setDragIndex(null); setDropIndex(null) }}
+                  onDragEnd={() => { setDragIndex(null); setDropIndex(null) }}
                   onClick={() => selectStep(i)}
-                  className="relative shrink-0 text-left rounded-xl overflow-hidden"
-                  style={{ background: 'var(--panel)', border: `1.5px solid ${sel ? 'var(--primary)' : 'var(--border)'}`, boxShadow: sel ? 'var(--sh-md)' : 'var(--sh-sm)' }}
+                  title={t('studio.vmDragToReorder')}
+                  className="group/step relative shrink-0 text-left rounded-xl overflow-hidden cursor-pointer"
+                  style={{ background: 'var(--panel)', border: `1.5px solid ${isDropTarget ? 'var(--primary)' : sel ? 'var(--primary)' : 'var(--border)'}`, boxShadow: sel ? 'var(--sh-md)' : 'var(--sh-sm)', opacity: dragIndex === i ? 0.4 : 1 }}
                 >
                   <span
                     className="absolute z-10 flex items-center gap-1 font-mono"
@@ -651,12 +737,21 @@ export default function VideoMixEditor() {
                   <div className="relative" style={{ aspectRatio: '16/10', background: 'var(--surface)' }}>
                     {s.image_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={s.image_url} alt={s.title || `Step ${i + 1}`} className="w-full h-full object-cover" />
+                      <img src={s.image_url} alt={s.title || `Step ${i + 1}`} className="w-full h-full object-cover" draggable={false} />
                     ) : null}
                     <span className="absolute z-10 grid place-items-center font-mono" style={{ top: 6, left: 6, width: 18, height: 18, borderRadius: 6, fontSize: 10, fontWeight: 800, color: '#fff', background: 'var(--primary)' }}>{i + 1}</span>
+                    {/* hover controls: duplicate + delete */}
+                    <span className="absolute z-20 flex items-center gap-1 opacity-0 group-hover/step:opacity-100 transition-opacity" style={{ bottom: 6, right: 6 }}>
+                      <RailCtrlBtn onClick={(e) => { e.stopPropagation(); duplicateStep(i) }} title={t('studio.duplicate')}>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                      </RailCtrlBtn>
+                      <RailCtrlBtn onClick={(e) => { e.stopPropagation(); deleteStep(i) }} title={t('studio.delete')} danger>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                      </RailCtrlBtn>
+                    </span>
                   </div>
                   <div className="px-2 pt-1.5 pb-1.5 text-xs font-bold truncate">{s.title || t('studio.stepN', { n: i + 1 })}</div>
-                </button>
+                </div>
               )
             })}
             <PageRailCard
@@ -712,6 +807,8 @@ export default function VideoMixEditor() {
               onDelete={deleteSelectedEl}
               onCaptureClip={addStepFromPlayhead}
               captureClipDisabled={!activeAsset}
+              mediaKind={activeStep.media_kind ?? 'still'}
+              onToggleKind={() => setKind(activeStep.media_kind === 'still' ? 'clip' : 'still')}
             />
           </div>
         )}
@@ -786,9 +883,10 @@ export default function VideoMixEditor() {
                   tool={tool}
                   selectedElementId={selectedElementId}
                   onSelectElement={setSelectedElementId}
-                  onChange={replaceActiveStep}
+                  onChange={onCanvasChange}
                   onDeleteElement={deleteElementById}
                   onEditElement={(elId) => setSelectedElementId(elId)}
+                  hideElement={hideElement}
                   underlay={isClip ? (
                     <>
                       {
@@ -884,6 +982,11 @@ export default function VideoMixEditor() {
                       </div>
                     )
                   })}
+                  {isClip && !activeStep.hotspots.some((el) => el.at != null || el.duration != null) && (
+                    <span className="absolute inset-0 flex items-center" style={{ fontSize: 11, color: 'var(--text-dim)' }}>
+                      {t('studio.vmNoTimedElements')}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -997,9 +1100,7 @@ export default function VideoMixEditor() {
           )}
 
           <div className="p-4 mt-auto" style={{ borderTop: '1px solid var(--border)' }}>
-            <button onClick={save} disabled={saving || !dirty} className="btn btn-primary w-full">
-              {saving ? t('studio.saving') : dirty ? t('studio.save') : t('studio.saved')}
-            </button>
+            <DemoPublishBar demo={demo} saving={saving} dirty={dirty} onChange={patchMeta} />
             {error && <p className="mt-2" style={{ fontSize: 12, color: 'var(--rose)' }}>{error}</p>}
           </div>
         </aside>
@@ -1061,6 +1162,19 @@ function PageRailCard({ label, sub, active, enabled, onSelect, onToggle }: { lab
   )
 }
 function FilmIcon() { return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" /></svg> }
+// Small circular control button overlaid on step-rail thumbnails (duplicate / delete).
+function RailCtrlBtn({ onClick, title, danger, children }: { onClick: (e: React.MouseEvent) => void; title: string; danger?: boolean; children: ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      className="grid place-items-center rounded-md"
+      style={{ width: 22, height: 22, color: danger ? '#dc2626' : 'var(--text)', background: 'rgba(255,255,255,0.92)', border: '1px solid var(--border)', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }}
+    >
+      {children}
+    </button>
+  )
+}
 function PlayIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg> }
 function PauseIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg> }
 function Sep() { return <span style={{ width: 1, height: 24, background: 'var(--border)' }} /> }

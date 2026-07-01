@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DemoStep, StepElement, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
-import { elementKind, zoomScaleFromRegion } from '@/lib/studio/types'
+import { elementKind, zoomScaleFromRegion, elementVisibleAt } from '@/lib/studio/types'
 import { groupSteps } from '@/lib/studio/sections'
 import { Beacon, ElementCardView, ModalView, IntroOverlay, ExitOverlay } from './ElementOverlay'
 
@@ -198,11 +198,7 @@ export default function DemoPlayer({
   const aspect = step.image_width && step.image_height ? `${step.image_width}/${step.image_height}` : undefined
 
   // On a clip, an element with timing only shows while the playhead is inside it.
-  const elementVisible = (el: StepElement) => {
-    if (!isClip || (el.at == null && el.duration == null)) return true
-    const s = el.at ?? 0
-    return clipT >= s && clipT <= s + (el.duration ?? Infinity)
-  }
+  const elementVisible = (el: StepElement) => elementVisibleAt(el, clipT, isClip)
 
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslation } from 'react-i18next'
+import type { MediaKind } from '@/lib/studio/types'
 
 export type EditorTool = 'select' | 'hotspot' | 'tooltip' | 'text' | 'media'
 
@@ -15,6 +16,8 @@ export default function EditorToolbar({
   onDelete,
   onCaptureClip,
   captureClipDisabled,
+  mediaKind,
+  onToggleKind,
 }: {
   tool: EditorTool
   onTool: (t: EditorTool) => void
@@ -25,6 +28,10 @@ export default function EditorToolbar({
   /** Video Mix only: quick-cut a new clip step from the active source playhead. */
   onCaptureClip?: () => void
   captureClipDisabled?: boolean
+  /** Video Mix only: the active step's kind, for the quick still↔video toggle. */
+  mediaKind?: MediaKind
+  /** Video Mix only: flip the active step between a video clip and a still frame. */
+  onToggleKind?: () => void
 }) {
   const { t } = useTranslation()
 
@@ -42,6 +49,21 @@ export default function EditorToolbar({
               <line x1="20" y1="4" x2="8.12" y2="15.88" /><line x1="14.47" y1="14.48" x2="20" y2="20" /><line x1="8.12" y1="8.12" x2="12" y2="12" />
             </svg>
           </ToolButton>
+          {onToggleKind && (
+            <ToolButton
+              active={false}
+              onClick={onToggleKind}
+              title={mediaKind === 'still' ? t('studio.vmSwitchToVideo') : t('studio.vmSwitchToStill')}
+            >
+              {mediaKind === 'still' ? (
+                /* film — switch to video */
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" /></svg>
+              ) : (
+                /* image — switch to still */
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-4.35-4.35a2 2 0 0 0-2.83 0L4 20" /></svg>
+              )}
+            </ToolButton>
+          )}
           <div className="w-7 h-px my-0.5" style={{ background: 'var(--border)' }} />
         </>
       )}
