@@ -153,3 +153,4 @@ select.fld { appearance: none; background-image: url("data:image/svg+xml;utf8,<s
 .hero .foothint { font-size: 11.5px; color: var(--text-dim); display: inline-flex; align-items: center; gap: 6px; }
 .status { font-size: 11.5px; color: var(--text-muted); }
 .status.error { color: var(--rose); }
+.status.warn { color: var(--primary); }

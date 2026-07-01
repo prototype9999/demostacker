@@ -287,11 +287,12 @@ async function render() {
   app.innerHTML = header(view, s) + body
 }
 
-function setStatus(msg, isError) {
+function setStatus(msg, isError, isWarn) {
   const el = document.getElementById('cap-status')
   if (el) {
     el.textContent = msg
-    el.className = `status ${isError ? 'error' : ''}`
+    el.title = isWarn ? msg : ''
+    el.className = `status ${isError ? 'error' : isWarn ? 'warn' : ''}`
   }
 }
 
@@ -383,7 +384,12 @@ async function captureSingle() {
         return
       }
       if (result?.ok) {
-        setStatus('Captured ✓', false)
+        // Sandbox captures can come back with plain-language notes (canvas charts,
+        // cross-origin frames, blocked styling). Show the first as an amber warning
+        // so the user knows the clone may not look complete; it still saved.
+        const warnings = Array.isArray(result.warnings) ? result.warnings : []
+        if (warnings.length) setStatus(`Captured ✓ — ${warnings[0]}`, false, true)
+        else setStatus('Captured ✓', false)
         ui.singleLabel = ''
         const l = document.getElementById('single-label')
         if (l) l.value = ''

@@ -74,6 +74,7 @@
     const options = opts || {};
     const runtimeScript = options.runtimeScript || "";
     const baseHref = doc.baseURI || doc.location && doc.location.href || "";
+    const warnings = collectCaptureWarnings(doc);
     const ctx = {
       maxAsset: options.maxAssetBytes || MAX_ASSET_BYTES,
       budget: options.maxTotalBytes || MAX_TOTAL_INLINE_BYTES,
@@ -135,6 +136,7 @@
       if (media) style.setAttribute("media", media);
       link.replaceWith(style);
     }
+    root.querySelectorAll("link").forEach((l) => l.remove());
     for (const style of Array.from(root.querySelectorAll("style"))) {
       if (style.textContent && /url\(/i.test(style.textContent)) {
         style.textContent = await inlineCssUrls(style.textContent, baseHref, ctx, /* @__PURE__ */ new Set());
@@ -170,8 +172,54 @@
       const body = root.querySelector("body") || root;
       body.appendChild(s);
     }
+    if (ctx.stats.failed >= 3) {
+      warnings.push(
+        `${ctx.stats.failed} styling files couldn't be loaded (blocked by the site or network), so the clone may look different from the live page.`
+      );
+    }
     const html = "<!DOCTYPE html>\n" + root.outerHTML;
-    return { html, bytes: utf8Bytes(html), stats: ctx.stats };
+    return { html, bytes: utf8Bytes(html), stats: ctx.stats, warnings };
+  }
+  function collectCaptureWarnings(doc) {
+    const warnings = [];
+    try {
+      const canvases = Array.from(doc.querySelectorAll("canvas")).filter((c) => {
+        if (typeof c.getClientRects === "function" && c.getClientRects().length === 0) return false;
+        const w = c.width || c.clientWidth || 0;
+        const h = c.height || c.clientHeight || 0;
+        return w >= 64 && h >= 48;
+      });
+      if (canvases.length) {
+        const n = canvases.length;
+        warnings.push(
+          `This page draws ${n === 1 ? "a chart or graphic" : `${n} charts or graphics`} as live pixels on a canvas. Sandbox capture copies the page's structure, not canvas pixels, so ${n === 1 ? "it" : "they"} may appear blank in the clone.`
+        );
+      }
+      const origin = safeOrigin(baseUri(doc));
+      const foreign = Array.from(doc.querySelectorAll("iframe[src]")).filter((f) => {
+        if (typeof f.getClientRects === "function" && f.getClientRects().length === 0) return false;
+        const o = safeOrigin(f.getAttribute("src"), baseUri(doc));
+        return origin && o && o !== origin;
+      });
+      if (foreign.length) {
+        warnings.push(
+          "Part of this page is embedded from another site (an iframe). That content lives outside the page and can't be captured, so it may be missing from the clone."
+        );
+      }
+    } catch {
+    }
+    return warnings;
+  }
+  function baseUri(doc) {
+    return doc.baseURI || doc.location && doc.location.href || "";
+  }
+  function safeOrigin(url, base) {
+    if (!url) return null;
+    try {
+      return new URL(url, base || void 0).origin;
+    } catch {
+      return null;
+    }
   }
   async function inlineCssUrls(cssText, baseUrl, ctx, seen) {
     let css = cssText;
@@ -455,7 +503,7 @@
     });
   }
   async function captureSandboxStep(label, onProgress) {
-    const { html, bytes, stats } = await serializeSandbox(document, {
+    const { html, bytes, stats, warnings } = await serializeSandbox(document, {
       fetchAsset: bridgedFetch,
       runtimeScript: SANDBOX_RUNTIME,
       onProgress
@@ -467,6 +515,7 @@
       html,
       bytes,
       stats,
+      warnings: warnings || [],
       baseUrl: location.href,
       capturedAt: (/* @__PURE__ */ new Date()).toISOString()
     };
@@ -595,7 +644,18 @@
     document.documentElement.appendChild(host);
     const $ = (id) => shadow.getElementById(id);
     const setStatus = (s) => {
-      $("status").textContent = s;
+      const el = $("status");
+      el.textContent = s;
+      el.style.color = "";
+      el.title = "";
+    };
+    const setWarnStatus = (warnings) => {
+      const el = $("status");
+      const first = warnings[0] || "";
+      el.textContent = "Captured \u2713 \xB7 \u26A0 " + (first.length > 80 ? first.slice(0, 79) + "\u2026" : first);
+      el.style.color = "#FFC061";
+      el.title = warnings.join("\n\n");
+      console.warn("[DemoStacker] Sandbox capture notes:\n- " + warnings.join("\n- "));
     };
     const showProgress = (on) => {
       $("progress").classList.toggle("on", on);
@@ -625,8 +685,12 @@
         $("cap").disabled = false;
         showProgress(false);
         if (res.ok) {
-          const s = step.stats;
-          setStatus(s ? `Captured \u2713 (${s.inlined} assets${s.skippedLarge ? `, ${s.skippedLarge} skipped` : ""})` : "Captured \u2713");
+          if (step.warnings && step.warnings.length) {
+            setWarnStatus(step.warnings);
+          } else {
+            const s = step.stats;
+            setStatus(s ? `Captured \u2713 (${s.inlined} assets${s.skippedLarge ? `, ${s.skippedLarge} skipped` : ""})` : "Captured \u2713");
+          }
           refreshCount();
         } else setStatus(res.error || "Failed");
       } catch (e) {
@@ -671,7 +735,7 @@
     initRecorderBar();
     chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       if (msg.type === "CAPTURE_SCREEN") {
-        captureActiveStep(msg.label).then((step) => uploadStep(step)).then((result) => respond(result)).catch((e) => respond({ ok: false, error: e.message }));
+        captureActiveStep(msg.label).then((step) => uploadStep(step).then((result) => respond({ ...result, warnings: step.warnings || [] }))).catch((e) => respond({ ok: false, error: e.message }));
         return true;
       }
       return void 0;
