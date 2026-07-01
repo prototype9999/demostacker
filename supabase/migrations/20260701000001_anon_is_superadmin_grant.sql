@@ -1,0 +1,14 @@
+-- Anonymous public-share viewers read published demos (and their steps / sandbox /
+-- replica / video child rows) through the demos public-read RLS policies. Since
+-- 20260617000001_collab_org_wide.sql added demos_select_org_collab (which subqueries
+-- profiles), evaluating the demos SELECT policies as `anon` cascades into the
+-- profiles_select_admin policy -> public.is_superadmin(). That function was revoked
+-- from anon in 20260612000002_org_function_grants.sql (correct before the org-collab
+-- policy existed), so every anonymous demo share now errors with
+-- "permission denied for function is_superadmin" and the viewer sees
+-- "This share is unavailable or no longer active."
+--
+-- is_superadmin() is a SECURITY DEFINER predicate about the CALLER (auth.uid());
+-- for anon it returns false and leaks nothing. Its siblings can_edit_team() and
+-- is_org_admin() are already granted to anon for exactly this reason.
+grant execute on function public.is_superadmin() to anon;
