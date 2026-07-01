@@ -20,6 +20,8 @@ export default function EditorTopBar({
   onToggleGuides,
   onUndo,
   canUndo,
+  toolbarOpen,
+  onToggleToolbar,
   onPreview,
   published,
   saving,
@@ -37,6 +39,8 @@ export default function EditorTopBar({
   onToggleGuides: () => void
   onUndo: () => void
   canUndo: boolean
+  toolbarOpen: boolean
+  onToggleToolbar: () => void
   onPreview: () => void
   published: boolean
   saving: boolean
@@ -113,6 +117,13 @@ export default function EditorTopBar({
       <Divider />
 
       {/* Pro tools */}
+      <ProTool
+        active={toolbarOpen}
+        onClick={onToggleToolbar}
+        title={t('studio.toolbarToggle')}
+        label={t('studio.toolbarToggle')}
+        icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>}
+      />
       <ProTool
         active={zoomEnabled}
         disabled={!zoomAvailable}

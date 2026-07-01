@@ -1,10 +1,13 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import type { User } from '@supabase/supabase-js'
 import { useTranslation } from 'react-i18next'
-import type { Demo, DemoListItem, IntroCard, ExitCard, ExitCardCta, PageLayout } from '@/lib/studio/types'
+import type { Demo, DemoListItem, IntroCard, ExitCard, ExitCardCta, PageLayout, LibraryAsset } from '@/lib/studio/types'
 import { DEFAULT_PAGE_BG } from '@/lib/studio/types'
 import PageHero from '@/components/studio/player/PageHero'
+import LibraryImagePicker from '@/components/studio/editor/LibraryImagePicker'
+import EditableText from '@/components/studio/EditableText'
 
 type Mode = 'intro' | 'outro'
 type PagePatch = Partial<IntroCard> & Partial<ExitCard>
@@ -19,13 +22,43 @@ const PAGE_LAYOUTS: { id: PageLayout; key: string }[] = [
 
 // Live preview of the Intro (welcome) or Outro (exit) page, shown on the canvas
 // when the matching rail card is selected. Uses the same PageHero as the player.
-export function PagePreview({ mode, demo }: { mode: Mode; demo: Demo }) {
+// In editable mode the title, body and button label can be edited in place.
+export function PagePreview({
+  mode,
+  demo,
+  editable,
+  onUpdateIntro,
+  onUpdateOutro,
+}: {
+  mode: Mode
+  demo: Demo
+  editable?: boolean
+  onUpdateIntro?: (patch: Partial<IntroCard>) => void
+  onUpdateOutro?: (patch: Partial<ExitCard>) => void
+}) {
   const { t } = useTranslation()
   const isIntro = mode === 'intro'
   const page = (isIntro ? demo.intro : demo.outro) ?? {}
-  const buttonLabel = isIntro
-    ? `${t('studio.startTour')} →`
-    : `${demo.outro?.cta?.label?.trim() || t('studio.nextDemo')} →`
+  const introLabel = demo.intro?.buttonLabel?.trim() || t('studio.startTour')
+  const outroLabel = demo.outro?.cta?.label?.trim() || t('studio.nextDemo')
+  const buttonPlaceholder = isIntro ? t('studio.startTour') : t('studio.nextDemo')
+  const buttonValue = (isIntro ? demo.intro?.buttonLabel : demo.outro?.cta?.label) ?? ''
+
+  const onButtonLabelChange = (v: string) =>
+    isIntro
+      ? onUpdateIntro?.({ buttonLabel: v })
+      : onUpdateOutro?.({ cta: { ...(demo.outro?.cta ?? {}), label: v } })
+
+  const button = editable ? (
+    <span className="inline-flex items-center gap-1 px-4 py-2.5 rounded-lg text-[13px] font-bold text-white" style={{ background: 'var(--primary)', boxShadow: 'var(--sh-primary)' }}>
+      <EditableText value={buttonValue} onChange={onButtonLabelChange} placeholder={buttonPlaceholder} fullWidth={false} className="text-[13px] font-bold" />
+      <span>→</span>
+    </span>
+  ) : (
+    <span className="inline-flex items-center px-4 py-2.5 rounded-lg text-[13px] font-bold text-white" style={{ background: 'var(--primary)', boxShadow: 'var(--sh-primary)' }}>
+      {(isIntro ? introLabel : outroLabel)} →
+    </span>
+  )
 
   return (
     <div className="flex items-center justify-center h-full w-full p-10" style={{ background: 'var(--bg)' }}>
@@ -34,11 +67,10 @@ export function PagePreview({ mode, demo }: { mode: Mode; demo: Demo }) {
         fallbackEyebrow={demo.title}
         titlePlaceholder={isIntro ? t('studio.welcomeTitle') : t('studio.exitTitle')}
         bodyPlaceholder={isIntro ? t('studio.welcomeBody') : t('studio.exitBody')}
-        button={
-          <span className="inline-flex items-center px-4 py-2.5 rounded-lg text-[13px] font-bold text-white" style={{ background: 'var(--primary)', boxShadow: 'var(--sh-primary)' }}>
-            {buttonLabel}
-          </span>
-        }
+        editable={editable}
+        onTitleChange={(v) => (isIntro ? onUpdateIntro?.({ title: v }) : onUpdateOutro?.({ title: v }))}
+        onBodyChange={(v) => (isIntro ? onUpdateIntro?.({ body: v }) : onUpdateOutro?.({ body: v }))}
+        button={button}
       />
     </div>
   )
@@ -49,6 +81,7 @@ export function PageSettings({
   mode,
   demo,
   otherDemos,
+  user,
   onUpdateIntro,
   onUpdateOutro,
   onUploadMedia,
@@ -56,6 +89,7 @@ export function PageSettings({
   mode: Mode
   demo: Demo
   otherDemos: DemoListItem[]
+  user?: User | null
   onUpdateIntro: (patch: Partial<IntroCard>) => void
   onUpdateOutro: (patch: Partial<ExitCard>) => void
   onUploadMedia?: (file: File) => Promise<string>
@@ -77,7 +111,7 @@ export function PageSettings({
   return (
     <div className="flex flex-col">
       <div className="px-4 py-3 flex items-center justify-between" style={{ borderBottom: '1px solid var(--border)' }}>
-        <span className="text-[12px] font-bold uppercase tracking-wide" style={{ color: 'var(--text)' }}>{t('studio.pageSettings')}</span>
+        <span className="text-[12px] font-bold uppercase tracking-wide" style={{ color: 'var(--text)' }}>{t('studio.pageVisible')}</span>
         <Toggle checked={enabled} onChange={(v) => updatePage({ enabled: v })} />
       </div>
 
@@ -160,8 +194,14 @@ export function PageSettings({
       {/* Buttons */}
       <Section title={t('studio.pageButtons')} defaultOpen>
         {isIntro ? (
-          <Field label={t('studio.primaryButton')}>
-            <input className={inputCls} style={inputStyle} value={t('studio.startTour')} readOnly />
+          <Field label={t('studio.ctaLabel')}>
+            <input
+              className={inputCls}
+              style={inputStyle}
+              value={intro.buttonLabel ?? ''}
+              placeholder={t('studio.startTour')}
+              onChange={(e) => onUpdateIntro({ buttonLabel: e.target.value })}
+            />
           </Field>
         ) : (
           <>
@@ -203,10 +243,10 @@ export function PageSettings({
       {/* Logo & media — uploads stored via the shared media bucket */}
       <Section title={t('studio.logoMedia')} defaultOpen>
         <Field label={t('studio.pageLogo')}>
-          <UploadField value={page.logoUrl} onUpload={onUploadMedia} onChange={(url) => updatePage({ logoUrl: url })} />
+          <UploadField value={page.logoUrl} user={user} onUpload={onUploadMedia} onChange={(url) => updatePage({ logoUrl: url })} />
         </Field>
         <Field label={t('studio.pageImage')}>
-          <UploadField value={page.imageUrl} onUpload={onUploadMedia} onChange={(url) => updatePage({ imageUrl: url })} />
+          <UploadField value={page.imageUrl} user={user} onUpload={onUploadMedia} onChange={(url) => updatePage({ imageUrl: url })} />
         </Field>
       </Section>
     </div>
@@ -214,18 +254,22 @@ export function PageSettings({
 }
 
 // Compact image upload + preview + remove, reusing the shared media uploader.
+// Also offers "From library" to reuse a saved image asset (no re-upload).
 function UploadField({
   value,
+  user,
   onUpload,
   onChange,
 }: {
   value?: string
+  user?: User | null
   onUpload?: (file: File) => Promise<string>
   onChange: (url: string | undefined) => void
 }) {
   const { t } = useTranslation()
   const fileRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
 
   const pick = async (file: File | undefined) => {
     if (!file || !onUpload) return
@@ -237,16 +281,28 @@ function UploadField({
     }
   }
 
+  const picker = libraryOpen && user ? (
+    <LibraryImagePicker
+      user={user}
+      onPick={(a: LibraryAsset) => { onChange(a.url); setLibraryOpen(false) }}
+      onClose={() => setLibraryOpen(false)}
+    />
+  ) : null
+
   if (value) {
     return (
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2.5 flex-wrap">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={value} alt="" className="w-12 h-12 rounded-lg object-cover" style={{ border: '1px solid var(--border)' }} />
         <button onClick={() => fileRef.current?.click()} disabled={busy} className="text-[12px] font-semibold" style={{ color: 'var(--primary-ink)' }}>
           {busy ? t('studio.uploadingStep') : t('studio.mediaUploadCta')}
         </button>
+        {user && (
+          <button onClick={() => setLibraryOpen(true)} className="text-[12px] font-semibold" style={{ color: 'var(--primary-ink)' }}>{t('studio.addStepLibrary')}</button>
+        )}
         <button onClick={() => onChange(undefined)} className="text-[12px]" style={{ color: '#dc2626' }}>{t('studio.removeMedia')}</button>
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+        {picker}
       </div>
     )
   }
@@ -263,6 +319,12 @@ function UploadField({
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-1" style={{ color: 'var(--text-dim)' }}><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
         <div className="text-[12px] font-semibold" style={{ color: 'var(--text)' }}>{busy ? t('studio.uploadingStep') : t('studio.mediaUploadCta')}</div>
       </button>
+      {user && (
+        <button onClick={() => setLibraryOpen(true)} className="mt-1.5 w-full text-center text-[12px] font-semibold" style={{ color: 'var(--primary-ink)' }}>
+          {t('studio.addStepLibrary')}
+        </button>
+      )}
+      {picker}
     </>
   )
 }

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import type { PageLayout } from '@/lib/studio/types'
 import { DEFAULT_PAGE_BG } from '@/lib/studio/types'
+import EditableText from '@/components/studio/EditableText'
 
 /** The styling + content fields shared by Intro and Exit pages. */
 export interface PageHeroData {
@@ -35,12 +36,19 @@ export default function PageHero({
   titlePlaceholder,
   bodyPlaceholder,
   button,
+  editable,
+  onTitleChange,
+  onBodyChange,
 }: {
   page: PageHeroData
   fallbackEyebrow?: string
   titlePlaceholder: string
   bodyPlaceholder: string
   button: ReactNode
+  /** Editor preview only: render title/body as inline WYSIWYG inputs. */
+  editable?: boolean
+  onTitleChange?: (value: string) => void
+  onBodyChange?: (value: string) => void
 }) {
   const layout: PageLayout = page.layout ?? 'split'
   const bg = page.background || DEFAULT_PAGE_BG
@@ -69,8 +77,20 @@ export default function PageHero({
           {eyebrow}
         </span>
       )}
-      <span className="text-[30px] font-extrabold leading-tight" style={{ color: titleColor }}>{title}</span>
-      <span className="text-sm leading-relaxed max-w-md" style={{ color: bodyColor }}>{body}</span>
+      {editable ? (
+        <span className="w-full text-[30px] font-extrabold leading-tight" style={{ color: titleColor }}>
+          <EditableText value={page.title ?? ''} onChange={(v) => onTitleChange?.(v)} placeholder={titlePlaceholder} className="text-[30px] font-extrabold leading-tight" />
+        </span>
+      ) : (
+        <span className="text-[30px] font-extrabold leading-tight" style={{ color: titleColor }}>{title}</span>
+      )}
+      {editable ? (
+        <span className="w-full text-sm leading-relaxed max-w-md" style={{ color: bodyColor }}>
+          <EditableText value={page.body ?? ''} onChange={(v) => onBodyChange?.(v)} placeholder={bodyPlaceholder} multiline className="text-sm leading-relaxed" />
+        </span>
+      ) : (
+        <span className="text-sm leading-relaxed max-w-md" style={{ color: bodyColor }}>{body}</span>
+      )}
       <span className="mt-2">{button}</span>
     </div>
   )
@@ -109,11 +129,13 @@ export default function PageHero({
 function Visual({ imageUrl }: { imageUrl?: string }) {
   const { t } = useTranslation()
   if (imageUrl) {
+    // Fit the whole screen-capture within its region (no crop); gaps reveal the
+    // slide's own solid-colour background rather than a grey border.
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={imageUrl} alt={t('studio.pageImage')} className="w-full h-full object-cover" />
+    return <img src={imageUrl} alt={t('studio.pageImage')} className="w-full h-full object-contain" />
   }
   return (
-    <div className="grid place-items-center w-full h-full" style={{ background: 'linear-gradient(135deg,#eef1f6,#dfe4ee)' }}>
+    <div className="grid place-items-center w-full h-full">
       <span className="w-16 h-16 rounded-full grid place-items-center" style={{ background: '#fff', boxShadow: 'var(--sh-lg)', color: 'var(--primary)' }}>
         <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
       </span>

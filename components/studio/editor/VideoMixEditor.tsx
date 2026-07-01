@@ -75,6 +75,7 @@ export default function VideoMixEditor() {
   // Coordinate-overlay authoring (hotspot/tooltip/zoom/text/media) — the same
   // surface Standard demos use, so Video Mix steps carry the same elements.
   const [tool, setTool] = useState<EditorTool>('select')
+  const [toolbarOpen, setToolbarOpen] = useState(true)
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -559,6 +560,15 @@ export default function VideoMixEditor() {
         <SoonTool label={t('studio.aiVoice')} />
         <SoonTool label={t('studio.videoAvatar')} />
         <Sep />
+        <button
+          onClick={() => setToolbarOpen((o) => !o)}
+          title={t('studio.toolbarToggle')}
+          className="btn btn-ghost btn-sm"
+          style={toolbarOpen ? { background: 'var(--primary-soft)', color: 'var(--primary-ink)' } : undefined}
+          aria-pressed={toolbarOpen}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>
+        </button>
         <button onClick={() => setPreview(true)} className="btn btn-ghost btn-sm">{t('studio.preview')}</button>
         <button onClick={publish} disabled={saving} className="btn btn-primary btn-sm">
           {saving ? t('studio.saving') : demo.status === 'published' ? t('studio.published') : t('studio.publish')}
@@ -691,7 +701,7 @@ export default function VideoMixEditor() {
 
         {/* Tool column — its own space so the palette never covers the canvas
             (consistent with the Standard editor). */}
-        {activeStep && !pageMode && (
+        {activeStep && !pageMode && toolbarOpen && (
           <div className="shrink-0 flex flex-col items-center justify-center" style={{ width: 56, borderRight: '1px solid var(--border)', background: 'var(--panel)' }}>
             <EditorToolbar
               tool={tool}
@@ -709,7 +719,7 @@ export default function VideoMixEditor() {
         {/* Center: page editor, or canvas + timeline */}
         <div className="flex-1 min-w-0 flex flex-col">
           {pageMode ? (
-            <PagePreview mode={pageMode} demo={demo} />
+            <PagePreview mode={pageMode} demo={demo} editable onUpdateIntro={updateIntro} onUpdateOutro={updateOutro} />
           ) : (
           <>
           <main className="flex-1 min-h-0 relative flex items-center justify-center" style={{ padding: '30px 34px', overflow: displayScale === 'fit' ? 'hidden' : 'auto' }}>
@@ -889,6 +899,7 @@ export default function VideoMixEditor() {
               mode={pageMode}
               demo={demo}
               otherDemos={otherDemos}
+              user={user}
               onUpdateIntro={updateIntro}
               onUpdateOutro={updateOutro}
               onUploadMedia={uploadMedia}

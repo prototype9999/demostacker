@@ -129,6 +129,8 @@ export interface IntroCard {
   logoUrl?: string
   /** Uploaded hero image shown in the visual panel. */
   imageUrl?: string
+  /** Label for the primary "start" button; falls back to the localized default. */
+  buttonLabel?: string
 }
 
 /** Call-to-action on the exit card: a URL or a link to another demo. */

@@ -58,6 +58,12 @@
     "orgAdmin": "Org Admin"
   },
   "studio": {
+    "pageVisible": "Visible",
+    "toolbarToggle": "Toolbar",
+    "pickImageTitle": "Add from library",
+    "pickImageSub": "Pick a saved image",
+    "pickImageEmpty": "No images in your library yet. Upload an image to get started.",
+    "sbxAddStepHint": "Capture a new screen with the browser extension",
     "navDemos": "Library",
     "vmAddClip": "Capture clip",
     "vmAddClipDesc": "Cut a clip at the source playhead",

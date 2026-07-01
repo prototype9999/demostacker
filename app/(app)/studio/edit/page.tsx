@@ -13,7 +13,7 @@ import { detectTextRegions, regionsToHotspots } from '@/lib/studio/ocr'
 import { reflowSteps } from '@/lib/studio/sections'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard, StepElement, DemoType } from '@/lib/studio/types'
+import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard, StepElement, DemoType, LibraryAsset } from '@/lib/studio/types'
 import { defaultZoomRegion } from '@/lib/studio/types'
 import SectionedStepList, { type PageMode, type AddStepKind } from '@/components/studio/editor/SectionedStepList'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
@@ -21,6 +21,7 @@ import EditorToolbar, { type EditorTool } from '@/components/studio/editor/Edito
 import EditorTopBar, { type AddElementKind } from '@/components/studio/editor/EditorTopBar'
 import PropertiesPanel from '@/components/studio/editor/PropertiesPanel'
 import { PagePreview, PageSettings } from '@/components/studio/editor/PageEditor'
+import LibraryImagePicker from '@/components/studio/editor/LibraryImagePicker'
 import DemoPublishBar from '@/components/studio/editor/DemoPublishBar'
 import TourPreview from '@/components/studio/editor/TourPreview'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
@@ -44,12 +45,14 @@ function StandardEditor() {
   const [activeIndex, setActiveIndex] = useState(0)
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null)
   const [tool, setTool] = useState<EditorTool>('select')
+  const [toolbarOpen, setToolbarOpen] = useState(true)
   const [pageMode, setPageMode] = useState<PageMode>(null)
   const [guides, setGuides] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
   const [ocrBusy, setOcrBusy] = useState(false)
   // Capture happens inside the editor now: "Capture Now" on the New Demo page
   // creates an empty demo and lands here with ?capture=1 to open the overlay.
@@ -324,10 +327,36 @@ function StandardEditor() {
         setCaptureOpen(true)
         return
       }
-      // Library still routes to the standalone capture flow for now.
-      if (id) router.push(`/studio/record?id=${id}`)
+      // Library: reuse a still image previously saved to the user's Library.
+      if (kind === 'library') {
+        setLibraryOpen(true)
+      }
     },
-    [id, router, selectPage],
+    [selectPage],
+  )
+
+  // Append a Library image as a new still-image step. The URL is already hosted,
+  // so just mark dirty; the existing save() persists via replaceSteps.
+  const addStepFromLibrary = useCallback(
+    (asset: LibraryAsset) => {
+      setSteps((prev) => {
+        const step: DemoStep = {
+          id: crypto.randomUUID(),
+          position: prev.length,
+          image_url: asset.url,
+          image_width: asset.width ?? undefined,
+          image_height: asset.height ?? undefined,
+          hotspots: [],
+        }
+        setActiveIndex(prev.length)
+        return [...prev, step]
+      })
+      setSelectedElementId(null)
+      setPageMode(null)
+      setDirty(true)
+      setLibraryOpen(false)
+    },
+    [],
   )
 
   // Clear the ?capture=1 flag so a reload doesn't reopen the overlay over a
@@ -444,6 +473,8 @@ function StandardEditor() {
         onToggleGuides={() => setGuides((g) => !g)}
         onUndo={undo}
         canUndo={canUndo}
+        toolbarOpen={toolbarOpen}
+        onToggleToolbar={() => setToolbarOpen((o) => !o)}
         onPreview={() => setPreview(true)}
         published={demo.status === 'published'}
         saving={saving}
@@ -476,7 +507,7 @@ function StandardEditor() {
         </div>
 
         {/* Tool column — its own space so the palette never covers the canvas. */}
-        {!pageMode && activeStep && (
+        {!pageMode && activeStep && toolbarOpen && (
           <div className="shrink-0 flex flex-col items-center justify-center" style={{ width: 56, borderRight: '1px solid var(--border)', background: 'var(--panel)' }}>
             <EditorToolbar
               tool={tool}
@@ -492,7 +523,7 @@ function StandardEditor() {
         {/* Center: page editor or annotation canvas */}
         <div className="flex-1 min-w-0 h-full relative">
           {pageMode ? (
-            <PagePreview mode={pageMode} demo={demo} />
+            <PagePreview mode={pageMode} demo={demo} editable onUpdateIntro={updateIntro} onUpdateOutro={updateOutro} />
           ) : activeStep ? (
             <>
               <StepCanvas
@@ -555,6 +586,7 @@ function StandardEditor() {
                 mode={pageMode}
                 demo={demo}
                 otherDemos={otherDemos}
+                user={user}
                 onUpdateIntro={updateIntro}
                 onUpdateOutro={updateOutro}
                 onUploadMedia={uploadMedia}
@@ -586,6 +618,10 @@ function StandardEditor() {
           onCaptured={onCaptured}
           onAbandon={onAbandonCapture}
         />
+      )}
+
+      {libraryOpen && user && (
+        <LibraryImagePicker user={user} onPick={addStepFromLibrary} onClose={() => setLibraryOpen(false)} />
       )}
     </div>
   )
