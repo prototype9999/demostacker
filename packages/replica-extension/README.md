@@ -12,7 +12,9 @@ uploads it to the user's DemoStacker account. Deployed separately from the main 
    producing a self-contained screen that fires zero external requests.
 2. The background service worker (`background.js`) bridges cross-origin fetches and
    uploads each screen to the DemoStacker API.
-3. The popup (`popup/`) handles connecting to DemoStacker and triggering captures.
+3. The side panel (`panel/`) handles connecting to DemoStacker, choosing a demo
+   (new or existing), and triggering captures. It opens from the toolbar icon and
+   stays docked while you browse.
 
 ## Architecture notes (DemoStacker specifics)
 
@@ -21,10 +23,12 @@ server-side "API" is a **Supabase Edge Function** (`supabase/functions/replica-s
 The extension uploads through it using the signed-in user's JWT, so Supabase
 row-level security enforces ownership — no service key ever reaches the browser.
 
-The auth handshake: the popup opens `…/extension-auth?ext=<extensionId>`; that page
+The auth handshake: the panel opens `…/extension-auth?ext=<extensionId>`; that page
 reads the user's Supabase session and calls
-`chrome.runtime.sendMessage(extensionId, { type: 'AUTH_TOKEN', accessToken, supabaseUrl, anonKey, demoId, … })`,
-which `background.js` saves to `chrome.storage.local`.
+`chrome.runtime.sendMessage(extensionId, { type: 'AUTH_TOKEN', accessToken, refreshToken, expiresAt, supabaseUrl, anonKey, … })`,
+which `background.js` saves to `chrome.storage.local`. The refresh token lets the
+background keep the session alive (`refreshAccessToken` / `authedFetch`) so uploads
+don't 401 after the access token expires. The target demo is chosen in the panel.
 
 ## Build
 
@@ -44,7 +48,7 @@ npm run zip     # produce replica-extension.zip for the Chrome Web Store
 3. **Load unpacked** → select this folder
 4. Pin the extension, click it, **Connect DemoStacker**
 
-> If you run DemoStacker locally, the popup's `DEFAULT_APP_URL` and the manifest's
+> If you run DemoStacker locally, the panel's `DEFAULT_APP_URL` and the manifest's
 > `externally_connectable.matches` must include your local origin
 > (`http://localhost/*` is included by default).
 
