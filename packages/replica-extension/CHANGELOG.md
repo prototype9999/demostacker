@@ -4,6 +4,20 @@ Versioning follows the `manifest.json` `version` field (the number the Chrome We
 Store ships). Bump it in **both** `manifest.json` and `package.json` with every
 release, and add an entry here.
 
+## 2.0.1
+
+- **Fixes 404 errors from captured SPA pages.** Sandbox capture stripped the page's
+  scripts but left its `<link rel="preload">` / `modulepreload` / `prefetch` resource
+  hints, which pointed at the app's JS bundles. In the clone those bundles no longer
+  exist, so the browser fired failing requests (e.g. `mstr-vi-react-*.js` 404s on the
+  MicroStrategy / Strategy Library). Those hints — plus leftover icons/manifests — are
+  now removed, so the clone loads cleanly.
+- **Plain-language capture warnings.** When a page contains things Sandbox capture
+  can't fully reproduce — charts drawn on a `<canvas>`, content embedded from another
+  site (cross-origin iframes), or many blocked stylesheets — the capture now still
+  succeeds but shows a short amber note explaining why the clone may look incomplete,
+  instead of leaving you to guess.
+
 ## 2.0.0
 
 - **Redesigned as a Chrome side panel.** The extension now opens as a full-height

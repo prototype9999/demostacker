@@ -125,16 +125,19 @@ const CASES = [
     file: 'canvas-chart.html',
     mustContain: ['Quarterly Revenue'],
     mustNotContain: ['Q1 $4.2M'], // lives only on <canvas>; expected to be lost
-    note: 'canvas chart → KNOWN caveat: chart data not recoverable',
+    expectWarning: 'canvas', // the serialiser should flag the un-clonable canvas
+    note: 'canvas chart → KNOWN caveat: chart data not recoverable (+ user warning)',
   },
   {
     file: 'external-assets.html',
     mustContain: ['Acme Analytics', 'Personalise this text'],
+    expectNoWarning: true,
     note: 'cross-origin CSS + @font-face + bg + <img> inlined',
   },
   {
     file: 'preload-bundles.html',
     mustContain: ['Strategy Library', 'Quarterly Revenue Dossier'],
+    expectNoWarning: true,
     note: 'preload/modulepreload/prefetch <link>s stripped → no 404 bundle refetch',
   },
   {
@@ -176,6 +179,7 @@ async function main() {
       const outPath = path.join(OUT, c.file.replace(/\.html$/, '.out.html'))
       fs.writeFileSync(outPath, out.html)
       r.sizeKB = Math.round(out.bytes / 1024)
+      r.warnings = Array.isArray(out.warnings) ? out.warnings : []
 
       // 3. Re-open OFFLINE — abort every non-inlined request and record it.
       const external = []
@@ -214,12 +218,18 @@ async function main() {
       r.textOk = (c.mustContain || []).every((s) => text.includes(s))
       r.missing = (c.mustContain || []).filter((s) => !text.includes(s))
       r.caveatOk = (c.mustNotContain || []).every((s) => !text.includes(s))
+      // Capture-warning expectations: a case can require a warning to mention a term
+      // (e.g. 'canvas') or require a clean, warning-free capture.
+      r.warnOk =
+        (!c.expectWarning || r.warnings.some((w) => w.toLowerCase().includes(c.expectWarning))) &&
+        (!c.expectNoWarning || r.warnings.length === 0)
       r.pass =
         external.length === 0 &&
         r.runtimeRan &&
         r.onlyOurScript &&
         r.textOk &&
         r.caveatOk &&
+        r.warnOk &&
         (logoInlined === null || logoInlined === true)
     } catch (e) {
       r.error = e.message
@@ -240,6 +250,7 @@ async function main() {
       'ext reqs': r.external != null ? r.external : '—',
       'runtime ran': r.runtimeRan ? 'yes' : 'no',
       'text editable': r.textOk ? 'yes' : `MISSING ${(r.missing || []).join(',')}`,
+      warnings: r.warnings != null ? r.warnings.length : '—',
       result: r.error ? `ERROR` : r.pass ? 'PASS' : 'FAIL',
     })),
   )

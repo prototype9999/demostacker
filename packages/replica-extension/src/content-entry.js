@@ -40,8 +40,9 @@ initRecorderBar()
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (msg.type === 'CAPTURE_SCREEN') {
     captureActiveStep(msg.label)
-      .then((step) => uploadStep(step))
-      .then((result) => respond(result))
+      // Pass the serialiser's plain-language capture notes (e.g. canvas charts that
+      // won't clone) back to the panel alongside the upload result.
+      .then((step) => uploadStep(step).then((result) => respond({ ...result, warnings: step.warnings || [] })))
       .catch((e) => respond({ ok: false, error: e.message }))
     return true // async
   }

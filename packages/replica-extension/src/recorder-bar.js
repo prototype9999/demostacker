@@ -71,7 +71,23 @@ function mountBar() {
   document.documentElement.appendChild(host)
 
   const $ = (id) => shadow.getElementById(id)
-  const setStatus = (s) => { $('status').textContent = s }
+  const setStatus = (s) => {
+    const el = $('status')
+    el.textContent = s
+    el.style.color = '' // clear any warning tint from a previous capture
+    el.title = ''
+  }
+  // A capture that succeeded but may not look right (canvas charts, cross-origin
+  // frames, blocked styling): keep the ✓ but tint amber and show the note. The bar
+  // has room to grow; full detail also goes to the console and the element title.
+  const setWarnStatus = (warnings) => {
+    const el = $('status')
+    const first = warnings[0] || ''
+    el.textContent = 'Captured ✓ · ⚠ ' + (first.length > 80 ? first.slice(0, 79) + '…' : first)
+    el.style.color = '#FFC061'
+    el.title = warnings.join('\n\n')
+    console.warn('[DemoStacker] Sandbox capture notes:\n- ' + warnings.join('\n- '))
+  }
   const showProgress = (on) => {
     $('progress').classList.toggle('on', on)
     $('pct').classList.toggle('on', on)
@@ -106,9 +122,15 @@ function mountBar() {
       showProgress(false)
       if (res.ok) {
         // Surface the serialiser diagnostics so a heavy/partial sandbox capture is
-        // visible rather than a silent mystery.
-        const s = step.stats
-        setStatus(s ? `Captured ✓ (${s.inlined} assets${s.skippedLarge ? `, ${s.skippedLarge} skipped` : ''})` : 'Captured ✓')
+        // visible rather than a silent mystery. A plain-language warning (canvas
+        // charts, cross-origin frames, blocked styling) takes precedence over the
+        // asset counts so the user notices the caveat.
+        if (step.warnings && step.warnings.length) {
+          setWarnStatus(step.warnings)
+        } else {
+          const s = step.stats
+          setStatus(s ? `Captured ✓ (${s.inlined} assets${s.skippedLarge ? `, ${s.skippedLarge} skipped` : ''})` : 'Captured ✓')
+        }
         refreshCount()
       } else setStatus(res.error || 'Failed')
     } catch (e) {

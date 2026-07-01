@@ -40,6 +40,11 @@ async function serializeSandbox(doc, opts) {
   const runtimeScript = options.runtimeScript || ''
   const baseHref = doc.baseURI || (doc.location && doc.location.href) || ''
 
+  // Look for things Sandbox capture structurally can't reproduce, so the UI can warn
+  // the user in plain language BEFORE they wonder why the clone looks off. Read from
+  // the live page (pre-clone) so sizes/visibility are accurate. Best-effort only.
+  const warnings = collectCaptureWarnings(doc)
+
   // Shared inlining context: fetch fn, budgets, and running diagnostics. Every
   // asset fetch bumps a counter and reports progress, so the capture UI can show a
   // determinate-ish bar (estTotal is a lower bound; CSS-internal url()s add more,
@@ -192,8 +197,73 @@ async function serializeSandbox(doc, opts) {
     body.appendChild(s)
   }
 
+  // Broad styling loss (many blocked cross-origin stylesheets/fonts) is a "capture
+  // may look wrong" case worth flagging too — but only once the count is high enough
+  // that it's real breakage, not one stray tracking asset.
+  if (ctx.stats.failed >= 3) {
+    warnings.push(
+      `${ctx.stats.failed} styling files couldn't be loaded (blocked by the site or network), ` +
+        'so the clone may look different from the live page.',
+    )
+  }
+
   const html = '<!DOCTYPE html>\n' + root.outerHTML
-  return { html, bytes: utf8Bytes(html), stats: ctx.stats }
+  return { html, bytes: utf8Bytes(html), stats: ctx.stats, warnings }
+}
+
+// Plain-language heads-up about content Sandbox capture can't fully reproduce.
+// Returns an array of user-facing sentences (empty when the page looks fully
+// capturable). Detection is best-effort and must never throw into a capture.
+function collectCaptureWarnings(doc) {
+  const warnings = []
+  try {
+    // Charts/maps/dashboards drawn on <canvas> are live pixels, not DOM — the clone
+    // copies the element but not what was painted, so they render blank.
+    const canvases = Array.from(doc.querySelectorAll('canvas')).filter((c) => {
+      if (typeof c.getClientRects === 'function' && c.getClientRects().length === 0) return false
+      const w = c.width || c.clientWidth || 0
+      const h = c.height || c.clientHeight || 0
+      return w >= 64 && h >= 48
+    })
+    if (canvases.length) {
+      const n = canvases.length
+      warnings.push(
+        `This page draws ${n === 1 ? 'a chart or graphic' : `${n} charts or graphics`} as live pixels ` +
+          `on a canvas. Sandbox capture copies the page's structure, not canvas pixels, so ` +
+          `${n === 1 ? 'it' : 'they'} may appear blank in the clone.`,
+      )
+    }
+    // Content embedded from another site (a cross-origin iframe) lives outside this
+    // page and can't be serialised, so that section won't appear in the clone.
+    const origin = safeOrigin(baseUri(doc))
+    const foreign = Array.from(doc.querySelectorAll('iframe[src]')).filter((f) => {
+      if (typeof f.getClientRects === 'function' && f.getClientRects().length === 0) return false
+      const o = safeOrigin(f.getAttribute('src'), baseUri(doc))
+      return origin && o && o !== origin
+    })
+    if (foreign.length) {
+      warnings.push(
+        'Part of this page is embedded from another site (an iframe). That content lives ' +
+          "outside the page and can't be captured, so it may be missing from the clone.",
+      )
+    }
+  } catch {
+    /* detection is best-effort — never block a capture */
+  }
+  return warnings
+}
+
+function baseUri(doc) {
+  return doc.baseURI || (doc.location && doc.location.href) || ''
+}
+
+function safeOrigin(url, base) {
+  if (!url) return null
+  try {
+    return new URL(url, base || undefined).origin
+  } catch {
+    return null
+  }
 }
 
 // Replace url(...) and @import refs in a CSS string with inlined data URIs / CSS.

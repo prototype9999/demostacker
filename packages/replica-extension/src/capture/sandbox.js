@@ -23,7 +23,7 @@ function bridgedFetch(url) {
 }
 
 export async function captureSandboxStep(label, onProgress) {
-  const { html, bytes, stats } = await serializeSandbox(document, {
+  const { html, bytes, stats, warnings } = await serializeSandbox(document, {
     fetchAsset: bridgedFetch,
     runtimeScript: SANDBOX_RUNTIME,
     onProgress,
@@ -35,6 +35,7 @@ export async function captureSandboxStep(label, onProgress) {
     html,
     bytes,
     stats,
+    warnings: warnings || [],
     baseUrl: location.href,
     capturedAt: new Date().toISOString(),
   }
