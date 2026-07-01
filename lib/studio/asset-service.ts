@@ -59,7 +59,7 @@ export async function listAssets(client: SupabaseClient, user: User): Promise<Li
  * or an exotic codec). Slides/PDFs carry no quick dimensions, so they're skipped.
  */
 async function probeMedia(
-  file: File,
+  file: Blob,
   kind: AssetKind,
 ): Promise<{ width?: number; height?: number; duration?: number }> {
   if (typeof window === 'undefined' || typeof document === 'undefined') return {}
@@ -94,35 +94,55 @@ async function probeMedia(
 }
 
 /**
+ * Upload a blob into the Library and persist its metadata row. This is the core
+ * creator: it probes cheap dimensions/duration, uploads to the `media` bucket
+ * under `library/<id>.<ext>`, then inserts the row. `name` is required (a raw
+ * recording Blob has none); `kind` and `tags` default from the name/empty.
+ *
+ * Used both by the "My assets" file upload (a `File` is a `Blob`) and by the
+ * demo-capture flow, which saves a recorded Video Mix source into the Library
+ * tagged with the demo it was built for.
+ */
+export async function createLibraryAssetFromBlob(
+  client: SupabaseClient,
+  user: User,
+  blob: Blob,
+  opts: { name: string; kind?: AssetKind; tags?: string[] },
+): Promise<LibraryAsset> {
+  const id = crypto.randomUUID()
+  const kind = opts.kind ?? kindFromFile({ name: opts.name, type: blob.type })
+  const probed = await probeMedia(blob, kind)
+  // uploadLibraryAsset reads `.name`/`.type`; wrap a bare Blob in a named File.
+  const file = blob instanceof File ? blob : new File([blob], opts.name, { type: blob.type })
+  const url = await uploadLibraryAsset(client, user, id, file)
+  const row = {
+    id,
+    user_id: user.id,
+    name: opts.name,
+    kind,
+    url,
+    mime: blob.type || null,
+    size_bytes: blob.size || null,
+    width: probed.width ?? null,
+    height: probed.height ?? null,
+    duration: probed.duration ?? null,
+    tags: opts.tags ?? [],
+  }
+  const { data, error } = await client.from('library_assets').insert(row).select('*').single()
+  if (error) throw error
+  return mapAsset(data as AssetRow)
+}
+
+/**
  * Upload one file into the Library and persist its metadata row. Detects the
- * asset kind, probes cheap dimensions/duration, uploads to the `media` bucket,
- * then inserts the row. Returns the stored asset.
+ * asset kind from the filename and delegates to {@link createLibraryAssetFromBlob}.
  */
 export async function createAsset(
   client: SupabaseClient,
   user: User,
   file: File,
 ): Promise<LibraryAsset> {
-  const id = crypto.randomUUID()
-  const kind = kindFromFile(file)
-  const probed = await probeMedia(file, kind)
-  const url = await uploadLibraryAsset(client, user, id, file)
-  const row = {
-    id,
-    user_id: user.id,
-    name: file.name,
-    kind,
-    url,
-    mime: file.type || null,
-    size_bytes: file.size || null,
-    width: probed.width ?? null,
-    height: probed.height ?? null,
-    duration: probed.duration ?? null,
-    tags: [],
-  }
-  const { data, error } = await client.from('library_assets').insert(row).select('*').single()
-  if (error) throw error
-  return mapAsset(data as AssetRow)
+  return createLibraryAssetFromBlob(client, user, file, { name: file.name, kind: kindFromFile(file) })
 }
 
 /** Rename an asset (updates the display name only; the stored object keeps its id). */

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DemoStep, SectionMeta } from '@/lib/studio/types'
 import { groupSteps } from '@/lib/studio/sections'
+import AddStepMenu from './AddStepMenu'
 
 export type PageMode = 'intro' | 'outro' | null
 export type AddStepKind = 'page' | 'library' | 'upload' | 'import'
@@ -167,22 +168,27 @@ export default function SectionedStepList({
       {/* Add step */}
       <div className="p-3 relative" style={{ borderTop: '1px solid var(--border)' }}>
         {addOpen && (
-          <>
-            <div className="fixed inset-0" style={{ zIndex: 50 }} onClick={() => setAddOpen(false)} />
-            <div
-              className="absolute left-3 right-3 bottom-full mb-2 p-1.5 rounded-xl"
-              style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-lg)', zIndex: 60 }}
-            >
-              <AddMenuItem icon={<PageIcon />} title={t('studio.addStepIntroOutro')} sub={t('studio.addStepIntroOutroDesc')} onClick={() => { onAddStep('page'); setAddOpen(false) }} />
-              <AddMenuItem icon={<FormIcon />} title={t('studio.elemLeadForm')} sub={t('studio.elemLeadFormDesc')} soon />
-              <AddMenuItem icon={<LibraryIcon />} title={t('studio.addStepLibrary')} sub={t('studio.addStepLibraryDesc')} onClick={() => { onAddStep('library'); setAddOpen(false) }} />
-              <AddMenuItem icon={<UploadIcon />} title={t('studio.addStepUpload')} sub={t('studio.addStepUploadDesc')} onClick={() => { onAddStep('upload'); setAddOpen(false) }} />
-              <AddMenuItem icon={<ImportIcon />} title={t('studio.addStepImport')} sub={t('studio.addStepImportDesc')} onClick={() => { onAddStep('import'); setAddOpen(false) }} />
-              <div className="px-2.5 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-dim)' }}>{t('studio.record')}</div>
-              <AddMenuItem icon={<ChromeIcon />} title={t('studio.chromeExtension')} sub={t('studio.chromeExtensionDesc')} soon />
-              <AddMenuItem icon={<DesktopIcon />} title={t('studio.desktopApp')} sub={t('studio.desktopAppDesc')} soon />
-            </div>
-          </>
+          <AddStepMenu
+            onClose={() => setAddOpen(false)}
+            sections={[
+              {
+                items: [
+                  { icon: <PageIcon />, title: t('studio.addStepIntroOutro'), sub: t('studio.addStepIntroOutroDesc'), onClick: () => { onAddStep('page'); setAddOpen(false) } },
+                  { icon: <FormIcon />, title: t('studio.elemLeadForm'), sub: t('studio.elemLeadFormDesc'), soon: true },
+                  { icon: <LibraryIcon />, title: t('studio.addStepLibrary'), sub: t('studio.addStepLibraryDesc'), onClick: () => { onAddStep('library'); setAddOpen(false) } },
+                  { icon: <UploadIcon />, title: t('studio.addStepUpload'), sub: t('studio.addStepUploadDesc'), onClick: () => { onAddStep('upload'); setAddOpen(false) } },
+                  { icon: <ImportIcon />, title: t('studio.addStepImport'), sub: t('studio.addStepImportDesc'), onClick: () => { onAddStep('import'); setAddOpen(false) } },
+                ],
+              },
+              {
+                label: t('studio.record'),
+                items: [
+                  { icon: <ChromeIcon />, title: t('studio.chromeExtension'), sub: t('studio.chromeExtensionDesc'), soon: true },
+                  { icon: <DesktopIcon />, title: t('studio.desktopApp'), sub: t('studio.desktopAppDesc'), soon: true },
+                ],
+              },
+            ]}
+          />
         )}
         <button
           onClick={() => setAddOpen((o) => !o)}
@@ -348,38 +354,6 @@ function CtrlBtn({
       style={{ background: 'var(--panel)', border: '1px solid var(--border)', color: danger ? '#dc2626' : 'var(--text)' }}
     >
       {children}
-    </button>
-  )
-}
-
-function AddMenuItem({
-  icon, title, sub, onClick, soon,
-}: {
-  icon: React.ReactNode
-  title: string
-  sub: string
-  onClick?: () => void
-  soon?: boolean
-}) {
-  const { t } = useTranslation()
-  return (
-    <button
-      onClick={soon ? undefined : onClick}
-      disabled={soon}
-      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors disabled:opacity-55"
-      onMouseEnter={(e) => { if (!soon) e.currentTarget.style.background = 'var(--surface)' }}
-      onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
-    >
-      <span className="shrink-0 w-7 h-7 rounded-md grid place-items-center" style={{ background: 'var(--surface)', color: 'var(--text)' }}>{icon}</span>
-      <span className="flex-1 min-w-0">
-        <span className="block text-[12.5px] font-semibold truncate" style={{ color: 'var(--text)' }}>{title}</span>
-        <span className="block text-[10.5px] truncate" style={{ color: 'var(--text-muted)' }}>{sub}</span>
-      </span>
-      {soon && (
-        <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full shrink-0" style={{ background: 'var(--surface)', color: 'var(--text-dim)', border: '1px solid var(--border)' }}>
-          {t('studio.soon')}
-        </span>
-      )}
     </button>
   )
 }

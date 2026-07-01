@@ -17,6 +17,9 @@ import EditorToolbar, { type EditorTool } from '@/components/studio/editor/Edito
 import EditorCaptureOverlay from '@/components/studio/capture/EditorCaptureOverlay'
 import PropertiesPanel from '@/components/studio/editor/PropertiesPanel'
 import { PagePreview, PageSettings } from '@/components/studio/editor/PageEditor'
+import AddStepMenu from '@/components/studio/editor/AddStepMenu'
+import LibrarySourcePicker from '@/components/studio/editor/LibrarySourcePicker'
+import type { LibraryAsset } from '@/lib/studio/types'
 
 // ── time helpers ─────────────────────────────────────────────────────────────
 const SPEEDS = [0.5, 1, 1.5, 2, 4]
@@ -80,6 +83,9 @@ export default function VideoMixEditor() {
   const [error, setError] = useState<string | null>(null)
   // In-editor capture overlay (opened by "Capture Now" via ?capture=1, or Add step).
   const [captureOpen, setCaptureOpen] = useState(() => params.get('capture') === '1')
+  // Floating "Add step" menu + the "From library" source picker it can open.
+  const [addOpen, setAddOpen] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const timelineTrackRef = useRef<HTMLDivElement | null>(null)
   const [playing, setPlaying] = useState(false)
@@ -432,6 +438,21 @@ export default function VideoMixEditor() {
     [assets, demo, t, clearCaptureFlag],
   )
 
+  // Add an existing Library video as a source (no re-upload — reuse its URL). The
+  // demo gets a fresh DemoAsset pointing at the library file; onAssetCaptured
+  // persists + selects it just like a freshly recorded source.
+  const addFromLibrary = useCallback((a: LibraryAsset) => {
+    const asset: DemoAsset = {
+      id: crypto.randomUUID(),
+      url: a.url,
+      duration: a.duration ?? 0,
+      width: a.width ?? 0,
+      height: a.height ?? 0,
+      createdAt: new Date().toISOString(),
+    }
+    onAssetCaptured(asset)
+  }, [onAssetCaptured])
+
   // Back from capture: a demo with no steps AND no sources is an abandoned draft.
   const onAbandonCapture = useCallback(async () => {
     if (steps.length === 0 && assets.length === 0 && supabase && demo) {
@@ -637,13 +658,31 @@ export default function VideoMixEditor() {
               onToggle={() => updateOutro({ enabled: !demo.outro?.enabled })}
             />
           </div>
-          <div className="p-3.5" style={{ borderTop: '1px solid var(--border)' }}>
+          <div className="p-3.5 relative" style={{ borderTop: '1px solid var(--border)' }}>
+            {addOpen && (
+              <AddStepMenu
+                onClose={() => setAddOpen(false)}
+                sections={[
+                  {
+                    items: [
+                      { icon: <ClipIcon />, title: t('studio.vmAddClip'), sub: t('studio.vmAddClipDesc'), onClick: () => { addStepFromPlayhead(); setAddOpen(false) }, disabled: !activeAsset },
+                      { icon: <DetectIcon />, title: t('studio.vmAutoDetectMenu'), sub: t('studio.vmAutoDetectDesc'), onClick: () => { autoDetect(); setAddOpen(false) }, disabled: !activeAsset },
+                    ],
+                  },
+                  {
+                    label: t('studio.vmSourceSection'),
+                    items: [
+                      { icon: <LibIcon />, title: t('studio.vmFromLibrary'), sub: t('studio.vmFromLibraryDesc'), onClick: () => { setLibraryOpen(true); setAddOpen(false) } },
+                      { icon: <RecordIcon />, title: t('studio.vmRecordSource'), sub: t('studio.vmRecordSourceDesc'), onClick: () => { setCaptureOpen(true); setAddOpen(false) } },
+                    ],
+                  },
+                ]}
+              />
+            )}
             <button
-              onClick={addStepFromPlayhead}
-              disabled={!activeAsset}
-              className="w-full flex items-center justify-center gap-2 font-bold text-sm disabled:opacity-50"
+              onClick={() => setAddOpen((o) => !o)}
+              className="w-full flex items-center justify-center gap-2 font-bold text-sm"
               style={{ border: '1.5px solid var(--primary-border)', background: 'var(--primary-soft)', color: 'var(--primary-ink)', padding: 11, borderRadius: 12 }}
-              title={!activeAsset ? t('studio.vmNoSources') : undefined}
             >
               + {t('studio.addStep')}
             </button>
@@ -661,6 +700,8 @@ export default function VideoMixEditor() {
               onToggleZoom={toggleZoom}
               canDelete={!!selectedElementId}
               onDelete={deleteSelectedEl}
+              onCaptureClip={addStepFromPlayhead}
+              captureClipDisabled={!activeAsset}
             />
           </div>
         )}
@@ -963,9 +1004,24 @@ export default function VideoMixEditor() {
           onAbandon={onAbandonCapture}
         />
       )}
+
+      {libraryOpen && user && (
+        <LibrarySourcePicker
+          user={user}
+          onPick={(a) => { addFromLibrary(a); setLibraryOpen(false) }}
+          onClose={() => setLibraryOpen(false)}
+        />
+      )}
     </div>
   )
 }
+
+/* Add-step menu icons (Video Mix) */
+const ClipIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><line x1="20" y1="4" x2="8.12" y2="15.88" /><line x1="14.47" y1="14.48" x2="20" y2="20" /><line x1="8.12" y1="8.12" x2="12" y2="12" /></svg>
+const DetectIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" /><path d="M8 12h8" /></svg>
+const LibIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h18v13H3z" /><path d="M8 7V4h8v3" /></svg>
+const RecordIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="14" height="16" rx="2" /><path d="m22 8-6 4 6 4z" /></svg>
+
 
 // ── small presentational helpers ─────────────────────────────────────────────
 // Intro / Outro rail card with an enable toggle (mirrors the Standard rail).
