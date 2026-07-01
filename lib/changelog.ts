@@ -26,6 +26,183 @@ export interface Release {
 // Newest first.
 export const RELEASES: Release[] = [
   {
+    version: '26.07-1',
+    date: '2026-07-01',
+    headline: 'Sandbox Mode, Library & Video Mix',
+    items: [
+      {
+        title: 'Sandbox Mode (beta)',
+        description:
+          'Capture any web page as a live, editable clone. Personalise the on-screen text and numbers — no engineering needed — then wire clicks so viewers can explore it like the real app.',
+      },
+      {
+        title: 'Unified Library',
+        description:
+          'My Demos is now a single Library for every demo and the video clips, images, and slides you capture or upload — reusable across the studio.',
+      },
+      {
+        title: 'Video Mix editor polish',
+        description:
+          'Real clip playback, a draggable timing pill, keyboard playback shortcuts, a centered toolbar, and Intro/Outro pages that match the finished demo.',
+      },
+      {
+        title: 'Capture extension side panel',
+        description:
+          'The browser capture extension is now a docked side panel with a reliable one-click sign-in, so capturing screens stays in view while you work.',
+      },
+      {
+        title: 'Sturdier public share links',
+        description:
+          'Fixed an issue where some public demo links could fail to load for signed-out viewers.',
+      },
+    ],
+  },
+  {
+    version: '26.06-8',
+    date: '2026-06-26',
+    headline: 'New demo types & browser capture',
+    items: [
+      {
+        title: 'Choose your demo type',
+        description:
+          'The New Demo screen now lets you start a Standard step-by-step walkthrough or a Video Mix, each with an editor tailored to that format.',
+      },
+      {
+        title: 'Video Mix',
+        description:
+          'Combine screen-recording clips and still frames on a timeline with callouts to tell a guided, narrated story.',
+      },
+      {
+        title: 'Browser capture extension',
+        description:
+          'A new DemoStacker browser extension captures any web app screen straight into your Library, secured with a short-lived sign-in token.',
+      },
+      {
+        title: 'Privacy policy page',
+        description:
+          'Added a public privacy policy covering exactly what the capture extension does and does not access.',
+      },
+    ],
+  },
+  {
+    version: '26.06-7',
+    date: '2026-06-15',
+    headline: 'Teams, roles & richer profiles',
+    items: [
+      {
+        title: 'Teams',
+        description:
+          'Group colleagues into org-shared Teams so you can share a demo with a whole team at once, and let creators act as team leads.',
+      },
+      {
+        title: 'Roles: Viewer, Creator, Admin',
+        description:
+          'A three-tier role system with a new Org Admin page to manage seats, and reversible disable/enable in place of permanent deletion.',
+      },
+      {
+        title: 'Share with everyone at your company',
+        description:
+          'A one-click option to share a demo org-wide, in addition to specific colleagues and teams.',
+      },
+      {
+        title: 'Fuller user profiles',
+        description:
+          'Edit your avatar, job title, and password from your profile; your role is shown and locked.',
+      },
+      {
+        title: 'Multi-video booth loop',
+        description:
+          'A stack’s booth/idle screen can now cycle through several loop videos instead of just one.',
+      },
+    ],
+  },
+  {
+    version: '26.06-6',
+    date: '2026-06-14',
+    headline: 'Sharing, collaboration & analytics',
+    items: [
+      {
+        title: 'One Share button',
+        description:
+          'Internal and external sharing are combined into a single Share modal, so there is one place to grant access and copy a link.',
+      },
+      {
+        title: 'Share with colleagues',
+        description:
+          'Share demos with people at your company and notify them, with global search to find content shared with you.',
+      },
+      {
+        title: 'Sharing analytics',
+        description:
+          'See how your shared demos are performing, with follow-up actions surfaced alongside the numbers.',
+      },
+      {
+        title: 'Brand profiles',
+        description:
+          'Reusable brand profiles for your demos — private by default, with opt-in sharing across your organization.',
+      },
+      {
+        title: 'Tenant isolation hardening',
+        description:
+          'Tightened access rules so shared content stays scoped to the right people and organization.',
+      },
+    ],
+  },
+  {
+    version: '26.06-5',
+    date: '2026-06-12',
+    headline: 'Organizations & accounts',
+    items: [
+      {
+        title: 'Organizations & company-code signup',
+        description:
+          'Join your company with a code at signup; owners get an admin view and features can be gated per organization.',
+      },
+      {
+        title: 'Name & company on your account',
+        description:
+          'Signup and your profile now capture your name and company, with the fields pre-filled where we can.',
+      },
+      {
+        title: 'Smoother signup',
+        description:
+          'You are signed in automatically after signup, with a clear reminder to verify your email.',
+      },
+      {
+        title: 'Usage analytics',
+        description:
+          'Added privacy-friendly product analytics to help us improve the app.',
+      },
+    ],
+  },
+  {
+    version: '26.06-4',
+    date: '2026-06-10',
+    headline: 'Stacks & Booth Mode',
+    items: [
+      {
+        title: 'Events are now “Stacks”',
+        description:
+          'Renamed Events to Stacks across the app, with the stacks list moved into a left sidebar rail.',
+      },
+      {
+        title: 'Booth Mode',
+        description:
+          'Publish a stack live and open its hosted hub in one step — ideal for a trade-show booth or a shared link.',
+      },
+      {
+        title: 'Per-stack online/offline & auto-save',
+        description:
+          'Toggle each stack between online and offline, with your edits saved automatically as you go.',
+      },
+      {
+        title: 'Drag-to-reorder & duplicate',
+        description:
+          'Reorder topic cards by dragging, duplicate an entire stack, and see real content previews in item thumbnails.',
+      },
+    ],
+  },
+  {
     version: '26.06-3',
     date: '2026-06-09',
     headline: 'Cleaner navigation & account',
