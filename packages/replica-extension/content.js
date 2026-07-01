@@ -577,14 +577,17 @@
       .stop { background:rgba(255,255,255,.12); color:#fff; }
       .status { font-size:11px; color:rgba(255,255,255,.7); min-width:64px; }
       .progress { width:72px; height:4px; border-radius:999px; background:rgba(255,255,255,.18); overflow:hidden; display:none; }
-      .progress.on { display:block; }
+      .progress.on { display:inline-block; }
       .progress .fill { height:100%; width:0%; background:#FA7A05; border-radius:999px; transition:width .15s ease; }
+      .pct { font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; color:#FFB066; min-width:30px; display:none; }
+      .pct.on { display:inline-block; }
     </style>
     <div class="bar">
       <span class="rec"><span class="dot"></span>REC</span>
       <span class="count" id="count">0</span>
       <span class="status" id="status"></span>
       <span class="progress" id="progress"><span class="fill" id="progress-fill"></span></span>
+      <span class="pct" id="pct"></span>
       <span class="sep"></span>
       <button class="cap" id="cap">Capture screen</button>
       <button class="stop" id="stop">Stop &amp; review</button>
@@ -596,10 +599,16 @@
     };
     const showProgress = (on) => {
       $("progress").classList.toggle("on", on);
-      if (!on) $("progress-fill").style.width = "0%";
+      $("pct").classList.toggle("on", on);
+      if (!on) {
+        $("progress-fill").style.width = "0%";
+        $("pct").textContent = "";
+      }
     };
     const setProgress = (frac) => {
-      $("progress-fill").style.width = `${Math.max(0, Math.min(1, frac)) * 100}%`;
+      const clamped = Math.max(0, Math.min(1, frac));
+      $("progress-fill").style.width = `${clamped * 100}%`;
+      $("pct").textContent = `${Math.round(clamped * 100)}%`;
     };
     $("cap").addEventListener("click", async () => {
       $("cap").disabled = true;

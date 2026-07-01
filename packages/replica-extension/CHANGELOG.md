@@ -4,6 +4,27 @@ Versioning follows the `manifest.json` `version` field (the number the Chrome We
 Store ships). Bump it in **both** `manifest.json` and `package.json` with every
 release, and add an entry here.
 
+## 2.0.0
+
+- **Redesigned as a Chrome side panel.** The extension now opens as a full-height
+  panel docked to the right (like Claude in Chrome) instead of a small popup. A
+  single click on the toolbar icon opens it, and it stays docked while you browse —
+  no more reopening it on every navigation. Built on the DemoStacker design system.
+- **Standard / Video / Sandbox in one place.** Creating a new demo now offers a
+  Standard, Video Mix, or Sandbox pill (Standard capture — a clickable screenshot
+  walkthrough — is new to the extension).
+- **New demo vs. Add to existing.** Pick a fresh demo or capture into one you
+  already have, chosen from a list of your demos labelled by type.
+- **Fixes "Could not create demo (401)".** The stored session used to expire after
+  ~1h with no way to refresh, so creating a Video Mix (or any upload) failed with a
+  401. The extension now keeps the session alive with a refresh token — refreshing
+  proactively and retrying once on a 401 — so all three modes work reliably.
+- **Capture progress percentage.** The on-page capture bar now shows a live `NN%`
+  during capture and upload, which matters most for Sandbox captures that inline
+  many page assets.
+- **Simpler authorization.** The web sign-in screen is now a single Authorize step;
+  you choose which demo to build inside the panel afterwards.
+
 ## 1.2.1
 
 - **Captures are now gzipped in storage.** The HTML is compressed before upload

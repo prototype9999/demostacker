@@ -7,21 +7,97 @@
 // Function. The web client and this extension both write via the user's JWT, so
 // row-level security enforces ownership — no service key ever reaches the browser.
 
-// connection = { supabaseUrl, anonKey, accessToken, activeDemoId, appUrl, user }
+// The extension surfaces its UI as a Chrome side panel (docked right) rather than
+// a popup. Making the toolbar icon open the panel needs this one call — there is no
+// default_popup in the manifest, so without it the icon click would do nothing.
+if (chrome.sidePanel?.setPanelBehavior) {
+  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {})
+}
+
+// connection = { supabaseUrl, anonKey, accessToken, refreshToken, expiresAt,
+//                activeDemoId, activeDemoType, appUrl, user }
 async function getConnection() {
   return new Promise((resolve) => {
     chrome.storage.local.get(
-      ['supabaseUrl', 'anonKey', 'accessToken', 'activeDemoId', 'appUrl', 'user'],
+      ['supabaseUrl', 'anonKey', 'accessToken', 'refreshToken', 'expiresAt',
+       'activeDemoId', 'activeDemoType', 'appUrl', 'user'],
       (data) => resolve(data),
     )
   })
 }
 
+// Refresh the stored Supabase session with the rotating refresh token. Supabase
+// access tokens expire in ~1h; the extension used to store one at handshake and
+// never refresh it, so every create/upload 401'd once it lapsed. Refresh tokens
+// are single-use and rotate on each call, so concurrent 401s MUST share one
+// refresh (a single-flight promise) or all but the first get "Invalid Refresh
+// Token" and brick the session. Returns the fresh access token.
+let refreshInFlight = null
+function refreshAccessToken() {
+  if (refreshInFlight) return refreshInFlight
+  refreshInFlight = (async () => {
+    const c = await getConnection()
+    if (!c.refreshToken || !c.supabaseUrl) throw new Error('SESSION_EXPIRED')
+    const base = c.supabaseUrl.replace(/\/$/, '')
+    const r = await fetch(`${base}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: c.anonKey || '' },
+      body: JSON.stringify({ refresh_token: c.refreshToken }),
+    })
+    if (!r.ok) throw new Error('SESSION_EXPIRED')
+    const j = await r.json()
+    if (!j.access_token) throw new Error('SESSION_EXPIRED')
+    const expiresAt = j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600)
+    await chrome.storage.local.set({
+      accessToken: j.access_token,
+      refreshToken: j.refresh_token || c.refreshToken,
+      expiresAt,
+    })
+    return j.access_token
+  })().finally(() => { refreshInFlight = null })
+  return refreshInFlight
+}
+
+// fetch() against Supabase (REST + Storage) with the user's JWT, transparently
+// refreshing on expiry. Injects Authorization + apikey so callers pass only their
+// own headers (Content-Type, Prefer, x-upsert…). Refreshes proactively when the
+// token is within 60s of expiry, and reactively once on a 401. expires_at is epoch
+// SECONDS, so compare against Date.now()/1000.
+async function authedFetch(url, opts = {}) {
+  const conn = await getConnection()
+  if (!conn.accessToken || !conn.supabaseUrl) throw new Error('Not connected to DemoStacker')
+  let token = conn.accessToken
+  if (conn.refreshToken && conn.expiresAt && conn.expiresAt - Date.now() / 1000 < 60) {
+    try { token = await refreshAccessToken() } catch { /* try the stale token, may still work */ }
+  }
+  const run = (tok) =>
+    fetch(url, {
+      ...opts,
+      headers: { ...(opts.headers || {}), Authorization: `Bearer ${tok}`, apikey: conn.anonKey || '' },
+    })
+  let res = await run(token)
+  if (res.status === 401 && conn.refreshToken) {
+    let fresh
+    try { fresh = await refreshAccessToken() } catch { throw new Error('Session expired — reconnect to DemoStacker') }
+    res = await run(fresh)
+  }
+  return res
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
-  // Create a new demo (name + type) from the popup and make it the active target.
+  // Create a new demo (name + type) from the panel and make it the active target.
   if (msg.type === 'CREATE_DEMO') {
     createDemoRow(msg.name, msg.demoType)
       .then((demo) => respond({ ok: true, demo }))
+      .catch((e) => respond({ ok: false, error: e.message }))
+    return true
+  }
+
+  // List the user's demos so the panel's "Add to existing" picker can offer them.
+  // RLS scopes the query to this account via the JWT.
+  if (msg.type === 'LIST_DEMOS') {
+    listUserDemos()
+      .then((demos) => respond({ ok: true, demos }))
       .catch((e) => respond({ ok: false, error: e.message }))
     return true
   }
@@ -158,14 +234,9 @@ async function storeStep(meta, dataUrl) {
   const ctrl = new AbortController()
   const timeout = setTimeout(() => ctrl.abort(), 120000)
   try {
-    const up = await fetch(`${base}/storage/v1/object/media/${path}`, {
+    const up = await authedFetch(`${base}/storage/v1/object/media/${path}`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${conn.accessToken}`,
-        apikey: conn.anonKey || '',
-        'Content-Type': 'image/png',
-        'x-upsert': 'true',
-      },
+      headers: { 'Content-Type': 'image/png', 'x-upsert': 'true' },
       body: blob,
       signal: ctrl.signal,
     })
@@ -181,12 +252,10 @@ async function storeStep(meta, dataUrl) {
 
   // 2. Insert the step row at the next position via PostgREST.
   const position = await nextStepPosition(base, conn)
-  const insert = await fetch(`${base}/rest/v1/demo_steps`, {
+  const insert = await authedFetch(`${base}/rest/v1/demo_steps`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      apikey: conn.anonKey || '',
-      Authorization: `Bearer ${conn.accessToken}`,
       Prefer: 'return=minimal',
     },
     body: JSON.stringify({
@@ -204,18 +273,16 @@ async function storeStep(meta, dataUrl) {
   if (!insert.ok) throw new Error(`API error: ${insert.status}`)
 
   // 3. Touch the demo so its updated_at / gallery cover refresh.
-  await fetch(`${base}/rest/v1/demos?id=eq.${conn.activeDemoId}`, {
+  await authedFetch(`${base}/rest/v1/demos?id=eq.${conn.activeDemoId}`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
-      apikey: conn.anonKey || '',
-      Authorization: `Bearer ${conn.accessToken}`,
       Prefer: 'return=minimal',
     },
     body: JSON.stringify({ updated_at: new Date().toISOString() }),
   }).catch(() => {})
 
-  // 4. Track this session's screens locally for the popup.
+  // 4. Track this session's screens locally for the panel.
   const { sessionScreens = [] } = await chrome.storage.local.get('sessionScreens')
   sessionScreens.push({ id: meta.id, label: meta.label, capturedAt: meta.capturedAt })
   await chrome.storage.local.set({ sessionScreens })
@@ -226,9 +293,8 @@ async function storeStep(meta, dataUrl) {
 // append after any steps already on the demo.
 async function nextStepPosition(base, conn) {
   try {
-    const r = await fetch(
+    const r = await authedFetch(
       `${base}/rest/v1/demo_steps?demo_id=eq.${conn.activeDemoId}&select=position&order=position.desc&limit=1`,
-      { headers: { apikey: conn.anonKey || '', Authorization: `Bearer ${conn.accessToken}` } },
     )
     if (!r.ok) return 0
     const rows = await r.json()
@@ -258,14 +324,9 @@ async function storeSandboxScreen(meta, html) {
   const ctrl = new AbortController()
   const timeout = setTimeout(() => ctrl.abort(), 120000)
   try {
-    const up = await fetch(`${base}/storage/v1/object/media/${path}`, {
+    const up = await authedFetch(`${base}/storage/v1/object/media/${path}`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${conn.accessToken}`,
-        apikey: conn.anonKey || '',
-        'Content-Type': 'text/html',
-        'x-upsert': 'true',
-      },
+      headers: { 'Content-Type': 'text/html', 'x-upsert': 'true' },
       body: blob,
       signal: ctrl.signal,
     })
@@ -281,12 +342,10 @@ async function storeSandboxScreen(meta, html) {
 
   // 2. Insert the sandbox_screens row at the next position.
   const position = await nextSandboxPosition(base, conn)
-  const insert = await fetch(`${base}/rest/v1/sandbox_screens`, {
+  const insert = await authedFetch(`${base}/rest/v1/sandbox_screens`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      apikey: conn.anonKey || '',
-      Authorization: `Bearer ${conn.accessToken}`,
       Prefer: 'return=minimal',
     },
     body: JSON.stringify({
@@ -301,18 +360,16 @@ async function storeSandboxScreen(meta, html) {
   if (!insert.ok) throw new Error(`API error: ${insert.status}`)
 
   // 3. Touch the demo so its updated_at refreshes.
-  await fetch(`${base}/rest/v1/demos?id=eq.${conn.activeDemoId}`, {
+  await authedFetch(`${base}/rest/v1/demos?id=eq.${conn.activeDemoId}`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
-      apikey: conn.anonKey || '',
-      Authorization: `Bearer ${conn.accessToken}`,
       Prefer: 'return=minimal',
     },
     body: JSON.stringify({ updated_at: new Date().toISOString() }),
   }).catch(() => {})
 
-  // 4. Track this session's screens locally for the popup.
+  // 4. Track this session's screens locally for the panel.
   const { sessionScreens = [] } = await chrome.storage.local.get('sessionScreens')
   sessionScreens.push({ id: meta.id, label: meta.label, capturedAt: meta.capturedAt })
   await chrome.storage.local.set({ sessionScreens })
@@ -322,9 +379,8 @@ async function storeSandboxScreen(meta, html) {
 // Highest existing sandbox screen position + 1, so captures append in order.
 async function nextSandboxPosition(base, conn) {
   try {
-    const r = await fetch(
+    const r = await authedFetch(
       `${base}/rest/v1/sandbox_screens?demo_id=eq.${conn.activeDemoId}&select=position&order=position.desc&limit=1`,
-      { headers: { apikey: conn.anonKey || '', Authorization: `Bearer ${conn.accessToken}` } },
     )
     if (!r.ok) return 0
     const rows = await r.json()
@@ -377,18 +433,17 @@ async function createDemoRow(name, type) {
   const userId = conn.user?.id || userIdFromToken(conn.accessToken)
   if (!userId) throw new Error('Could not resolve account — reconnect to DemoStacker')
   const base = conn.supabaseUrl.replace(/\/$/, '')
-  // Clone Mode ('replica') is retired as a creatable type — the extension only
-  // creates Video Mix or Sandbox demos now. Existing replica demos still capture
-  // (screenshots into demo_steps), they just can't be created from here anymore.
-  const demoType = type === 'sandbox' ? 'sandbox' : 'video'
+  // The extension creates Standard, Video Mix, or Sandbox demos. Clone Mode
+  // ('replica') is retired as a creatable type — existing replica demos still
+  // capture (screenshots into demo_steps), they just can't be created here.
+  // Unknown values fall back to 'standard' (the demos table default).
+  const demoType = ['standard', 'video', 'sandbox'].includes(type) ? type : 'standard'
   const title = (name || '').trim() || 'Untitled demo'
 
-  const r = await fetch(`${base}/rest/v1/demos`, {
+  const r = await authedFetch(`${base}/rest/v1/demos`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      apikey: conn.anonKey || '',
-      Authorization: `Bearer ${conn.accessToken}`,
       Prefer: 'return=representation',
     },
     body: JSON.stringify({ user_id: userId, title, demo_type: demoType }),
@@ -404,6 +459,21 @@ async function createDemoRow(name, type) {
     user: { ...(conn.user || {}), id: userId, demoTitle: demo.title },
   })
   return { id: demo.id, title: demo.title }
+}
+
+// Load the user's demos (newest first) for the panel's "Add to existing" picker.
+// RLS scopes the rows to the signed-in account. Returns [{ id, title, demo_type }].
+async function listUserDemos() {
+  const conn = await getConnection()
+  if (!conn.accessToken || !conn.supabaseUrl) throw new Error('Not connected to DemoStacker')
+  const base = conn.supabaseUrl.replace(/\/$/, '')
+  const r = await authedFetch(
+    `${base}/rest/v1/demos?select=id,title,demo_type,updated_at&order=updated_at.desc`,
+    { headers: { Accept: 'application/json' } },
+  )
+  if (!r.ok) throw new Error(`Could not load demos (${r.status})`)
+  const rows = await r.json()
+  return Array.isArray(rows) ? rows : []
 }
 
 // Decode the `sub` (user id) claim from a Supabase JWT without a library. Storage
@@ -422,9 +492,15 @@ function userIdFromToken(token) {
 // chrome.runtime.sendMessage(extensionId, { type: 'AUTH_TOKEN', ... }).
 chrome.runtime.onMessageExternal.addListener((msg, sender, respond) => {
   if (msg.type === 'AUTH_TOKEN' && msg.accessToken && msg.supabaseUrl) {
+    // The refresh token + expiry let the background keep the session alive without
+    // reconnecting (see refreshAccessToken). Demo choice now happens in the panel,
+    // so the handshake no longer carries a demoId — but keep it optional so an
+    // older app build that still sends one keeps working.
     chrome.storage.local.set(
       {
         accessToken: msg.accessToken,
+        refreshToken: msg.refreshToken || null,
+        expiresAt: msg.expiresAt || null,
         supabaseUrl: msg.supabaseUrl,
         anonKey: msg.anonKey || '',
         activeDemoId: msg.demoId || null,
