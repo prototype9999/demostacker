@@ -17,7 +17,9 @@ export default function DemoPublishBar({
   saving: boolean
   dirty: boolean
   onChange: (patch: Partial<Pick<Demo, 'status'>>) => void
-  onSave: () => void
+  /** Optional: when omitted, the save button is hidden (e.g. Video Mix saves from
+   *  its top bar and only uses this bar for the publish toggle + share link). */
+  onSave?: () => void
 }) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
@@ -70,14 +72,16 @@ export default function DemoPublishBar({
         </div>
       )}
 
-      <button
-        onClick={onSave}
-        disabled={saving || !dirty}
-        className="px-4 py-2.5 rounded-lg text-sm font-semibold text-white disabled:opacity-50"
-        style={{ background: '#FA7A05' }}
-      >
-        {saving ? t('studio.saving') : dirty ? t('studio.save') : t('studio.saved')}
-      </button>
+      {onSave && (
+        <button
+          onClick={onSave}
+          disabled={saving || !dirty}
+          className="px-4 py-2.5 rounded-lg text-sm font-semibold text-white disabled:opacity-50"
+          style={{ background: '#FA7A05' }}
+        >
+          {saving ? t('studio.saving') : dirty ? t('studio.save') : t('studio.saved')}
+        </button>
+      )}
     </div>
   )
 }

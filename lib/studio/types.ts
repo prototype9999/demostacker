@@ -104,6 +104,15 @@ export function isRegionElement(el: StepElement): boolean {
   return k === 'hotspot' || k === 'tooltip'
 }
 
+/** Video Mix timing: on a clip, an element with `at`/`duration` is only visible
+ *  while the clip playhead (`clipT`, seconds from trim-in) is inside its window.
+ *  Untimed elements — and every element on a still step — are always visible. */
+export function elementVisibleAt(el: StepElement, clipT: number, isClip: boolean): boolean {
+  if (!isClip || (el.at == null && el.duration == null)) return true
+  const s = el.at ?? 0
+  return clipT >= s && clipT <= s + (el.duration ?? Infinity)
+}
+
 /** A named, editor-only grouping of steps ("Chapter 1"). */
 export interface SectionMeta {
   id: string

@@ -59,6 +59,7 @@ export default function StepCanvas({
   onEditElement,
   cardOverlay,
   underlay,
+  hideElement,
 }: {
   step: DemoStep
   tool: EditorTool
@@ -69,6 +70,9 @@ export default function StepCanvas({
   onEditElement: (id: string) => void
   /** Demo-level card previews (welcome / exit / tour) drawn over the screenshot. */
   cardOverlay?: ReactNode
+  /** Video Mix: hide elements outside the current playhead window while a clip
+   *  plays. The selected element is always kept visible so it stays editable. */
+  hideElement?: (el: StepElement) => boolean
   /** Media layered over the still poster, sized to it (e.g. a Video Mix clip's
    *  <video>). The poster `image_url` still sizes the canvas so element geometry
    *  stays correct; the underlay fills the same box behind the overlays. */
@@ -270,8 +274,10 @@ export default function StepCanvas({
     onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: false }), enabled: false } })
   }, [step, onChange])
 
-  const regionEls = step.hotspots.filter(isRegionElement)
-  const modalEl = step.hotspots.find((el) => !isRegionElement(el))
+  // While a clip plays, hide out-of-window elements — but never the selected one.
+  const shown = (el: StepElement) => el.id === selectedElementId || !hideElement?.(el)
+  const regionEls = step.hotspots.filter((el) => isRegionElement(el) && shown(el))
+  const modalEl = step.hotspots.find((el) => !isRegionElement(el) && shown(el))
   const zoomRect: ZoomRegion = zoomLive ?? step.zoom?.region ?? defaultZoomRegion()
   const zoomPct = Math.round(zoomScaleFromRegion(zoomRect) * 100)
 
