@@ -4,8 +4,8 @@ import { useState, useCallback } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
-import { framesToSteps, uploadDemoAsset } from '@/lib/studio/storage'
-import { probeVideo } from '@/lib/studio/frame-extraction'
+import { framesToSteps } from '@/lib/studio/storage'
+import { createLibraryAssetFromBlob } from '@/lib/studio/asset-service'
 import { errorMessage } from '@/lib/studio/demo-service'
 import { Icons } from '@/components/studio/content/icons'
 import ScreenRecorder from './ScreenRecorder'
@@ -115,8 +115,10 @@ export default function EditorCaptureOverlay({
     }
   }, [frames, user, demo.id, mode, videoBlob, startPosition, onCaptured, t])
 
-  // Video Mix: upload the recording as a source asset (no frame extraction here —
-  // step detection happens in the editor) and hand it up.
+  // Video Mix: save the recording into the user's Library (tagged with this demo)
+  // and hand the resulting asset up as the demo's source. No frame extraction here
+  // — step detection happens in the editor. The demo references the same library
+  // URL, so the source survives even if the demo is later deleted.
   const finishAsset = useCallback(async () => {
     if (!supabase || !user || !videoBlob) {
       setError(t('studio.needAccount'))
@@ -125,25 +127,28 @@ export default function EditorCaptureOverlay({
     setCreating(true)
     setError(null)
     try {
-      const assetId = crypto.randomUUID()
       setProgress(t('studio.uploadingVideo'))
-      const url = await uploadDemoAsset(supabase, user, demo.id, assetId, videoBlob)
-      let meta = { duration: 0, width: 0, height: 0 }
-      try { meta = await probeVideo(videoBlob) } catch { /* dimensions optional */ }
+      const ext = videoBlob.type.includes('mp4') ? 'mp4' : 'webm'
+      const baseName = demo.title?.trim() || t('studio.untitled')
+      const lib = await createLibraryAssetFromBlob(supabase, user, videoBlob, {
+        name: `${baseName}.${ext}`,
+        kind: 'video',
+        tags: demo.title?.trim() ? [demo.title.trim()] : [],
+      })
       const asset: DemoAsset = {
-        id: assetId,
-        url,
-        duration: meta.duration,
-        width: meta.width,
-        height: meta.height,
-        createdAt: new Date().toISOString(),
+        id: lib.id,
+        url: lib.url,
+        duration: lib.duration ?? 0,
+        width: lib.width ?? 0,
+        height: lib.height ?? 0,
+        createdAt: lib.created_at,
       }
       onAssetCaptured?.(asset)
     } catch (err) {
       setError(errorMessage(err, 'Failed to add source.'))
       setCreating(false)
     }
-  }, [user, demo.id, videoBlob, onAssetCaptured, t])
+  }, [user, demo.id, demo.title, videoBlob, onAssetCaptured, t])
 
   return (
     <div

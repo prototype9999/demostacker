@@ -13,6 +13,8 @@ export default function EditorToolbar({
   onToggleZoom,
   canDelete,
   onDelete,
+  onCaptureClip,
+  captureClipDisabled,
 }: {
   tool: EditorTool
   onTool: (t: EditorTool) => void
@@ -20,6 +22,9 @@ export default function EditorToolbar({
   onToggleZoom: () => void
   canDelete: boolean
   onDelete: () => void
+  /** Video Mix only: quick-cut a new clip step from the active source playhead. */
+  onCaptureClip?: () => void
+  captureClipDisabled?: boolean
 }) {
   const { t } = useTranslation()
 
@@ -28,6 +33,19 @@ export default function EditorToolbar({
       className="flex flex-col items-center gap-1 p-1.5 rounded-xl self-start"
       style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-md)' }}
     >
+      {onCaptureClip && (
+        <>
+          <ToolButton active={false} disabled={captureClipDisabled} onClick={onCaptureClip} title={t('studio.toolCaptureClip')}>
+            {/* scissors — cut a clip */}
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" />
+              <line x1="20" y1="4" x2="8.12" y2="15.88" /><line x1="14.47" y1="14.48" x2="20" y2="20" /><line x1="8.12" y1="8.12" x2="12" y2="12" />
+            </svg>
+          </ToolButton>
+          <div className="w-7 h-px my-0.5" style={{ background: 'var(--border)' }} />
+        </>
+      )}
+
       <ToolButton active={tool === 'select'} onClick={() => onTool('select')} title={t('studio.toolSelect')}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4 2l7 18 2.5-7.5L21 10z" /></svg>
       </ToolButton>
