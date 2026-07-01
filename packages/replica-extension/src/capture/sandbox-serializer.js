@@ -3,6 +3,13 @@
 // Produces a single self-contained HTML string from a live, fully-rendered page:
 //   - clones the rendered DOM (so SPA-injected content is captured, not raw source)
 //   - strips every <script> (the clone is frozen — no app JS runs in it)
+//   - strips <link> resource hints (preload / modulepreload / prefetch / etc.) that
+//     point at the app's JS bundles and other assets we don't inline. The scripts
+//     they preload are already stripped, so left in place they only fire doomed
+//     network requests — and because the clone is served from a Blob URL, a
+//     root-relative href like /javascript/bundles/mstr-vi-react-*.js resolves
+//     against the player's origin and 404s (the symptom on SPA targets like the
+//     MicroStrategy / Strategy Library).
 //   - strips Content-Security-Policy <meta> tags (otherwise they would block the
 //     injected runtime, silently killing click-to-edit / navigation / analytics)
 //   - inlines stylesheets, @imports, fonts, and images as data: URIs so the file
@@ -129,6 +136,15 @@ async function serializeSandbox(doc, opts) {
     if (media) style.setAttribute('media', media)
     link.replaceWith(style)
   }
+
+  // 3b. Drop every remaining <link> (stylesheets became <style> above). What's left
+  //     is resource hints — preload / modulepreload / prefetch / prerender /
+  //     preconnect / dns-prefetch — plus icons and manifests. They fetch assets we
+  //     don't inline (chiefly the app's JS bundles, which we strip), so left in the
+  //     clone they only fire failing requests. On a Blob-served page a root-relative
+  //     href resolves against the player's origin and 404s (e.g. MicroStrategy's
+  //     /javascript/bundles/mstr-vi-react-*.js). Remove them all.
+  root.querySelectorAll('link').forEach((l) => l.remove())
 
   // 4. Process url() refs inside existing inline <style> blocks.
   for (const style of Array.from(root.querySelectorAll('style'))) {

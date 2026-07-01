@@ -133,6 +133,11 @@ const CASES = [
     note: 'cross-origin CSS + @font-face + bg + <img> inlined',
   },
   {
+    file: 'preload-bundles.html',
+    mustContain: ['Strategy Library', 'Quarterly Revenue Dossier'],
+    note: 'preload/modulepreload/prefetch <link>s stripped → no 404 bundle refetch',
+  },
+  {
     file: 'mosaic_calculator.html',
     mustContain: ['Strategy'],
     note: 'real-world Strategy marketing page (external font + jspdf script)',
