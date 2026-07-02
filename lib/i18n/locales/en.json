@@ -735,7 +735,6 @@
     "back": "Back",
     "title": "User Profile",
     "subtitle": "Manage your identity, photo and security.",
-    "role": "Demo Engineer",
     "roleLabel": "Role",
     "workspace": "Workspace",
     "workspaceSub": "The organization you present on behalf of.",

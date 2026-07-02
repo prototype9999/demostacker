@@ -65,7 +65,14 @@ export default function AccountPage() {
     setTimeout(() => setToastMsg(''), 2400)
   }, [])
 
-  const { refreshProfile } = useOrg()
+  const { role, isSuperadmin, refreshProfile } = useOrg()
+
+  // The user's real DemoStacker role (Viewer / Creator / Admin), shown read-only.
+  // Superadmins present as Admin; the null/loading fallback is the least-privileged Viewer.
+  const roleLabelKey =
+    role === 'admin' || isSuperadmin ? 'orgManage.roleAdmin'
+    : role === 'creator' ? 'orgManage.roleCreator'
+    : 'orgManage.roleViewer'
 
   const [formName, setFormName] = useState('')
   const [formTitle, setFormTitle] = useState('')
@@ -247,7 +254,7 @@ export default function AccountPage() {
             </div>
             <div className="pc-name">{name}</div>
             {formTitle && <div className="pc-role-line">{formTitle}</div>}
-            <div className="role-tag"><Icons.sparkle size={13} /> {t('account.role')}</div>
+            <div className="role-tag"><Icons.sparkle size={13} /> {t(roleLabelKey)}</div>
             <div className="pc-sep" />
             <div className="pc-stat"><span>{t('account.workspace')}</span><b>{formCompany || '—'}</b></div>
             <div className="pc-stat"><span>{t('account.memberSince')}</span><b>{memberSince}</b></div>
@@ -288,7 +295,7 @@ export default function AccountPage() {
                   <div className="form-field">
                     <div className="label-row"><label>{t('account.roleLabel')}</label><span className="lr-tag">{t('account.roleReadOnly')}</span></div>
                     <div className="field-static">
-                      <Icons.sparkle size={15} style={{ color: 'var(--primary-ink)' }} /> {t('account.role')}
+                      <Icons.sparkle size={15} style={{ color: 'var(--primary-ink)' }} /> {t(roleLabelKey)}
                       <span className="fs-lock"><Icons.lock size={13} /> {t('account.roleLocked')}</span>
                     </div>
                   </div>
