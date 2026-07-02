@@ -533,7 +533,28 @@
     "companyCodePlaceholder": "Introduce el código de tu empresa",
     "invalidCode": "Código de empresa no válido. Consulta con tu administrador.",
     "seatsFull": "Este espacio de trabajo alcanzó su límite de licencias. Contacta a tu administrador.",
-    "accountDisabled": "Tu cuenta ha sido desactivada. Contacta al administrador de tu organización."
+    "accountDisabled": "Tu cuenta ha sido desactivada. Contacta al administrador de tu organización.",
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "resetTitle": "Restablecer contraseña",
+    "resetSubtitle": "Ingresa tu correo y te enviaremos un enlace para restablecerla.",
+    "resetSend": "Enviar enlace",
+    "resetSending": "Enviando…",
+    "resetSent": "Si existe una cuenta con ese correo, te enviaremos un enlace para restablecerla.",
+    "backToSignIn": "Volver a iniciar sesión"
+  },
+  "reset": {
+    "title": "Establece una nueva contraseña",
+    "subtitle": "Elige una nueva contraseña para tu cuenta.",
+    "newPassword": "Nueva contraseña",
+    "confirmPassword": "Confirmar contraseña",
+    "submit": "Actualizar contraseña",
+    "submitting": "Actualizando…",
+    "success": "Contraseña actualizada. Redirigiendo…",
+    "mismatch": "Las contraseñas no coinciden.",
+    "tooShort": "La contraseña debe tener al menos 8 caracteres.",
+    "verifying": "Verificando tu enlace…",
+    "invalidLink": "Este enlace no es válido o ha caducado. Solicita uno nuevo.",
+    "requestNew": "Solicitar un nuevo enlace"
   },
   "admin": {
     "addFromDemos": "+ Añadir desde demos",
@@ -1147,6 +1168,19 @@
     "usageByMemberDesc": "Demos entregadas e interacción durante los últimos 30 días.",
     "colDemos": "Demos",
     "colAvgTime": "Tiempo medio",
-    "colEngagement": "Interacción"
+    "colEngagement": "Interacción",
+    "sendReset": "Enviar restablecimiento de contraseña",
+    "sendResetConfirm": "¿Enviar un correo de restablecimiento de contraseña a {{name}}?",
+    "resetSentToast": "Correo de restablecimiento enviado.",
+    "setTempPassword": "Establecer contraseña temporal",
+    "tempPwTitle": "Establecer contraseña temporal",
+    "tempPwSubtitle": "Establece una contraseña temporal para {{name}} y compártela de forma segura. Pídele que la cambie tras iniciar sesión.",
+    "tempPwLabel": "Contraseña temporal",
+    "tempPwGenerate": "Generar",
+    "tempPwSet": "Establecer contraseña",
+    "tempPwSuccess": "Contraseña temporal establecida.",
+    "tempPwCopy": "Copiar",
+    "tempPwCopied": "Copiado",
+    "tempPwTooShort": "La contraseña debe tener al menos 8 caracteres."
   }
 }

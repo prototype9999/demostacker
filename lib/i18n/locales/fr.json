@@ -533,7 +533,28 @@
     "companyCodePlaceholder": "Saisissez votre code entreprise",
     "invalidCode": "Code entreprise invalide. Veuillez vérifier auprès de votre administrateur.",
     "seatsFull": "Cet espace de travail a atteint sa limite de licences. Contactez votre administrateur.",
-    "accountDisabled": "Votre compte a été désactivé. Contactez l’administrateur de votre organisation."
+    "accountDisabled": "Votre compte a été désactivé. Contactez l’administrateur de votre organisation.",
+    "forgotPassword": "Mot de passe oublié ?",
+    "resetTitle": "Réinitialiser le mot de passe",
+    "resetSubtitle": "Saisissez votre e-mail et nous vous enverrons un lien de réinitialisation.",
+    "resetSend": "Envoyer le lien",
+    "resetSending": "Envoi…",
+    "resetSent": "Si un compte existe pour cet e-mail, un lien de réinitialisation est en route.",
+    "backToSignIn": "Retour à la connexion"
+  },
+  "reset": {
+    "title": "Définir un nouveau mot de passe",
+    "subtitle": "Choisissez un nouveau mot de passe pour votre compte.",
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmer le mot de passe",
+    "submit": "Mettre à jour le mot de passe",
+    "submitting": "Mise à jour…",
+    "success": "Mot de passe mis à jour. Redirection…",
+    "mismatch": "Les mots de passe ne correspondent pas.",
+    "tooShort": "Le mot de passe doit contenir au moins 8 caractères.",
+    "verifying": "Vérification de votre lien…",
+    "invalidLink": "Ce lien est invalide ou a expiré. Veuillez en demander un nouveau.",
+    "requestNew": "Demander un nouveau lien"
   },
   "admin": {
     "addFromDemos": "+ Ajouter depuis les démos",
@@ -1147,6 +1168,19 @@
     "usageByMemberDesc": "Démos livrées et engagement sur les 30 derniers jours.",
     "colDemos": "Démos",
     "colAvgTime": "Temps moyen",
-    "colEngagement": "Engagement"
+    "colEngagement": "Engagement",
+    "sendReset": "Envoyer une réinitialisation",
+    "sendResetConfirm": "Envoyer un e-mail de réinitialisation à {{name}} ?",
+    "resetSentToast": "E-mail de réinitialisation envoyé.",
+    "setTempPassword": "Définir un mot de passe temporaire",
+    "tempPwTitle": "Définir un mot de passe temporaire",
+    "tempPwSubtitle": "Définissez un mot de passe temporaire pour {{name}} et partagez-le en toute sécurité. Demandez-lui de le changer après connexion.",
+    "tempPwLabel": "Mot de passe temporaire",
+    "tempPwGenerate": "Générer",
+    "tempPwSet": "Définir le mot de passe",
+    "tempPwSuccess": "Mot de passe temporaire défini.",
+    "tempPwCopy": "Copier",
+    "tempPwCopied": "Copié",
+    "tempPwTooShort": "Le mot de passe doit contenir au moins 8 caractères."
   }
 }

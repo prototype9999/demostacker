@@ -533,7 +533,28 @@
     "companyCodePlaceholder": "Enter your company code",
     "invalidCode": "Invalid company code. Please check with your administrator.",
     "seatsFull": "This workspace has reached its license limit. Contact your administrator.",
-    "accountDisabled": "Your account has been disabled. Contact your organization admin."
+    "accountDisabled": "Your account has been disabled. Contact your organization admin.",
+    "forgotPassword": "Forgot password?",
+    "resetTitle": "Reset password",
+    "resetSubtitle": "Enter your email and we'll send you a reset link.",
+    "resetSend": "Send reset link",
+    "resetSending": "Sending…",
+    "resetSent": "If an account exists for that email, a reset link is on its way.",
+    "backToSignIn": "Back to sign in"
+  },
+  "reset": {
+    "title": "Set a new password",
+    "subtitle": "Choose a new password for your account.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "submit": "Update password",
+    "submitting": "Updating…",
+    "success": "Password updated. Redirecting…",
+    "mismatch": "Passwords don't match.",
+    "tooShort": "Password must be at least 8 characters.",
+    "verifying": "Verifying your reset link…",
+    "invalidLink": "This reset link is invalid or has expired. Please request a new one.",
+    "requestNew": "Request a new link"
   },
   "admin": {
     "title": "DemoStacker Admin",
@@ -1147,6 +1168,19 @@
     "usageByMemberDesc": "Demos delivered and engagement over the last 30 days.",
     "colDemos": "Demos",
     "colAvgTime": "Avg. time",
-    "colEngagement": "Engagement"
+    "colEngagement": "Engagement",
+    "sendReset": "Send password reset",
+    "sendResetConfirm": "Send a password reset email to {{name}}?",
+    "resetSentToast": "Password reset email sent.",
+    "setTempPassword": "Set temporary password",
+    "tempPwTitle": "Set temporary password",
+    "tempPwSubtitle": "Set a temporary password for {{name}} and share it securely. Ask them to change it after signing in.",
+    "tempPwLabel": "Temporary password",
+    "tempPwGenerate": "Generate",
+    "tempPwSet": "Set password",
+    "tempPwSuccess": "Temporary password set.",
+    "tempPwCopy": "Copy",
+    "tempPwCopied": "Copied",
+    "tempPwTooShort": "Password must be at least 8 characters."
   }
 }

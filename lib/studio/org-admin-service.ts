@@ -47,3 +47,26 @@ export async function inviteUser(
   })
   if (error) throw error
 }
+
+/** Send a member Supabase's built-in password-reset email (edge fn re-scopes to org). */
+export async function sendPasswordReset(
+  client: SupabaseClient,
+  userId: string,
+): Promise<void> {
+  const { error } = await client.functions.invoke('invite-user', {
+    body: { action: 'sendPasswordReset', userId },
+  })
+  if (error) throw error
+}
+
+/** Set a member's password directly (service-role edge fn). Admin relays it out-of-band. */
+export async function setTempPassword(
+  client: SupabaseClient,
+  userId: string,
+  password: string,
+): Promise<void> {
+  const { error } = await client.functions.invoke('invite-user', {
+    body: { action: 'setTempPassword', userId, password },
+  })
+  if (error) throw error
+}
