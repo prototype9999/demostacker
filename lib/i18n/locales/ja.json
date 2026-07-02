@@ -735,7 +735,6 @@
     "back": "戻る",
     "title": "ユーザープロフィール",
     "subtitle": "ID、写真、セキュリティを管理します。",
-    "role": "デモエンジニア",
     "roleLabel": "役割",
     "workspace": "ワークスペース",
     "workspaceSub": "あなたが代表して紹介する組織です。",
