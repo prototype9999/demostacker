@@ -32,6 +32,15 @@ export default function RootLayout({
             __html: `(function(){var t=localStorage.getItem('demostacker_theme');if(t!=='dark')document.documentElement.classList.add('light');var l=localStorage.getItem('demostacker_language');if(l)document.documentElement.lang=l;})()`,
           }}
         />
+        <script
+          dangerouslySetInnerHTML={{
+            // Password-recovery links fall back to the Site URL (root) when /reset/
+            // isn't in Supabase's redirect allow-list. Forward them to /reset/ before
+            // any JS loads, carrying the token hash, so the /reset page can complete
+            // the flow. No-op on every normal page load.
+            __html: `(function(){try{var h=location.hash;if(h&&h.indexOf('type=recovery')!==-1&&location.pathname.replace(/\\/$/,'')!=='/reset'){location.replace('/reset/'+h);}}catch(e){}})()`,
+          }}
+        />
       </head>
       <body className="min-h-screen font-sans">
         {children}
