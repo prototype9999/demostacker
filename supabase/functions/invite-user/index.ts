@@ -20,11 +20,12 @@ const corsHeaders = {
 }
 
 interface RequestPayload {
-  action: 'invite' | 'setDisabled'
+  action: 'invite' | 'setDisabled' | 'sendPasswordReset' | 'setTempPassword'
   email?: string
   fullName?: string | null
   userId?: string
   disabled?: boolean
+  password?: string
 }
 
 // Effectively-forever ban; Supabase needs a finite duration string, so use ~100 years.
@@ -118,6 +119,48 @@ serve(async (req) => {
       if (flagErr) {
         console.error('profile disabled update error', flagErr)
         return json({ error: 'Update failed' }, 400)
+      }
+      return json({ success: true })
+    }
+
+    // Both password actions target a member of the caller's org; resolve + authorize
+    // the target the same way setDisabled does before touching their auth account.
+    if (payload.action === 'sendPasswordReset' || payload.action === 'setTempPassword') {
+      const userId = payload.userId
+      if (!userId) return json({ error: 'userId is required' }, 400)
+
+      const { data: target } = await service
+        .from('profiles')
+        .select('organization_id, is_superadmin, email')
+        .eq('id', userId)
+        .single()
+      if (!target) return json({ error: 'Not found' }, 404)
+      if (target.is_superadmin) return json({ error: 'Forbidden' }, 403)
+      if (!isOwner && target.organization_id !== caller.organization_id) {
+        return json({ error: 'Forbidden' }, 403)
+      }
+
+      if (payload.action === 'sendPasswordReset') {
+        if (!target.email) return json({ error: 'User has no email' }, 400)
+        // resetPasswordForEmail (not generateLink) actually sends Supabase's built-in
+        // recovery email. Trailing slash matches the static export's canonical path.
+        const { error: resetErr } = await anonClient.auth.resetPasswordForEmail(target.email, {
+          redirectTo: `${SITE_URL.replace(/\/$/, '')}/reset/`,
+        })
+        if (resetErr) {
+          console.error('resetPasswordForEmail error', resetErr)
+          return json({ error: resetErr.message ?? 'Reset failed' }, 400)
+        }
+        return json({ success: true })
+      }
+
+      // setTempPassword — service-role password set. Never echo the password back.
+      const password = payload.password ?? ''
+      if (password.length < 8) return json({ error: 'Password too short' }, 400)
+      const { error: pwErr } = await service.auth.admin.updateUserById(userId, { password })
+      if (pwErr) {
+        console.error('updateUserById password error', pwErr)
+        return json({ error: pwErr.message ?? 'Update failed' }, 400)
       }
       return json({ success: true })
     }

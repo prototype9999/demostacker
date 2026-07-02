@@ -533,7 +533,28 @@
     "companyCodePlaceholder": "会社コードを入力してください",
     "invalidCode": "会社コードが無効です。管理者にご確認ください。",
     "seatsFull": "このワークスペースはライセンスの上限に達しました。管理者にお問い合わせください。",
-    "accountDisabled": "アカウントが無効化されています。組織の管理者にお問い合わせください。"
+    "accountDisabled": "アカウントが無効化されています。組織の管理者にお問い合わせください。",
+    "forgotPassword": "パスワードをお忘れですか？",
+    "resetTitle": "パスワードをリセット",
+    "resetSubtitle": "メールアドレスを入力すると、リセット用リンクをお送りします。",
+    "resetSend": "リンクを送信",
+    "resetSending": "送信中…",
+    "resetSent": "そのメールアドレスのアカウントが存在する場合、リセット用リンクを送信します。",
+    "backToSignIn": "サインインに戻る"
+  },
+  "reset": {
+    "title": "新しいパスワードを設定",
+    "subtitle": "アカウントの新しいパスワードを選択してください。",
+    "newPassword": "新しいパスワード",
+    "confirmPassword": "パスワードの確認",
+    "submit": "パスワードを更新",
+    "submitting": "更新中…",
+    "success": "パスワードを更新しました。リダイレクトします…",
+    "mismatch": "パスワードが一致しません。",
+    "tooShort": "パスワードは8文字以上で入力してください。",
+    "verifying": "リセットリンクを確認しています…",
+    "invalidLink": "このリンクは無効か有効期限が切れています。新しいリンクをリクエストしてください。",
+    "requestNew": "新しいリンクをリクエスト"
   },
   "admin": {
     "addFromDemos": "＋ デモから追加",
@@ -1147,6 +1168,19 @@
     "usageByMemberDesc": "過去 30 日間の配信デモとエンゲージメント。",
     "colDemos": "デモ",
     "colAvgTime": "平均時間",
-    "colEngagement": "エンゲージメント"
+    "colEngagement": "エンゲージメント",
+    "sendReset": "パスワードリセットを送信",
+    "sendResetConfirm": "{{name}} にパスワードリセットのメールを送信しますか？",
+    "resetSentToast": "パスワードリセットのメールを送信しました。",
+    "setTempPassword": "仮パスワードを設定",
+    "tempPwTitle": "仮パスワードを設定",
+    "tempPwSubtitle": "{{name}} の仮パスワードを設定し、安全に共有してください。サインイン後に変更するよう伝えてください。",
+    "tempPwLabel": "仮パスワード",
+    "tempPwGenerate": "生成",
+    "tempPwSet": "パスワードを設定",
+    "tempPwSuccess": "仮パスワードを設定しました。",
+    "tempPwCopy": "コピー",
+    "tempPwCopied": "コピーしました",
+    "tempPwTooShort": "パスワードは8文字以上で入力してください。"
   }
 }

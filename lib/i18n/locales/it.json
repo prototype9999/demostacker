@@ -533,7 +533,28 @@
     "companyCodePlaceholder": "Inserisci il codice della tua azienda",
     "invalidCode": "Codice azienda non valido. Verifica con il tuo amministratore.",
     "seatsFull": "Questo spazio di lavoro ha raggiunto il limite di licenze. Contatta il tuo amministratore.",
-    "accountDisabled": "Il tuo account è stato disattivato. Contatta l’amministratore della tua organizzazione."
+    "accountDisabled": "Il tuo account è stato disattivato. Contatta l’amministratore della tua organizzazione.",
+    "forgotPassword": "Password dimenticata?",
+    "resetTitle": "Reimposta la password",
+    "resetSubtitle": "Inserisci la tua email e ti invieremo un link per reimpostarla.",
+    "resetSend": "Invia il link",
+    "resetSending": "Invio…",
+    "resetSent": "Se esiste un account con quell'email, ti invieremo un link per reimpostarla.",
+    "backToSignIn": "Torna all'accesso"
+  },
+  "reset": {
+    "title": "Imposta una nuova password",
+    "subtitle": "Scegli una nuova password per il tuo account.",
+    "newPassword": "Nuova password",
+    "confirmPassword": "Conferma password",
+    "submit": "Aggiorna password",
+    "submitting": "Aggiornamento…",
+    "success": "Password aggiornata. Reindirizzamento…",
+    "mismatch": "Le password non coincidono.",
+    "tooShort": "La password deve contenere almeno 8 caratteri.",
+    "verifying": "Verifica del link…",
+    "invalidLink": "Questo link non è valido o è scaduto. Richiedine uno nuovo.",
+    "requestNew": "Richiedi un nuovo link"
   },
   "admin": {
     "addFromDemos": "+ Aggiungi dalle demo",
@@ -1147,6 +1168,19 @@
     "usageByMemberDesc": "Demo consegnate e coinvolgimento negli ultimi 30 giorni.",
     "colDemos": "Demo",
     "colAvgTime": "Tempo medio",
-    "colEngagement": "Coinvolgimento"
+    "colEngagement": "Coinvolgimento",
+    "sendReset": "Invia reimpostazione password",
+    "sendResetConfirm": "Inviare un'email di reimpostazione password a {{name}}?",
+    "resetSentToast": "Email di reimpostazione inviata.",
+    "setTempPassword": "Imposta password temporanea",
+    "tempPwTitle": "Imposta password temporanea",
+    "tempPwSubtitle": "Imposta una password temporanea per {{name}} e condividila in modo sicuro. Chiedile di cambiarla dopo l'accesso.",
+    "tempPwLabel": "Password temporanea",
+    "tempPwGenerate": "Genera",
+    "tempPwSet": "Imposta password",
+    "tempPwSuccess": "Password temporanea impostata.",
+    "tempPwCopy": "Copia",
+    "tempPwCopied": "Copiato",
+    "tempPwTooShort": "La password deve contenere almeno 8 caratteri."
   }
 }

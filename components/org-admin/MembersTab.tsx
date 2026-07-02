@@ -7,7 +7,8 @@ import Select from '@/components/ui/Select'
 import Menu from '@/components/ui/Menu'
 import Modal from '@/components/ui/Modal'
 import {
-  setUserRole, setUserDisabled, inviteUser, type OrgMemberFull,
+  setUserRole, setUserDisabled, inviteUser, sendPasswordReset, setTempPassword,
+  type OrgMemberFull,
 } from '@/lib/studio/org-admin-service'
 import type { ProfileRole } from '@/lib/org-types'
 import { Card, CardHead, StatusPill } from './ui'
@@ -15,6 +16,14 @@ import { Card, CardHead, StatusPill } from './ui'
 function initialsFrom(value: string): string {
   const parts = value.trim().split(/[\s@.]+/).filter(Boolean)
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || 'U'
+}
+
+// A strong, human-relayable temporary password (mixed case, digits, symbols).
+function generatePassword(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%*?'
+  const values = new Uint32Array(16)
+  crypto.getRandomValues(values)
+  return Array.from(values, (v) => alphabet[v % alphabet.length]).join('')
 }
 
 const PeopleIcon = (
@@ -40,6 +49,10 @@ export default function MembersTab({
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviting, setInviting] = useState(false)
+  const [tempPwUser, setTempPwUser] = useState<OrgMemberFull | null>(null)
+  const [tempPwValue, setTempPwValue] = useState('')
+  const [tempPwSetting, setTempPwSetting] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   const roleOptions = [
     { value: 'viewer', label: t('orgManage.roleViewer') },
@@ -100,6 +113,53 @@ export default function MembersTab({
       flash(err instanceof Error ? err.message : t('orgManage.inviteError'))
     } finally {
       setInviting(false)
+    }
+  }
+
+  const handleSendReset = async (user: OrgMemberFull) => {
+    if (!supabase) return
+    const name = user.full_name || user.email
+    if (!confirm(t('orgManage.sendResetConfirm', { name }))) return
+    try {
+      await sendPasswordReset(supabase, user.id)
+      flash(t('orgManage.resetSentToast'))
+    } catch (err) {
+      flash(err instanceof Error ? err.message : 'Error')
+    }
+  }
+
+  const openTempPw = (user: OrgMemberFull) => {
+    setTempPwUser(user)
+    setTempPwValue(generatePassword())
+    setCopied(false)
+  }
+
+  const closeTempPw = () => {
+    setTempPwUser(null)
+    setTempPwValue('')
+    setCopied(false)
+  }
+
+  const copyTempPw = async () => {
+    try {
+      await navigator.clipboard.writeText(tempPwValue)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch { /* clipboard unavailable — admin can select manually */ }
+  }
+
+  const handleSetTempPw = async () => {
+    if (!supabase || !tempPwUser) return
+    if (tempPwValue.length < 8) { flash(t('orgManage.tempPwTooShort')); return }
+    setTempPwSetting(true)
+    try {
+      await setTempPassword(supabase, tempPwUser.id, tempPwValue)
+      flash(t('orgManage.tempPwSuccess'))
+      closeTempPw()
+    } catch (err) {
+      flash(err instanceof Error ? err.message : 'Error')
+    } finally {
+      setTempPwSetting(false)
     }
   }
 
@@ -183,12 +243,24 @@ export default function MembersTab({
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
                     </button>
                   }
-                  items={[{
-                    label: m.disabled ? t('orgManage.enableUser') : t('orgManage.disableUser'),
-                    danger: !m.disabled,
-                    disabled: isSelf,
-                    onSelect: () => handleToggleDisabled(m),
-                  }]}
+                  items={[
+                    {
+                      label: t('orgManage.sendReset'),
+                      disabled: isSelf,
+                      onSelect: () => handleSendReset(m),
+                    },
+                    {
+                      label: t('orgManage.setTempPassword'),
+                      disabled: isSelf,
+                      onSelect: () => openTempPw(m),
+                    },
+                    {
+                      label: m.disabled ? t('orgManage.enableUser') : t('orgManage.disableUser'),
+                      danger: !m.disabled,
+                      disabled: isSelf,
+                      onSelect: () => handleToggleDisabled(m),
+                    },
+                  ]}
                 />
               </div>
             </div>
@@ -218,6 +290,42 @@ export default function MembersTab({
             </button>
             <button className="btn btn-primary btn-sm" type="button" onClick={handleInvite} disabled={inviting || !inviteEmail.trim()}>
               {t('orgManage.inviteSend')}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={!!tempPwUser}
+        onClose={closeTempPw}
+        title={t('orgManage.tempPwTitle')}
+        subtitle={tempPwUser ? t('orgManage.tempPwSubtitle', { name: tempPwUser.full_name || tempPwUser.email }) : undefined}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-dim)' }}>{t('orgManage.tempPwLabel')}</label>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input
+              className="input"
+              type="text"
+              value={tempPwValue}
+              onChange={(e) => { setTempPwValue(e.target.value); setCopied(false) }}
+              autoFocus
+              spellCheck={false}
+              style={{ flex: 1, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}
+            />
+            <button className="btn btn-ghost btn-sm" type="button" onClick={() => { setTempPwValue(generatePassword()); setCopied(false) }}>
+              {t('orgManage.tempPwGenerate')}
+            </button>
+            <button className="btn btn-ghost btn-sm" type="button" onClick={copyTempPw}>
+              {copied ? t('orgManage.tempPwCopied') : t('orgManage.tempPwCopy')}
+            </button>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            <button className="btn btn-ghost btn-sm" type="button" onClick={closeTempPw}>
+              {t('orgManage.inviteCancel')}
+            </button>
+            <button className="btn btn-primary btn-sm" type="button" onClick={handleSetTempPw} disabled={tempPwSetting || tempPwValue.length < 8}>
+              {t('orgManage.tempPwSet')}
             </button>
           </div>
         </div>

@@ -21,7 +21,7 @@ function LoginForm() {
   const redirect = safeRedirect(searchParams.get('redirect'))
   const { t } = useTranslation()
 
-  const [mode, setMode] = useState<'signin' | 'signup'>(
+  const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>(
     searchParams.get('mode') === 'signup' ? 'signup' : 'signin'
   )
   const [email, setEmail] = useState('')
@@ -43,6 +43,17 @@ function LoginForm() {
       setLoading(true)
       try {
         if (!supabase) throw new Error('Auth service not configured. Add Supabase environment variables to Vercel.')
+        if (mode === 'reset') {
+          // Trailing slash matches the static export's canonical path so the
+          // token-bearing URL hash lands on /reset/ with no redirect hops.
+          const { error } = await supabase.auth.resetPasswordForEmail(email, {
+            redirectTo: `${window.location.origin}/reset/`,
+          })
+          if (error) throw error
+          // Generic message on purpose — never confirm whether the email exists.
+          setSuccess(t('login.resetSent'))
+          return
+        }
         if (mode === 'signup') {
           // A valid company code is required to join a workspace. Pre-check it so we
           // can show a friendly error; the DB trigger remains the authoritative gate.
@@ -139,10 +150,10 @@ function LoginForm() {
           </Link>
 
           <h1 style={{ fontSize: 26, fontWeight: 800, color: NAVY, margin: '0 0 6px', letterSpacing: '-0.5px' }}>
-            {mode === 'signin' ? 'Welcome back' : 'Create account'}
+            {mode === 'signin' ? 'Welcome back' : mode === 'signup' ? 'Create account' : t('login.resetTitle')}
           </h1>
           <p style={{ fontSize: 14, color: 'rgba(22,36,71,0.5)', margin: '0 0 40px' }}>
-            {mode === 'signin' ? 'Sign in to access your demo hub.' : 'Set up your DemoStacker account.'}
+            {mode === 'signin' ? 'Sign in to access your demo hub.' : mode === 'signup' ? 'Set up your DemoStacker account.' : t('login.resetSubtitle')}
           </p>
 
           <form onSubmit={handleSubmit}>
@@ -160,20 +171,38 @@ function LoginForm() {
               />
             </div>
 
-            <div style={{ marginBottom: mode === 'signup' ? 28 : 36 }}>
-              <label style={labelStyle}>Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                placeholder="••••••••"
-                minLength={6}
-                style={inputStyle}
-                onFocus={e => { e.currentTarget.style.borderBottomColor = ORANGE }}
-                onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
-              />
-            </div>
+            {mode !== 'reset' && (
+              <div style={{ marginBottom: mode === 'signup' ? 28 : 12 }}>
+                <label style={labelStyle}>Password</label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  required
+                  placeholder="••••••••"
+                  minLength={6}
+                  style={inputStyle}
+                  onFocus={e => { e.currentTarget.style.borderBottomColor = ORANGE }}
+                  onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
+                />
+              </div>
+            )}
+
+            {mode === 'signin' && (
+              <div style={{ marginBottom: 36, textAlign: 'right' }}>
+                <button
+                  type="button"
+                  onClick={() => { setMode('reset'); setError(null); setSuccess(null) }}
+                  style={{
+                    background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                    fontSize: 12.5, fontWeight: 600, color: ORANGE,
+                    fontFamily: 'Inter, system-ui, sans-serif',
+                  }}
+                >
+                  {t('login.forgotPassword')}
+                </button>
+              </div>
+            )}
 
             {mode === 'signup' && (
               <>
@@ -240,41 +269,72 @@ function LoginForm() {
             )}
 
             {/* Action buttons */}
-            <div style={{ display: 'flex', gap: 12 }}>
-              <button
-                type={mode === 'signin' ? 'submit' : 'button'}
-                onClick={mode === 'signup' ? switchMode : undefined}
-                disabled={loading && mode === 'signin'}
-                style={{
-                  flex: 1, padding: '13px 0', borderRadius: 8,
-                  fontWeight: 700, fontSize: 13, letterSpacing: '0.06em',
-                  textTransform: 'uppercase', cursor: 'pointer', transition: 'opacity 0.15s',
-                  background: mode === 'signin' ? ORANGE : 'transparent',
-                  color: mode === 'signin' ? '#fff' : NAVY,
-                  border: mode === 'signin' ? '1.5px solid transparent' : `1.5px solid rgba(22,36,71,0.25)`,
-                  opacity: loading && mode === 'signin' ? 0.6 : 1,
-                } as React.CSSProperties}
-              >
-                {loading && mode === 'signin' ? 'Signing in…' : 'Sign In'}
-              </button>
+            {mode === 'reset' ? (
+              <>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  style={{
+                    width: '100%', padding: '13px 0', borderRadius: 8,
+                    fontWeight: 700, fontSize: 13, letterSpacing: '0.06em',
+                    textTransform: 'uppercase', cursor: 'pointer', transition: 'opacity 0.15s',
+                    background: ORANGE, color: '#fff', border: '1.5px solid transparent',
+                    opacity: loading ? 0.6 : 1,
+                  } as React.CSSProperties}
+                >
+                  {loading ? t('login.resetSending') : t('login.resetSend')}
+                </button>
+                <div style={{ marginTop: 18, textAlign: 'center' }}>
+                  <button
+                    type="button"
+                    onClick={() => { setMode('signin'); setError(null); setSuccess(null) }}
+                    style={{
+                      background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                      fontSize: 13, fontWeight: 600, color: NAVY,
+                      fontFamily: 'Inter, system-ui, sans-serif',
+                    }}
+                  >
+                    {t('login.backToSignIn')}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div style={{ display: 'flex', gap: 12 }}>
+                <button
+                  type={mode === 'signin' ? 'submit' : 'button'}
+                  onClick={mode === 'signup' ? switchMode : undefined}
+                  disabled={loading && mode === 'signin'}
+                  style={{
+                    flex: 1, padding: '13px 0', borderRadius: 8,
+                    fontWeight: 700, fontSize: 13, letterSpacing: '0.06em',
+                    textTransform: 'uppercase', cursor: 'pointer', transition: 'opacity 0.15s',
+                    background: mode === 'signin' ? ORANGE : 'transparent',
+                    color: mode === 'signin' ? '#fff' : NAVY,
+                    border: mode === 'signin' ? '1.5px solid transparent' : `1.5px solid rgba(22,36,71,0.25)`,
+                    opacity: loading && mode === 'signin' ? 0.6 : 1,
+                  } as React.CSSProperties}
+                >
+                  {loading && mode === 'signin' ? 'Signing in…' : 'Sign In'}
+                </button>
 
-              <button
-                type={mode === 'signup' ? 'submit' : 'button'}
-                onClick={mode === 'signin' ? switchMode : undefined}
-                disabled={loading && mode === 'signup'}
-                style={{
-                  flex: 1, padding: '13px 0', borderRadius: 8,
-                  fontWeight: 700, fontSize: 13, letterSpacing: '0.06em',
-                  textTransform: 'uppercase', cursor: 'pointer', transition: 'opacity 0.15s',
-                  background: mode === 'signup' ? ORANGE : 'transparent',
-                  color: mode === 'signup' ? '#fff' : NAVY,
-                  border: mode === 'signup' ? '1.5px solid transparent' : `1.5px solid rgba(22,36,71,0.25)`,
-                  opacity: loading && mode === 'signup' ? 0.6 : 1,
-                } as React.CSSProperties}
-              >
-                {loading && mode === 'signup' ? 'Creating…' : 'Create Account'}
-              </button>
-            </div>
+                <button
+                  type={mode === 'signup' ? 'submit' : 'button'}
+                  onClick={mode === 'signin' ? switchMode : undefined}
+                  disabled={loading && mode === 'signup'}
+                  style={{
+                    flex: 1, padding: '13px 0', borderRadius: 8,
+                    fontWeight: 700, fontSize: 13, letterSpacing: '0.06em',
+                    textTransform: 'uppercase', cursor: 'pointer', transition: 'opacity 0.15s',
+                    background: mode === 'signup' ? ORANGE : 'transparent',
+                    color: mode === 'signup' ? '#fff' : NAVY,
+                    border: mode === 'signup' ? '1.5px solid transparent' : `1.5px solid rgba(22,36,71,0.25)`,
+                    opacity: loading && mode === 'signup' ? 0.6 : 1,
+                  } as React.CSSProperties}
+                >
+                  {loading && mode === 'signup' ? 'Creating…' : 'Create Account'}
+                </button>
+              </div>
+            )}
           </form>
         </div>
       </div>
