@@ -13,9 +13,10 @@ import MediaUploader from './MediaUploader'
 import FrameExtractor from './FrameExtractor'
 import type { Demo, DemoStep, DemoAsset, DraftFrame } from '@/lib/studio/types'
 
-// Placeholder Chrome Web Store listing — replaced once the capture extension is
-// published (unlisted first). Mirrors the constant in the New Demo page.
-const EXTENSION_STORE_URL = 'https://chrome.google.com/webstore'
+// Chrome Web Store listing for the DemoStacker capture extension.
+// Mirrors the constant in the New Demo page.
+const EXTENSION_STORE_URL =
+  'https://chromewebstore.google.com/detail/demostacker/bljibpedoicepdpnenkmnhpffpffmjmj'
 
 /**
  * In-editor capture landing. Capture now happens inside the editor (the New Demo

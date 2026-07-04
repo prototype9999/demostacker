@@ -10,9 +10,9 @@ import { createDemo, errorMessage } from '@/lib/studio/demo-service'
 import { Icons } from '@/components/studio/content/icons'
 import type { DemoType } from '@/lib/studio/types'
 
-// Placeholder Chrome Web Store listing — replaced once the capture extension is
-// published (unlisted first).
-const EXTENSION_STORE_URL = 'https://chrome.google.com/webstore'
+// Chrome Web Store listing for the DemoStacker capture extension.
+const EXTENSION_STORE_URL =
+  'https://chromewebstore.google.com/detail/demostacker/bljibpedoicepdpnenkmnhpffpffmjmj'
 
 type IconKey = keyof typeof Icons
 
