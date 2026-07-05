@@ -1,0 +1,150 @@
+import type { DemoEvent, Video } from '@/lib/types'
+
+// Data model for the Content Hub feature. Mirrors the `hubs` table
+// (20260705000001_content_hubs.sql). A hub packages content for buyers in one
+// of two layouts — a guided 'stack' (optionally Booth-mode kiosk) or a branded
+// 'collection' landing page. Content/brand/page are JSONB documents, following
+// the app's whole-blob autosave pattern (user_configs, shares.stack_snapshot).
+
+export type HubLayout = 'stack' | 'collection'
+export type HubStatus = 'draft' | 'live'
+export type HubTemplate = 'eval' | 'event' | 'exec' | 'onboarding'
+export type HubPaletteKey = 'indigo' | 'emerald' | 'rose' | 'amber' | 'custom'
+
+/** A content item inside a hub. Extends the booth player's Video shape so a
+ *  stack hub converts losslessly to a DemoEvent for /hub playback. */
+export interface HubItem extends Video {
+  /** Short blurb shown on collection cards. */
+  description?: string
+  /** Where the item came from (drives picker "Added" state + icons). */
+  source?: 'demo' | 'library' | 'external' | 'upload'
+  /** Set when source === 'demo' — the Studio demo embedded via its share URL. */
+  demo_id?: string
+  /** Display label like "3:12" or "8 pages" (from the picker; cosmetic). */
+  meta?: string
+  /** Optional thumbnail/cover for collection cards & player rails. */
+  thumbnail_url?: string
+}
+
+/** Topics keep the `videos` key on purpose — DemoEvent compatibility. */
+export interface HubTopic {
+  id: string
+  name: string
+  videos: HubItem[]
+}
+
+export interface HubContent {
+  topics: HubTopic[]
+}
+
+export interface HubBrand {
+  palette?: HubPaletteKey
+  /** Accent hex when palette === 'custom'. */
+  custom_hex?: string
+  logo_url?: string | null
+  logo_name?: string | null
+  /** Customer/brand display name on the buyer-facing pages (defaults to hub name). */
+  brand_name?: string | null
+  typeface?: string | null
+  /** Collection page options (both default true). */
+  show_powered_by?: boolean
+  show_stats?: boolean
+}
+
+/** Whole-element formatting for an inline-edited text slot. */
+export interface HubTextOverride {
+  text?: string
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  /** Font-size steps, clamped to [-3, +3]; applied as calc(1em * (1 + .08*d)). */
+  sizeDelta?: number
+  /** CTA slots only — where the button points. */
+  href?: string
+}
+
+export interface HubStat {
+  value: string
+  label: string
+}
+
+export interface HubPage {
+  /** Keyed by slot id, e.g. 'hero.h1', 'closing.cta', 'item.<itemId>.title'. */
+  overrides?: Record<string, HubTextOverride>
+  /** Stats band values; defaults come from the template copy. */
+  stats?: HubStat[]
+}
+
+export interface Hub {
+  id: string
+  user_id: string
+  organization_id: string | null
+  name: string
+  layout: HubLayout
+  booth_enabled: boolean
+  status: HubStatus
+  archived_at: string | null
+  template: HubTemplate
+  content: HubContent
+  brand: HubBrand
+  page: HubPage
+  legacy_event_id: string | null
+  created_at: string
+  updated_at: string
+}
+
+/** The frozen, viewer-safe payload stored in shares.hub_snapshot. */
+export type HubSnapshot = Pick<
+  Hub,
+  'name' | 'layout' | 'booth_enabled' | 'template' | 'content' | 'brand' | 'page'
+>
+
+export function toHubSnapshot(hub: Hub): HubSnapshot {
+  return {
+    name: hub.name,
+    layout: hub.layout,
+    booth_enabled: hub.booth_enabled,
+    template: hub.template,
+    content: hub.content,
+    brand: hub.brand,
+    page: hub.page,
+  }
+}
+
+/**
+ * Convert a hub to the booth player's DemoEvent shape. Imported hubs keep their
+ * original event id so "Open booth" updates the legacy event in place; hubs
+ * born in Content Hub get a stable derived id.
+ */
+export function toDemoEvent(hub: Hub): DemoEvent {
+  return {
+    id: hub.legacy_event_id ?? `hub-${hub.id.slice(0, 8)}`,
+    name: hub.name,
+    topics: (hub.content?.topics ?? []).map((t) => ({
+      id: t.id,
+      name: t.name,
+      videos: (t.videos ?? []).map((v) => ({
+        id: v.id,
+        title: v.title,
+        url: v.url,
+        content_type: v.content_type,
+        loop: v.loop,
+      })),
+    })),
+  }
+}
+
+export function flattenItems(content: HubContent | null | undefined): HubItem[] {
+  return (content?.topics ?? []).flatMap((t) => t.videos ?? [])
+}
+
+export function hubItemCount(hub: Pick<Hub, 'content'>): number {
+  return flattenItems(hub.content).length
+}
+
+/** Items that point at an external URL (links) — the list rows' "links" count. */
+export function hubLinkCount(hub: Pick<Hub, 'content'>): number {
+  return flattenItems(hub.content).filter(
+    (v) => v.content_type === 'embed' || v.source === 'external' || v.source === 'demo',
+  ).length
+}

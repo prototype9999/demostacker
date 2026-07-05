@@ -1,10 +1,12 @@
 import type { DemoEvent } from '@/lib/types'
 import type { BrandSnapshot } from './brand-types'
+import type { HubSnapshot } from './hub-types'
 
 // Data model for the Sharing & Analytics feature. Mirrors the `shares`,
-// `share_recipients` and `share_events` tables (20260613000001_create_shares.sql).
+// `share_recipients` and `share_events` tables (20260613000001_create_shares.sql;
+// 'hub' target added by 20260705000001_content_hubs.sql).
 
-export type ShareTargetKind = 'demo' | 'stack'
+export type ShareTargetKind = 'demo' | 'stack' | 'hub'
 export type ShareAudience = 'public' | 'invite'
 export type ShareStatus = 'active' | 'revoked'
 
@@ -15,6 +17,10 @@ export interface Share {
   demo_id?: string | null
   /** A frozen DemoEvent for stack shares (null for demo shares). */
   stack_snapshot?: DemoEvent | null
+  /** The hub row a hub share points at (live ref for matching/analytics). */
+  hub_id?: string | null
+  /** A frozen HubSnapshot for hub shares. */
+  hub_snapshot?: HubSnapshot | null
   target_kind: ShareTargetKind
   audience: ShareAudience
   title: string
@@ -46,7 +52,7 @@ export interface ShareRecipient {
   last_opened_at?: string | null
 }
 
-export type ShareEventType = 'open' | 'step_view' | 'complete' | 'return'
+export type ShareEventType = 'open' | 'step_view' | 'complete' | 'return' | 'lead_capture'
 
 /** A single tracking event emitted by the recipient player. */
 export interface ShareEvent {

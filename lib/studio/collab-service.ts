@@ -9,7 +9,7 @@ import type { Demo } from './types'
 // demo-service.ts / share-service.ts — reads resolve to safe empties, while
 // user-triggered writes surface errors so the UI can show them.
 
-export type CollabTargetKind = 'demo' | 'stack' | 'brand'
+export type CollabTargetKind = 'demo' | 'stack' | 'brand' | 'hub'
 
 export interface OrgMember {
   id: string
@@ -26,6 +26,10 @@ export interface CollabShare {
   demo_id: string | null
   stack_snapshot: DemoEvent | null
   brand_profile_id: string | null
+  /** Content Hub target (live ref — RLS lets the recipient read the hub row). */
+  hub_id?: string | null
+  /** Stored access level for hub shares ('view' | 'edit'). */
+  role?: 'view' | 'edit'
   title: string
   message: string | null
   /** 'user' = individual share (recipient_id set); 'org' = org-wide broadcast. */
@@ -68,6 +72,10 @@ export interface CreateCollabInput {
   stack?: DemoEvent
   /** Required when targetKind === 'brand'. */
   brandProfileId?: string
+  /** Required when targetKind === 'hub'. */
+  hubId?: string
+  /** Access level stored on hub shares (default 'view'). */
+  role?: 'view' | 'edit'
 }
 
 /**
@@ -93,7 +101,10 @@ export async function createCollabShare(
   }
   if (input.targetKind === 'demo') base.demo_id = input.demoId
   else if (input.targetKind === 'stack') base.stack_snapshot = input.stack
-  else base.brand_profile_id = input.brandProfileId
+  else if (input.targetKind === 'hub') {
+    base.hub_id = input.hubId
+    base.role = input.role ?? 'view'
+  } else base.brand_profile_id = input.brandProfileId
 
   const rows = recipients.map((recipient_id) => ({ ...base, recipient_id }))
   const { data, error } = await client.from('collab_shares').insert(rows).select('id')
@@ -190,10 +201,10 @@ export async function listSharedWithMe(
   let rows = (data ?? []) as CollabShare[]
   // My own org-wide demos already live under "My Demos" — don't echo them here.
   rows = rows.filter((r) => r.sharer_id !== user.id)
-  // A demo could be both org-wide and shared to me individually — keep one card.
+  // A target could be both org-wide and shared to me individually — keep one card.
   const seen = new Set<string>()
   rows = rows.filter((r) => {
-    const key = r.demo_id ?? r.id
+    const key = r.demo_id ?? r.hub_id ?? r.id
     if (seen.has(key)) return false
     seen.add(key)
     return true

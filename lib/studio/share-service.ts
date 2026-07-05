@@ -1,6 +1,7 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import type { DemoEvent } from '@/lib/types'
 import type { DemoWithSteps } from './types'
+import type { HubSnapshot } from './hub-types'
 import { type BrandProfile, toBrandSnapshot } from './brand-types'
 import {
   type Share,
@@ -35,6 +36,10 @@ interface CreateShareInput {
   demoId?: string
   /** Required when targetKind === 'stack' — the resolved DemoEvent to snapshot. */
   stack?: DemoEvent
+  /** Required when targetKind === 'hub' — the hub row id (live ref). */
+  hubId?: string
+  /** Required when targetKind === 'hub' — the frozen HubSnapshot. */
+  hubSnapshot?: HubSnapshot
   /** Optional brand profile to freeze into the share for a personalized landing page. */
   brand?: BrandProfile | null
   /** Optional readable custom link. */
@@ -68,7 +73,10 @@ export async function createShare(
     title: input.title || 'Untitled share',
   }
   if (input.targetKind === 'demo') row.demo_id = input.demoId
-  else row.stack_snapshot = input.stack
+  else if (input.targetKind === 'hub') {
+    row.hub_id = input.hubId
+    row.hub_snapshot = input.hubSnapshot
+  } else row.stack_snapshot = input.stack
   if (input.brand) {
     row.brand_profile_id = input.brand.id
     row.brand_snapshot = toBrandSnapshot(input.brand)
@@ -126,7 +134,10 @@ export async function updateShareSettings(
 export async function findPublicShare(
   client: SupabaseClient,
   user: User,
-  target: { kind: 'demo'; demoId: string } | { kind: 'stack'; stackId: string },
+  target:
+    | { kind: 'demo'; demoId: string }
+    | { kind: 'stack'; stackId: string }
+    | { kind: 'hub'; hubId: string },
 ): Promise<Share | null> {
   const all = await listShares(client, user)
   return (
@@ -137,7 +148,9 @@ export async function findPublicShare(
         s.target_kind === target.kind &&
         (target.kind === 'demo'
           ? s.demo_id === target.demoId
-          : s.stack_snapshot?.id === target.stackId),
+          : target.kind === 'hub'
+            ? s.hub_id === target.hubId
+            : s.stack_snapshot?.id === target.stackId),
     ) ?? null
   )
 }
@@ -151,6 +164,19 @@ export async function updateShareSnapshot(
   const { error } = await client
     .from('shares')
     .update({ stack_snapshot: stack, updated_at: new Date().toISOString() })
+    .eq('id', id)
+  if (error) throw error
+}
+
+/** Re-freeze a hub share so the public link reflects the latest edits. */
+export async function updateHubShareSnapshot(
+  client: SupabaseClient,
+  id: string,
+  snapshot: HubSnapshot,
+): Promise<void> {
+  const { error } = await client
+    .from('shares')
+    .update({ hub_snapshot: snapshot, updated_at: new Date().toISOString() })
     .eq('id', id)
   if (error) throw error
 }
@@ -234,6 +260,7 @@ export async function getShareByToken(
     audience: row.audience,
     demo_id: row.demo_id ?? null,
     stack_snapshot: row.stack_snapshot ?? null,
+    hub_snapshot: row.hub_snapshot ?? null,
     brand_snapshot: row.brand_snapshot ?? null,
     slug: row.slug ?? null,
     require_email: row.require_email ?? false,
