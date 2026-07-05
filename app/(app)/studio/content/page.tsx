@@ -76,6 +76,9 @@ function ContentHubInner() {
   } | null>(null)
   const [usbHub, setUsbHub] = useState<Hub | null>(null)
   const [toastMsg, setToastMsg] = useState('')
+  // Which event the booth player currently shows (user_configs.activeEventId) —
+  // the single "live on the booth" pointer surfaced on the hub tiles.
+  const [boothEventId, setBoothEventId] = useState<string | null>(null)
   const importedRef = useRef(false)
 
   const toast = useCallback((msg: string) => {
@@ -124,18 +127,19 @@ function ContentHubInner() {
     ;(async () => {
       try {
         let hubs = await listOwnHubs(supabase, user)
-        if (!importedRef.current) {
-          importedRef.current = true
-          try {
-            const config = await loadConfig(supabase, user)
+        try {
+          const config = await loadConfig(supabase, user)
+          if (!cancelled) setBoothEventId(config.activeEventId || null)
+          if (!importedRef.current) {
+            importedRef.current = true
             const imported = await importLegacyStacks(supabase, user, config, hubs)
             if (imported.length > 0) {
               hubs = [...imported, ...hubs]
               toast(t('contentHub.import.importedToast', { count: imported.length }))
             }
-          } catch {
-            // import is best-effort; the list still renders
           }
+        } catch {
+          // booth pointer / import are best-effort; the list still renders
         }
         if (cancelled) return
         setOwnHubs(hubs)
@@ -226,11 +230,26 @@ function ContentHubInner() {
       const tabWin = window.open('about:blank', '_blank')
       try {
         await syncHubToBoothConfig(supabase, user, hub)
+        setBoothEventId(toDemoEvent(hub).id)
         const url = boothUrl(window.location.origin, toDemoEvent(hub))
         if (tabWin) tabWin.location.href = url
         else window.open(url, '_blank', 'noopener')
       } catch {
         tabWin?.close()
+        toast(t('contentHub.list.boothError'))
+      }
+    },
+    [user, toast, t],
+  )
+
+  /** Make this hub THE stack the booth shows (only one is active at a time). */
+  const setLiveOnBooth = useCallback(
+    async (hub: Hub) => {
+      try {
+        await syncHubToBoothConfig(supabase, user, hub)
+        setBoothEventId(toDemoEvent(hub).id)
+        toast(t('contentHub.list.onBoothToast', { name: hub.name }))
+      } catch {
         toast(t('contentHub.list.boothError'))
       }
     },
@@ -281,9 +300,11 @@ function ContentHubInner() {
       const hub = row.hub
       const mine = ownsHub(hub)
       const archived = !!hub.archived_at
+      const onBooth = toDemoEvent(hub).id === boothEventId
       const menuItems: MenuItem[] = []
       if (mine && !archived) {
         menuItems.push({ label: t('contentHub.list.kebabDuplicate'), onSelect: () => duplicate(hub) })
+        if (hub.booth_enabled && !onBooth) menuItems.push({ label: t('contentHub.list.kebabSetBooth'), onSelect: () => setLiveOnBooth(hub) })
         if (hub.booth_enabled) menuItems.push({ label: t('contentHub.list.kebabOpenBooth'), onSelect: () => openBooth(hub) })
         if (hub.layout === 'stack') menuItems.push({ label: t('contentHub.list.kebabUsb'), onSelect: () => setUsbHub(hub) })
         menuItems.push({ label: t('contentHub.list.kebabArchive'), onSelect: () => archive(hub, true) })
@@ -303,7 +324,7 @@ function ContentHubInner() {
         menuItems,
       }
     },
-    [ownsHub, t, duplicate, openBooth, archive, remove, goto, openShare, togglePublish],
+    [ownsHub, t, duplicate, openBooth, setLiveOnBooth, boothEventId, archive, remove, goto, openShare, togglePublish],
   )
 
   const onCreateContinue = useCallback(
@@ -385,7 +406,7 @@ function ContentHubInner() {
     const archived = ownHubs.filter((h) => !!h.archived_at)
     const rows: HubRow[] =
       tab === 'my'
-        ? active.map((hub) => ({ hub, ownerName: ownerName(hub) }))
+        ? active.map((hub) => ({ hub, ownerName: ownerName(hub), onBooth: toDemoEvent(hub).id === boothEventId }))
         : tab === 'team'
           ? orgHubs.map((hub) => ({ hub, ownerName: ownerName(hub), readOnly: true }))
           : tab === 'shared'
@@ -419,7 +440,14 @@ function ContentHubInner() {
           onSent={(count) => toast(t('contentHub.share.sentToast', { count }))}
         />
       )}
-      {usbHub && user && <UsbBundleModal hub={usbHub} user={user} onClose={() => setUsbHub(null)} />}
+      {usbHub && user && (
+        <UsbBundleModal
+          hub={usbHub}
+          user={user}
+          onSynced={() => setBoothEventId(toDemoEvent(usbHub).id)}
+          onClose={() => setUsbHub(null)}
+        />
+      )}
       {toastMsg && <div className="htoast">{toastMsg}</div>}
     </div>
   )

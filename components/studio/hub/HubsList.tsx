@@ -20,6 +20,8 @@ export interface HubRow {
   readOnly?: boolean
   sharedBadge?: boolean
   timeMode?: 'edited' | 'shared' | 'archived'
+  /** This hub is the one the booth player currently shows (single-active). */
+  onBooth?: boolean
 }
 
 export default function HubsList({
@@ -151,6 +153,7 @@ export default function HubsList({
               readOnly={row.readOnly}
               sharedBadge={row.sharedBadge}
               timeMode={row.timeMode}
+              onBooth={row.onBooth}
               engagement={engagement.get(row.hub.id)}
               actions={buildActions(row)}
             />

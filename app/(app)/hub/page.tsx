@@ -10,6 +10,7 @@ import { loadConfig } from '@/lib/config-service'
 import { resolveEvent } from '@/lib/event-url'
 import { supabase } from '@/lib/supabase'
 import TopicSidebar from '@/components/TopicSidebar'
+import BoothKioskButton from '@/components/BoothKioskButton'
 import ContentViewer from '@/components/ContentViewer'
 import AnnotationCanvas from '@/components/AnnotationCanvas'
 import AnnotationToolbar from '@/components/AnnotationToolbar'
@@ -235,6 +236,9 @@ function HubInner() {
                   <p className="text-sm" style={{ color: 'var(--text-dim)' }}>{t('hub.selectTopic')}</p>
                 </div>
               )}
+
+              {/* Booth fullscreen — hide the app chrome for a clean kiosk display */}
+              <BoothKioskButton className="absolute top-3 right-3 z-40" />
 
               {/* Sidebar toggle — a tall, vertically-centered collapse handle */}
               <button

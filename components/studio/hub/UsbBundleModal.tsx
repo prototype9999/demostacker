@@ -21,10 +21,13 @@ type BundleStatus = 'idle' | 'loading' | 'done' | 'error'
 export default function UsbBundleModal({
   hub,
   user,
+  onSynced,
   onClose,
 }: {
   hub: Hub
   user: User | null
+  /** Fired after the hub is written through to the booth config (it becomes the active booth stack). */
+  onSynced?: () => void
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -32,13 +35,19 @@ export default function UsbBundleModal({
   const [bundleStatus, setBundleStatus] = useState<BundleStatus>('idle')
   const [downloaded, setDownloaded] = useState(false)
 
-  // Write-through so the bundle carries this hub's latest content.
+  // Write-through so the bundle carries this hub's latest content. Side effect:
+  // this hub becomes the active booth stack (onSynced lets the list reflect it).
   useEffect(() => {
     let cancelled = false
     syncHubToBoothConfig(supabase, user, hub)
-      .then((cfg) => { if (!cancelled) setConfig(cfg) })
+      .then((cfg) => {
+        if (cancelled) return
+        setConfig(cfg)
+        onSynced?.()
+      })
       .catch(() => { if (!cancelled) setConfig(null) })
     return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hub, user])
 
   const downloadUsbBundle = useCallback(async () => {

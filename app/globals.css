@@ -122,6 +122,16 @@ html, body {
   user-select: none;
 }
 
+/* Booth kiosk mode — the /hub player full screen without the app chrome.
+   Toggled by the booth-fullscreen button on the Booth View page. */
+html.booth-kiosk .banner-root,
+html.booth-kiosk .subnav-bar {
+  display: none !important;
+}
+html.booth-kiosk .app-main {
+  height: 100dvh !important;
+}
+
 /* Touch-friendly scrollbar */
 .sidebar-scroll {
   scrollbar-width: thin;
@@ -613,9 +623,11 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .tglsm.on::after{transform:translateX(15px)}
 .hub-app .pubsw{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--text-dim);user-select:none}
 .hub-app .pubsw.on{color:var(--primary-ink)}
-/* booth badge */
+/* booth badge — .on = the single stack the booth player currently shows */
 .hub-app .boothbadge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--primary-soft);color:var(--primary-ink)}
 .hub-app .thumb .boothbadge{position:absolute;left:12px;bottom:12px;z-index:2;background:rgba(255,255,255,.92);backdrop-filter:blur(4px);color:#B5560A}
+.hub-app .boothbadge.on,.hub-app .thumb .boothbadge.on{background:var(--primary);color:#fff;box-shadow:var(--sh-primary)}
+.hub-app .boothbadge.on .dot{width:6px;height:6px;border-radius:50%;background:#fff}
 /* quick actions on cards */
 .hub-app .cactions{display:flex;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--border)}
 .hub-app .qa{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--border);background:var(--panel);border-radius:var(--r-sm);color:var(--text-muted);cursor:pointer}

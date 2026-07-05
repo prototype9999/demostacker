@@ -25,6 +25,8 @@ export interface HubTileProps {
   ownerName: string
   /** Time prefix variant: edited (default) | shared | archived. */
   timeMode?: 'edited' | 'shared' | 'archived'
+  /** This hub is the one the booth player currently shows (single-active). */
+  onBooth?: boolean
   engagement?: HubEngagement
   /** Read-only rows (team / shared-with-me) hide publish + edit. */
   readOnly?: boolean
@@ -56,12 +58,13 @@ function TypeChip({ hub }: { hub: Hub }) {
   )
 }
 
-function BoothBadge() {
+function BoothBadge({ on }: { on?: boolean }) {
   const { t } = useTranslation()
+  // "On booth" = the single stack the booth player currently shows.
   return (
-    <span className="boothbadge">
-      {I.booth()}
-      {t('contentHub.list.boothBadge')}
+    <span className={`boothbadge ${on ? 'on' : ''}`}>
+      {on ? <span className="dot" /> : I.booth()}
+      {t(on ? 'contentHub.list.onBooth' : 'contentHub.list.boothBadge')}
     </span>
   )
 }
@@ -92,7 +95,7 @@ function TimeLabel({ hub, mode }: { hub: Hub; mode: HubTileProps['timeMode'] }) 
 }
 
 export default function HubTile(props: HubTileProps) {
-  const { hub, list, ownerName, engagement, readOnly, sharedBadge, actions, timeMode = 'edited' } = props
+  const { hub, list, ownerName, engagement, readOnly, sharedBadge, onBooth, actions, timeMode = 'edited' } = props
   const { t } = useTranslation()
   const items = hubItemCount(hub)
   const links = hubLinkCount(hub)
@@ -139,7 +142,7 @@ export default function HubTile(props: HubTileProps) {
             <span className="cname">{hub.name}</span>
             <StatusBadge hub={hub} sharedBadge={sharedBadge} />
             <TypeChip hub={hub} />
-            {hub.booth_enabled && <BoothBadge />}
+            {hub.booth_enabled && <BoothBadge on={onBooth} />}
           </div>
           {counts}
         </div>
@@ -159,7 +162,7 @@ export default function HubTile(props: HubTileProps) {
     <div className="hcard">
       <div className="thumb">
         <TypeChip hub={hub} />
-        {hub.booth_enabled && <BoothBadge />}
+        {hub.booth_enabled && <BoothBadge on={onBooth} />}
         <StatusBadge hub={hub} sharedBadge={sharedBadge} />
         <HubMiniMock layout={hub.layout} />
       </div>
