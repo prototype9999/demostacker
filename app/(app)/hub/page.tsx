@@ -30,6 +30,9 @@ function HubInner() {
   const [activeTopic, setActiveTopic] = useState<Topic | null>(null)
   const [activeVideo, setActiveVideo] = useState<Video | null>(null)
   const [playing, setPlaying] = useState(false)
+  // The booth starts unattended: auto-play the first item muted (the only
+  // autoplay browsers allow) and unmute on the first real interaction.
+  const [muted, setMuted] = useState(true)
   const [isLooping, setIsLooping] = useState(false)
   const [loopQueue, setLoopQueue] = useState<Video[]>([])
   const [isPaused, setIsPaused] = useState(false)
@@ -69,7 +72,11 @@ function HubInner() {
       if (activeEvent && activeEvent.topics.length > 0) {
         const first = activeEvent.topics[0]
         setActiveTopic(first)
-        if (first.videos.length > 0) setActiveVideo(first.videos[0])
+        if (first.videos.length > 0) {
+          setActiveVideo(first.videos[0])
+          // Start producing right away (muted) — a booth has no one to press play.
+          setPlaying(true)
+        }
       }
     })
   }, [authLoading, user, eventSlugParam])
@@ -85,6 +92,7 @@ function HubInner() {
     setIsLooping(false)
     setLoopQueue([])
     setAnnotating(false)
+    setMuted(false) // a real tap — sound is allowed from here on
     if (topic.videos.length > 0) {
       setActiveVideo(topic.videos[0])
       setPlaying(true)
@@ -98,6 +106,7 @@ function HubInner() {
     setIsLooping(false)
     setLoopQueue([])
     setAnnotating(false)
+    setMuted(false)
     setPlaying(true)
     setIsPaused(false)
     setShapes([])
@@ -119,6 +128,7 @@ function HubInner() {
     }
     setIsLooping(true)
     setAnnotating(false)
+    setMuted(false) // toggled by the presenter — keep the pre-existing audible behaviour
     setPlaying(true)
     setIsPaused(false)
   }, [isLooping, activeTopic, activeVideo])
@@ -206,6 +216,7 @@ function HubInner() {
                     item={activeVideo}
                     playing={playing}
                     loop={isLooping && loopQueue.length <= 1}
+                    muted={muted}
                     onPause={handlePause}
                     onPlay={handlePlay}
                     onEnded={handleEnded}

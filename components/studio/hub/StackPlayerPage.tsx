@@ -56,8 +56,15 @@ export default function StackPlayerPage({
     return new Set(topics[0] ? [topics[0].id] : [])
   })
   const [playing, setPlaying] = useState(true)
+  // Booth (unattended) starts muted so browsers allow the autoplay; the first
+  // real tap unmutes. Guided mode is presenter-driven and never muted.
+  const [muted, setMuted] = useState(mode === 'booth')
   const viewCount = useRef(0)
   const rootRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    setMuted(mode === 'booth')
+  }, [mode])
 
   const persistViewed = useCallback(
     (next: Set<string>) => {
@@ -76,6 +83,7 @@ export default function StackPlayerPage({
       setTopicIdx(idx)
       setItem(topic.videos[0] ?? null)
       setPlaying(true)
+      setMuted(false) // a real tap — sound is allowed from here on
       persistViewed(new Set(viewed).add(topic.id))
       viewCount.current += 1
       onItemView?.(viewCount.current)
@@ -87,6 +95,7 @@ export default function StackPlayerPage({
     (it: HubItem) => {
       setItem(it)
       setPlaying(true)
+      setMuted(false)
       viewCount.current += 1
       onItemView?.(viewCount.current)
     },
@@ -96,6 +105,10 @@ export default function StackPlayerPage({
   const resetBooth = useCallback(() => {
     setTopicIdx(0)
     setItem(topics[0]?.videos[0] ?? null)
+    setPlaying(true)
+    // The idle reset is not a user gesture — go back to muted so the attract
+    // loop keeps auto-playing under browser autoplay policy.
+    setMuted(true)
     persistViewed(new Set(topics[0] ? [topics[0].id] : []))
   }, [topics, persistViewed])
 
@@ -173,12 +186,13 @@ export default function StackPlayerPage({
         <div className="svmain">
           <div className="svview">
             {item?.url ? (
-              <div className="svmedia has-content" style={{ position: 'relative', height: 340 }}>
+              <div className="svmedia has-content" style={{ position: 'relative' }}>
                 <span className="svnow">{t('contentHub.player.nowPlaying')}</span>
                 <ContentViewer
                   item={item}
                   playing={playing}
                   loop={false}
+                  muted={muted}
                   onPause={() => setPlaying(false)}
                   onPlay={() => setPlaying(true)}
                   onEnded={() => setPlaying(false)}

@@ -722,7 +722,9 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .svmain{min-width:0;display:flex;flex-direction:column;gap:16px}
 .hub-app .svview{background:var(--panel);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-sm);overflow:hidden}
 .hub-app .svmedia{position:relative;height:300px;background:repeating-linear-gradient(135deg,var(--surface-hover) 0 9px,var(--input-bg) 9px 18px);display:grid;place-items:center}
-.hub-app .svmedia.has-content{display:block;height:auto;min-height:300px;background:#000}
+/* Real content gets a 16:9 stage — embedded demo players need the height
+   (inside the iframe, /d sizes its stage from the iframe's own 100vh). */
+.hub-app .svmedia.has-content{display:block;height:auto;aspect-ratio:16/9;min-height:280px;max-height:70vh;background:#000}
 .hub-app .frame.mobile .svmedia{height:200px}
 .hub-app .frame.mobile .svmedia.has-content{height:auto;min-height:200px}
 .hub-app .svplay{width:64px;height:64px;border-radius:999px;background:var(--acc);display:grid;place-items:center;color:#fff;box-shadow:var(--sh-md);border:none;cursor:pointer}
