@@ -9,6 +9,8 @@ import type { HubSnapshot } from './hub-types'
 export type ShareTargetKind = 'demo' | 'stack' | 'hub'
 export type ShareAudience = 'public' | 'invite'
 export type ShareStatus = 'active' | 'revoked'
+/** What a public link asks the viewer for before opening. */
+export type ShareGateMode = 'none' | 'email' | 'name_email'
 
 /** A tracked share link pointing at a demo (live ref) or a stack (snapshot). */
 export interface Share {
@@ -32,8 +34,11 @@ export interface Share {
   brand_snapshot?: BrandSnapshot | null
   /** When set, the link stops resolving after this instant. */
   expires_at?: string | null
-  /** Public links with this set force the viewer to enter an email (lead gate). */
+  /** Public links with this set force the viewer to enter an email (lead gate).
+   *  Kept in sync with gate_mode for older clients. */
   require_email?: boolean
+  /** Viewer gate: nothing, email only, or name + email. */
+  gate_mode?: ShareGateMode
   status: ShareStatus
   created_at: string
   updated_at: string
@@ -61,6 +66,8 @@ export interface ShareEvent {
   recipient_id?: string | null
   session_id: string
   email?: string | null
+  /** Captured by the name+email gate (open/return events). */
+  viewer_name?: string | null
   event_type: ShareEventType
   step_index?: number | null
   duration_ms?: number | null

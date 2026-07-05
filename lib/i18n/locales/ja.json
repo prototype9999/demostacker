@@ -852,7 +852,8 @@
       "underline": "下線",
       "smaller": "文字を小さく",
       "larger": "文字を大きく",
-      "link": "リンク"
+      "link": "リンク",
+      "paletteDemoStacker": "DemoStacker"
     },
     "canvas": {
       "heroEyebrow": "{{name}}のためにキュレーション",
@@ -1050,12 +1051,10 @@
     "rpSandboxShowLinks": "クリック可能な領域を表示",
     "rpSandboxHideLinks": "クリック可能な領域を非表示",
     "welcomeInviteSub": "メールアドレスを確認してこのデモを開きます。",
-    "welcomePublicSub": "続けるにはメールアドレスを入力するか、スキップしてください。",
     "emailLabel": "メール",
     "emailPlaceholder": "you@example.com",
     "emailInvalid": "有効なメールアドレスを入力してください。",
     "continue": "続ける",
-    "skipEmail": "スキップして続ける",
     "privacyNote": "メールアドレスは体験の最適化にのみ使用します。",
     "stackEmpty": "このスタックにはまだコンテンツがありません。",
     "untitledItem": "無題のアイテム",
@@ -1121,8 +1120,6 @@
     "slugPlaceholder": "例：acme-demo-q3",
     "slugTaken": "そのリンクはすでに使用されています。別のものをお試しください。",
     "accessSection": "アクセスとリード獲得",
-    "requireEmailTitle": "閲覧にメールを必須にする",
-    "requireEmailDesc": "メールアドレスを入力した人だけがリンクを開けます",
     "expiresTitle": "リンクの有効期限",
     "expiresDesc": "指定した日付の後に自動的に無効化します",
     "copyAndShare": "リンクをコピーして共有",
@@ -1130,7 +1127,18 @@
     "footerColleagues_one": "{{count}}人がアクセス可能",
     "footerColleagues_other": "{{count}}人がアクセス可能",
     "footerExternalOn": "公開リンクが有効です",
-    "footerExternalOff": "リンクはオフです。オンにして共有してください"
+    "footerExternalOff": "リンクはオフです。オンにして共有してください",
+    "gateTitle": "閲覧前に情報を求める",
+    "gateDesc": "リンクを開く前に閲覧者の情報を入力してもらいます",
+    "gateNone": "なし",
+    "gateEmail": "メールのみ",
+    "gateNameEmail": "氏名 + メール",
+    "embedTitle": "ウェブサイトに埋め込む",
+    "embedDesc": "このiframeを任意のページに貼り付けると、共有コンテンツを埋め込めます。",
+    "embedCopy": "コードをコピー",
+    "nameLabel": "氏名",
+    "namePlaceholder": "お名前",
+    "nameInvalid": "お名前を入力してください"
   },
   "brand": {
     "title": "ブランドプロフィール",

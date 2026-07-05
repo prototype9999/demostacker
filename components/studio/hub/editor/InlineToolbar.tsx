@@ -13,12 +13,15 @@ import { HubIcons as I } from '../hub-icons'
 export default function InlineToolbar({
   override,
   showLink,
+  below = false,
   onFlag,
   onSize,
   onHref,
 }: {
   override: HubTextOverride | undefined
   showLink: boolean
+  /** Render under the slot instead of above (top-of-frame clipping avoidance). */
+  below?: boolean
   onFlag: (flag: 'bold' | 'italic' | 'underline') => void
   onSize: (dir: 1 | -1) => void
   onHref: (href: string) => void
@@ -30,7 +33,7 @@ export default function InlineToolbar({
   const stop = (e: React.SyntheticEvent) => e.stopPropagation()
 
   return (
-    <div className="etool" onClick={stop} onMouseDown={(e) => e.preventDefault()}>
+    <div className={`etool ${below ? 'below' : ''}`} onClick={stop} onMouseDown={(e) => e.preventDefault()}>
       <button className={override?.bold ? 'on' : ''} title={t('contentHub.editor.bold')} onClick={() => onFlag('bold')}>B</button>
       <button className={override?.italic ? 'on' : ''} style={{ fontStyle: 'italic' }} title={t('contentHub.editor.italic')} onClick={() => onFlag('italic')}>I</button>
       <button className={override?.underline ? 'on' : ''} style={{ textDecoration: 'underline' }} title={t('contentHub.editor.underline')} onClick={() => onFlag('underline')}>U</button>

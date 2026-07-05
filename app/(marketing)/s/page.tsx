@@ -19,13 +19,15 @@ function SharedContent() {
   const { t } = useTranslation()
   const params = useSearchParams()
   const token = params.get('token')
+  const embed = params.get('embed') === '1'
   const [resolved, setResolved] = useState<ResolvedShare | null>(null)
   const [demo, setDemo] = useState<DemoWithSteps | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [gatePassed, setGatePassed] = useState(false)
   const [email, setEmail] = useState<string | null>(null)
+  const [viewerName, setViewerName] = useState<string | null>(null)
 
-  const { trackStep, trackComplete } = useShareTracker(resolved, email, gatePassed)
+  const { trackStep, trackComplete } = useShareTracker(resolved, email, viewerName, gatePassed)
 
   useEffect(() => {
     if (!supabase || !token) {
@@ -46,6 +48,13 @@ function SharedContent() {
           }
           setDemo(d)
         }
+        // Public links with no gate go straight to the content — the welcome
+        // screen only renders when the owner asks for viewer details (or for
+        // invite links, which always confirm the recipient's email).
+        const gate = r.share.audience === 'invite'
+          ? 'email'
+          : r.share.gate_mode ?? (r.share.require_email ? 'email' : 'none')
+        if (gate === 'none') setGatePassed(true)
         setResolved(r)
         setState('ready')
       })
@@ -59,8 +68,9 @@ function SharedContent() {
     return (
       <ShareWelcome
         resolved={resolved}
-        onContinue={(e) => {
+        onContinue={(e, n) => {
           setEmail(e)
+          setViewerName(n ?? null)
           setGatePassed(true)
         }}
       />
@@ -76,10 +86,13 @@ function SharedContent() {
   const brand = resolved.share.brand_snapshot
   return (
     <div className="flex flex-col h-screen" style={{ background: 'var(--bg)' }}>
-      <header className="flex items-center gap-3 px-4 h-12 shrink-0" style={{ background: brand?.header_color || '#14213D' }}>
-        <Image src={brand?.logo_url || '/favicon.png'} alt="" width={28} height={28} style={{ borderRadius: 6, objectFit: 'contain' }} />
-        <span className="text-white font-semibold truncate">{resolved.share.title}</span>
-      </header>
+      {/* Embedded iframes show clean content without the title header. */}
+      {!embed && (
+        <header className="flex items-center gap-3 px-4 h-12 shrink-0" style={{ background: brand?.header_color || '#14213D' }}>
+          <Image src={brand?.logo_url || '/favicon.png'} alt="" width={28} height={28} style={{ borderRadius: 6, objectFit: 'contain' }} />
+          <span className="text-white font-semibold truncate">{resolved.share.title}</span>
+        </header>
+      )}
       <div className="flex-1 min-h-0">
         {resolved.share.target_kind === 'stack' && resolved.share.stack_snapshot ? (
           <SharedStackPlayer stack={resolved.share.stack_snapshot} onItemView={trackStep} />

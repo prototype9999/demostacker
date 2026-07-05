@@ -852,7 +852,8 @@
       "underline": "밑줄",
       "smaller": "글자 작게",
       "larger": "글자 크게",
-      "link": "링크"
+      "link": "링크",
+      "paletteDemoStacker": "DemoStacker"
     },
     "canvas": {
       "heroEyebrow": "{{name}}을(를) 위한 큐레이션",
@@ -1050,12 +1051,10 @@
     "rpSandboxShowLinks": "클릭 가능 영역 표시",
     "rpSandboxHideLinks": "클릭 가능 영역 숨기기",
     "welcomeInviteSub": "이메일을 확인하여 이 데모를 여세요.",
-    "welcomePublicSub": "계속하려면 이메일을 입력하거나 건너뛰세요.",
     "emailLabel": "이메일",
     "emailPlaceholder": "you@example.com",
     "emailInvalid": "유효한 이메일 주소를 입력하세요.",
     "continue": "계속",
-    "skipEmail": "건너뛰고 계속",
     "privacyNote": "이메일은 경험 개선을 위해서만 사용됩니다.",
     "stackEmpty": "이 스택에는 아직 콘텐츠가 없습니다.",
     "untitledItem": "제목 없는 항목",
@@ -1121,8 +1120,6 @@
     "slugPlaceholder": "예: acme-demo-q3",
     "slugTaken": "이미 사용 중인 링크입니다. 다른 링크를 사용해 주세요.",
     "accessSection": "접근 및 리드 수집",
-    "requireEmailTitle": "보기 전 이메일 요구",
-    "requireEmailDesc": "이메일을 입력한 사람만 링크를 열 수 있습니다",
     "expiresTitle": "링크 만료",
     "expiresDesc": "설정한 날짜 이후 자동으로 비활성화됩니다",
     "copyAndShare": "링크 복사 후 공유",
@@ -1130,7 +1127,18 @@
     "footerColleagues_one": "{{count}}명이 접근 가능",
     "footerColleagues_other": "{{count}}명이 접근 가능",
     "footerExternalOn": "공개 링크 활성화됨",
-    "footerExternalOff": "링크가 꺼져 있습니다 — 켜서 공유하세요"
+    "footerExternalOff": "링크가 꺼져 있습니다 — 켜서 공유하세요",
+    "gateTitle": "보기 전 정보 요청",
+    "gateDesc": "링크가 열리기 전에 조회자 정보를 요청합니다",
+    "gateNone": "없음",
+    "gateEmail": "이메일만",
+    "gateNameEmail": "이름 + 이메일",
+    "embedTitle": "웹사이트에 삽입",
+    "embedDesc": "이 iframe을 원하는 페이지에 붙여넣으면 공유 콘텐츠가 삽입됩니다.",
+    "embedCopy": "코드 복사",
+    "nameLabel": "이름",
+    "namePlaceholder": "이름을 입력하세요",
+    "nameInvalid": "이름을 입력해 주세요"
   },
   "brand": {
     "title": "브랜드 프로필",

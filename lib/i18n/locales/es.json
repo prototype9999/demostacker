@@ -852,7 +852,8 @@
       "underline": "Subrayado",
       "smaller": "Texto más pequeño",
       "larger": "Texto más grande",
-      "link": "Enlace"
+      "link": "Enlace",
+      "paletteDemoStacker": "DemoStacker"
     },
     "canvas": {
       "heroEyebrow": "Preparado para {{name}}",
@@ -1050,12 +1051,10 @@
     "rpSandboxShowLinks": "Mostrar áreas interactivas",
     "rpSandboxHideLinks": "Ocultar áreas interactivas",
     "welcomeInviteSub": "Confirma tu correo para abrir esta demo.",
-    "welcomePublicSub": "Ingresa tu correo para continuar, u omítelo.",
     "emailLabel": "Correo",
     "emailPlaceholder": "tu@ejemplo.com",
     "emailInvalid": "Ingresa un correo válido.",
     "continue": "Continuar",
-    "skipEmail": "Omitir y continuar",
     "privacyNote": "Usamos tu correo solo para personalizar tu experiencia.",
     "stackEmpty": "Esta pila aún no tiene contenido.",
     "untitledItem": "Elemento sin título",
@@ -1121,8 +1120,6 @@
     "slugPlaceholder": "ej. acme-demo-q3",
     "slugTaken": "Ese enlace ya está en uso. Prueba con otro.",
     "accessSection": "Acceso y captación de leads",
-    "requireEmailTitle": "Requerir correo para ver",
-    "requireEmailDesc": "Solo quienes introduzcan su correo podrán abrir el enlace",
     "expiresTitle": "El enlace caduca",
     "expiresDesc": "Se desactiva automáticamente tras la fecha indicada",
     "copyAndShare": "Copiar enlace y compartir",
@@ -1130,7 +1127,18 @@
     "footerColleagues_one": "{{count}} persona con acceso",
     "footerColleagues_other": "{{count}} personas con acceso",
     "footerExternalOn": "Enlace público activo",
-    "footerExternalOff": "Enlace desactivado: actívalo para compartir"
+    "footerExternalOff": "Enlace desactivado: actívalo para compartir",
+    "gateTitle": "Pedir datos para ver",
+    "gateDesc": "Solicita datos al espectador antes de abrir el enlace",
+    "gateNone": "Nada",
+    "gateEmail": "Solo email",
+    "gateNameEmail": "Nombre + email",
+    "embedTitle": "Insertar en un sitio web",
+    "embedDesc": "Pega este iframe en cualquier página para insertar el contenido compartido.",
+    "embedCopy": "Copiar código",
+    "nameLabel": "Nombre",
+    "namePlaceholder": "Tu nombre",
+    "nameInvalid": "Introduce tu nombre"
   },
   "brand": {
     "title": "Perfiles de marca",

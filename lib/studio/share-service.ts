@@ -9,6 +9,7 @@ import {
   type ShareEvent,
   type ShareTargetKind,
   type ShareAudience,
+  type ShareGateMode,
   type ResolvedShare,
   type AnalyticsRange,
   type FollowUpStatus,
@@ -48,6 +49,8 @@ interface CreateShareInput {
   expiresAt?: string | null
   /** Force an email gate before viewing (lead capture / access control). */
   requireEmail?: boolean
+  /** Viewer gate mode; when set it also drives require_email (kept in sync). */
+  gateMode?: ShareGateMode
 }
 
 /** Thrown when a chosen custom slug collides with an existing one. */
@@ -84,6 +87,10 @@ export async function createShare(
   if (input.slug !== undefined) row.slug = normalizeSlug(input.slug)
   if (input.expiresAt !== undefined) row.expires_at = input.expiresAt
   if (input.requireEmail !== undefined) row.require_email = input.requireEmail
+  if (input.gateMode !== undefined) {
+    row.gate_mode = input.gateMode
+    row.require_email = input.gateMode !== 'none'
+  }
   const { data, error } = await client.from('shares').insert(row).select('*').single()
   if (error) {
     if (error.code === UNIQUE_VIOLATION) throw new SlugTakenError()
@@ -107,6 +114,7 @@ interface ShareSettings {
   slug?: string | null
   expiresAt?: string | null
   requireEmail?: boolean
+  gateMode?: ShareGateMode
 }
 
 /** Patch the external-control columns on an existing share (owner-scoped via RLS). */
@@ -119,6 +127,10 @@ export async function updateShareSettings(
   if (settings.slug !== undefined) patch.slug = normalizeSlug(settings.slug)
   if (settings.expiresAt !== undefined) patch.expires_at = settings.expiresAt
   if (settings.requireEmail !== undefined) patch.require_email = settings.requireEmail
+  if (settings.gateMode !== undefined) {
+    patch.gate_mode = settings.gateMode
+    patch.require_email = settings.gateMode !== 'none'
+  }
   const { error } = await client.from('shares').update(patch).eq('id', id)
   if (error) {
     if (error.code === UNIQUE_VIOLATION) throw new SlugTakenError()
@@ -264,6 +276,7 @@ export async function getShareByToken(
     brand_snapshot: row.brand_snapshot ?? null,
     slug: row.slug ?? null,
     require_email: row.require_email ?? false,
+    gate_mode: (row.gate_mode as ShareGateMode | null) ?? (row.require_email ? 'email' : 'none'),
     // Fields not exposed to viewers (kept for type-compatibility only).
     user_id: '',
     share_token: token,
@@ -348,6 +361,7 @@ export async function logShareEvent(
       recipient_id: event.recipient_id ?? null,
       session_id: event.session_id,
       email: event.email ?? null,
+      viewer_name: event.viewer_name ?? null,
       event_type: event.event_type,
       step_index: event.step_index ?? null,
       duration_ms: event.duration_ms ?? null,

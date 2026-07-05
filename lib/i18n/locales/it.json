@@ -852,7 +852,8 @@
       "underline": "Sottolineato",
       "smaller": "Testo più piccolo",
       "larger": "Testo più grande",
-      "link": "Link"
+      "link": "Link",
+      "paletteDemoStacker": "DemoStacker"
     },
     "canvas": {
       "heroEyebrow": "Preparato per {{name}}",
@@ -1050,12 +1051,10 @@
     "rpSandboxShowLinks": "Mostra aree cliccabili",
     "rpSandboxHideLinks": "Nascondi aree cliccabili",
     "welcomeInviteSub": "Conferma la tua email per aprire questa demo.",
-    "welcomePublicSub": "Inserisci la tua email per continuare, oppure salta.",
     "emailLabel": "Email",
     "emailPlaceholder": "tu@esempio.com",
     "emailInvalid": "Inserisci un indirizzo email valido.",
     "continue": "Continua",
-    "skipEmail": "Salta e continua",
     "privacyNote": "Usiamo la tua email solo per personalizzare la tua esperienza.",
     "stackEmpty": "Questa raccolta non ha ancora contenuti.",
     "untitledItem": "Elemento senza titolo",
@@ -1121,8 +1120,6 @@
     "slugPlaceholder": "es. acme-demo-q3",
     "slugTaken": "Questo link è già in uso. Provane un altro.",
     "accessSection": "Accesso e acquisizione lead",
-    "requireEmailTitle": "Richiedi email per visualizzare",
-    "requireEmailDesc": "Solo chi inserisce la propria email può aprire il link",
     "expiresTitle": "Il link scade",
     "expiresDesc": "Si disattiva automaticamente dopo una data stabilita",
     "copyAndShare": "Copia link e condividi",
@@ -1130,7 +1127,18 @@
     "footerColleagues_one": "{{count}} persona con accesso",
     "footerColleagues_other": "{{count}} persone con accesso",
     "footerExternalOn": "Link pubblico attivo",
-    "footerExternalOff": "Link disattivato — attivalo per condividere"
+    "footerExternalOff": "Link disattivato — attivalo per condividere",
+    "gateTitle": "Richiedi dati per visualizzare",
+    "gateDesc": "Chiedi i dati al visitatore prima di aprire il link",
+    "gateNone": "Niente",
+    "gateEmail": "Solo email",
+    "gateNameEmail": "Nome + email",
+    "embedTitle": "Incorpora in un sito web",
+    "embedDesc": "Incolla questo iframe in qualsiasi pagina per incorporare il contenuto condiviso.",
+    "embedCopy": "Copia codice",
+    "nameLabel": "Nome",
+    "namePlaceholder": "Il tuo nome",
+    "nameInvalid": "Inserisci il tuo nome"
   },
   "brand": {
     "title": "Profili brand",

@@ -852,7 +852,8 @@
       "underline": "Souligné",
       "smaller": "Texte plus petit",
       "larger": "Texte plus grand",
-      "link": "Lien"
+      "link": "Lien",
+      "paletteDemoStacker": "DemoStacker"
     },
     "canvas": {
       "heroEyebrow": "Préparé pour {{name}}",
@@ -1050,12 +1051,10 @@
     "rpSandboxShowLinks": "Afficher les zones cliquables",
     "rpSandboxHideLinks": "Masquer les zones cliquables",
     "welcomeInviteSub": "Confirmez votre e-mail pour ouvrir cette démo.",
-    "welcomePublicSub": "Saisissez votre e-mail pour continuer, ou passez.",
     "emailLabel": "E-mail",
     "emailPlaceholder": "vous@exemple.com",
     "emailInvalid": "Saisissez une adresse e-mail valide.",
     "continue": "Continuer",
-    "skipEmail": "Passer et continuer",
     "privacyNote": "Nous utilisons votre e-mail uniquement pour personnaliser votre expérience.",
     "stackEmpty": "Cette pile n'a pas encore de contenu.",
     "untitledItem": "Élément sans titre",
@@ -1121,8 +1120,6 @@
     "slugPlaceholder": "ex. acme-demo-t3",
     "slugTaken": "Ce lien est déjà pris. Essayez-en un autre.",
     "accessSection": "Accès et capture de leads",
-    "requireEmailTitle": "Exiger un e-mail pour consulter",
-    "requireEmailDesc": "Seules les personnes qui saisissent leur e-mail peuvent ouvrir le lien",
     "expiresTitle": "Le lien expire",
     "expiresDesc": "Se désactive automatiquement après une date définie",
     "copyAndShare": "Copier le lien et partager",
@@ -1130,7 +1127,18 @@
     "footerColleagues_one": "{{count}} personne a accès",
     "footerColleagues_other": "{{count}} personnes ont accès",
     "footerExternalOn": "Lien public actif",
-    "footerExternalOff": "Lien désactivé — activez-le pour partager"
+    "footerExternalOff": "Lien désactivé — activez-le pour partager",
+    "gateTitle": "Demander des infos pour consulter",
+    "gateDesc": "Demandez des informations au visiteur avant l’ouverture du lien",
+    "gateNone": "Rien",
+    "gateEmail": "Email uniquement",
+    "gateNameEmail": "Nom + email",
+    "embedTitle": "Intégrer sur un site web",
+    "embedDesc": "Collez cet iframe dans n’importe quelle page pour intégrer le contenu partagé.",
+    "embedCopy": "Copier le code",
+    "nameLabel": "Nom",
+    "namePlaceholder": "Votre nom",
+    "nameInvalid": "Veuillez saisir votre nom"
   },
   "brand": {
     "title": "Profils de marque",

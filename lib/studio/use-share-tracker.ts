@@ -13,7 +13,12 @@ const HEARTBEAT_MS = 10_000
  * share before), periodic watch-time heartbeats, and `step_view` / `complete`
  * via the returned callbacks. All writes are best-effort and never block playback.
  */
-export function useShareTracker(resolved: ResolvedShare | null, email: string | null, active: boolean) {
+export function useShareTracker(
+  resolved: ResolvedShare | null,
+  email: string | null,
+  viewerName: string | null,
+  active: boolean,
+) {
   const sessionRef = useRef<string | null>(null)
   const startedRef = useRef(false)
   const completedRef = useRef(false)
@@ -46,6 +51,7 @@ export function useShareTracker(resolved: ResolvedShare | null, email: string | 
       recipient_id: recipientId,
       session_id: sid,
       email,
+      viewer_name: viewerName,
       event_type: isReturn ? 'return' : 'open',
     })
 
@@ -70,7 +76,7 @@ export function useShareTracker(resolved: ResolvedShare | null, email: string | 
     }, HEARTBEAT_MS)
 
     return () => clearInterval(iv)
-  }, [shareId, recipientId, email, active])
+  }, [shareId, recipientId, email, viewerName, active])
 
   const trackStep = useCallback(
     (index: number) => {

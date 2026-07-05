@@ -1,6 +1,6 @@
 'use client'
 
-import { createElement, useEffect, useRef } from 'react'
+import { createElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { HubPage } from '@/lib/studio/hub-types'
 import { CTA_SLOTS, resolveSlot } from '../hub-theme'
@@ -48,13 +48,29 @@ export default function InlineText({
   const resolved = resolveSlot(editing?.page, slot, fallback)
   const merged: CSSProperties = { ...style, ...resolved.style }
   const ref = useRef<HTMLElement | null>(null)
+  const anchorRef = useRef<HTMLElement | null>(null)
   const selected = editing?.sel === slot
+  const [flipBelow, setFlipBelow] = useState(false)
 
   // Sync DOM text whenever we are not actively being typed into.
   useEffect(() => {
     const el = ref.current
     if (el && document.activeElement !== el) el.textContent = resolved.text
   })
+
+  // The toolbar sits above the slot by default; near the top of the device
+  // frame it would be clipped by the frame's overflow (and slide under the
+  // sticky editor chrome), so flip it below the element there.
+  useLayoutEffect(() => {
+    if (!selected) return
+    const anchor = anchorRef.current
+    if (!anchor) return
+    const rect = anchor.getBoundingClientRect()
+    const frame = anchor.closest('.frame')
+    const nearFrameTop = frame ? rect.top - frame.getBoundingClientRect().top < 56 : false
+    const nearViewportTop = rect.top < 120
+    setFlipBelow(nearFrameTop || nearViewportTop)
+  }, [selected])
 
   if (!editing) {
     return createElement(as, { className, style: merged }, resolved.text)
@@ -94,9 +110,10 @@ export default function InlineText({
 
   return createElement(
     block ? 'div' : 'span',
-    { className: 'eanchor', style: block ? undefined : { display: 'inline-block' } },
+    { ref: anchorRef, className: 'eanchor', style: block ? undefined : { display: 'inline-block' } },
     selected ? (
       <InlineToolbar
+        below={flipBelow}
         override={editing.page.overrides?.[slot]}
         showLink={CTA_SLOTS.has(slot)}
         onFlag={(flag) => editing.toggleFlag(slot, flag)}

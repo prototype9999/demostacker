@@ -9,7 +9,7 @@ import type { DemoEvent, Video } from '@/lib/types'
 export type HubLayout = 'stack' | 'collection'
 export type HubStatus = 'draft' | 'live'
 export type HubTemplate = 'eval' | 'event' | 'exec' | 'onboarding'
-export type HubPaletteKey = 'indigo' | 'emerald' | 'rose' | 'amber' | 'custom'
+export type HubPaletteKey = 'demostacker' | 'indigo' | 'emerald' | 'rose' | 'amber' | 'custom'
 
 /** A content item inside a hub. Extends the booth player's Video shape so a
  *  stack hub converts losslessly to a DemoEvent for /hub playback. */

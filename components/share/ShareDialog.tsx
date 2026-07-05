@@ -26,7 +26,7 @@ import {
   findPublicShare,
   SlugTakenError,
 } from '@/lib/studio/share-service'
-import type { Share } from '@/lib/studio/share-types'
+import type { Share, ShareGateMode } from '@/lib/studio/share-types'
 import Modal from '@/components/ui/Modal'
 
 export type ShareDialogTarget =
@@ -485,9 +485,10 @@ function ExternalTab({
   const [share, setShare] = useState<Share | null>(null)
   const [slug, setSlug] = useState('')
   const [expiresAt, setExpiresAt] = useState<string | null>(null)
-  const [requireEmail, setRequireEmail] = useState(false)
+  const [gateMode, setGateMode] = useState<ShareGateMode>('none')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [embedCopied, setEmbedCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Real link engagement for hub shares ("Link active · N views, M leads captured").
   const [linkStats, setLinkStats] = useState<{ views: number; leads: number } | null>(null)
@@ -527,7 +528,7 @@ function ExternalTab({
         setShare(s)
         setSlug(s.slug ?? '')
         setExpiresAt(s.expires_at ?? null)
-        setRequireEmail(!!s.require_email)
+        setGateMode(s.gate_mode ?? (s.require_email ? 'email' : 'none'))
         // Hub links stay live-ish: re-freeze the snapshot each time the owner
         // opens the dialog so the public page reflects the latest edits.
         if (target.kind === 'hub') {
@@ -558,7 +559,7 @@ function ExternalTab({
           hubSnapshot: target.kind === 'hub' ? toHubSnapshot(target.hub) : undefined,
           slug: slug || null,
           expiresAt,
-          requireEmail,
+          gateMode,
         })
         setShare(created)
         setSlug(created.slug ?? '')
@@ -579,12 +580,22 @@ function ExternalTab({
     setTimeout(() => setCopied(false), 1500)
   }
 
-  const persist = async (patch: { slug?: string | null; expiresAt?: string | null; requireEmail?: boolean }) => {
+  const persist = async (patch: { slug?: string | null; expiresAt?: string | null; gateMode?: ShareGateMode }) => {
     if (!supabase || !share) return
     setError(null)
     try {
       await updateShareSettings(supabase, share.id, patch)
-      setShare((prev) => (prev ? { ...prev, slug: patch.slug !== undefined ? patch.slug : prev.slug, expires_at: patch.expiresAt !== undefined ? patch.expiresAt : prev.expires_at, require_email: patch.requireEmail !== undefined ? patch.requireEmail : prev.require_email } : prev))
+      setShare((prev) =>
+        prev
+          ? {
+              ...prev,
+              slug: patch.slug !== undefined ? patch.slug : prev.slug,
+              expires_at: patch.expiresAt !== undefined ? patch.expiresAt : prev.expires_at,
+              gate_mode: patch.gateMode !== undefined ? patch.gateMode : prev.gate_mode,
+              require_email: patch.gateMode !== undefined ? patch.gateMode !== 'none' : prev.require_email,
+            }
+          : prev,
+      )
     } catch (e) {
       setError(e instanceof SlugTakenError ? t('share.slugTaken') : errorMessage(e))
     }
@@ -614,10 +625,20 @@ function ExternalTab({
     }
   }
 
-  const toggleRequireEmail = () => {
-    const next = !requireEmail
-    setRequireEmail(next)
-    persist({ requireEmail: next })
+  const setGate = (mode: ShareGateMode) => {
+    setGateMode(mode)
+    persist({ gateMode: mode })
+  }
+
+  const embedSnippet = share
+    ? `<iframe src="${link}&embed=1" width="100%" height="640" style="border:0;border-radius:12px" allow="fullscreen" loading="lazy"></iframe>`
+    : ''
+
+  const copyEmbed = () => {
+    if (!embedSnippet) return
+    navigator.clipboard.writeText(embedSnippet)
+    setEmbedCopied(true)
+    setTimeout(() => setEmbedCopied(false), 1500)
   }
 
   return (
@@ -662,15 +683,47 @@ function ExternalTab({
             />
           </div>
 
+          {/* Embed on a website */}
+          <span style={{ ...EYEBROW, margin: '18px 0 6px' }}>{t('share.embedTitle')}</span>
+          <p style={{ margin: '0 0 8px', fontSize: 12, color: 'var(--text-muted)' }}>{t('share.embedDesc')}</p>
+          <div style={{ display: 'flex', gap: 9, alignItems: 'stretch' }}>
+            <code
+              style={{
+                flex: 1, minWidth: 0, display: 'block', padding: '10px 12px', borderRadius: 'var(--r-md)',
+                border: '1.5px solid var(--border)', background: 'var(--input-bg)', color: 'var(--text-muted)',
+                fontFamily: 'var(--font-mono)', fontSize: 11.5, lineHeight: 1.5,
+                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+              }}
+              title={embedSnippet}
+            >
+              {embedSnippet}
+            </code>
+            <button onClick={copyEmbed} className="btn btn-ghost" style={{ flexShrink: 0 }}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+              {embedCopied ? t('share.copied') : t('share.embedCopy')}
+            </button>
+          </div>
+
           {/* Access & lead capture */}
           <span style={{ ...EYEBROW, margin: '18px 0 6px' }}>{t('share.accessSection')}</span>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <ControlRow
-              on={requireEmail}
+              on={gateMode !== 'none'}
               icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="3.2" /><path d="M19 8v6M22 11h-6" /></svg>}
-              title={t('share.requireEmailTitle')}
-              desc={t('share.requireEmailDesc')}
-              control={<Switch on={requireEmail} onClick={toggleRequireEmail} />}
+              title={t('share.gateTitle')}
+              desc={t('share.gateDesc')}
+              control={
+                <select
+                  value={gateMode}
+                  onChange={(e) => setGate(e.target.value as ShareGateMode)}
+                  aria-label={t('share.gateTitle')}
+                  style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)', padding: '6px 8px', borderRadius: 'var(--r-sm)', background: 'var(--surface)', border: '1px solid var(--border)', cursor: 'pointer', fontFamily: 'inherit', maxWidth: 160 }}
+                >
+                  <option value="none">{t('share.gateNone')}</option>
+                  <option value="email">{t('share.gateEmail')}</option>
+                  <option value="name_email">{t('share.gateNameEmail')}</option>
+                </select>
+              }
             />
             <ControlRow
               on={!!expiresAt}

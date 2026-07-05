@@ -852,7 +852,8 @@
       "underline": "Underline",
       "smaller": "Smaller text",
       "larger": "Larger text",
-      "link": "Link"
+      "link": "Link",
+      "paletteDemoStacker": "DemoStacker"
     },
     "canvas": {
       "heroEyebrow": "Curated for {{name}}",
@@ -1050,12 +1051,10 @@
     "rpSandboxShowLinks": "Show clickable areas",
     "rpSandboxHideLinks": "Hide clickable areas",
     "welcomeInviteSub": "Confirm your email to open this demo.",
-    "welcomePublicSub": "Enter your email to continue, or skip.",
     "emailLabel": "Email",
     "emailPlaceholder": "you@example.com",
     "emailInvalid": "Please enter a valid email address.",
     "continue": "Continue",
-    "skipEmail": "Skip and continue",
     "privacyNote": "We use your email only to personalise your experience.",
     "stackEmpty": "This stack has no content yet.",
     "untitledItem": "Untitled item",
@@ -1121,8 +1120,6 @@
     "slugPlaceholder": "e.g. acme-q3-demo",
     "slugTaken": "That link is already taken. Try another.",
     "accessSection": "Access & lead capture",
-    "requireEmailTitle": "Require email to view",
-    "requireEmailDesc": "Only people who enter their email can open the link",
     "expiresTitle": "Link expires",
     "expiresDesc": "Automatically disable after a set date",
     "copyAndShare": "Copy link & share",
@@ -1130,7 +1127,18 @@
     "footerColleagues_one": "{{count}} person has access",
     "footerColleagues_other": "{{count}} people have access",
     "footerExternalOn": "Public link active",
-    "footerExternalOff": "Link off — toggle on to share"
+    "footerExternalOff": "Link off — toggle on to share",
+    "gateTitle": "Require details to view",
+    "gateDesc": "Ask viewers for their info before the link opens",
+    "gateNone": "Nothing",
+    "gateEmail": "Email only",
+    "gateNameEmail": "Name + email",
+    "embedTitle": "Embed on a website",
+    "embedDesc": "Paste this iframe into any page to embed the shared content.",
+    "embedCopy": "Copy code",
+    "nameLabel": "Name",
+    "namePlaceholder": "Your name",
+    "nameInvalid": "Please enter your name"
   },
   "brand": {
     "title": "Brand profiles",

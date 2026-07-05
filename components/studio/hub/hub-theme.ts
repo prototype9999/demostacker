@@ -14,6 +14,7 @@ export interface HubPaletteDef {
 }
 
 export const PALETTES: HubPaletteDef[] = [
+  { key: 'demostacker', hex: '#FA7A05', soft: 'rgba(250,122,5,.1)', nameKey: 'paletteDemoStacker' },
   { key: 'indigo', hex: '#4f46e5', soft: 'rgba(79,70,229,.1)', nameKey: 'paletteIndigo' },
   { key: 'emerald', hex: '#0f766e', soft: 'rgba(15,118,110,.1)', nameKey: 'paletteEmerald' },
   { key: 'rose', hex: '#be123c', soft: 'rgba(190,18,60,.1)', nameKey: 'paletteRose' },

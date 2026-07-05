@@ -823,6 +823,7 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .etool button{display:grid;place-items:center;min-width:28px;height:28px;border:none;background:none;border-radius:7px;color:rgba(255,255,255,.75);cursor:pointer;font-family:var(--font-sans);font-size:12.5px;font-weight:800;padding:0 6px}
 .hub-app .etool button.on{background:rgba(255,255,255,.18);color:#fff}
 .hub-app .etool .dv{width:1px;height:16px;background:rgba(255,255,255,.22);margin:0 3px}
+.hub-app .etool.below{top:calc(100% + 8px)}
 .hub-app .etool input{border:none;background:rgba(255,255,255,.12);color:#fff;font-size:12px;font-family:var(--font-mono);padding:4px 8px;border-radius:6px;outline:none;width:180px}
 .hub-app .estep{display:inline-flex;align-items:center;gap:2px;background:#101623;border-radius:9px;padding:3px;box-shadow:var(--sh-md)}
 .hub-app .estep button{display:grid;place-items:center;width:24px;height:24px;border:none;background:none;border-radius:6px;color:rgba(255,255,255,.85);cursor:pointer;font-family:var(--font-sans);font-size:15px;font-weight:800}
