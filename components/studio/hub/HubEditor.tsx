@@ -1,0 +1,390 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { User } from '@supabase/supabase-js'
+import type { Hub, HubBrand, HubContent, HubStat, HubTemplate } from '@/lib/studio/hub-types'
+import { toHubSnapshot } from '@/lib/studio/hub-types'
+import type { HubPatch } from '@/lib/studio/hub-service'
+import { defaultStats } from './hub-theme'
+import { HubIcons as I } from './hub-icons'
+import PreviewChrome, { type PreviewDevice } from './PreviewChrome'
+import CollectionPage, { type CollectionEditing } from './CollectionPage'
+import StackPlayerPage from './StackPlayerPage'
+import { stepStatValue } from './editor/StatStepper'
+import TemplatePanel from './panels/TemplatePanel'
+import BrandPanel from './panels/BrandPanel'
+import ContentPanel from './panels/ContentPanel'
+import AddContentPicker, { type NewHubItem } from './AddContentPicker'
+
+export type EditorSeg = 'template' | 'brand' | 'content'
+
+const HISTORY_CAP = 50
+const AUTOSAVE_MS = 900
+
+function generateId() {
+  return Math.random().toString(36).slice(2, 10)
+}
+
+/**
+ * The hub editor: sidebar segments (Template / Brand / Content) + a live
+ * canvas. Collection hubs get the inline-editable branded page (click-to-edit
+ * slots, formatting toolbar, stat steppers); stack hubs get a live player
+ * preview driven by the same draft. Whole-draft undo/redo history and a
+ * debounced autosave, matching the page this feature replaces.
+ */
+export default function HubEditor({
+  hub,
+  user,
+  initialSeg,
+  onSave,
+  onExit,
+  onPreview,
+  onSaveShare,
+}: {
+  hub: Hub
+  user: User | null
+  initialSeg: EditorSeg
+  onSave: (patch: HubPatch) => Promise<void>
+  onExit: () => void
+  onPreview: () => void
+  onSaveShare: () => void
+}) {
+  const { t } = useTranslation()
+  const isCollection = hub.layout === 'collection'
+  const [seg, setSeg] = useState<EditorSeg>(initialSeg === 'template' && !isCollection ? 'brand' : initialSeg)
+  const [device, setDevice] = useState<PreviewDevice>('desktop')
+  const [sel, setSel] = useState<string | null>(null)
+  const [picker, setPicker] = useState<{ open: boolean; topicId: string | null }>({ open: false, topicId: null })
+  const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved')
+
+  // ── Draft + history (refs drive the data; state drives re-render) ──────────
+  const [draft, setDraftState] = useState<Hub>(hub)
+  const draftRef = useRef<Hub>(hub)
+  const pastRef = useRef<Hub[]>([])
+  const futureRef = useRef<Hub[]>([])
+  const [, setHistTick] = useState(0)
+  const burstRef = useRef<{ key: string; base: Hub } | null>(null)
+  const burstTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const pushPast = useCallback((entry: Hub) => {
+    pastRef.current.push(entry)
+    if (pastRef.current.length > HISTORY_CAP) pastRef.current.shift()
+    futureRef.current = []
+    setHistTick((n) => n + 1)
+  }, [])
+
+  const flushBurst = useCallback(() => {
+    if (burstTimer.current) clearTimeout(burstTimer.current)
+    if (burstRef.current) {
+      pushPast(burstRef.current.base)
+      burstRef.current = null
+    }
+  }, [pushPast])
+
+  const commitDraft = useCallback(
+    (updater: (d: Hub) => Hub, opts?: { coalesceKey?: string }) => {
+      const prev = draftRef.current
+      const next = updater(prev)
+      if (next === prev) return
+      if (opts?.coalesceKey) {
+        if (burstRef.current?.key !== opts.coalesceKey) {
+          flushBurst()
+          burstRef.current = { key: opts.coalesceKey, base: prev }
+        }
+        if (burstTimer.current) clearTimeout(burstTimer.current)
+        burstTimer.current = setTimeout(() => {
+          if (burstRef.current) {
+            pushPast(burstRef.current.base)
+            burstRef.current = null
+          }
+        }, 400)
+      } else {
+        flushBurst()
+        pushPast(prev)
+      }
+      draftRef.current = next
+      setDraftState(next)
+    },
+    [flushBurst, pushPast],
+  )
+
+  const undo = useCallback(() => {
+    flushBurst()
+    const prev = pastRef.current.pop()
+    if (!prev) return
+    futureRef.current.unshift(draftRef.current)
+    draftRef.current = prev
+    setDraftState(prev)
+    setHistTick((n) => n + 1)
+  }, [flushBurst])
+
+  const redo = useCallback(() => {
+    const next = futureRef.current.shift()
+    if (!next) return
+    pastRef.current.push(draftRef.current)
+    draftRef.current = next
+    setDraftState(next)
+    setHistTick((n) => n + 1)
+  }, [])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return
+      const el = document.activeElement as HTMLElement | null
+      if (el && (el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return
+      e.preventDefault()
+      if (e.shiftKey) redo()
+      else undo()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [undo, redo])
+
+  // ── Autosave (debounced whole-document, like the page this replaces) ───────
+  const patchOf = (d: Hub): HubPatch => ({
+    name: d.name,
+    content: d.content,
+    brand: d.brand,
+    page: d.page,
+    template: d.template,
+  })
+  const lastSavedRef = useRef(JSON.stringify(patchOf(hub)))
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    const serialized = JSON.stringify(patchOf(draft))
+    if (serialized === lastSavedRef.current) return
+    setSaveState('saving')
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(async () => {
+      try {
+        await onSave(patchOf(draft))
+        lastSavedRef.current = serialized
+        setSaveState('saved')
+      } catch {
+        setSaveState('saving')
+      }
+    }, AUTOSAVE_MS)
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft])
+
+  const flushSave = useCallback(async () => {
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    const d = draftRef.current
+    const serialized = JSON.stringify(patchOf(d))
+    if (serialized !== lastSavedRef.current) {
+      try {
+        await onSave(patchOf(d))
+        lastSavedRef.current = serialized
+        setSaveState('saved')
+      } catch {}
+    }
+  }, [onSave])
+
+  const exitWith = (fn: () => void) => async () => {
+    await flushSave()
+    fn()
+  }
+
+  // ── Content / brand / page mutations ───────────────────────────────────────
+  const setBrand = useCallback(
+    (patch: Partial<HubBrand>) => commitDraft((d) => ({ ...d, brand: { ...d.brand, ...patch } })),
+    [commitDraft],
+  )
+
+  const setTemplate = useCallback(
+    (template: HubTemplate) => commitDraft((d) => ({ ...d, template })),
+    [commitDraft],
+  )
+
+  const setContent = useCallback(
+    (content: HubContent) => commitDraft((d) => ({ ...d, content })),
+    [commitDraft],
+  )
+
+  const addItem = useCallback(
+    (item: NewHubItem) => {
+      commitDraft((d) => {
+        const topics = [...(d.content?.topics ?? [])]
+        let idx = picker.topicId ? topics.findIndex((tp) => tp.id === picker.topicId) : -1
+        if (idx < 0) {
+          // Collections keep one implicit topic; stacks fall back to the last one.
+          if (topics.length === 0) {
+            topics.push({ id: generateId(), name: t('contentHub.editor.newTopicName'), videos: [] })
+          }
+          idx = d.layout === 'collection' ? 0 : topics.length - 1
+        }
+        const withId = { ...item, id: generateId() }
+        topics[idx] = { ...topics[idx], videos: [...topics[idx].videos, withId] }
+        return { ...d, content: { topics } }
+      })
+    },
+    [commitDraft, picker.topicId, t],
+  )
+
+  // ── Inline-editing API for the collection canvas ────────────────────────────
+  const stats: HubStat[] = draft.page?.stats ?? defaultStats(t)
+
+  const setOverride = useCallback(
+    (slot: string, patch: Record<string, unknown>, coalesceKey?: string) => {
+      commitDraft(
+        (d) => ({
+          ...d,
+          page: {
+            ...d.page,
+            overrides: { ...d.page?.overrides, [slot]: { ...d.page?.overrides?.[slot], ...patch } },
+          },
+        }),
+        coalesceKey ? { coalesceKey } : undefined,
+      )
+    },
+    [commitDraft],
+  )
+
+  const editing: CollectionEditing = useMemo(
+    () => ({
+      sel,
+      select: setSel,
+      page: draft.page ?? {},
+      commitText: (slot, text) => setOverride(slot, { text }),
+      toggleFlag: (slot, flag) => {
+        const cur = draft.page?.overrides?.[slot]?.[flag]
+        setOverride(slot, { [flag]: !cur })
+      },
+      stepSize: (slot, dir) => {
+        const cur = draft.page?.overrides?.[slot]?.sizeDelta ?? 0
+        setOverride(slot, { sizeDelta: Math.max(-3, Math.min(3, cur + dir)) }, `size-${slot}`)
+      },
+      setHref: (slot, href) => setOverride(slot, { href: href || undefined }),
+      stats,
+      statStep: (i, dir) => {
+        commitDraft(
+          (d) => {
+            const cur = d.page?.stats ?? defaultStats(t)
+            const next = cur.map((s, j) => (j === i ? { ...s, value: stepStatValue(s.value, dir) } : s))
+            return { ...d, page: { ...d.page, stats: next } }
+          },
+          { coalesceKey: `stat-${i}` },
+        )
+      },
+      commitStatText: (i, field, text) => {
+        commitDraft((d) => {
+          const cur = d.page?.stats ?? defaultStats(t)
+          const next = cur.map((s, j) => (j === i ? { ...s, [field]: text } : s))
+          return { ...d, page: { ...d.page, stats: next } }
+        })
+      },
+      commitItemText: (itemId, field, text) => {
+        commitDraft((d) => ({
+          ...d,
+          content: {
+            topics: (d.content?.topics ?? []).map((tp) => ({
+              ...tp,
+              videos: tp.videos.map((v) => (v.id === itemId ? { ...v, [field === 'title' ? 'title' : 'description']: text } : v)),
+            })),
+          },
+        }))
+      },
+      removeItem: (itemId) => {
+        commitDraft((d) => ({
+          ...d,
+          content: { topics: (d.content?.topics ?? []).map((tp) => ({ ...tp, videos: tp.videos.filter((v) => v.id !== itemId) })) },
+        }))
+      },
+      openPicker: () => setPicker({ open: true, topicId: null }),
+    }),
+    [sel, draft, stats, setOverride, commitDraft, t],
+  )
+
+  const snapshot = toHubSnapshot(draft)
+  const canUndo = pastRef.current.length > 0 || burstRef.current !== null
+  const canRedo = futureRef.current.length > 0
+
+  return (
+    <div className="page" style={{ flex: 1, minHeight: 0 }}>
+      <PreviewChrome
+        onBack={exitWith(onExit)}
+        backLabel={t('contentHub.editor.exit')}
+        left={
+          <>
+            <span style={{ width: 1, height: 20, background: 'var(--border)' }} />
+            <input
+              className="edname"
+              value={draft.name}
+              aria-label={t('contentHub.editor.hubName')}
+              onChange={(e) => commitDraft((d) => ({ ...d, name: e.target.value }), { coalesceKey: 'name' })}
+            />
+            <span className="edbadge">{t('contentHub.editor.editingBadge')}</span>
+          </>
+        }
+        device={device}
+        onDevice={setDevice}
+        actions={
+          <>
+            <span className="autosave">
+              {saveState === 'saved' ? I.checkCircle(15) : null}
+              {t(saveState === 'saved' ? 'contentHub.editor.allSaved' : 'contentHub.editor.saving')}
+            </span>
+            <button className="icsm" title={t('contentHub.editor.undo')} disabled={!canUndo} onClick={undo}>{I.undo()}</button>
+            <button className="icsm" title={t('contentHub.editor.redo')} disabled={!canRedo} onClick={redo}>{I.redo()}</button>
+            <button className="btn btns" onClick={exitWith(onPreview)}>{t('contentHub.editor.preview')}</button>
+            <button className="btn btnp" onClick={exitWith(onSaveShare)}>{t('contentHub.editor.saveShare')}</button>
+          </>
+        }
+      />
+      <div className="edwrap">
+        <aside className="edside">
+          <div className="edseg">
+            {isCollection && (
+              <button className={seg === 'template' ? 'on' : ''} onClick={() => setSeg('template')}>
+                {t('contentHub.editor.segTemplate')}
+              </button>
+            )}
+            <button className={seg === 'brand' ? 'on' : ''} onClick={() => setSeg('brand')}>
+              {t('contentHub.editor.segBrand')}
+            </button>
+            <button className={seg === 'content' ? 'on' : ''} onClick={() => setSeg('content')}>
+              {t('contentHub.editor.segContent')}
+            </button>
+          </div>
+          <div className="edscroll">
+            {seg === 'template' && isCollection && <TemplatePanel template={draft.template} onPick={setTemplate} />}
+            {seg === 'brand' && (
+              <BrandPanel brand={draft.brand ?? {}} brandName={draft.brand?.brand_name || draft.name} user={user} onBrand={setBrand} />
+            )}
+            {seg === 'content' && (
+              <ContentPanel
+                layout={draft.layout}
+                content={draft.content ?? { topics: [] }}
+                onContent={setContent}
+                onAddContent={(topicId) => setPicker({ open: true, topicId })}
+              />
+            )}
+          </div>
+        </aside>
+        <div className="edcanvas" onClick={() => setSel(null)}>
+          <div className={`frame ${device === 'mobile' ? 'mobile' : ''}`}>
+            {isCollection ? (
+              <CollectionPage snapshot={snapshot} editing={editing} updatedAt={draft.updated_at} />
+            ) : (
+              <StackPlayerPage snapshot={snapshot} mode="guided" viewedKey={`editor-${hub.id}`} presenterName={null} />
+            )}
+          </div>
+        </div>
+      </div>
+      {picker.open && (
+        <AddContentPicker
+          user={user}
+          existing={(draft.content?.topics ?? []).flatMap((tp) => tp.videos)}
+          itemCount={(draft.content?.topics ?? []).reduce((n, tp) => n + tp.videos.length, 0)}
+          onAdd={addItem}
+          onClose={() => setPicker({ open: false, topicId: null })}
+        />
+      )}
+    </div>
+  )
+}

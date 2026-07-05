@@ -1,0 +1,147 @@
+import type { CSSProperties } from 'react'
+import type { HubBrand, HubPage, HubPaletteKey, HubStat, HubTemplate, HubTextOverride } from '@/lib/studio/hub-types'
+
+// Palette / template metadata + inline-editing slot resolution for Content Hub.
+// The customer accent (--acc) is the HUB's brand colour, never DemoStacker
+// orange — it is applied as local inline CSS vars on the branded surfaces.
+
+export interface HubPaletteDef {
+  key: Exclude<HubPaletteKey, 'custom'>
+  hex: string
+  soft: string
+  /** i18n key under contentHub.editor for the display name. */
+  nameKey: string
+}
+
+export const PALETTES: HubPaletteDef[] = [
+  { key: 'indigo', hex: '#4f46e5', soft: 'rgba(79,70,229,.1)', nameKey: 'paletteIndigo' },
+  { key: 'emerald', hex: '#0f766e', soft: 'rgba(15,118,110,.1)', nameKey: 'paletteEmerald' },
+  { key: 'rose', hex: '#be123c', soft: 'rgba(190,18,60,.1)', nameKey: 'paletteRose' },
+  { key: 'amber', hex: '#b45309', soft: 'rgba(180,83,9,.1)', nameKey: 'paletteAmber' },
+]
+
+function hexToSoft(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+  if (!m) return 'rgba(79,70,229,.1)'
+  const n = parseInt(m[1], 16)
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},.1)`
+}
+
+/** Resolve a hub brand to its accent pair, applied as inline --acc/--acc-soft. */
+export function accentOf(brand: HubBrand | null | undefined): { acc: string; accSoft: string } {
+  const palette = brand?.palette ?? 'indigo'
+  if (palette === 'custom' && brand?.custom_hex) {
+    const hex = brand.custom_hex.startsWith('#') ? brand.custom_hex : `#${brand.custom_hex}`
+    return { acc: hex, accSoft: hexToSoft(hex) }
+  }
+  const def = PALETTES.find((p) => p.key === palette) ?? PALETTES[0]
+  return { acc: def.hex, accSoft: def.soft }
+}
+
+/** CSS custom-property style object for a branded surface root. */
+export function accentStyle(brand: HubBrand | null | undefined): Record<string, string> {
+  const { acc, accSoft } = accentOf(brand)
+  return { '--acc': acc, '--acc-soft': accSoft }
+}
+
+// ─── Templates ────────────────────────────────────────────────────────────────
+
+export interface HubTemplateDef {
+  key: HubTemplate
+  /** i18n keys under contentHub.editor. */
+  nameKey: string
+  descKey: string
+  /** Section arrangement flags consumed by CollectionPage. */
+  heroMediaFirst: boolean
+  compactHero: boolean
+  showStats: boolean
+  showGrid: boolean
+  showClosing: boolean
+  /** Render the content grid as a numbered step list (onboarding). */
+  gridAsList: boolean
+}
+
+export const TEMPLATES: HubTemplateDef[] = [
+  { key: 'eval', nameKey: 'tplEvalName', descKey: 'tplEvalDesc', heroMediaFirst: false, compactHero: false, showStats: true, showGrid: true, showClosing: true, gridAsList: false },
+  { key: 'event', nameKey: 'tplEventName', descKey: 'tplEventDesc', heroMediaFirst: true, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: false },
+  { key: 'exec', nameKey: 'tplExecName', descKey: 'tplExecDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false },
+  { key: 'onboarding', nameKey: 'tplOnbName', descKey: 'tplOnbDesc', heroMediaFirst: false, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: true },
+]
+
+export function templateDef(key: HubTemplate | undefined): HubTemplateDef {
+  return TEMPLATES.find((t) => t.key === key) ?? TEMPLATES[0]
+}
+
+// ─── Inline-edit slot resolution ─────────────────────────────────────────────
+
+/** Default stats shown until the user edits them (values stay literal). */
+export function defaultStats(t: (k: string) => string): HubStat[] {
+  return [
+    { value: '42%', label: t('contentHub.canvas.stat1Label') },
+    { value: '$1.2M', label: t('contentHub.canvas.stat2Label') },
+    { value: '6 wks', label: t('contentHub.canvas.stat3Label') },
+  ]
+}
+
+export interface ResolvedSlot {
+  text: string
+  style: CSSProperties
+  href?: string
+}
+
+/**
+ * Resolve an inline-editable slot: the user's override wins; otherwise the
+ * i18n default for the slot (so unedited hubs localize). Formatting flags map
+ * to whole-element styles.
+ */
+export function resolveSlot(
+  page: HubPage | null | undefined,
+  slot: string,
+  fallback: string,
+): ResolvedSlot {
+  const o: HubTextOverride | undefined = page?.overrides?.[slot]
+  const style: CSSProperties = {}
+  if (o?.bold) style.fontWeight = 800
+  if (o?.italic) style.fontStyle = 'italic'
+  if (o?.underline) style.textDecoration = 'underline'
+  if (o?.sizeDelta) style.fontSize = `calc(1em * ${1 + 0.08 * o.sizeDelta})`
+  return { text: o?.text ?? fallback, style, href: o?.href }
+}
+
+/** Slots that get the link button in the inline toolbar. */
+export const CTA_SLOTS = new Set(['nav.cta', 'hero.ctaPrimary', 'hero.ctaSecondary', 'closing.cta'])
+
+// ─── Misc display helpers ────────────────────────────────────────────────────
+
+/** Stable avatar class (avA..avD) from an owner id. */
+export function avatarClass(id: string): string {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0
+  return ['avA', 'avB', 'avC', 'avD'][Math.abs(h) % 4]
+}
+
+export function initialsOf(name: string | null | undefined, fallback = 'U'): string {
+  const parts = (name ?? '').trim().split(/[\s@.]+/).filter(Boolean)
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || fallback
+}
+
+/** First glyph used for the brand mark when no logo is uploaded. */
+export function brandInitial(name: string | null | undefined): string {
+  return (name ?? '').trim().charAt(0).toUpperCase() || 'A'
+}
+
+/**
+ * Relative time like "2h ago" via i18n plurals. `t` is react-i18next's t.
+ */
+export function timeAgo(t: (k: string, o?: Record<string, unknown>) => string, iso: string | null | undefined): string {
+  if (!iso) return ''
+  const then = Date.parse(iso)
+  if (Number.isNaN(then)) return ''
+  const mins = Math.max(0, Math.round((Date.now() - then) / 60000))
+  if (mins < 1) return t('contentHub.time.justNow')
+  if (mins < 60) return t('contentHub.time.minutesAgo', { count: mins })
+  const hours = Math.round(mins / 60)
+  if (hours < 24) return t('contentHub.time.hoursAgo', { count: hours })
+  const days = Math.round(hours / 24)
+  return t('contentHub.time.daysAgo', { count: days })
+}

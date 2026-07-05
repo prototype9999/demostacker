@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import type { DemoEvent } from '@/lib/types'
+import { type Hub, toHubSnapshot } from '@/lib/studio/hub-types'
 import { errorMessage } from '@/lib/studio/demo-service'
 import { filterMembers } from '@/lib/member-search'
 import { type OrgMember, createCollabShare, getDemoOrgShare, shareDemoOrgWide, unshareDemoOrgWide } from '@/lib/studio/collab-service'
@@ -21,6 +22,7 @@ import {
   revokeShare,
   shareLink,
   updateShareSettings,
+  updateHubShareSnapshot,
   findPublicShare,
   SlugTakenError,
 } from '@/lib/studio/share-service'
@@ -31,6 +33,7 @@ export type ShareDialogTarget =
   | { kind: 'demo'; demoId: string; title: string }
   | { kind: 'stack'; stack: DemoEvent; title: string }
   | { kind: 'brand'; brandProfileId: string; title: string }
+  | { kind: 'hub'; hub: Hub; title: string }
 
 type TabKey = 'colleagues' | 'external'
 
@@ -75,6 +78,8 @@ export default function ShareDialog({
   onSent,
   initialTab = 'colleagues',
   allowExternal = true,
+  meta,
+  savedNote = false,
 }: {
   target: ShareDialogTarget
   user: User
@@ -82,6 +87,10 @@ export default function ShareDialog({
   onSent?: (count: number) => void
   initialTab?: TabKey
   allowExternal?: boolean
+  /** Small context line under the title, e.g. "8 topics · 17 items". */
+  meta?: string
+  /** Show the "All changes saved" banner (opened from the editor's Save & share). */
+  savedNote?: boolean
 }) {
   const { t } = useTranslation()
   const externalAllowed = target.kind !== 'brand' && allowExternal
@@ -99,11 +108,20 @@ export default function ShareDialog({
           </span>
           <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em' }}>{t('share.modalTitle')}</span>
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{target.title}</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {target.title}
+              {meta ? <span style={{ fontWeight: 500, color: 'var(--text-dim)' }}> · {meta}</span> : null}
+            </span>
           </span>
         </span>
       }
     >
+      {savedNote && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 14, padding: '10px 13px', borderRadius: 'var(--r-md)', background: 'var(--teal-soft)', color: 'var(--teal)', fontSize: 13, fontWeight: 700 }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="m8.5 12.5 2.5 2.5 5-5" /></svg>
+          {t('contentHub.share.savedBanner')}
+        </div>
+      )}
       {externalAllowed && (
         <div style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 'var(--r-md)', background: 'var(--surface)', border: '1px solid var(--border)', marginBottom: 18 }}>
           <TabButton active={tab === 'colleagues'} onClick={() => setTab('colleagues')} label={t('share.tabColleagues')}
@@ -174,6 +192,8 @@ function ColleaguesTab({
 
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<OrgMember[]>([])
+  // Per-recipient access level — stored on hub shares ('view' | 'edit').
+  const [roles, setRoles] = useState<Record<string, 'view' | 'edit'>>({})
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -260,21 +280,35 @@ function ColleaguesTab({
     setError(null)
     setWarn(null)
     try {
-      const { shareIds, notified } = await createCollabShare(supabase, user, {
+      const base = {
         organizationId: organization.id,
-        recipientIds: selected.map((m) => m.id),
         targetKind: target.kind,
         title: target.title,
         message: message.trim() || undefined,
         demoId: target.kind === 'demo' ? target.demoId : undefined,
         stack: target.kind === 'stack' ? target.stack : undefined,
         brandProfileId: target.kind === 'brand' ? target.brandProfileId : undefined,
-      })
+        hubId: target.kind === 'hub' ? target.hub.id : undefined,
+      }
+      // Hub shares carry a per-recipient role; group so each insert batch is uniform.
+      const groups =
+        target.kind === 'hub'
+          ? (['view', 'edit'] as const)
+              .map((role) => ({ role, ids: selected.filter((m) => (roles[m.id] ?? 'view') === role).map((m) => m.id) }))
+              .filter((g) => g.ids.length > 0)
+          : [{ role: undefined, ids: selected.map((m) => m.id) }]
+      let sent = 0
+      let notified = true
+      for (const group of groups) {
+        const result = await createCollabShare(supabase, user, { ...base, recipientIds: group.ids, role: group.role })
+        sent += result.shareIds.length
+        notified = notified && result.notified
+      }
       if (!notified) {
         setWarn(t('collab.notifyWarning'))
         return
       }
-      onSent?.(shareIds.length)
+      onSent?.(sent)
       onClose()
     } catch (e) {
       setError(errorMessage(e))
@@ -354,7 +388,19 @@ function ColleaguesTab({
                   <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{memberLabel(m)}</div>
                   {m.full_name && <div style={{ fontSize: 12, color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.email}</div>}
                 </div>
-                <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-muted)' }}>{t('share.canView')}</span>
+                {target.kind === 'hub' ? (
+                  <select
+                    value={roles[m.id] ?? 'view'}
+                    onChange={(e) => setRoles((prev) => ({ ...prev, [m.id]: e.target.value as 'view' | 'edit' }))}
+                    aria-label={t('contentHub.share.roleLabel')}
+                    style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-muted)', padding: '5px 8px', borderRadius: 'var(--r-sm)', background: 'var(--surface)', border: '1px solid var(--border)', cursor: 'pointer', fontFamily: 'inherit' }}
+                  >
+                    <option value="view">{t('share.canView')}</option>
+                    <option value="edit">{t('contentHub.share.canEdit')}</option>
+                  </select>
+                ) : (
+                  <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-muted)' }}>{t('share.canView')}</span>
+                )}
                 <button
                   onClick={() => removeRecipient(m.id)}
                   aria-label={t('collab.remove')}
@@ -443,11 +489,38 @@ function ExternalTab({
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Real link engagement for hub shares ("Link active · N views, M leads captured").
+  const [linkStats, setLinkStats] = useState<{ views: number; leads: number } | null>(null)
+
+  useEffect(() => {
+    if (!supabase || target.kind !== 'hub' || !share) {
+      setLinkStats(null)
+      return
+    }
+    supabase
+      .from('share_events')
+      .select('session_id, email, event_type')
+      .eq('share_id', share.id)
+      .then(({ data }) => {
+        const sessions = new Set<string>()
+        const leads = new Set<string>()
+        for (const e of (data ?? []) as { session_id: string; email: string | null; event_type: string }[]) {
+          if (e.event_type === 'open' || e.event_type === 'return' || e.event_type === 'step_view') sessions.add(e.session_id)
+          if (e.email && (e.event_type === 'lead_capture' || e.event_type === 'open')) leads.add(e.email.toLowerCase())
+        }
+        setLinkStats({ views: sessions.size, leads: leads.size })
+      })
+  }, [target, share])
 
   // Load an existing active public share for this target so the link/settings persist.
   useEffect(() => {
     if (!supabase || target.kind === 'brand') return
-    const key = target.kind === 'demo' ? { kind: 'demo' as const, demoId: target.demoId } : { kind: 'stack' as const, stackId: target.stack.id }
+    const key =
+      target.kind === 'demo'
+        ? { kind: 'demo' as const, demoId: target.demoId }
+        : target.kind === 'hub'
+          ? { kind: 'hub' as const, hubId: target.hub.id }
+          : { kind: 'stack' as const, stackId: target.stack.id }
     findPublicShare(supabase, user, key)
       .then((s) => {
         if (!s) return
@@ -455,6 +528,11 @@ function ExternalTab({
         setSlug(s.slug ?? '')
         setExpiresAt(s.expires_at ?? null)
         setRequireEmail(!!s.require_email)
+        // Hub links stay live-ish: re-freeze the snapshot each time the owner
+        // opens the dialog so the public page reflects the latest edits.
+        if (target.kind === 'hub') {
+          updateHubShareSnapshot(supabase!, s.id, toHubSnapshot(target.hub)).catch(() => {})
+        }
       })
       .catch(() => {})
   }, [user, target])
@@ -476,6 +554,8 @@ function ExternalTab({
           title: target.title,
           demoId: target.kind === 'demo' ? target.demoId : undefined,
           stack: target.kind === 'stack' ? target.stack : undefined,
+          hubId: target.kind === 'hub' ? target.hub.id : undefined,
+          hubSnapshot: target.kind === 'hub' ? toHubSnapshot(target.hub) : undefined,
           slug: slug || null,
           expiresAt,
           requireEmail,
@@ -620,7 +700,16 @@ function ExternalTab({
       {error && <p style={{ fontSize: 12, marginTop: 12, color: 'var(--rose)' }}>{error}</p>}
 
       <div style={FOOTER}>
-        <FooterNote icon="shield" text={publicOn ? t('share.footerExternalOn') : t('share.footerExternalOff')} />
+        <FooterNote
+          icon="shield"
+          text={
+            publicOn
+              ? target.kind === 'hub' && linkStats
+                ? t('contentHub.share.footLinkStats', { views: linkStats.views, leads: linkStats.leads })
+                : t('share.footerExternalOn')
+              : t('share.footerExternalOff')
+          }
+        />
         <div style={{ flex: 1 }} />
         <button onClick={onClose} className="btn btn-ghost btn-sm">{t('share.done')}</button>
         <button onClick={publicOn ? copy : togglePublic} disabled={busy} className="btn btn-primary btn-sm">

@@ -13,6 +13,7 @@ import DemoPlayer from '@/components/studio/player/DemoPlayer'
 import SharedStackPlayer from '@/components/share/SharedStackPlayer'
 import SandboxShare from '@/components/studio/sandbox/SandboxShare'
 import ShareWelcome from '@/components/share/ShareWelcome'
+import HubShareView from '@/components/studio/hub/HubShareView'
 
 function SharedContent() {
   const { t } = useTranslation()
@@ -64,6 +65,12 @@ function SharedContent() {
         }}
       />
     )
+  }
+
+  // Hub shares are fully branded pages — they carry their own chrome, so no
+  // navy header. Booth mode on a kiosk display via ?booth=1.
+  if (resolved.share.target_kind === 'hub' && resolved.share.hub_snapshot) {
+    return <HubShareView resolved={resolved} boothParam={params.get('booth') === '1'} onItemView={trackStep} />
   }
 
   const brand = resolved.share.brand_snapshot
