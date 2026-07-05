@@ -1,0 +1,427 @@
+import type { SupabaseClient, User } from '@supabase/supabase-js'
+import type { AppConfig } from '@/lib/types'
+import { loadConfig, saveConfig } from '@/lib/config-service'
+import {
+  type Hub,
+  type HubLayout,
+  type HubStatus,
+  toDemoEvent,
+} from './hub-types'
+import type { CollabShare } from './collab-service'
+
+// CRUD + engagement rollups for Content Hubs. Follows the graceful-degradation
+// style of demo-service.ts / config-service.ts: without Supabase the feature
+// still works locally — hubs live in a per-user localStorage cache, and
+// org/shared/engagement reads resolve to safe empties.
+
+function generateId() {
+  return Math.random().toString(36).slice(2, 10)
+}
+
+// ─── Offline cache (null-client fallback + write-through) ────────────────────
+
+const CACHE_PREFIX = 'demostacker_hubs'
+
+function cacheKey(user: User | null): string {
+  return user ? `${CACHE_PREFIX}:${user.id}` : CACHE_PREFIX
+}
+
+function readCache(user: User | null): Hub[] {
+  try {
+    const raw = localStorage.getItem(cacheKey(user))
+    if (raw) return JSON.parse(raw) as Hub[]
+  } catch {}
+  return []
+}
+
+function writeCache(user: User | null, hubs: Hub[]): void {
+  try {
+    localStorage.setItem(cacheKey(user), JSON.stringify(hubs))
+  } catch {}
+}
+
+function upsertCache(user: User | null, hub: Hub): void {
+  const hubs = readCache(user)
+  const i = hubs.findIndex((h) => h.id === hub.id)
+  if (i >= 0) hubs[i] = hub
+  else hubs.unshift(hub)
+  writeCache(user, hubs)
+}
+
+function patchCache(user: User | null, id: string, patch: Partial<Hub>): void {
+  const hubs = readCache(user)
+  const i = hubs.findIndex((h) => h.id === id)
+  if (i >= 0) {
+    hubs[i] = { ...hubs[i], ...patch }
+    writeCache(user, hubs)
+  }
+}
+
+function emptyHub(user: User | null, input: CreateHubInput): Hub {
+  return {
+    id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : generateId(),
+    user_id: user?.id ?? 'anon',
+    organization_id: input.organizationId,
+    name: input.name,
+    layout: input.layout,
+    booth_enabled: input.boothEnabled,
+    status: 'draft',
+    archived_at: null,
+    template: 'eval',
+    content: { topics: [] },
+    brand: {},
+    page: {},
+    legacy_event_id: input.legacyEventId ?? null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  }
+}
+
+// ─── Owner CRUD ───────────────────────────────────────────────────────────────
+
+export async function listOwnHubs(client: SupabaseClient | null, user: User | null): Promise<Hub[]> {
+  if (!client || !user) return readCache(user)
+  const { data, error } = await client
+    .from('hubs')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('updated_at', { ascending: false })
+  if (error) throw error
+  const hubs = (data ?? []) as Hub[]
+  writeCache(user, hubs)
+  return hubs
+}
+
+/** Org-mates' hubs for the Team tab (RLS hubs_select_org grants the read). */
+export async function listOrgHubs(
+  client: SupabaseClient | null,
+  user: User | null,
+  organizationId: string | null,
+): Promise<Hub[]> {
+  if (!client || !user || !organizationId) return []
+  const { data, error } = await client
+    .from('hubs')
+    .select('*')
+    .eq('organization_id', organizationId)
+    .neq('user_id', user.id)
+    .is('archived_at', null)
+    .order('updated_at', { ascending: false })
+  if (error) return []
+  return (data ?? []) as Hub[]
+}
+
+/** Hubs shared to me via collab (individual or org-wide broadcast). */
+export async function listHubsSharedWithMe(
+  client: SupabaseClient | null,
+  user: User | null,
+  organizationId?: string,
+): Promise<{ hub: Hub; share: CollabShare }[]> {
+  if (!client || !user) return []
+  let q = client
+    .from('collab_shares')
+    .select('*')
+    .eq('target_kind', 'hub')
+    .order('created_at', { ascending: false })
+  q = organizationId
+    ? q.or(`recipient_id.eq.${user.id},and(scope.eq.org,organization_id.eq.${organizationId})`)
+    : q.eq('recipient_id', user.id)
+  const { data, error } = await q
+  if (error) return []
+  const shares = ((data ?? []) as CollabShare[]).filter((s) => s.sharer_id !== user.id)
+  const hubIds = Array.from(new Set(shares.map((s) => s.hub_id).filter(Boolean))) as string[]
+  if (hubIds.length === 0) return []
+  const { data: hubData, error: hubErr } = await client.from('hubs').select('*').in('id', hubIds)
+  if (hubErr) return []
+  const hubsBy = new Map(((hubData ?? []) as Hub[]).map((h) => [h.id, h]))
+  const seen = new Set<string>()
+  const out: { hub: Hub; share: CollabShare }[] = []
+  for (const share of shares) {
+    if (!share.hub_id || seen.has(share.hub_id)) continue
+    const hub = hubsBy.get(share.hub_id)
+    if (!hub) continue
+    seen.add(share.hub_id)
+    out.push({ hub, share })
+  }
+  return out
+}
+
+export async function getHub(client: SupabaseClient | null, user: User | null, id: string): Promise<Hub | null> {
+  if (!client || !user) return readCache(user).find((h) => h.id === id) ?? null
+  const { data, error } = await client.from('hubs').select('*').eq('id', id).maybeSingle()
+  if (error) return null
+  return (data as Hub | null) ?? null
+}
+
+export interface CreateHubInput {
+  name: string
+  layout: HubLayout
+  boothEnabled: boolean
+  organizationId: string | null
+  legacyEventId?: string | null
+}
+
+export async function createHub(
+  client: SupabaseClient | null,
+  user: User | null,
+  input: CreateHubInput,
+): Promise<Hub> {
+  if (!client || !user) {
+    const hub = emptyHub(user, input)
+    upsertCache(user, hub)
+    return hub
+  }
+  const { data, error } = await client
+    .from('hubs')
+    .insert({
+      user_id: user.id,
+      organization_id: input.organizationId,
+      name: input.name,
+      layout: input.layout,
+      booth_enabled: input.boothEnabled,
+      legacy_event_id: input.legacyEventId ?? null,
+    })
+    .select('*')
+    .single()
+  if (error) throw error
+  const hub = data as Hub
+  upsertCache(user, hub)
+  return hub
+}
+
+export type HubPatch = Partial<
+  Pick<Hub, 'name' | 'content' | 'brand' | 'page' | 'template' | 'booth_enabled' | 'layout'>
+>
+
+export async function updateHub(
+  client: SupabaseClient | null,
+  user: User | null,
+  id: string,
+  patch: HubPatch,
+): Promise<void> {
+  const stamped = { ...patch, updated_at: new Date().toISOString() }
+  if (!client || !user) {
+    patchCache(user, id, stamped as Partial<Hub>)
+    return
+  }
+  const { error } = await client.from('hubs').update(stamped).eq('id', id)
+  if (error) throw error
+  patchCache(user, id, stamped as Partial<Hub>)
+}
+
+export async function setHubStatus(
+  client: SupabaseClient | null,
+  user: User | null,
+  id: string,
+  status: HubStatus,
+): Promise<void> {
+  const patch = { status, updated_at: new Date().toISOString() }
+  if (!client || !user) {
+    patchCache(user, id, patch)
+    return
+  }
+  const { error } = await client.from('hubs').update(patch).eq('id', id)
+  if (error) throw error
+  patchCache(user, id, patch)
+}
+
+export async function setHubArchived(
+  client: SupabaseClient | null,
+  user: User | null,
+  id: string,
+  archived: boolean,
+): Promise<void> {
+  const patch = { archived_at: archived ? new Date().toISOString() : null, updated_at: new Date().toISOString() }
+  if (!client || !user) {
+    patchCache(user, id, patch)
+    return
+  }
+  const { error } = await client.from('hubs').update(patch).eq('id', id)
+  if (error) throw error
+  patchCache(user, id, patch)
+}
+
+export async function deleteHub(client: SupabaseClient | null, user: User | null, id: string): Promise<void> {
+  if (client && user) {
+    const { error } = await client.from('hubs').delete().eq('id', id)
+    if (error) throw error
+  }
+  writeCache(user, readCache(user).filter((h) => h.id !== id))
+}
+
+/** Clone a hub (fresh topic/item ids) into the caller's hubs as a draft. */
+export async function duplicateHub(
+  client: SupabaseClient | null,
+  user: User | null,
+  source: Hub,
+  name: string,
+): Promise<Hub> {
+  const content = {
+    topics: (source.content?.topics ?? []).map((t) => ({
+      ...t,
+      id: generateId(),
+      videos: (t.videos ?? []).map((v) => ({ ...v, id: generateId() })),
+    })),
+  }
+  const created = await createHub(client, user, {
+    name,
+    layout: source.layout,
+    boothEnabled: source.booth_enabled,
+    organizationId: source.organization_id,
+  })
+  await updateHub(client, user, created.id, {
+    content,
+    brand: source.brand ?? {},
+    page: source.page ?? {},
+    template: source.template,
+  })
+  return { ...created, content, brand: source.brand ?? {}, page: source.page ?? {}, template: source.template }
+}
+
+// ─── Legacy import (one-time, non-destructive) ────────────────────────────────
+
+const UNIQUE_VIOLATION = '23505'
+
+/**
+ * Import the user's legacy stacks (DemoEvents from the user_configs blob) as
+ * stack-layout hubs. READ-ONLY on user_configs — Booth View keeps working from
+ * the original data. Idempotent via the (user_id, legacy_event_id) unique index;
+ * empty events (the auto-created "Default") are skipped. Returns created hubs.
+ */
+export async function importLegacyStacks(
+  client: SupabaseClient | null,
+  user: User | null,
+  config: AppConfig,
+  existing: Hub[],
+): Promise<Hub[]> {
+  const known = new Set(existing.map((h) => h.legacy_event_id).filter(Boolean))
+  const candidates = (config.events ?? []).filter(
+    (e) => e.id && !known.has(e.id) && (e.topics?.length ?? 0) > 0,
+  )
+  if (candidates.length === 0) return []
+
+  const created: Hub[] = []
+  for (const event of candidates) {
+    const input: CreateHubInput = {
+      name: event.name || 'Untitled hub',
+      layout: 'stack',
+      boothEnabled: (event.purpose ?? 'event') === 'event',
+      organizationId: null,
+      legacyEventId: event.id,
+    }
+    const content = {
+      topics: (event.topics ?? []).map((t) => ({
+        id: t.id,
+        name: t.name,
+        videos: (t.videos ?? []).map((v) => ({ ...v })),
+      })),
+    }
+    if (!client || !user) {
+      const hub = { ...emptyHub(user, input), content, status: (event.id === config.activeEventId ? 'live' : 'draft') as HubStatus }
+      upsertCache(user, hub)
+      created.push(hub)
+      continue
+    }
+    const { data, error } = await client
+      .from('hubs')
+      .insert({
+        user_id: user.id,
+        name: input.name,
+        layout: input.layout,
+        booth_enabled: input.boothEnabled,
+        status: event.id === config.activeEventId ? 'live' : 'draft',
+        content,
+        legacy_event_id: event.id,
+      })
+      .select('*')
+      .single()
+    if (error) {
+      // Unique violation = a concurrent tab already imported this event — skip.
+      if (error.code === UNIQUE_VIOLATION) continue
+      throw error
+    }
+    const hub = data as Hub
+    upsertCache(user, hub)
+    created.push(hub)
+  }
+  return created
+}
+
+// ─── Engagement (views / leads, derived from the owner's hub shares) ─────────
+
+export interface HubEngagement {
+  views: number
+  leads: number
+}
+
+/**
+ * Aggregate opens + captured leads per hub from share_events, joined through
+ * the owner's hub shares. RLS scopes both tables to the owner, so team rows
+ * (other owners' hubs) get no engagement — the list omits views there.
+ */
+export async function getHubEngagement(
+  client: SupabaseClient | null,
+  user: User | null,
+  hubIds: string[],
+): Promise<Map<string, HubEngagement>> {
+  const out = new Map<string, HubEngagement>()
+  if (!client || !user || hubIds.length === 0) return out
+  try {
+    const { data: shareData } = await client
+      .from('shares')
+      .select('id, hub_id')
+      .eq('user_id', user.id)
+      .eq('target_kind', 'hub')
+      .in('hub_id', hubIds)
+    const shares = (shareData ?? []) as { id: string; hub_id: string }[]
+    if (shares.length === 0) return out
+    const hubByShare = new Map(shares.map((s) => [s.id, s.hub_id]))
+    const { data: evtData } = await client
+      .from('share_events')
+      .select('share_id, session_id, email, event_type')
+      .in('share_id', shares.map((s) => s.id))
+    const sessions = new Map<string, Set<string>>()
+    const leads = new Map<string, Set<string>>()
+    for (const e of (evtData ?? []) as { share_id: string; session_id: string; email: string | null; event_type: string }[]) {
+      const hubId = hubByShare.get(e.share_id)
+      if (!hubId) continue
+      if (!sessions.has(hubId)) sessions.set(hubId, new Set())
+      if (!leads.has(hubId)) leads.set(hubId, new Set())
+      if (e.event_type === 'open' || e.event_type === 'return' || e.event_type === 'step_view') {
+        sessions.get(hubId)!.add(e.session_id)
+      }
+      if (e.email && (e.event_type === 'lead_capture' || e.event_type === 'open')) {
+        leads.get(hubId)!.add(e.email.toLowerCase())
+      }
+    }
+    for (const id of hubIds) {
+      out.set(id, { views: sessions.get(id)?.size ?? 0, leads: leads.get(id)?.size ?? 0 })
+    }
+  } catch {
+    // engagement is decorative — degrade silently
+  }
+  return out
+}
+
+// ─── Booth write-through ─────────────────────────────────────────────────────
+
+/**
+ * Publish a hub to the booth player: upsert its DemoEvent into the user's
+ * config blob and mark it active. This is the feature's ONLY writer to
+ * user_configs — /hub, TopicSidebar and resolveEvent stay untouched. Imported
+ * hubs (legacy_event_id) update their original event in place.
+ */
+export async function syncHubToBoothConfig(
+  client: SupabaseClient | null,
+  user: User | null,
+  hub: Hub,
+): Promise<AppConfig> {
+  const event = toDemoEvent(hub)
+  const config = await loadConfig(client, user)
+  const events = [...(config.events ?? [])]
+  const i = events.findIndex((e) => e.id === event.id)
+  if (i >= 0) events[i] = { ...events[i], ...event }
+  else events.push(event)
+  const next: AppConfig = { ...config, events, activeEventId: event.id }
+  await saveConfig(client, user, next)
+  return next
+}

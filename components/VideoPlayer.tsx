@@ -15,18 +15,21 @@ interface Props {
   src: string
   playing: boolean
   loop: boolean
+  /** Muted playback — booth/kiosk autoplay (browsers only allow muted autoplay). */
+  muted?: boolean
   onPause: () => void
   onPlay: () => void
   onEnded: () => void
 }
 
-export default function VideoPlayer({ src, playing, loop, onPause, onPlay, onEnded }: Props) {
+export default function VideoPlayer({ src, playing, loop, muted = false, onPause, onPlay, onEnded }: Props) {
   return (
     <div className="absolute inset-0">
       <ReactPlayer
         src={src}
         playing={playing}
         loop={loop}
+        muted={muted}
         controls
         width="100%"
         height="100%"

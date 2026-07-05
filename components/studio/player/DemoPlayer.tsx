@@ -73,6 +73,11 @@ export default function DemoPlayer({
   const [started, setStarted] = useState(false)
   const [ended, setEnded] = useState(false)
   const [tourOpen, setTourOpen] = useState(false)
+  // Measured stage height (content box). Sizing from the real container makes
+  // the player fill whatever hosts it — the full /d page, the editor preview,
+  // or an embed iframe of any size — where viewport math cannot.
+  const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null)
+  const [stageH, setStageH] = useState<number | null>(null)
   const total = steps.length
   const step = steps[index]
   const exitEnabled = !!outro?.enabled
@@ -125,6 +130,16 @@ export default function DemoPlayer({
   }, [advance, back])
 
   const zoom = useMemo(() => (step ? computeZoom(step) : { scale: 1, tx: 0, ty: 0 }), [step])
+
+  useEffect(() => {
+    if (!stageEl) return
+    const ro = new ResizeObserver((entries) => {
+      const h = entries[0]?.contentRect.height
+      if (h) setStageH(h)
+    })
+    ro.observe(stageEl)
+    return () => ro.disconnect()
+  }, [stageEl])
 
   // Video Mix: a clip step plays its trimmed source range as video.
   const isClip = !!(step && step.media_kind === 'clip' && step.clip?.src)
@@ -203,16 +218,18 @@ export default function DemoPlayer({
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>
       {/* Stage */}
-      <div className="flex-1 flex items-center justify-center p-4 overflow-hidden">
+      <div ref={setStageEl} className="flex-1 flex items-center justify-center p-4 overflow-hidden">
         <div className="relative inline-block">
-          {/* Invisible sizer: gives the stage the image's box without being affected by zoom. */}
+          {/* Invisible sizer: gives the stage the image's box without being affected by zoom.
+              Height-capped by the MEASURED stage (exact in any host, incl. embed iframes);
+              the viewport calc only bridges the first pre-measure paint. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={step.image_url}
             alt=""
             aria-hidden
-            className="block max-w-full max-h-[calc(100vh-220px)]"
-            style={{ visibility: 'hidden', aspectRatio: aspect }}
+            className="block max-w-full"
+            style={{ visibility: 'hidden', aspectRatio: aspect, maxHeight: stageH ?? 'calc(100vh - 220px)' }}
           />
 
           {/* Clip layer: only the zoomed image + beacons are clipped to the frame. */}

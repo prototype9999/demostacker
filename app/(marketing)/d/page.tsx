@@ -14,6 +14,7 @@ import SandboxShare from '@/components/studio/sandbox/SandboxShare'
 function SharedDemo() {
   const params = useSearchParams()
   const token = params.get('token')
+  const embed = params.get('embed') === '1'
   const [demo, setDemo] = useState<DemoWithSteps | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
 
@@ -43,10 +44,13 @@ function SharedDemo() {
 
   return (
     <div className="flex flex-col h-screen" style={{ background: 'var(--bg)' }}>
-      <header className="flex items-center gap-3 px-4 h-12" style={{ background: '#14213D' }}>
-        <Image src="/favicon.png" alt="DemoStacker" width={28} height={28} style={{ borderRadius: 6 }} />
-        <span className="text-white font-semibold">{demo.title}</span>
-      </header>
+      {/* Embedded iframes (hub players, external sites) show clean content without the header. */}
+      {!embed && (
+        <header className="flex items-center gap-3 px-4 h-12" style={{ background: '#14213D' }}>
+          <Image src="/favicon.png" alt="DemoStacker" width={28} height={28} style={{ borderRadius: 6 }} />
+          <span className="text-white font-semibold">{demo.title}</span>
+        </header>
+      )}
       <div className="flex-1 min-h-0">
         {demo.demo_type === 'sandbox' ? (
           <SandboxShare demoId={demo.id} />

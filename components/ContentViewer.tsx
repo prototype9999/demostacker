@@ -9,12 +9,31 @@ interface Props {
   item: Video
   playing: boolean
   loop: boolean
+  /** Muted playback — booth/kiosk autoplay (browsers only allow muted autoplay). */
+  muted?: boolean
   onPause: () => void
   onPlay: () => void
   onEnded: () => void
 }
 
-export default function ContentViewer({ item, playing, loop, onPause, onPlay, onEnded }: Props) {
+/**
+ * DemoStacker share links (/d, /s) support ?embed=1 to drop their own page
+ * chrome. When one is embedded as content inside a player stage, request the
+ * clean variant so the iframe shows only the demo.
+ */
+function toEmbedUrl(url: string): string {
+  try {
+    const parsed = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'https://localhost')
+    const path = parsed.pathname.replace(/\/$/, '')
+    if ((path === '/d' || path === '/s') && parsed.searchParams.has('token') && !parsed.searchParams.has('embed')) {
+      parsed.searchParams.set('embed', '1')
+      return parsed.toString()
+    }
+  } catch {}
+  return url
+}
+
+export default function ContentViewer({ item, playing, loop, muted = false, onPause, onPlay, onEnded }: Props) {
   const [isOnline, setIsOnline] = useState(true)
 
   useEffect(() => {
@@ -83,7 +102,7 @@ export default function ContentViewer({ item, playing, loop, onPause, onPlay, on
     return (
       <div className="absolute inset-0">
         <iframe
-          src={item.url}
+          src={toEmbedUrl(item.url)}
           style={{ width: '100%', height: '100%', border: 'none' }}
           title={item.title}
           allow="fullscreen"
@@ -99,6 +118,7 @@ export default function ContentViewer({ item, playing, loop, onPause, onPlay, on
       src={item.url}
       playing={playing}
       loop={loop}
+      muted={muted}
       onPause={onPause}
       onPlay={onPlay}
       onEnded={onEnded}

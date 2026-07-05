@@ -4,6 +4,7 @@ import { type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import SubNav from '@/components/SubNav'
 import LandingScreen from '@/components/LandingScreen'
+import BoothKioskButton from '@/components/BoothKioskButton'
 import { useViewMode } from '@/lib/view-mode-context'
 
 export default function AppShell({ children }: { children: ReactNode }) {
@@ -16,9 +17,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const isStudio = pathname === '/studio' || pathname.startsWith('/studio/')
 
   if (isHub && viewMode === 'landing') {
+    // The landing (attract) screen is what a booth idles on — it gets the
+    // kiosk-fullscreen toggle too.
     return (
-      <div className="h-[calc(100dvh-48px)]">
+      <div className="app-main relative h-[calc(100dvh-48px)]">
         <LandingScreen />
+        <BoothKioskButton className="absolute top-3 right-3 z-40" />
       </div>
     )
   }
@@ -29,7 +33,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
       <SubNav />
-      <main className={hasSub ? 'h-[calc(100dvh-96px)]' : 'h-[calc(100dvh-48px)]'}>
+      <main className={`app-main ${hasSub ? 'h-[calc(100dvh-96px)]' : 'h-[calc(100dvh-48px)]'}`}>
         {children}
       </main>
     </>

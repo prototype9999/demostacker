@@ -1,12 +1,16 @@
 import type { DemoEvent } from '@/lib/types'
 import type { BrandSnapshot } from './brand-types'
+import type { HubSnapshot } from './hub-types'
 
 // Data model for the Sharing & Analytics feature. Mirrors the `shares`,
-// `share_recipients` and `share_events` tables (20260613000001_create_shares.sql).
+// `share_recipients` and `share_events` tables (20260613000001_create_shares.sql;
+// 'hub' target added by 20260705000001_content_hubs.sql).
 
-export type ShareTargetKind = 'demo' | 'stack'
+export type ShareTargetKind = 'demo' | 'stack' | 'hub'
 export type ShareAudience = 'public' | 'invite'
 export type ShareStatus = 'active' | 'revoked'
+/** What a public link asks the viewer for before opening. */
+export type ShareGateMode = 'none' | 'email' | 'name_email'
 
 /** A tracked share link pointing at a demo (live ref) or a stack (snapshot). */
 export interface Share {
@@ -15,6 +19,10 @@ export interface Share {
   demo_id?: string | null
   /** A frozen DemoEvent for stack shares (null for demo shares). */
   stack_snapshot?: DemoEvent | null
+  /** The hub row a hub share points at (live ref for matching/analytics). */
+  hub_id?: string | null
+  /** A frozen HubSnapshot for hub shares. */
+  hub_snapshot?: HubSnapshot | null
   target_kind: ShareTargetKind
   audience: ShareAudience
   title: string
@@ -26,8 +34,11 @@ export interface Share {
   brand_snapshot?: BrandSnapshot | null
   /** When set, the link stops resolving after this instant. */
   expires_at?: string | null
-  /** Public links with this set force the viewer to enter an email (lead gate). */
+  /** Public links with this set force the viewer to enter an email (lead gate).
+   *  Kept in sync with gate_mode for older clients. */
   require_email?: boolean
+  /** Viewer gate: nothing, email only, or name + email. */
+  gate_mode?: ShareGateMode
   status: ShareStatus
   created_at: string
   updated_at: string
@@ -46,7 +57,7 @@ export interface ShareRecipient {
   last_opened_at?: string | null
 }
 
-export type ShareEventType = 'open' | 'step_view' | 'complete' | 'return'
+export type ShareEventType = 'open' | 'step_view' | 'complete' | 'return' | 'lead_capture'
 
 /** A single tracking event emitted by the recipient player. */
 export interface ShareEvent {
@@ -55,6 +66,8 @@ export interface ShareEvent {
   recipient_id?: string | null
   session_id: string
   email?: string | null
+  /** Captured by the name+email gate (open/return events). */
+  viewer_name?: string | null
   event_type: ShareEventType
   step_index?: number | null
   duration_ms?: number | null
