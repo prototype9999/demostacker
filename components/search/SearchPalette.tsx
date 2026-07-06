@@ -12,11 +12,10 @@ import {
   filterResults,
 } from '@/lib/studio/search-service'
 
-const GROUP_ORDER: SearchKind[] = ['demo', 'stack', 'brand', 'shared']
+const GROUP_ORDER: SearchKind[] = ['demo', 'stack', 'shared']
 const GROUP_KEY: Record<SearchKind, string> = {
   demo: 'search.groupDemos',
   stack: 'search.groupStacks',
-  brand: 'search.groupTemplates',
   shared: 'search.groupShared',
 }
 

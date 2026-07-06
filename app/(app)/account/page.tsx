@@ -65,7 +65,7 @@ export default function AccountPage() {
     setTimeout(() => setToastMsg(''), 2400)
   }, [])
 
-  const { role, isSuperadmin, refreshProfile } = useOrg()
+  const { role, isSuperadmin, canManageOrg, refreshProfile } = useOrg()
 
   // The user's real DemoStacker role (Viewer / Creator / Admin), shown read-only.
   // Superadmins present as Admin; the null/loading fallback is the least-privileged Viewer.
@@ -362,12 +362,14 @@ export default function AccountPage() {
                   <span className="event-ic" style={{ width: 40, height: 40 }}><Icons.building size={20} /></span>
                   <div className="pr-txt"><b>{formCompany || '—'}</b><span>{t('account.workspacePlan')}</span></div>
                 </div>
-                <div className="pref-row">
-                  <div className="pr-txt"><b>{t('account.teams')}</b><span>{t('account.teamsSub')}</span></div>
-                  <Link href="/studio/teams" className="btn btn-ghost btn-sm" style={{ textDecoration: 'none' }}>
-                    {t('account.manageTeams')}
-                  </Link>
-                </div>
+                {canManageOrg && (
+                  <div className="pref-row">
+                    <div className="pr-txt"><b>{t('account.teams')}</b><span>{t('account.teamsSub')}</span></div>
+                    <Link href="/org-admin?tab=teams" className="btn btn-ghost btn-sm" style={{ textDecoration: 'none' }}>
+                      {t('account.manageTeams')}
+                    </Link>
+                  </div>
+                )}
               </div>
             </div>
 

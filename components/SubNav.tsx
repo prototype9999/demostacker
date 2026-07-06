@@ -26,15 +26,12 @@ export default function SubNav() {
 
   if (isStudio) {
     // Per tier: viewers get only Content + Analytics; creators/admins (canCreate)
-    // additionally get Demos, Record, Brand and the Teams tab (Teams management
-    // itself stays admin-gated inside the page).
+    // additionally get Demos and Record. Teams management lives in Org Admin.
     const items = [
       ...(canCreate ? [{ key: '/studio/demos', href: '/studio/demos', label: t('studio.navDemos') }] : []),
       ...(canCreate ? [{ key: '/studio/record', href: '/studio/record', label: t('studio.navRecord') }] : []),
       { key: '/studio/content', href: '/studio/content', label: t('studio.navContent') },
       { key: '/studio/analytics', href: '/studio/analytics', label: t('studio.navAnalytics') },
-      ...(canCreate ? [{ key: '/studio/brand', href: '/studio/brand', label: t('studio.navBrand') }] : []),
-      ...(canCreate ? [{ key: '/studio/teams', href: '/studio/teams', label: t('studio.navTeams') }] : []),
     ]
     const activeKey = items.find((i) => pathname === i.href || pathname.startsWith(i.href + '/'))?.key ?? ''
     return (

@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useCallback, useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
@@ -10,27 +10,36 @@ import { listOrgUsers, type OrgMemberFull } from '@/lib/studio/org-admin-service
 import SegmentedNav from '@/components/ui/SegmentedNav'
 import GeneralTab from '@/components/org-admin/GeneralTab'
 import MembersTab from '@/components/org-admin/MembersTab'
-import BrandingTab from '@/components/org-admin/BrandingTab'
+import TeamsTab from '@/components/org-admin/TeamsTab'
 import SecurityTab from '@/components/org-admin/SecurityTab'
 import UsageTab from '@/components/org-admin/UsageTab'
 
-type Tab = 'general' | 'members' | 'branding' | 'security' | 'usage'
+const TABS = ['general', 'members', 'teams', 'security', 'usage'] as const
+type Tab = (typeof TABS)[number]
 
 function orgInitials(name: string): string {
   return (name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('') || 'O').toUpperCase()
 }
 
 // Org Admin: an admin-tier member (or the platform owner) manages their own
-// organization — profile, members, branding, security and usage. The canManageOrg
+// organization — profile, members, teams, security and usage. The canManageOrg
 // gate here is purely UX; real enforcement lives in RLS + the SECURITY DEFINER RPCs
-// / invite-user edge function. Member management and branding are wired to the
+// / invite-user edge function. Member and team management are wired to the
 // backend; not-yet-available features render greyed-out with a (soon) badge.
-export default function OrgAdminPage() {
+function OrgAdminPage() {
   const { t } = useTranslation()
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { canManageOrg, loading: orgLoading, organization, refreshProfile } = useOrg()
 
   const [tab, setTab] = useState<Tab>('general')
+
+  // Deep links like /org-admin?tab=teams open on the named tab (used e.g. by the
+  // account page's "Manage teams" shortcut).
+  useEffect(() => {
+    const q = searchParams.get('tab')
+    if (q && (TABS as readonly string[]).includes(q)) setTab(q as Tab)
+  }, [searchParams])
   const [members, setMembers] = useState<OrgMemberFull[]>([])
   const [selfId, setSelfId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -95,7 +104,7 @@ export default function OrgAdminPage() {
   const tabs = [
     { key: 'general', label: t('orgManage.tabGeneral'), onSelect: () => setTab('general') },
     { key: 'members', label: t('orgManage.tabMembers'), onSelect: () => setTab('members') },
-    { key: 'branding', label: t('orgManage.tabBranding'), onSelect: () => setTab('branding') },
+    { key: 'teams', label: t('orgManage.tabTeams'), onSelect: () => setTab('teams') },
     { key: 'security', label: t('orgManage.tabSecurity'), onSelect: () => setTab('security') },
     { key: 'usage', label: t('orgManage.tabUsage'), onSelect: () => setTab('usage') },
   ]
@@ -149,10 +158,19 @@ export default function OrgAdminPage() {
           orgName={organization?.name ?? null}
         />
       )}
-      {tab === 'branding' && <BrandingTab organization={organization} flash={flash} />}
+      {tab === 'teams' && <TeamsTab flash={flash} />}
       {tab === 'security' && <SecurityTab />}
       {tab === 'usage' && <UsageTab members={members} organization={organization} />}
     </div>
+  )
+}
+
+// useSearchParams requires a Suspense boundary for the static export build.
+export default function OrgAdminPageWrapper() {
+  return (
+    <Suspense fallback={null}>
+      <OrgAdminPage />
+    </Suspense>
   )
 }
 
