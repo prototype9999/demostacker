@@ -57,9 +57,14 @@ export default function CollectionPage({
 
   const showStats = tpl.showStats && brand.show_stats !== false
   const showPoweredBy = brand.show_powered_by !== false
-  const heroMedia = items.find((it) => it.thumbnail_url)?.thumbnail_url ?? null
+  const showFooter = brand.show_footer !== false
+  const heroItem = items.find((it) => it.thumbnail_url) ?? null
+  const heroMedia = heroItem?.thumbnail_url ?? null
+  const heroPlayable =
+    !!heroItem && (heroItem.content_type === 'video' || heroItem.content_type === 'embed' || heroItem.source === 'demo')
 
   const slotText = (slot: string, fallback: string) => resolveSlot(page, slot, fallback)
+  const isHidden = (slot: string) => page.overrides?.[slot]?.hidden === true
 
   const openHref = (slot: string) => {
     const href = page.overrides?.[slot]?.href
@@ -76,17 +81,20 @@ export default function CollectionPage({
     slot: string,
     fallback: string,
     opts: { as?: string; className?: string; block?: boolean; singleLine?: boolean } = {},
-  ) => (
-    <InlineText
-      slot={slot}
-      fallback={fallback}
-      editing={editing}
-      as={opts.as ?? 'span'}
-      className={opts.className}
-      block={opts.block}
-      singleLine={opts.singleLine}
-    />
-  )
+  ) => {
+    if (isHidden(slot)) return null
+    return (
+      <InlineText
+        slot={slot}
+        fallback={fallback}
+        editing={editing}
+        as={opts.as ?? 'span'}
+        className={opts.className}
+        block={opts.block}
+        singleLine={opts.singleLine}
+      />
+    )
+  }
 
   const statCell = (stat: HubStat, i: number) => {
     const valueSlot = `stat.${i}.value`
@@ -234,18 +242,26 @@ export default function CollectionPage({
           </>
         ) : (
           <>
-            <button className="gctabig" onClick={startTour}>{slotText('hero.ctaPrimary', t('contentHub.canvas.ctaPrimary')).text}</button>
-            <button className="gsec" onClick={() => openHref('hero.ctaSecondary')}>{slotText('hero.ctaSecondary', t('contentHub.canvas.ctaSecondary')).text}</button>
+            {!isHidden('hero.ctaPrimary') && (
+              <button className="gctabig" onClick={startTour}>{slotText('hero.ctaPrimary', t('contentHub.canvas.ctaPrimary')).text}</button>
+            )}
+            {!isHidden('hero.ctaSecondary') && (
+              <button className="gsec" onClick={() => openHref('hero.ctaSecondary')}>{slotText('hero.ctaSecondary', t('contentHub.canvas.ctaSecondary')).text}</button>
+            )}
           </>
         )}
       </div>
     </div>
   )
 
-  const heroMediaBox = (
-    <div className="ghero-media">
-      {heroMedia ? <img src={heroMedia} alt="" /> : <span>{t('contentHub.canvas.heroMediaPlaceholder')}</span>}
-    </div>
+  const heroMediaInner = heroMedia ? <img src={heroMedia} alt="" /> : <span>{t('contentHub.canvas.heroMediaPlaceholder')}</span>
+  const heroMediaBox = !editing && onOpenItem && heroItem ? (
+    <button className="ghero-media" onClick={() => onOpenItem(heroItem)} aria-label={heroItem.title}>
+      {heroMediaInner}
+      {heroPlayable && <span className="gplay"><span>{I.play(18)}</span></span>}
+    </button>
+  ) : (
+    <div className="ghero-media">{heroMediaInner}</div>
   )
 
   return (
@@ -260,7 +276,7 @@ export default function CollectionPage({
         {editing ? (
           text('nav.cta', t('contentHub.canvas.navCta'), { as: 'button', className: 'gcta' })
         ) : (
-          <button className="gcta" onClick={() => openHref('nav.cta')}>{slotText('nav.cta', t('contentHub.canvas.navCta')).text}</button>
+          !isHidden('nav.cta') && <button className="gcta" onClick={() => openHref('nav.cta')}>{slotText('nav.cta', t('contentHub.canvas.navCta')).text}</button>
         )}
       </div>
 
@@ -325,22 +341,26 @@ export default function CollectionPage({
               {text('closing.cta', t('contentHub.canvas.navCta'), { as: 'button', className: 'gctabig' })}
             </div>
           ) : (
-            <button className="gctabig" style={{ marginTop: 20 }} onClick={() => openHref('closing.cta')}>
-              {slotText('closing.cta', t('contentHub.canvas.navCta')).text}
-            </button>
+            !isHidden('closing.cta') && (
+              <button className="gctabig" style={{ marginTop: 20 }} onClick={() => openHref('closing.cta')}>
+                {slotText('closing.cta', t('contentHub.canvas.navCta')).text}
+              </button>
+            )
           )}
         </div>
       )}
 
-      <div className="gfoot">
-        <span>{t('contentHub.canvas.footerPrivate', { year: new Date().getFullYear(), name: brandName })}</span>
-        {showPoweredBy && (
-          <span className="pw">
-            {I.layers(14)}
-            {t('contentHub.player.poweredBy')}
-          </span>
-        )}
-      </div>
+      {(showFooter || showPoweredBy) && (
+        <div className="gfoot">
+          {showFooter && <span>{t('contentHub.canvas.footerPrivate', { year: new Date().getFullYear() })}</span>}
+          {showPoweredBy && (
+            <span className="pw">
+              {I.layers(14)}
+              {t('contentHub.player.poweredBy')}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   )
 }

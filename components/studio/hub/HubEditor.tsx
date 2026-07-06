@@ -260,6 +260,10 @@ export default function HubEditor({
         setOverride(slot, { sizeDelta: Math.max(-3, Math.min(3, cur + dir)) }, `size-${slot}`)
       },
       setHref: (slot, href) => setOverride(slot, { href: href || undefined }),
+      hideSlot: (slot) => {
+        setOverride(slot, { hidden: true })
+        setSel(null)
+      },
       stats,
       statStep: (i, dir) => {
         commitDraft(
@@ -354,7 +358,14 @@ export default function HubEditor({
           <div className="edscroll">
             {seg === 'template' && isCollection && <TemplatePanel template={draft.template} onPick={setTemplate} />}
             {seg === 'brand' && (
-              <BrandPanel brand={draft.brand ?? {}} brandName={draft.brand?.brand_name || draft.name} user={user} onBrand={setBrand} />
+              <BrandPanel
+                brand={draft.brand ?? {}}
+                brandName={draft.brand?.brand_name || draft.name}
+                page={draft.page ?? {}}
+                user={user}
+                onBrand={setBrand}
+                onRestoreSlot={(slot) => setOverride(slot, { hidden: false })}
+              />
             )}
             {seg === 'content' && (
               <ContentPanel

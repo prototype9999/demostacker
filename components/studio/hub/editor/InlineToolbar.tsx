@@ -14,17 +14,23 @@ export default function InlineToolbar({
   override,
   showLink,
   below = false,
+  right = false,
   onFlag,
   onSize,
   onHref,
+  onDelete,
 }: {
   override: HubTextOverride | undefined
   showLink: boolean
   /** Render under the slot instead of above (top-of-frame clipping avoidance). */
   below?: boolean
+  /** Right-align to the slot instead of left (right-edge clipping avoidance). */
+  right?: boolean
   onFlag: (flag: 'bold' | 'italic' | 'underline') => void
   onSize: (dir: 1 | -1) => void
   onHref: (href: string) => void
+  /** When set, show a delete button that removes the slot from the page. */
+  onDelete?: () => void
 }) {
   const { t } = useTranslation()
   const [linkOpen, setLinkOpen] = useState(false)
@@ -33,7 +39,7 @@ export default function InlineToolbar({
   const stop = (e: React.SyntheticEvent) => e.stopPropagation()
 
   return (
-    <div className={`etool ${below ? 'below' : ''}`} onClick={stop} onMouseDown={(e) => e.preventDefault()}>
+    <div className={`etool ${below ? 'below' : ''} ${right ? 'right' : ''}`} onClick={stop} onMouseDown={(e) => e.preventDefault()}>
       <button className={override?.bold ? 'on' : ''} title={t('contentHub.editor.bold')} onClick={() => onFlag('bold')}>B</button>
       <button className={override?.italic ? 'on' : ''} style={{ fontStyle: 'italic' }} title={t('contentHub.editor.italic')} onClick={() => onFlag('italic')}>I</button>
       <button className={override?.underline ? 'on' : ''} style={{ textDecoration: 'underline' }} title={t('contentHub.editor.underline')} onClick={() => onFlag('underline')}>U</button>
@@ -65,6 +71,14 @@ export default function InlineToolbar({
               }}
             />
           )}
+        </>
+      )}
+      {onDelete && (
+        <>
+          <span className="dv" />
+          <button className="del" title={t('contentHub.editor.deleteElement')} onClick={onDelete}>
+            {I.trash(14)}
+          </button>
         </>
       )}
     </div>

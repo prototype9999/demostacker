@@ -112,6 +112,34 @@ export function resolveSlot(
 /** Slots that get the link button in the inline toolbar. */
 export const CTA_SLOTS = new Set(['nav.cta', 'hero.ctaPrimary', 'hero.ctaSecondary', 'closing.cta'])
 
+/**
+ * Slots the creator can delete from the page (buttons + optional labels).
+ * Structural slots (headings, brand name) are intentionally excluded so the
+ * layout can't be broken.
+ */
+export const DELETABLE_SLOTS = new Set([
+  'hero.eyebrow',
+  'hero.lede',
+  'hero.ctaPrimary',
+  'hero.ctaSecondary',
+  'nav.cta',
+  'grid.subtitle',
+  'closing.p',
+  'closing.cta',
+])
+
+/** Friendly i18n key (under contentHub.editor) for each deletable slot — used by the restore list. */
+export const SLOT_LABEL_KEYS: Record<string, string> = {
+  'hero.eyebrow': 'slotHeroEyebrow',
+  'hero.lede': 'slotHeroLede',
+  'hero.ctaPrimary': 'slotCtaPrimary',
+  'hero.ctaSecondary': 'slotCtaSecondary',
+  'nav.cta': 'slotNavCta',
+  'grid.subtitle': 'slotGridSubtitle',
+  'closing.p': 'slotClosingP',
+  'closing.cta': 'slotClosingCta',
+}
+
 // ─── Misc display helpers ────────────────────────────────────────────────────
 
 /** Stable avatar class (avA..avD) from an owner id. */

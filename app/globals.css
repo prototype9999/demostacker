@@ -660,7 +660,10 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .ghbtns{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
 .hub-app .gsec{background:var(--acc-soft);color:var(--acc);border:1px solid var(--acc);font-family:var(--font-sans);font-weight:700;font-size:13.5px;padding:11px 18px;border-radius:9px;cursor:pointer}
 .hub-app .gctabig{background:var(--acc);color:#fff;border:none;font-family:var(--font-sans);font-weight:700;font-size:13.5px;padding:11px 20px;border-radius:9px;cursor:pointer}
-.hub-app .ghero-media{height:280px;border-radius:14px;background:repeating-linear-gradient(135deg,#f1f3f7 0 10px,#e7eaf0 10px 20px);border:1px solid #e7eaf0;display:grid;place-items:center;color:#9aa4b6;font-family:var(--font-mono);font-size:12px;overflow:hidden}
+.hub-app .ghero-media{position:relative;height:280px;border-radius:14px;background:repeating-linear-gradient(135deg,#f1f3f7 0 10px,#e7eaf0 10px 20px);border:1px solid #e7eaf0;display:grid;place-items:center;color:#9aa4b6;font-family:var(--font-mono);font-size:12px;overflow:hidden}
+.hub-app button.ghero-media{width:100%;padding:0;cursor:pointer;font:inherit}
+.hub-app button.ghero-media:hover .gplay span{transform:scale(1.06)}
+.hub-app .ghero-media .gplay span{width:56px;height:56px;transition:transform .15s var(--ease)}
 .hub-app .ghero-media img{width:100%;height:100%;object-fit:cover}
 .hub-app .gband{padding:14px 34px;background:#fafbfc;border-top:1px solid #eceef2;border-bottom:1px solid #eceef2;display:flex;align-items:center;gap:28px;flex-wrap:wrap}
 .hub-app .gstat b{font-family:var(--font-mono);font-size:20px;font-weight:800;color:#101623}
@@ -811,6 +814,9 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .pal .pn{flex:1;font-size:13px;font-weight:700;color:var(--text)}
 .hub-app .swz{display:flex;gap:4px;flex-shrink:0}
 .hub-app .swz i{width:17px;height:17px;border-radius:5px;border:1px solid rgba(20,33,61,.1)}
+.hub-app .swzpick{position:relative;cursor:pointer;border-radius:5px}
+.hub-app .swzpick:hover i{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-softer)}
+.hub-app .swzpick input[type=color]{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:none;opacity:0;cursor:pointer}
 .hub-app .kchip{font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:3px 7px;border-radius:99px;background:var(--surface-hover);color:var(--text-muted);flex-shrink:0}
 .hub-app .kchip.mono{text-transform:none;font-family:var(--font-mono)}
 .hub-app .hexin{width:84px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-family:var(--font-mono);font-size:12px;font-weight:600;padding:5px 8px;border-radius:7px;outline:none}
@@ -836,8 +842,10 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .etool{position:absolute;top:-46px;left:0;display:flex;align-items:center;gap:2px;background:#101623;border-radius:10px;padding:4px;box-shadow:var(--sh-lg);z-index:6;white-space:nowrap}
 .hub-app .etool button{display:grid;place-items:center;min-width:28px;height:28px;border:none;background:none;border-radius:7px;color:rgba(255,255,255,.75);cursor:pointer;font-family:var(--font-sans);font-size:12.5px;font-weight:800;padding:0 6px}
 .hub-app .etool button.on{background:rgba(255,255,255,.18);color:#fff}
+.hub-app .etool button.del:hover{background:#e5484d;color:#fff}
 .hub-app .etool .dv{width:1px;height:16px;background:rgba(255,255,255,.22);margin:0 3px}
 .hub-app .etool.below{top:calc(100% + 8px)}
+.hub-app .etool.right{left:auto;right:0}
 .hub-app .etool input{border:none;background:rgba(255,255,255,.12);color:#fff;font-size:12px;font-family:var(--font-mono);padding:4px 8px;border-radius:6px;outline:none;width:180px}
 .hub-app .estep{display:inline-flex;align-items:center;gap:2px;background:#101623;border-radius:9px;padding:3px;box-shadow:var(--sh-md)}
 .hub-app .estep button{display:grid;place-items:center;width:24px;height:24px;border:none;background:none;border-radius:6px;color:rgba(255,255,255,.85);cursor:pointer;font-family:var(--font-sans);font-size:15px;font-weight:800}

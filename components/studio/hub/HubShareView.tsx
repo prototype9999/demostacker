@@ -46,11 +46,12 @@ export default function HubShareView({
   }
 
   if (snapshot.layout === 'collection') {
+    const newTab = snapshot.brand?.content_open_mode === 'newtab'
     const open = (item: HubItem) => {
       counter.current += 1
       onItemView(counter.current)
       if (!item.url) return
-      if (opensExternally(item)) window.open(item.url, '_blank', 'noopener')
+      if (newTab || opensExternally(item)) window.open(item.url, '_blank', 'noopener')
       else setOpenItem(item)
     }
     return (

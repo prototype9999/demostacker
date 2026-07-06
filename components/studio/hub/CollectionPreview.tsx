@@ -26,9 +26,10 @@ export default function CollectionPreview({
   const [device, setDevice] = useState<PreviewDevice>('desktop')
   const [openItem, setOpenItem] = useState<HubItem | null>(null)
 
+  const newTab = hub.brand?.content_open_mode === 'newtab'
   const openItemHandler = (item: HubItem) => {
     if (!item.url) return
-    if (opensExternally(item)) window.open(item.url, '_blank', 'noopener')
+    if (newTab || opensExternally(item)) window.open(item.url, '_blank', 'noopener')
     else setOpenItem(item)
   }
 
