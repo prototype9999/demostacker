@@ -1,10 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
-import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { useOrg } from '@/lib/org-context'
 import { errorMessage } from '@/lib/studio/demo-service'
 import { filterMembers } from '@/lib/member-search'
@@ -20,27 +19,25 @@ import {
   removeTeamMember,
   renameTeam,
 } from '@/lib/studio/team-service'
+import { Card, CardHead } from './ui'
+
+const UsersIcon = (
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+)
 
 function initialsFrom(value: string): string {
   const parts = value.trim().split(/[\s@.]+/).filter(Boolean)
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || 'U'
 }
 
-// Org-shared Teams manager. Every org member can see all teams; the creator and
-// org admins can rename a team and edit its membership (RLS enforces this — the
-// read-only UI just reflects it). Members can remove themselves (leave).
-export default function TeamsPage() {
+// TEAMS tab — org-shared Teams manager, moved here from the Studio sub-nav. The
+// creator and org admins can rename a team and edit its membership (RLS enforces
+// this — the read-only UI just reflects it). Members can remove themselves (leave).
+export default function TeamsTab({ flash }: { flash: (msg: string) => void }) {
   const { t } = useTranslation()
-  const router = useRouter()
-  const { user, online } = useStudioAuth()
-  const { organization, role, isSuperadmin, canCreate, loading: orgLoading } = useOrg()
+  const { organization, role, isSuperadmin, canCreate } = useOrg()
 
-  // Teams is a creator/admin surface (creators see it read-only; admins manage).
-  // Viewers don't have this tab — redirect them to their Content Stacks home.
-  useEffect(() => {
-    if (!orgLoading && !canCreate) router.replace('/studio/content')
-  }, [orgLoading, canCreate, router])
-
+  const [user, setUser] = useState<User | null>(null)
   const [teams, setTeams] = useState<Team[]>([])
   const [roster, setRoster] = useState<OrgMemberFull[]>([])
   const [memberIds, setMemberIds] = useState<string[]>([])
@@ -50,8 +47,6 @@ export default function TeamsPage() {
   const [newName, setNewName] = useState('')
   const [nameDraft, setNameDraft] = useState('')
   const [query, setQuery] = useState('')
-  const [toast, setToast] = useState('')
-  const flash = useCallback((m: string) => { setToast(m); setTimeout(() => setToast(''), 2400) }, [])
 
   const selected = teams.find((t) => t.id === selectedId) ?? null
   const canEdit = !!selected && (selected.created_by === user?.id || role === 'admin' || isSuperadmin)
@@ -62,17 +57,27 @@ export default function TeamsPage() {
     return m
   }, [roster])
 
-  // Load teams + org roster once.
+  // Resolve the signed-in user, then load teams + org roster once.
   useEffect(() => {
-    if (!supabase || !user) { setLoading(false); return }
-    Promise.all([listTeams(supabase), listOrgMembers(supabase)])
-      .then(([ts, rs]) => {
+    if (!supabase) { setLoading(false); return }
+    let cancelled = false
+    ;(async () => {
+      const { data: u } = await supabase!.auth.getUser()
+      if (cancelled) return
+      setUser(u.user)
+      if (!u.user) { setLoading(false); return }
+      try {
+        const [ts, rs] = await Promise.all([listTeams(supabase!), listOrgMembers(supabase!)])
+        if (cancelled) return
         setTeams(ts)
         setRoster(rs)
         setSelectedId((cur) => cur ?? ts[0]?.id ?? null)
-      })
-      .finally(() => setLoading(false))
-  }, [user])
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   // Load the selected team's members + sync the name draft.
   useEffect(() => {
@@ -155,18 +160,10 @@ export default function TeamsPage() {
   const members = memberIds.map((id) => memberById.get(id)).filter((m): m is OrgMemberFull => !!m)
 
   return (
-    <div className="cs-app" style={{ minHeight: '100%', background: 'var(--bg)' }}>
-      <div className="page rise" style={{ maxWidth: 960 }}>
-        <div className="page-head" style={{ marginBottom: 20 }}>
-          <div>
-            <h1>{t('teams.title')}</h1>
-            <p>{t('teams.subtitle')}</p>
-          </div>
-        </div>
-
-        {!online ? (
-          <Notice>{t('studio.offlineNotice')}</Notice>
-        ) : !organization ? (
+    <Card>
+      <CardHead icon={UsersIcon} title={t('teams.title')} desc={t('teams.subtitle')} />
+      <div style={{ padding: '6px 24px 24px' }}>
+        {!organization ? (
           <Notice>{t('teams.noOrg')}</Notice>
         ) : loading ? (
           <p style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</p>
@@ -224,7 +221,7 @@ export default function TeamsPage() {
 
             {/* Team detail */}
             {selected ? (
-              <div className="rounded-xl p-5" style={{ background: 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}>
+              <div className="rounded-xl p-5" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
                 <div className="flex items-center gap-3">
                   <input
                     className="input"
@@ -292,7 +289,7 @@ export default function TeamsPage() {
                         const isCreator = m.id === selected.created_by
                         const isSelf = m.id === user?.id
                         return (
-                          <div key={m.id} className="flex items-center gap-2.5 px-2 py-1.5 rounded-md" style={{ background: 'var(--surface)' }}>
+                          <div key={m.id} className="flex items-center gap-2.5 px-2 py-1.5 rounded-md" style={{ background: 'var(--panel)', border: '1px solid var(--border)' }}>
                             <Avatar label={m.full_name || m.email} />
                             <span className="min-w-0 flex-1">
                               <span className="block text-sm font-semibold truncate">{m.full_name || m.email}</span>
@@ -319,9 +316,7 @@ export default function TeamsPage() {
           </div>
         )}
       </div>
-
-      <div className={`toast ${toast ? 'show' : ''}`}>{toast}</div>
-    </div>
+    </Card>
   )
 }
 

@@ -100,11 +100,6 @@ export default function NotificationBell() {
     setOpen(false)
     router.push('/studio/demos?view=shared')
   }
-  const viewBrand = async (n: AppNotification) => {
-    await markRead(n.id)
-    setOpen(false)
-    router.push('/studio/brand')
-  }
 
   return (
     <div ref={rootRef} style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
@@ -187,9 +182,6 @@ export default function NotificationBell() {
                           </button>
                           <button onClick={() => viewDemo(n)} className="btn btn-ghost btn-sm">{t('notifications.view')}</button>
                         </>
-                      )}
-                      {kind === 'brand' && (
-                        <button onClick={() => viewBrand(n)} className="btn btn-ghost btn-sm">{t('notifications.view')}</button>
                       )}
                       <span style={{ fontSize: 11, color: 'var(--text-dim)', marginLeft: 'auto' }}>{timeAgo(n.created_at, t)}</span>
                     </div>
