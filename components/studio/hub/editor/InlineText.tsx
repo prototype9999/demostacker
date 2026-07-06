@@ -26,6 +26,7 @@ export interface InlineEditingApi {
 export default function InlineText({
   slot,
   fallback,
+  page,
   editing,
   as = 'span',
   className,
@@ -36,6 +37,9 @@ export default function InlineText({
 }: {
   slot: string
   fallback: string
+  /** The resolved page (overrides + stats). Read in every mode so saved edits
+   *  render outside the editor too — `editing` is null in preview/share. */
+  page: HubPage | null | undefined
   editing: InlineEditingApi | null
   as?: string
   className?: string
@@ -46,7 +50,7 @@ export default function InlineText({
   /** Route the committed text somewhere other than page.overrides (item fields). */
   commitOverride?: (text: string) => void
 }) {
-  const resolved = resolveSlot(editing?.page, slot, fallback)
+  const resolved = resolveSlot(page, slot, fallback)
   const merged: CSSProperties = { ...style, ...resolved.style }
   const ref = useRef<HTMLElement | null>(null)
   const anchorRef = useRef<HTMLElement | null>(null)
@@ -122,7 +126,7 @@ export default function InlineText({
       <InlineToolbar
         below={flipBelow}
         right={flipRight}
-        override={editing.page.overrides?.[slot]}
+        override={page?.overrides?.[slot]}
         showLink={CTA_SLOTS.has(slot)}
         onFlag={(flag) => editing.toggleFlag(slot, flag)}
         onSize={(dir) => editing.stepSize(slot, dir)}

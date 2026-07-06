@@ -87,6 +87,7 @@ export default function CollectionPage({
       <InlineText
         slot={slot}
         fallback={fallback}
+        page={page}
         editing={editing}
         as={opts.as ?? 'span'}
         className={opts.className}
@@ -107,6 +108,7 @@ export default function CollectionPage({
           <InlineText
             slot={valueSlot}
             fallback={stat.value}
+            page={page}
             editing={editing}
             as="b"
             commitOverride={editing ? (v) => editing.commitStatText(i, 'value', v) : undefined}
@@ -115,6 +117,7 @@ export default function CollectionPage({
         <InlineText
           slot={`stat.${i}.label`}
           fallback={stat.label}
+          page={page}
           editing={editing}
           as="span"
           commitOverride={editing ? (v) => editing.commitStatText(i, 'label', v) : undefined}
@@ -151,6 +154,7 @@ export default function CollectionPage({
           <InlineText
             slot={`item.${item.id}.title`}
             fallback={item.title}
+            page={page}
             editing={editing}
             as="h5"
             block
@@ -159,6 +163,7 @@ export default function CollectionPage({
           <InlineText
             slot={`item.${item.id}.desc`}
             fallback={item.description || item.meta || ''}
+            page={page}
             editing={editing}
             as="p"
             block
@@ -195,6 +200,7 @@ export default function CollectionPage({
         <InlineText
           slot={`item.${item.id}.title`}
           fallback={item.title}
+          page={page}
           editing={editing}
           as="h5"
           className="glt"
@@ -205,6 +211,7 @@ export default function CollectionPage({
         <InlineText
           slot={`item.${item.id}.desc`}
           fallback={item.description || item.meta || ''}
+          page={page}
           editing={editing}
           as="p"
           style={{ margin: '3px 0 0', fontSize: 12.5, color: '#8792a4' }}
