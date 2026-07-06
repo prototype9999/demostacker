@@ -3,7 +3,7 @@
 import { createElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { HubPage } from '@/lib/studio/hub-types'
-import { CTA_SLOTS, resolveSlot } from '../hub-theme'
+import { CTA_SLOTS, DELETABLE_SLOTS, resolveSlot } from '../hub-theme'
 import InlineToolbar from './InlineToolbar'
 
 export interface InlineEditingApi {
@@ -14,6 +14,7 @@ export interface InlineEditingApi {
   toggleFlag: (slot: string, flag: 'bold' | 'italic' | 'underline') => void
   stepSize: (slot: string, dir: 1 | -1) => void
   setHref: (slot: string, href: string) => void
+  hideSlot: (slot: string) => void
 }
 
 /**
@@ -51,6 +52,7 @@ export default function InlineText({
   const anchorRef = useRef<HTMLElement | null>(null)
   const selected = editing?.sel === slot
   const [flipBelow, setFlipBelow] = useState(false)
+  const [flipRight, setFlipRight] = useState(false)
 
   // Sync DOM text whenever we are not actively being typed into.
   useEffect(() => {
@@ -58,18 +60,23 @@ export default function InlineText({
     if (el && document.activeElement !== el) el.textContent = resolved.text
   })
 
-  // The toolbar sits above the slot by default; near the top of the device
-  // frame it would be clipped by the frame's overflow (and slide under the
-  // sticky editor chrome), so flip it below the element there.
+  // The toolbar sits above the slot, left-aligned, by default. Near an edge of
+  // the device frame it would be clipped by the frame's overflow (and, at the
+  // top, slide under the sticky editor chrome), so flip it below / right-align
+  // it there. The right-edge case is the top-right "Book a call" nav button.
   useLayoutEffect(() => {
     if (!selected) return
     const anchor = anchorRef.current
     if (!anchor) return
     const rect = anchor.getBoundingClientRect()
     const frame = anchor.closest('.frame')
-    const nearFrameTop = frame ? rect.top - frame.getBoundingClientRect().top < 56 : false
+    const frameRect = frame?.getBoundingClientRect()
+    const nearFrameTop = frameRect ? rect.top - frameRect.top < 56 : false
     const nearViewportTop = rect.top < 120
     setFlipBelow(nearFrameTop || nearViewportTop)
+    // Left-anchored toolbar is ~240px wide; right-align when it would overrun
+    // the frame's right edge.
+    setFlipRight(!!frameRect && frameRect.right - rect.left < 240)
   }, [selected])
 
   if (!editing) {
@@ -114,11 +121,13 @@ export default function InlineText({
     selected ? (
       <InlineToolbar
         below={flipBelow}
+        right={flipRight}
         override={editing.page.overrides?.[slot]}
         showLink={CTA_SLOTS.has(slot)}
         onFlag={(flag) => editing.toggleFlag(slot, flag)}
         onSize={(dir) => editing.stepSize(slot, dir)}
         onHref={(href) => editing.setHref(slot, href)}
+        onDelete={DELETABLE_SLOTS.has(slot) ? () => editing.hideSlot(slot) : undefined}
       />
     ) : null,
     element,

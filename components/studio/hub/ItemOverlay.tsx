@@ -6,9 +6,13 @@ import type { HubItem } from '@/lib/studio/hub-types'
 import ContentViewer from '@/components/ContentViewer'
 import { HubIcons as I } from './hub-icons'
 
-/** True when the item should open in a new tab instead of the inline overlay. */
+/**
+ * True when the item can't be shown in the inline overlay and must open in a
+ * new tab regardless of the hub's open-mode. Only arbitrary external links
+ * qualify — demos and embeds render inline via ContentViewer's embed iframe.
+ */
 export function opensExternally(item: HubItem): boolean {
-  return item.content_type === 'embed' || item.source === 'demo' || item.source === 'external'
+  return item.source === 'external'
 }
 
 /**

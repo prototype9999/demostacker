@@ -46,9 +46,13 @@ export interface HubBrand {
   /** Customer/brand display name on the buyer-facing pages (defaults to hub name). */
   brand_name?: string | null
   typeface?: string | null
-  /** Collection page options (both default true). */
+  /** Collection page options (all default true / 'overlay'). */
   show_powered_by?: boolean
   show_stats?: boolean
+  /** Show the copyright line in the footer. */
+  show_footer?: boolean
+  /** How collection content opens: an on-page popup (default) or a new browser tab. */
+  content_open_mode?: 'overlay' | 'newtab'
 }
 
 /** Whole-element formatting for an inline-edited text slot. */
@@ -61,6 +65,8 @@ export interface HubTextOverride {
   sizeDelta?: number
   /** CTA slots only — where the button points. */
   href?: string
+  /** Deletable slots only — hide the element from the page (restorable). */
+  hidden?: boolean
 }
 
 export interface HubStat {

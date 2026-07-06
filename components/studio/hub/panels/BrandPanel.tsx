@@ -1,11 +1,11 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
-import type { HubBrand } from '@/lib/studio/hub-types'
-import { PALETTES, accentOf, brandInitial } from '../hub-theme'
+import type { HubBrand, HubPage } from '@/lib/studio/hub-types'
+import { DELETABLE_SLOTS, PALETTES, SLOT_LABEL_KEYS, accentOf, brandInitial } from '../hub-theme'
 import { HubIcons as I } from '../hub-icons'
 
 async function uploadHubLogo(user: User, file: File): Promise<string> {
@@ -23,13 +23,17 @@ async function uploadHubLogo(user: User, file: File): Promise<string> {
 export default function BrandPanel({
   brand,
   brandName,
+  page,
   user,
   onBrand,
+  onRestoreSlot,
 }: {
   brand: HubBrand
   brandName: string
+  page: HubPage
   user: User | null
   onBrand: (patch: Partial<HubBrand>) => void
+  onRestoreSlot: (slot: string) => void
 }) {
   const { t } = useTranslation()
   const fileInput = useRef<HTMLInputElement | null>(null)
@@ -39,6 +43,13 @@ export default function BrandPanel({
   const [hex, setHex] = useState(brand.custom_hex ?? '')
   const palette = brand.palette ?? 'indigo'
   const { acc } = accentOf(brand)
+
+  // Keep the hex text field in sync when the colour picker updates the brand.
+  useEffect(() => {
+    setHex(brand.custom_hex ?? '')
+  }, [brand.custom_hex])
+
+  const hiddenSlots = Array.from(DELETABLE_SLOTS).filter((slot) => page.overrides?.[slot]?.hidden)
 
   const handleLogo = async (file: File | undefined) => {
     if (!file || !file.type.startsWith('image/') || !user) return
@@ -113,9 +124,15 @@ export default function BrandPanel({
         )
       })}
       <div className={`pal ${palette === 'custom' ? 'on' : ''}`} style={{ cursor: 'default' }}>
-        <span className="swz">
+        <label className="swz swzpick" title={t('contentHub.editor.pickColor')}>
           <i style={{ background: palette === 'custom' && brand.custom_hex ? brand.custom_hex : 'conic-gradient(#4f46e5,#0f766e,#b45309,#be123c,#4f46e5)' }} />
-        </span>
+          <input
+            type="color"
+            aria-label={t('contentHub.editor.pickColor')}
+            value={palette === 'custom' && brand.custom_hex ? brand.custom_hex : '#4f46e5'}
+            onChange={(e) => onBrand({ palette: 'custom', custom_hex: e.target.value })}
+          />
+        </label>
         <span className="pn">{t('contentHub.editor.paletteCustom')}</span>
         <input
           className="hexin"
@@ -138,6 +155,24 @@ export default function BrandPanel({
 
       <span className="edsec">{t('contentHub.editor.pageOptions')}</span>
       <div className="crow">
+        <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showStatsBand')}</span>
+        <span
+          className={`tglsm ${brand.show_stats !== false ? 'on' : ''}`}
+          role="switch"
+          aria-checked={brand.show_stats !== false}
+          onClick={() => onBrand({ show_stats: brand.show_stats === false })}
+        />
+      </div>
+      <div className="crow">
+        <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showFooter')}</span>
+        <span
+          className={`tglsm ${brand.show_footer !== false ? 'on' : ''}`}
+          role="switch"
+          aria-checked={brand.show_footer !== false}
+          onClick={() => onBrand({ show_footer: brand.show_footer === false })}
+        />
+      </div>
+      <div className="crow">
         <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showPoweredBy')}</span>
         <span
           className={`tglsm ${brand.show_powered_by !== false ? 'on' : ''}`}
@@ -147,14 +182,34 @@ export default function BrandPanel({
         />
       </div>
       <div className="crow">
-        <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showStatsBand')}</span>
+        <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.openInNewTab')}</span>
         <span
-          className={`tglsm ${brand.show_stats !== false ? 'on' : ''}`}
+          className={`tglsm ${brand.content_open_mode === 'newtab' ? 'on' : ''}`}
           role="switch"
-          aria-checked={brand.show_stats !== false}
-          onClick={() => onBrand({ show_stats: brand.show_stats === false })}
+          aria-checked={brand.content_open_mode === 'newtab'}
+          onClick={() => onBrand({ content_open_mode: brand.content_open_mode === 'newtab' ? 'overlay' : 'newtab' })}
         />
       </div>
+
+      {hiddenSlots.length > 0 && (
+        <>
+          <span className="edsec">{t('contentHub.editor.hiddenElements')}</span>
+          {hiddenSlots.map((slot) => (
+            <div className="crow" key={slot}>
+              <span className="cn">{t(`contentHub.editor.${SLOT_LABEL_KEYS[slot]}`)}</span>
+              <button
+                className="minib"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                onClick={() => onRestoreSlot(slot)}
+                title={t('contentHub.editor.restore')}
+              >
+                {I.eye(14)}
+                {t('contentHub.editor.restore')}
+              </button>
+            </div>
+          ))}
+        </>
+      )}
     </>
   )
 }

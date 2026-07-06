@@ -33,6 +33,7 @@ export const HubIcons = {
   phone: (size = 16) => <S size={size}><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M11 18h2" /></S>,
   back: (size = 17) => <S size={size} sw={2}><path d="M19 12H5M11 6l-6 6 6 6" /></S>,
   close: (size = 16) => <S size={size} sw={2.2}><path d="M6 6l12 12M18 6 6 18" /></S>,
+  trash: (size = 14) => <S size={size} sw={2}><path d="M4 7h16M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7M10 11v6M14 11v6" /></S>,
   check: (size = 15, sw = 2.6) => <S size={size} sw={sw}><path d="M20 6 9 17l-5-5" /></S>,
   checkCircle: (size = 15) => <S size={size} sw={2}><circle cx="12" cy="12" r="9" /><path d="m8.5 12.5 2.5 2.5 5-5" /></S>,
   chevronRight: (size = 16) => <S size={size} sw={2}><path d="m9 6 6 6-6 6" /></S>,
