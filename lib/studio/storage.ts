@@ -109,7 +109,8 @@ export async function uploadDemoAsset(
  * For Video Mix the clips reference a source recording: pass `videoUrl` to build
  * clips against an already-stored asset, or `videoBlob` to upload the source first.
  * Frames carry a `timestamp`, paired with the next frame's time (or `videoDuration`
- * / +5s for the last one) to form each clip's trim range. Image uploads and
+ * / +5s for the last one) to form each clip's trim range; a frame's explicit
+ * `outTimestamp` (range capture) overrides that pairing. Image uploads and
  * Standard demos stay frozen frames.
  *
  * `startPosition` is the index the first new step takes, so callers appending to a
@@ -151,7 +152,13 @@ export async function framesToSteps(
     const nextTs = frames[i + 1]?.timestamp
     const inTs = f.timestamp ?? 0
     const outTs =
-      nextTs != null && nextTs > inTs ? nextTs : videoDuration != null && videoDuration > inTs ? videoDuration : inTs + 5
+      f.outTimestamp != null && f.outTimestamp > inTs
+        ? f.outTimestamp
+        : nextTs != null && nextTs > inTs
+          ? nextTs
+          : videoDuration != null && videoDuration > inTs
+            ? videoDuration
+            : inTs + 5
     steps.push({
       id: stepId,
       position: startPosition + i,
