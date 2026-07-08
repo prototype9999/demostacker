@@ -110,6 +110,12 @@ export default function InlineText({
         ;(e.target as HTMLElement).blur()
       }
       if (e.key === 'Escape') (e.target as HTMLElement).blur()
+      // Native <button> treats Space as an activation key, so it never
+      // reaches the contentEditable text — insert it ourselves.
+      if (e.key === ' ' && as === 'button') {
+        e.preventDefault()
+        document.execCommand('insertText', false, ' ')
+      }
     },
     onBlur: () => {
       const text = (ref.current?.innerText ?? '').trim()

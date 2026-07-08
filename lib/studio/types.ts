@@ -333,6 +333,16 @@ export interface LibraryAsset {
 }
 
 /**
+ * The image that represents a Library asset anywhere it is shown as a card or
+ * row (Library grid, shared-asset tiles, content pickers, hub items): images
+ * are their own cover, videos use the auto-captured JPEG. Slides/PDFs have no
+ * cover and resolve to null — callers fall back to a kind icon/pattern.
+ */
+export function assetCoverUrl(asset: Pick<LibraryAsset, 'kind' | 'url' | 'thumb_url'>): string | null {
+  return asset.kind === 'image' ? asset.url : asset.thumb_url ?? null
+}
+
+/**
  * Classify an upload into a Library {@link AssetKind} from its MIME type, falling
  * back to the filename extension. Slide decks (pptx/key/odp) have no single MIME,
  * so the extension is the reliable signal.

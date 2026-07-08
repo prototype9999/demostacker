@@ -9,7 +9,7 @@ import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { listDemos, deleteDemo, errorMessage, getAssetUsageMap, type AssetUsageRef } from '@/lib/studio/demo-service'
 import { listAssets, createAsset, updateAssetDetails, deleteAsset, ensureAssetCover } from '@/lib/studio/asset-service'
-import type { DemoListItem, LibraryAsset, AssetKind } from '@/lib/studio/types'
+import { type DemoListItem, type LibraryAsset, type AssetKind, assetCoverUrl } from '@/lib/studio/types'
 import ShareDialog, { type ShareDialogTarget } from '@/components/share/ShareDialog'
 import { type CollabShare, copySharedDemo, copySharedAsset, listSharedWithMe } from '@/lib/studio/collab-service'
 import ItemOverlay from '@/components/studio/hub/ItemOverlay'
@@ -660,7 +660,7 @@ export default function MyLibraryPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {sharedAssets.map((s) => {
                     const snap = s.asset_snapshot!
-                    const cover = snap.thumb_url ?? (snap.kind === 'image' ? snap.url : null)
+                    const cover = assetCoverUrl(snap)
                     return (
                       <div key={s.id} className="rounded-xl overflow-hidden flex flex-col" style={{ background: 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}>
                         <button
@@ -821,7 +821,7 @@ function AssetCard({
     meta.push(`${asset.width}×${asset.height}`)
   }
 
-  const cover = asset.kind === 'image' ? asset.url : asset.thumb_url ?? null
+  const cover = assetCoverUrl(asset)
 
   const thumb = (
     <div

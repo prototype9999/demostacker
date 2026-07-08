@@ -5,7 +5,7 @@ import type { User } from '@supabase/supabase-js'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { listAssets } from '@/lib/studio/asset-service'
-import type { LibraryAsset } from '@/lib/studio/types'
+import { type LibraryAsset, assetCoverUrl } from '@/lib/studio/types'
 import Modal from '@/components/ui/Modal'
 
 const THUMB_PATTERN = 'repeating-linear-gradient(135deg, var(--surface-hover) 0 9px, var(--input-bg) 9px 18px)'
@@ -58,7 +58,11 @@ export default function LibrarySourcePicker({
               className="text-left rounded-xl overflow-hidden transition-transform hover:-translate-y-0.5"
               style={{ background: 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}
             >
-              <div className="relative" style={{ aspectRatio: '16 / 10', background: THUMB_PATTERN, borderBottom: '1px solid var(--border)' }}>
+              <div className="relative overflow-hidden" style={{ aspectRatio: '16 / 10', background: THUMB_PATTERN, borderBottom: '1px solid var(--border)' }}>
+                {assetCoverUrl(a) && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={assetCoverUrl(a)!} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+                )}
                 <span className="absolute inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full" style={{ top: 8, left: 8, background: 'var(--panel)', color: 'var(--primary-ink)', boxShadow: 'var(--sh-sm)' }}>
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
                   {t('library.kindVideo')}
