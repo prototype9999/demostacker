@@ -240,8 +240,28 @@ export async function uploadLibraryAsset(
 }
 
 /**
- * Remove a stored Library asset's object (best-effort cleanup on delete). The
- * extension is recovered from the stored public URL.
+ * Upload a Library asset's auto-captured JPEG cover and return its public URL.
+ * Lives next to the asset object as `<assetId>.thumb.jpg`.
+ */
+export async function uploadLibraryAssetThumb(
+  client: SupabaseClient,
+  user: User,
+  assetId: string,
+  blob: Blob,
+): Promise<string> {
+  const path = `${user.id}/library/${assetId}.thumb.jpg`
+  const { error } = await client.storage.from(BUCKET).upload(path, blob, {
+    upsert: true,
+    contentType: 'image/jpeg',
+  })
+  if (error) throw error
+  return client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+}
+
+/**
+ * Remove a stored Library asset's object and its cover (best-effort cleanup on
+ * delete — `remove()` silently skips paths that don't exist). The extension is
+ * recovered from the stored public URL.
  */
 export async function removeLibraryAsset(
   client: SupabaseClient,
@@ -250,7 +270,10 @@ export async function removeLibraryAsset(
   url: string,
 ): Promise<void> {
   const ext = (url.split('?')[0].split('.').pop() || 'bin').toLowerCase()
-  await client.storage.from(BUCKET).remove([`${user.id}/library/${assetId}.${ext}`])
+  await client.storage.from(BUCKET).remove([
+    `${user.id}/library/${assetId}.${ext}`,
+    `${user.id}/library/${assetId}.thumb.jpg`,
+  ])
 }
 
 /** Remove all stored screenshots for a demo (best-effort cleanup on delete). */

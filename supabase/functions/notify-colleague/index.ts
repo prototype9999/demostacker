@@ -21,7 +21,7 @@ interface RequestPayload {
   collabShareIds: string[]
 }
 
-const KIND_NOUN: Record<string, string> = { demo: 'demo', stack: 'stack', brand: 'template' }
+const KIND_NOUN: Record<string, string> = { demo: 'demo', stack: 'stack', brand: 'template', library_asset: 'asset' }
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) =>

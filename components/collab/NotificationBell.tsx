@@ -63,6 +63,7 @@ export default function NotificationBell() {
     if (n.payload.target_kind === 'stack') return t('notifications.sharedStack', { actor, title })
     if (n.payload.target_kind === 'demo') return t('notifications.sharedDemo', { actor, title })
     if (n.payload.target_kind === 'brand') return t('notifications.sharedTemplate', { actor, title })
+    if (n.payload.target_kind === 'library_asset') return t('notifications.sharedAsset', { actor, title })
     return t('notifications.sharedGeneric', { actor, title })
   }
 
@@ -182,6 +183,9 @@ export default function NotificationBell() {
                           </button>
                           <button onClick={() => viewDemo(n)} className="btn btn-ghost btn-sm">{t('notifications.view')}</button>
                         </>
+                      )}
+                      {kind === 'library_asset' && (
+                        <button onClick={() => viewDemo(n)} className="btn btn-ghost btn-sm">{t('notifications.view')}</button>
                       )}
                       <span style={{ fontSize: 11, color: 'var(--text-dim)', marginLeft: 'auto' }}>{timeAgo(n.created_at, t)}</span>
                     </div>

@@ -112,6 +112,53 @@ export async function listDemos(client: SupabaseClient, user: User): Promise<Dem
   })
 }
 
+export interface AssetUsageRef {
+  id: string
+  title: string
+}
+
+/**
+ * Map every media URL referenced by the user's demos to the demos using it —
+ * powers the Library's "Used in N demos" indicator. Demos hold no asset ids,
+ * only URLs, so usage is resolved by matching a library asset's `url` against
+ * step screenshots, Video Mix clip sources, media-modal elements, and the
+ * demo's source-recording list. Aggregated client-side: one query, demo-scale.
+ */
+export async function getAssetUsageMap(
+  client: SupabaseClient,
+  user: User,
+): Promise<Map<string, AssetUsageRef[]>> {
+  const { data, error } = await client
+    .from('demos')
+    .select('id, title, assets, demo_steps(image_url, hotspots, clip)')
+    .eq('user_id', user.id)
+  if (error) throw error
+
+  const usage = new Map<string, AssetUsageRef[]>()
+  for (const row of (data ?? []) as Record<string, unknown>[]) {
+    const ref: AssetUsageRef = { id: row.id as string, title: (row.title as string) ?? '' }
+    const urls = new Set<string>()
+    for (const a of Array.isArray(row.assets) ? (row.assets as DemoAsset[]) : []) {
+      if (a?.url) urls.add(a.url)
+    }
+    type UsageStepRow = { image_url?: string | null; hotspots?: unknown[] | null; clip?: ClipMeta | null }
+    for (const step of Array.isArray(row.demo_steps) ? (row.demo_steps as UsageStepRow[]) : []) {
+      if (step.image_url) urls.add(step.image_url)
+      if (step.clip?.src) urls.add(step.clip.src)
+      for (const el of Array.isArray(step.hotspots) ? step.hotspots : []) {
+        const media = (el as { media?: { url?: string } } | null)?.media
+        if (media?.url) urls.add(media.url)
+      }
+    }
+    urls.forEach((url) => {
+      const refs = usage.get(url)
+      if (refs) refs.push(ref)
+      else usage.set(url, [ref])
+    })
+  }
+  return usage
+}
+
 /** Fetch a demo the user owns, with ordered steps. */
 export async function getDemo(client: SupabaseClient, id: string): Promise<DemoWithSteps | null> {
   const { data, error } = await client
