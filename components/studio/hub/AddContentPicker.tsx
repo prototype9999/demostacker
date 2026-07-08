@@ -7,7 +7,7 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { detectContentType } from '@/lib/content-type'
 import type { HubItem } from '@/lib/studio/hub-types'
-import { type DemoListItem, type LibraryAsset } from '@/lib/studio/types'
+import { type DemoListItem, type LibraryAsset, assetCoverUrl } from '@/lib/studio/types'
 import { listDemos, shareUrl } from '@/lib/studio/demo-service'
 import { createAsset, listAssets } from '@/lib/studio/asset-service'
 import Modal from '@/components/ui/Modal'
@@ -86,7 +86,7 @@ export default function AddContentPicker({
       url: asset.url,
       content_type: asset.kind,
       source: 'library',
-      thumbnail_url: asset.kind === 'image' ? asset.url : undefined,
+      thumbnail_url: assetCoverUrl(asset) ?? undefined,
     })
   }
 
@@ -193,7 +193,7 @@ export default function AddContentPicker({
                     key: a.id,
                     title: a.name,
                     meta: t(`contentHub.kind.${a.kind}`),
-                    thumb: a.kind === 'image' ? a.url : undefined,
+                    thumb: assetCoverUrl(a) ?? undefined,
                     icon: a.kind === 'video' ? I.video(15) : a.kind === 'slides' ? I.slides(15) : I.link(15),
                     added: inHub({ url: a.url }),
                     add: () => addAsset(a),
