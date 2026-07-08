@@ -353,4 +353,7 @@ export interface DraftFrame {
   height: number
   /** Source timestamp in seconds when extracted from a recording, if any. */
   timestamp?: number
+  /** Explicit clip out point in source seconds (Video Mix range capture).
+   *  Overrides the derived pairing with the next frame's timestamp. */
+  outTimestamp?: number
 }

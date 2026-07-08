@@ -7,10 +7,12 @@ import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { deleteDemo, getDemo, listDemos, replaceSteps, updateDemo, errorMessage } from '@/lib/studio/demo-service'
-import { framesToSteps, uploadElementMedia } from '@/lib/studio/storage'
+import { framesToSteps, uploadElementMedia, uploadScreenshot } from '@/lib/studio/storage'
 import { autoSampleFrames, extractFrameAt } from '@/lib/studio/frame-extraction'
+import { SPEEDS, clipLen, fmt, parse, trimClipIn, trimClipOut } from '@/lib/studio/clip-ops'
 import type { Demo, DemoStep, DemoAsset, DemoListItem, MediaKind, StepElement, IntroCard, ExitCard } from '@/lib/studio/types'
 import { defaultZoomRegion, elementVisibleAt } from '@/lib/studio/types'
+import VideoMixTimeline from '@/components/studio/editor/VideoMixTimeline'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
 import DemoPublishBar from '@/components/studio/editor/DemoPublishBar'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
@@ -20,24 +22,8 @@ import PropertiesPanel from '@/components/studio/editor/PropertiesPanel'
 import { PagePreview, PageSettings } from '@/components/studio/editor/PageEditor'
 import AddStepMenu from '@/components/studio/editor/AddStepMenu'
 import LibrarySourcePicker from '@/components/studio/editor/LibrarySourcePicker'
+import SourceCapturePanel from '@/components/studio/editor/SourceCapturePanel'
 import type { LibraryAsset } from '@/lib/studio/types'
-
-// ── time helpers ─────────────────────────────────────────────────────────────
-const SPEEDS = [0.5, 1, 1.5, 2, 4]
-
-function fmt(sec: number): string {
-  const s = Math.max(0, Math.round(sec))
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
-function parse(v: string): number {
-  const parts = v.split(':').map((n) => parseInt(n, 10) || 0)
-  return parts.length === 2 ? parts[0] * 60 + parts[1] : parts[0]
-}
-function clipLen(step: DemoStep): number {
-  const c = step.clip
-  if (step.media_kind === 'still') return c?.hold ?? 3
-  return Math.max(1, (c?.out ?? 30) - (c?.in ?? 0))
-}
 
 /**
  * Video Mix editor. Reuses the demo/step storage but presents a clip/still
@@ -67,6 +53,11 @@ export default function VideoMixEditor() {
   const [sourceTime, setSourceTime] = useState(0)
   const [sourceDur, setSourceDur] = useState(0)
   const [detecting, setDetecting] = useState(false)
+  // Pending capture range on the source view (in/out in source seconds). Hoisted
+  // here so the AddStepMenu / EditorToolbar capture entry points share it.
+  const [captureRange, setCaptureRange] = useState<{ in: number; out: number } | null>(null)
+  const [captureBusy, setCaptureBusy] = useState(false)
+  useEffect(() => { setCaptureRange(null) }, [activeAssetId])
   // Editor-only preview zoom (does not affect published output).
   const [displayScale, setDisplayScale] = useState<'fit' | '125' | '150'>('fit')
   const [activeIndex, setActiveIndex] = useState(0)
@@ -92,9 +83,42 @@ export default function VideoMixEditor() {
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
-  const timelineTrackRef = useRef<HTMLDivElement | null>(null)
   const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(0) // playhead, seconds from clip start
+  // Duration reported by the clip <video> itself — fallback for the timeline's
+  // source-context rendering when the asset was stored without one.
+  const [stepVideoDur, setStepVideoDur] = useState(0)
+
+  // Steps-only undo for destructive timeline edits (trim / split / cut / delete).
+  // Explicitly pushed before each operation — a snapshot-on-every-change effect
+  // (the Standard editor's approach) would flood the stack during live trim drags.
+  const stepsRef = useRef<DemoStep[]>([])
+  useEffect(() => { stepsRef.current = steps }, [steps])
+  const undoStack = useRef<DemoStep[][]>([])
+  const pushUndo = useCallback(() => {
+    undoStack.current.push(stepsRef.current)
+    if (undoStack.current.length > 30) undoStack.current.shift()
+  }, [])
+  const undo = useCallback(() => {
+    const prev = undoStack.current.pop()
+    if (!prev) return
+    setSteps(prev)
+    setDirty(true)
+    setActiveIndex((i) => Math.min(i, Math.max(0, prev.length - 1)))
+    setSelectedElementId(null)
+  }, [])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || e.shiftKey) return
+      const el = e.target as HTMLElement | null
+      const tag = el?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || el?.isContentEditable) return // keep native text undo
+      e.preventDefault()
+      undo()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [undo])
 
   useEffect(() => {
     if (!supabase || !id) {
@@ -127,6 +151,17 @@ export default function VideoMixEditor() {
     listDemos(supabase, user).then(setOtherDemos).catch(() => { /* non-fatal */ })
   }, [user])
   const isClip = activeStep?.media_kind === 'clip' && !!activeStep?.clip?.src
+
+  // Full length of the active clip's source recording: the matching asset's
+  // probed duration, else what the clip <video> reports. Lets the timeline show
+  // the un-trimmed source so the handles can extend the clip outward.
+  const clipSourceDur = useMemo(() => {
+    const src = activeStep?.clip?.src
+    if (!src) return null
+    const a = assets.find((x) => x.url === src)
+    if (a?.duration && a.duration > 0) return a.duration
+    return Number.isFinite(stepVideoDur) && stepVideoDur > 0 ? stepVideoDur : null
+  }, [activeStep?.clip?.src, assets, stepVideoDur])
 
   // Reset/sync the <video> when the active clip step changes.
   useEffect(() => {
@@ -178,6 +213,17 @@ export default function VideoMixEditor() {
     setCurrent(Math.max(0, v.currentTime - inT))
   }, [activeStep])
 
+  // Timeline seek in clip-relative seconds. Stops just short of the out point —
+  // landing exactly on it would make `onTimeUpdate` loop back to the start.
+  const seekToClipT = useCallback((clipT: number) => {
+    const v = videoRef.current
+    if (!v || !activeStep?.clip) return
+    const inT = activeStep.clip.in ?? 0
+    const len = clipLen(activeStep)
+    v.currentTime = inT + Math.max(0, Math.min(Math.max(0, len - 0.05), clipT))
+    setCurrent(Math.max(0, v.currentTime - inT))
+  }, [activeStep])
+
   const updateStep = useCallback(
     (patch: Partial<DemoStep>) => {
       setSteps((prev) => prev.map((s, i) => (i === activeIndex ? { ...s, ...patch } : s)))
@@ -211,42 +257,6 @@ export default function VideoMixEditor() {
       setDirty(true)
     },
     [activeIndex],
-  )
-
-  // Drag the timeline timing pill: body → move (`at`), right handle → resize
-  // (`duration`). Converts pixel delta to seconds via the track width + clip length.
-  const startPillDrag = useCallback(
-    (e: React.PointerEvent, el: StepElement, mode: 'move' | 'resize') => {
-      e.preventDefault()
-      e.stopPropagation()
-      setSelectedElementId(el.id)
-      const track = timelineTrackRef.current
-      if (!track || !activeStep) return
-      const len = clipLen(activeStep)
-      const trackW = track.clientWidth || 1
-      const startX = e.clientX
-      const startAt = el.at ?? 0
-      const startDur = el.duration ?? Math.max(0.5, len - startAt)
-      const target = e.currentTarget as HTMLElement
-      const r2 = (n: number) => Math.round(n * 10) / 10
-      try { target.setPointerCapture(e.pointerId) } catch { /* unsupported */ }
-      const onMove = (ev: PointerEvent) => {
-        const dSec = ((ev.clientX - startX) / trackW) * len
-        if (mode === 'move') {
-          patchElement(el.id, { at: r2(Math.max(0, Math.min(len - startDur, startAt + dSec))), duration: r2(startDur) })
-        } else {
-          patchElement(el.id, { at: r2(startAt), duration: r2(Math.max(0.3, Math.min(len - startAt, startDur + dSec))) })
-        }
-      }
-      const onUp = () => {
-        target.removeEventListener('pointermove', onMove)
-        target.removeEventListener('pointerup', onUp)
-        try { target.releasePointerCapture(e.pointerId) } catch { /* already released */ }
-      }
-      target.addEventListener('pointermove', onMove)
-      target.addEventListener('pointerup', onUp)
-    },
-    [activeStep, patchElement],
   )
 
   // Default timing for a new element on a clip: start at the current playhead,
@@ -339,6 +349,64 @@ export default function VideoMixEditor() {
     [activeStep, updateStep],
   )
 
+  // Live trim from the timeline handles. Applies the recomputed step and scrubs
+  // the video to the moving edge so the user sees the frame they're trimming to.
+  const handleTrim = useCallback(
+    (next: DemoStep, side: 'in' | 'out') => {
+      replaceActiveStep(next)
+      const v = videoRef.current
+      const c = next.clip
+      if (v && c && next.media_kind === 'clip') {
+        const inT = c.in ?? 0
+        // Seek just short of the out point — landing on it would loop back to `in`.
+        const target = side === 'in' ? inT : Math.max(inT, (c.out ?? inT + 1) - 0.05)
+        try { v.currentTime = target } catch { /* not ready */ }
+        setCurrent(Math.max(0, target - inT))
+      }
+    },
+    [replaceActiveStep],
+  )
+
+  // Apply a split / cut / trim-to-selection: replace the active step with the
+  // resulting piece(s) and select the one at `selectOffset`. Fresh pieces keep the
+  // original poster until their real thumbnail is extracted + uploaded (async,
+  // matched by id so a concurrent reorder can't mis-target the patch).
+  const applyClipEdit = useCallback(
+    (replacement: DemoStep[], selectOffset: number) => {
+      if (replacement.length === 0) return
+      pushUndo()
+      const prevIds = new Set(steps.map((s) => s.id))
+      const next = [...steps.slice(0, activeIndex), ...replacement, ...steps.slice(activeIndex + 1)]
+      const newIndex = Math.min(activeIndex + selectOffset, next.length - 1)
+      setSteps(next)
+      setActiveIndex(newIndex)
+      setSelectedElementId(null)
+      setDirty(true)
+      const sel = next[newIndex]
+      const v = videoRef.current
+      if (v && sel?.media_kind === 'clip' && sel.clip) {
+        try { v.currentTime = sel.clip.in ?? 0 } catch { /* not ready */ }
+        setCurrent(0)
+      }
+      for (const s of replacement) {
+        if (prevIds.has(s.id) || !s.clip?.src || !supabase || !user || !demo) continue
+        const stepId = s.id
+        extractFrameAt(s.clip.src, s.clip.in ?? 0)
+          .then((frame) => uploadScreenshot(supabase!, user, demo.id, stepId, frame.blob))
+          .then((url) => {
+            setSteps((prev) => prev.map((p) => (p.id === stepId ? { ...p, image_url: url } : p)))
+            setDirty(true)
+          })
+          .catch(() => { /* keep the inherited poster */ })
+      }
+    },
+    [steps, activeIndex, pushUndo, user, demo],
+  )
+
+  // Timeline speed + delete get an undo snapshot (they're one-shot destructive
+  // actions, unlike the incremental right-panel controls).
+  const setClipSpeed = useCallback((sp: number) => { pushUndo(); patchClip({ speed: sp }) }, [pushUndo, patchClip])
+
   // Playback keyboard shortcuts (clip steps): Space/K play-pause, ←/→ scrub ∓1s,
   // M mute. Disabled while previewing, on a page, or when typing in a field.
   useEffect(() => {
@@ -418,6 +486,12 @@ export default function VideoMixEditor() {
     setSelectedElementId(null)
     setDirty(true)
   }, [])
+
+  // Timeline trash button: delete the active step, undoably.
+  const deleteActiveStep = useCallback(() => {
+    pushUndo()
+    deleteStep(activeIndex)
+  }, [pushUndo, deleteStep, activeIndex])
 
   const duplicateStep = useCallback((i: number) => {
     setSteps((prev) => {
@@ -544,19 +618,27 @@ export default function VideoMixEditor() {
     clearCaptureFlag()
   }, [steps.length, assets.length, demo, router, clearCaptureFlag])
 
-  // Manual step: cut a clip at the source playhead. The poster is a frame grabbed
-  // at that time; the clip runs from there to +5s (capped at the source end).
-  const addStepFromPlayhead = useCallback(async () => {
+  // Source metadata: keep `sourceDur` current and seed a default capture range
+  // the first time a source's length is known.
+  const onSourceMeta = useCallback((d: number) => {
+    const dur = Number.isFinite(d) && d > 0 ? d : activeAsset?.duration || 0
+    setSourceDur(dur)
+    if (dur > 0) setCaptureRange((r) => r ?? { in: 0, out: Math.min(8, dur) })
+  }, [activeAsset])
+
+  // Capture an exact [inT, outT] range of the active source as a new clip step.
+  // The poster is a frame grabbed at the range start.
+  const captureRangeAsStep = useCallback(async (inT: number, outT: number) => {
     if (!supabase || !demo || !activeAsset || !user) return
     setError(null)
+    setCaptureBusy(true)
     try {
-      const at = sourceVideoRef.current?.currentTime ?? sourceTime
-      const frame = await extractFrameAt(activeAsset.url, at)
+      const frame = await extractFrameAt(activeAsset.url, inT)
       const firstNew = steps.length
-      const newSteps = await framesToSteps(supabase, user!, demo.id, [{ ...frame, timestamp: at }], {
+      const newSteps = await framesToSteps(supabase, user!, demo.id, [{ ...frame, timestamp: inT, outTimestamp: outT }], {
         mode: 'video',
         videoUrl: activeAsset.url,
-        videoDuration: activeAsset.duration,
+        videoDuration: activeAsset.duration || sourceDur || undefined,
         startPosition: firstNew,
       })
       await persistSteps([...steps, ...newSteps])
@@ -564,8 +646,23 @@ export default function VideoMixEditor() {
       setCanvasView('step')
     } catch (e) {
       setError(errorMessage(e, 'Could not add a step from the video.'))
+    } finally {
+      setCaptureBusy(false)
     }
-  }, [demo, activeAsset, sourceTime, steps, user, persistSteps])
+  }, [demo, activeAsset, sourceDur, steps, user, persistSteps])
+
+  // Manual step (Add-step menu / toolbar scissors): on the source view use the
+  // marked range; elsewhere cut playhead → +5s (capped at the source end).
+  const addStepFromPlayhead = useCallback(async () => {
+    if (!activeAsset) return
+    if (captureRange && canvasView === 'source') {
+      await captureRangeAsStep(captureRange.in, captureRange.out)
+      return
+    }
+    const dur = sourceDur || activeAsset.duration || 0
+    const at = sourceVideoRef.current?.currentTime ?? sourceTime
+    await captureRangeAsStep(at, dur > 0 ? Math.max(Math.min(at + 5, dur), at + 0.5) : at + 5)
+  }, [activeAsset, captureRange, canvasView, sourceDur, sourceTime, captureRangeAsStep])
 
   // Auto-detect: scene-sample the source into clip steps split at screen changes.
   const autoDetect = useCallback(async () => {
@@ -837,32 +934,24 @@ export default function VideoMixEditor() {
             )}
 
             {showSource && activeAsset ? (
-              // Source detection view — split the recording into steps from here.
-              <div className="w-full flex flex-col items-center" style={{ maxWidth: 1040, transform: displayScale === 'fit' ? undefined : `scale(${displayScale === '125' ? 1.25 : 1.5})`, transformOrigin: 'top center' }}>
-                <div className="flex items-center gap-3 mb-3 px-3.5 py-2.5 rounded-2xl" style={{ background: 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--sh-md)' }}>
-                  <div className="leading-tight pr-1">
-                    <div style={{ fontSize: 12.5, fontWeight: 700 }}>{t('studio.vmDetectBarTitle', { dur: fmt(sourceDur || activeAsset.duration || 0) })}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{t('studio.vmDetectBarSub')}</div>
-                  </div>
-                  <button onClick={autoDetect} disabled={detecting} className="btn btn-primary btn-sm">
-                    {detecting ? t('studio.autoDetecting') : t('studio.autoDetect')}
-                  </button>
-                  <button onClick={addStepFromPlayhead} className="btn btn-ghost btn-sm">{t('studio.vmAddStepManual')}</button>
-                </div>
-                <div className="relative w-full overflow-hidden" style={{ aspectRatio: '16/9', background: '#0b1220', borderRadius: 14, border: '1px solid var(--border)', boxShadow: '0 24px 64px -22px rgba(20,33,61,0.5)' }}>
-                  {
-                    // eslint-disable-next-line jsx-a11y/media-has-caption
-                    <video
-                      ref={sourceVideoRef}
-                      src={activeAsset.url}
-                      crossOrigin="anonymous"
-                      controls
-                      onLoadedMetadata={(e) => setSourceDur(e.currentTarget.duration || activeAsset.duration || 0)}
-                      onTimeUpdate={(e) => setSourceTime(e.currentTarget.currentTime)}
-                      className="w-full h-full object-contain"
-                    />
-                  }
-                </div>
+              // Source capture view — play the recording, mark a range, cut steps.
+              <div className="w-full flex justify-center" style={{ transform: displayScale === 'fit' ? undefined : `scale(${displayScale === '125' ? 1.25 : 1.5})`, transformOrigin: 'top center' }}>
+                <SourceCapturePanel
+                  asset={activeAsset}
+                  steps={steps}
+                  detecting={detecting}
+                  capturing={captureBusy}
+                  videoRef={sourceVideoRef}
+                  sourceTime={sourceTime}
+                  sourceDur={sourceDur}
+                  range={captureRange}
+                  onRangeChange={setCaptureRange}
+                  onTimeUpdate={setSourceTime}
+                  onLoadedMetadata={onSourceMeta}
+                  onAutoDetect={autoDetect}
+                  onCapture={addStepFromPlayhead}
+                  onSelectStep={selectStep}
+                />
               </div>
             ) : !activeStep ? (
               <div className="text-center">
@@ -896,6 +985,7 @@ export default function VideoMixEditor() {
                           src={activeStep.clip!.src}
                           poster={activeStep.image_url || undefined}
                           onTimeUpdate={onTimeUpdate}
+                          onLoadedMetadata={(e) => { const d = e.currentTarget.duration; setStepVideoDur(Number.isFinite(d) && d > 0 ? d : 0) }}
                           onPlay={() => setPlaying(true)}
                           onPause={() => setPlaying(false)}
                           className="w-full h-full object-contain"
@@ -927,69 +1017,22 @@ export default function VideoMixEditor() {
 
           {/* Timeline dock */}
           {activeStep && (
-            <div className="shrink-0 flex flex-col" style={{ height: 176, background: 'var(--panel)', borderTop: '1px solid var(--border)' }}>
-              <div className="flex items-center gap-2 px-4" style={{ height: 41, borderBottom: '1px solid var(--border)' }}>
-                <SecLabel>{t('studio.vmTimeline')} · {activeStep.title || t('studio.stepN', { n: activeIndex + 1 })}</SecLabel>
-                <div className="flex-1" />
-                <span className="font-mono text-xs" style={{ color: 'var(--text-muted)' }}>{fmt(clipLen(activeStep))}</span>
-              </div>
-              <div className="flex-1 relative px-4 py-2.5 overflow-hidden">
-                <div className="flex justify-between font-mono mb-1.5" style={{ fontSize: 10, color: 'var(--text-dim)' }}>
-                  {[0, 0.25, 0.5, 0.75, 1].map((f) => <span key={f}>{fmt(clipLen(activeStep) * f)}</span>)}
-                </div>
-                {/* clip track */}
-                <div
-                  className="relative mb-2"
-                  onClick={isClip ? (e) => { const r = e.currentTarget.getBoundingClientRect(); seekToFraction((e.clientX - r.left) / r.width) } : undefined}
-                  style={{ height: 42, borderRadius: 9, background: 'var(--surface)', border: '1px solid var(--border)', overflow: 'hidden', cursor: isClip ? 'pointer' : 'default' }}
-                >
-                  <div style={{ position: 'absolute', inset: 0, background: 'repeating-linear-gradient(90deg, var(--surface-hover) 0 10px, transparent 10px 13px)' }} />
-                  {isClip && (
-                    <span style={{ position: 'absolute', top: 0, bottom: 0, left: `${Math.min(100, (current / clipLen(activeStep)) * 100)}%`, width: 2, background: 'var(--primary)' }} />
-                  )}
-                </div>
-                {/* element timing track — drag the pill body to move, right edge to resize */}
-                <div ref={timelineTrackRef} className="relative" style={{ height: 26 }}>
-                  {isClip && activeStep.hotspots.filter((el) => el.at != null || el.duration != null).map((el) => {
-                    const len = clipLen(activeStep)
-                    const sel = el.id === selectedElementId
-                    const at = el.at ?? 0
-                    const dur = el.duration ?? Math.max(0.5, len - at)
-                    return (
-                      <div
-                        key={el.id}
-                        onPointerDown={(e) => startPillDrag(e, el, 'move')}
-                        title={t('studio.vmTimingDragHint')}
-                        className="absolute top-0 bottom-0 flex items-center pl-2 pr-3 overflow-hidden whitespace-nowrap select-none"
-                        style={{
-                          left: `${Math.min(99, (at / len) * 100)}%`,
-                          width: `${Math.max(6, (dur / len) * 100)}%`,
-                          borderRadius: 7, fontSize: 10.5, fontWeight: 700,
-                          background: sel ? 'var(--primary)' : 'var(--surface-hover)',
-                          color: sel ? '#fff' : 'var(--text-muted)',
-                          border: sel ? 'none' : '1px solid var(--border)',
-                          boxShadow: sel ? 'var(--sh-primary)' : 'none',
-                          cursor: 'grab', touchAction: 'none',
-                        }}
-                      >
-                        <span className="truncate">{el.label || el.modal?.title || t('studio.element')}</span>
-                        {/* right-edge resize handle */}
-                        <span
-                          onPointerDown={(e) => startPillDrag(e, el, 'resize')}
-                          className="absolute top-0 bottom-0 right-0"
-                          style={{ width: 12, cursor: 'ew-resize', borderTopRightRadius: 7, borderBottomRightRadius: 7, background: sel ? 'rgba(255,255,255,0.35)' : 'var(--border)' }}
-                        />
-                      </div>
-                    )
-                  })}
-                  {isClip && !activeStep.hotspots.some((el) => el.at != null || el.duration != null) && (
-                    <span className="absolute inset-0 flex items-center" style={{ fontSize: 11, color: 'var(--text-dim)' }}>
-                      {t('studio.vmNoTimedElements')}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
+            <VideoMixTimeline
+              step={activeStep}
+              isClip={isClip}
+              sourceDur={clipSourceDur}
+              current={current}
+              title={activeStep.title || t('studio.stepN', { n: activeIndex + 1 })}
+              selectedElementId={selectedElementId}
+              onSeek={seekToClipT}
+              onSelectElement={setSelectedElementId}
+              onPatchElement={patchElement}
+              onTrimStart={pushUndo}
+              onTrim={handleTrim}
+              onApplyEdit={applyClipEdit}
+              onDeleteStep={deleteActiveStep}
+              onSetSpeed={setClipSpeed}
+            />
           )}
           </>
           )}
@@ -1021,9 +1064,11 @@ export default function VideoMixEditor() {
                 </button>
               </div>
               <div className="rounded-xl p-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
-                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{t('studio.vmBuildYourself')}</div>
-                <p style={{ margin: '0 0 12px', fontSize: 12, lineHeight: 1.5, color: 'var(--text-muted)' }}>{t('studio.vmBuildYourselfHelp')}</p>
-                <button onClick={addStepFromPlayhead} className="btn btn-ghost w-full">{t('studio.vmAddStepManual')}</button>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{t('studio.vmCaptureRangeTitle')}</div>
+                <p style={{ margin: '0 0 12px', fontSize: 12, lineHeight: 1.5, color: 'var(--text-muted)' }}>{t('studio.vmCaptureHelp')}</p>
+                <button onClick={addStepFromPlayhead} disabled={captureBusy || !captureRange} className="btn btn-ghost w-full disabled:opacity-50">
+                  {captureBusy ? t('studio.vmCapturing') : t('studio.vmCaptureAsStep')}
+                </button>
               </div>
               {error && <p style={{ fontSize: 12, color: 'var(--rose)' }}>{error}</p>}
             </div>
@@ -1049,8 +1094,10 @@ export default function VideoMixEditor() {
                     <div>
                       <FieldLabel>{t('studio.vmTrim')}</FieldLabel>
                       <div className="flex items-center gap-2.5">
-                        <LabeledInput label={t('studio.vmIn')} value={fmt(activeStep.clip?.in ?? 0)} onChange={(v) => patchClip({ in: parse(v) })} mono />
-                        <LabeledInput label={t('studio.vmOut')} value={fmt(activeStep.clip?.out ?? 30)} onChange={(v) => patchClip({ out: parse(v) })} mono />
+                        {/* Routed through the trim helpers (not raw patchClip) so element
+                            timings shift/clamp with the new range, same as the handles. */}
+                        <LabeledInput label={t('studio.vmIn')} value={fmt(activeStep.clip?.in ?? 0)} onChange={(v) => replaceActiveStep(trimClipIn(activeStep, parse(v)))} mono />
+                        <LabeledInput label={t('studio.vmOut')} value={fmt(activeStep.clip?.out ?? 30)} onChange={(v) => replaceActiveStep(trimClipOut(activeStep, parse(v)))} mono />
                       </div>
                     </div>
                     <div>
