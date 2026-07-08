@@ -92,6 +92,41 @@ function grab(video: HTMLVideoElement): Promise<DraftFrame> {
   })
 }
 
+/**
+ * Extract a small JPEG cover for a video — the Library's card thumbnail. Unlike
+ * {@link grab} (full-res PNG for step screenshots), covers are downscaled and
+ * lossy: they only ever render at card size. Rejects on decode failure or a
+ * tainted canvas; callers treat covers as best-effort.
+ */
+export async function extractCoverBlob(
+  src: Blob | string,
+  opts: { time?: number; maxWidth?: number; quality?: number } = {},
+): Promise<Blob> {
+  const { maxWidth = 640, quality = 0.82 } = opts
+  const { video, revoke } = await loadVideo(src)
+  try {
+    const duration = isFinite(video.duration) ? video.duration : 0
+    await seek(video, opts.time ?? Math.min(1, duration / 4))
+    if (!video.videoWidth || !video.videoHeight) throw new Error('Video has no visible frames.')
+    const scale = Math.min(1, maxWidth / video.videoWidth)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(video.videoWidth * scale)
+    canvas.height = Math.round(video.videoHeight * scale)
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Canvas 2D context unavailable.')
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error('Failed to extract cover (canvas may be tainted).'))),
+        'image/jpeg',
+        quality,
+      )
+    })
+  } finally {
+    revoke()
+  }
+}
+
 /** Probe a video's duration (seconds) and pixel dimensions without extracting a frame. */
 export async function probeVideo(src: Blob | string): Promise<{ duration: number; width: number; height: number }> {
   const { video, revoke } = await loadVideo(src)

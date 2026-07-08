@@ -2,14 +2,15 @@ import type { SupabaseClient, User } from '@supabase/supabase-js'
 import type { AppConfig, DemoEvent } from '@/lib/types'
 import { loadConfig, saveConfig } from '@/lib/config-service'
 import { createDemo, getDemo, replaceSteps } from './demo-service'
-import type { Demo } from './types'
+import { createLibraryAssetFromBlob } from './asset-service'
+import type { Demo, LibraryAsset } from './types'
 
 // Internal collaboration: share Demos / Stacks / Brand templates with colleagues
 // in the same organization. Mirrors the graceful-degradation null-guard style of
 // demo-service.ts / share-service.ts — reads resolve to safe empties, while
 // user-triggered writes surface errors so the UI can show them.
 
-export type CollabTargetKind = 'demo' | 'stack' | 'brand' | 'hub'
+export type CollabTargetKind = 'demo' | 'stack' | 'brand' | 'hub' | 'library_asset'
 
 export interface OrgMember {
   id: string
@@ -30,6 +31,8 @@ export interface CollabShare {
   hub_id?: string | null
   /** Stored access level for hub shares ('view' | 'edit'). */
   role?: 'view' | 'edit'
+  /** Frozen LibraryAsset (library_asset target) — like stacks, no live ref. */
+  asset_snapshot?: LibraryAsset | null
   title: string
   message: string | null
   /** 'user' = individual share (recipient_id set); 'org' = org-wide broadcast. */
@@ -76,6 +79,8 @@ export interface CreateCollabInput {
   hubId?: string
   /** Access level stored on hub shares (default 'view'). */
   role?: 'view' | 'edit'
+  /** Required when targetKind === 'library_asset' — the LibraryAsset to snapshot. */
+  asset?: LibraryAsset
 }
 
 /**
@@ -104,7 +109,8 @@ export async function createCollabShare(
   else if (input.targetKind === 'hub') {
     base.hub_id = input.hubId
     base.role = input.role ?? 'view'
-  } else base.brand_profile_id = input.brandProfileId
+  } else if (input.targetKind === 'library_asset') base.asset_snapshot = input.asset
+  else base.brand_profile_id = input.brandProfileId
 
   const rows = recipients.map((recipient_id) => ({ ...base, recipient_id }))
   const { data, error } = await client.from('collab_shares').insert(rows).select('id')
@@ -186,7 +192,7 @@ export async function unshareDemoOrgWide(client: SupabaseClient, demoId: string)
 export async function listSharedWithMe(
   client: SupabaseClient | null,
   user: User | null,
-  kind?: CollabTargetKind,
+  kind?: CollabTargetKind | CollabTargetKind[],
   organizationId?: string,
 ): Promise<CollabShare[]> {
   if (!client || !user) return []
@@ -195,7 +201,8 @@ export async function listSharedWithMe(
   q = organizationId
     ? q.or(`recipient_id.eq.${user.id},and(scope.eq.org,organization_id.eq.${organizationId})`)
     : q.eq('recipient_id', user.id)
-  if (kind) q = q.eq('target_kind', kind)
+  if (Array.isArray(kind)) q = q.in('target_kind', kind)
+  else if (kind) q = q.eq('target_kind', kind)
   const { data, error } = await q
   if (error) return []
   let rows = (data ?? []) as CollabShare[]
@@ -204,7 +211,7 @@ export async function listSharedWithMe(
   // A target could be both org-wide and shared to me individually — keep one card.
   const seen = new Set<string>()
   rows = rows.filter((r) => {
-    const key = r.demo_id ?? r.hub_id ?? r.id
+    const key = r.demo_id ?? r.hub_id ?? r.asset_snapshot?.id ?? r.id
     if (seen.has(key)) return false
     seen.add(key)
     return true
@@ -275,4 +282,25 @@ export async function copySharedDemo(
   const steps = source.steps.map((s) => ({ ...s, id: crypto.randomUUID() }))
   if (steps.length > 0) await replaceSteps(client, copy.id, steps)
   return copy
+}
+
+/**
+ * Save a shared asset into the recipient's own Library. The snapshot's public
+ * media URL is re-fetched and re-uploaded so the copy survives the sharer later
+ * deleting the original (and video covers regenerate for free).
+ */
+export async function copySharedAsset(
+  client: SupabaseClient,
+  user: User,
+  snapshot: LibraryAsset,
+): Promise<LibraryAsset> {
+  const res = await fetch(snapshot.url)
+  if (!res.ok) throw new Error('Shared asset is no longer available')
+  const blob = await res.blob()
+  return createLibraryAssetFromBlob(client, user, blob, {
+    name: snapshot.name,
+    kind: snapshot.kind,
+    tags: snapshot.tags,
+    description: snapshot.description ?? undefined,
+  })
 }

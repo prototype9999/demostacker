@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import type { DemoEvent } from '@/lib/types'
+import type { LibraryAsset } from '@/lib/studio/types'
 import { type Hub, toHubSnapshot } from '@/lib/studio/hub-types'
 import { errorMessage } from '@/lib/studio/demo-service'
 import { filterMembers } from '@/lib/member-search'
@@ -34,6 +35,7 @@ export type ShareDialogTarget =
   | { kind: 'stack'; stack: DemoEvent; title: string }
   | { kind: 'brand'; brandProfileId: string; title: string }
   | { kind: 'hub'; hub: Hub; title: string }
+  | { kind: 'library_asset'; asset: LibraryAsset; title: string }
 
 type TabKey = 'colleagues' | 'external'
 
@@ -93,7 +95,9 @@ export default function ShareDialog({
   savedNote?: boolean
 }) {
   const { t } = useTranslation()
-  const externalAllowed = target.kind !== 'brand' && allowExternal
+  // Brand and Library-asset targets are internal-only: no public link exists for
+  // them (ExternalTab's share-key builder has no branch for these kinds).
+  const externalAllowed = target.kind !== 'brand' && target.kind !== 'library_asset' && allowExternal
   const [tab, setTab] = useState<TabKey>(externalAllowed ? initialTab : 'colleagues')
 
   return (
@@ -289,6 +293,7 @@ function ColleaguesTab({
         stack: target.kind === 'stack' ? target.stack : undefined,
         brandProfileId: target.kind === 'brand' ? target.brandProfileId : undefined,
         hubId: target.kind === 'hub' ? target.hub.id : undefined,
+        asset: target.kind === 'library_asset' ? target.asset : undefined,
       }
       // Hub shares carry a per-recipient role; group so each insert batch is uniform.
       const groups =
@@ -515,7 +520,7 @@ function ExternalTab({
 
   // Load an existing active public share for this target so the link/settings persist.
   useEffect(() => {
-    if (!supabase || target.kind === 'brand') return
+    if (!supabase || target.kind === 'brand' || target.kind === 'library_asset') return
     const key =
       target.kind === 'demo'
         ? { kind: 'demo' as const, demoId: target.demoId }
@@ -541,7 +546,7 @@ function ExternalTab({
   const publicOn = !!share
 
   const togglePublic = async () => {
-    if (!supabase || target.kind === 'brand') return
+    if (!supabase || target.kind === 'brand' || target.kind === 'library_asset') return
     setBusy(true)
     setError(null)
     try {

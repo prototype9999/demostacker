@@ -322,8 +322,12 @@ export interface LibraryAsset {
   height?: number | null
   /** Video length in seconds. */
   duration?: number | null
-  /** Free-form labels (display-only for now). */
+  /** Free-form labels, user-editable and searchable alongside name/description. */
   tags: string[]
+  /** Optional user-written blurb, searchable in the Library. */
+  description?: string | null
+  /** Public URL of the auto-captured JPEG cover (videos, best-effort). */
+  thumb_url?: string | null
   created_at: string
   updated_at: string
 }

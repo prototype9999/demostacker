@@ -7,11 +7,12 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import { listDemos, deleteDemo, errorMessage } from '@/lib/studio/demo-service'
-import { listAssets, createAsset, renameAsset, deleteAsset } from '@/lib/studio/asset-service'
+import { listDemos, deleteDemo, errorMessage, getAssetUsageMap, type AssetUsageRef } from '@/lib/studio/demo-service'
+import { listAssets, createAsset, updateAssetDetails, deleteAsset, ensureAssetCover } from '@/lib/studio/asset-service'
 import type { DemoListItem, LibraryAsset, AssetKind } from '@/lib/studio/types'
 import ShareDialog, { type ShareDialogTarget } from '@/components/share/ShareDialog'
-import { type CollabShare, copySharedDemo, listSharedWithMe } from '@/lib/studio/collab-service'
+import { type CollabShare, copySharedDemo, copySharedAsset, listSharedWithMe } from '@/lib/studio/collab-service'
+import ItemOverlay from '@/components/studio/hub/ItemOverlay'
 import Menu from '@/components/ui/Menu'
 import Modal from '@/components/ui/Modal'
 
@@ -114,10 +115,13 @@ export default function MyLibraryPage() {
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [upload, setUpload] = useState<{ current: number; total: number } | null>(null)
   const [dragOver, setDragOver] = useState(false)
-  const [renameTarget, setRenameTarget] = useState<LibraryAsset | null>(null)
+  const [editTarget, setEditTarget] = useState<LibraryAsset | null>(null)
+  const [previewAsset, setPreviewAsset] = useState<LibraryAsset | null>(null)
+  // url → demos referencing it, for the "Used in N demos" indicator (null while loading).
+  const [usage, setUsage] = useState<Map<string, AssetUsageRef[]> | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
-  // Shared assets (currently shared demos; shared assets land here later)
+  // Shared with me (demos + library assets)
   const [shared, setShared] = useState<CollabShare[]>([])
   const [busyCopyId, setBusyCopyId] = useState<string | null>(null)
 
@@ -145,10 +149,40 @@ export default function MyLibraryPage() {
   useEffect(refreshDemos, [refreshDemos])
   useEffect(refreshAssets, [refreshAssets])
 
+  // Usage indicator data — independent of the demo list so a failure here only
+  // hides the "Used in N demos" line, never the assets themselves.
   useEffect(() => {
     if (!supabase || !user) return
-    listSharedWithMe(supabase, user, 'demo', organization?.id).then(setShared).catch(() => setShared([]))
+    getAssetUsageMap(supabase, user).then(setUsage).catch(() => setUsage(null))
+  }, [user])
+
+  useEffect(() => {
+    if (!supabase || !user) return
+    listSharedWithMe(supabase, user, ['demo', 'library_asset'], organization?.id).then(setShared).catch(() => setShared([]))
   }, [user, organization?.id])
+
+  // Backfill covers for videos that predate auto-capture (or whose capture
+  // failed at upload). Quiet and best-effort, two at a time; the ref stops
+  // re-attempts for assets that failed this session.
+  const coverAttempted = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    if (!supabase || !user || !online) return
+    const pending = assets.filter((a) => a.kind === 'video' && !a.thumb_url && !coverAttempted.current.has(a.id))
+    if (pending.length === 0) return
+    pending.forEach((a) => coverAttempted.current.add(a.id))
+    let cancelled = false
+    const queue = [...pending]
+    Promise.all([0, 1].map(async () => {
+      while (queue.length > 0 && !cancelled) {
+        const asset = queue.shift()!
+        const thumb = await ensureAssetCover(supabase!, user, asset)
+        if (thumb && !cancelled) {
+          setAssets((prev) => prev.map((x) => (x.id === asset.id ? { ...x, thumb_url: thumb } : x)))
+        }
+      }
+    }))
+    return () => { cancelled = true }
+  }, [assets, user, online])
 
   const copyShared = useCallback(async (demoId: string) => {
     if (!supabase || !user) return
@@ -200,15 +234,35 @@ export default function MyLibraryPage() {
     refreshAssets()
   }, [user, t, refreshAssets])
 
-  const saveRename = useCallback(async (name: string) => {
-    if (!supabase || !renameTarget) return
-    const trimmed = name.trim()
-    if (trimmed && trimmed !== renameTarget.name) {
-      await renameAsset(supabase, renameTarget.id, trimmed)
+  const saveDetails = useCallback(async (name: string, description: string, tags: string[]) => {
+    if (!supabase || !editTarget) return
+    try {
+      await updateAssetDetails(supabase, editTarget.id, {
+        name: name.trim() || editTarget.name,
+        description,
+        tags,
+      })
       refreshAssets()
+    } catch (e) {
+      flash(errorMessage(e))
     }
-    setRenameTarget(null)
-  }, [renameTarget, refreshAssets])
+    setEditTarget(null)
+  }, [editTarget, refreshAssets, flash])
+
+  // Save a colleague's shared asset into my own Library (re-uploads the bytes).
+  const saveSharedAsset = useCallback(async (share: CollabShare) => {
+    if (!supabase || !user || !share.asset_snapshot) return
+    setBusyCopyId(share.id)
+    try {
+      await copySharedAsset(supabase, user, share.asset_snapshot)
+      flash(t('library.savedToLibrary'))
+      refreshAssets()
+    } catch (e) {
+      flash(errorMessage(e))
+    } finally {
+      setBusyCopyId(null)
+    }
+  }, [user, t, flash, refreshAssets])
 
   const formatDate = useCallback((iso: string) => {
     try {
@@ -227,7 +281,12 @@ export default function MyLibraryPage() {
 
   const visibleAssets = useMemo(() => {
     const q = query.trim().toLowerCase()
-    let list = assets.filter((a) => (filter === 'all' || a.kind === filter) && (!q || a.name.toLowerCase().includes(q)))
+    const matches = (a: LibraryAsset) =>
+      !q ||
+      a.name.toLowerCase().includes(q) ||
+      (a.description ?? '').toLowerCase().includes(q) ||
+      a.tags.some((tag) => tag.toLowerCase().includes(q))
+    let list = assets.filter((a) => (filter === 'all' || a.kind === filter) && matches(a))
     if (sort === 'name') list = [...list].sort((a, b) => a.name.localeCompare(b.name, i18n.language))
     return list // 'recent' keeps the service's created_at-desc order
   }, [assets, filter, query, sort, i18n.language])
@@ -564,8 +623,11 @@ export default function MyLibraryPage() {
                       asset={a}
                       list={view === 'list'}
                       dateLabel={formatDate(a.created_at)}
+                      usedIn={usage ? usage.get(a.url) ?? [] : undefined}
                       t={t}
-                      onRename={() => setRenameTarget(a)}
+                      onPreview={() => setPreviewAsset(a)}
+                      onShare={online && user ? () => setShareDialog({ target: { kind: 'library_asset', asset: a, title: a.name }, initialTab: 'colleagues', allowExternal: false }) : undefined}
+                      onEdit={() => setEditTarget(a)}
                       onDownload={() => window.open(a.url, '_blank', 'noopener')}
                       onDelete={() => removeAsset(a)}
                     />
@@ -578,42 +640,128 @@ export default function MyLibraryPage() {
       )}
 
       {/* ───────────────────────── SHARED ASSETS ───────────────────────── */}
-      {tab === 'shared' && (
-        shared.length === 0 ? (
-          <div className="rounded-xl p-10 text-center" style={{ border: '1px dashed var(--border)', color: 'var(--text-muted)' }}>
-            <p>{t('collab.noShared')}</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {shared.map((s) => (
-              <div key={s.id} className="rounded-xl overflow-hidden flex flex-col" style={{ background: 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}>
-                <div className="aspect-video flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #FA7A05 0%, #14213D 100%)' }}>
-                  <span className="text-4xl font-bold text-white/90">{(s.title?.trim()?.[0] ?? '?').toUpperCase()}</span>
+      {tab === 'shared' && (() => {
+        const sharedDemos = shared.filter((s) => s.target_kind === 'demo')
+        const sharedAssets = shared.filter((s) => s.target_kind === 'library_asset' && s.asset_snapshot)
+        if (sharedDemos.length === 0 && sharedAssets.length === 0) {
+          return (
+            <div className="rounded-xl p-10 text-center" style={{ border: '1px dashed var(--border)', color: 'var(--text-muted)' }}>
+              <p>{t('collab.noShared')}</p>
+            </div>
+          )
+        }
+        return (
+          <div className="flex flex-col gap-8">
+            {sharedAssets.length > 0 && (
+              <section>
+                <h2 className="text-[11px] font-extrabold uppercase tracking-[0.1em] mb-3" style={{ color: 'var(--text-dim)' }}>
+                  {t('library.sharedAssetsSection')}
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {sharedAssets.map((s) => {
+                    const snap = s.asset_snapshot!
+                    const cover = snap.thumb_url ?? (snap.kind === 'image' ? snap.url : null)
+                    return (
+                      <div key={s.id} className="rounded-xl overflow-hidden flex flex-col" style={{ background: 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}>
+                        <button
+                          onClick={() => setPreviewAsset(snap)}
+                          className="relative block aspect-video overflow-hidden cursor-pointer"
+                          style={{ background: cover ? 'var(--input-bg)' : THUMB_PATTERN }}
+                          aria-label={t('library.preview')}
+                        >
+                          {cover && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={cover} alt={snap.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+                          )}
+                          <span
+                            className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 text-[11px] font-bold px-2 py-1 rounded-full"
+                            style={{ background: 'var(--panel)', color: KIND_COLOR[snap.kind], boxShadow: 'var(--sh-sm)' }}
+                          >
+                            <KindIcon kind={snap.kind} />
+                            {t(KIND_LABEL[snap.kind])}
+                          </span>
+                          {snap.kind === 'video' && snap.duration ? (
+                            <span className="absolute bottom-2.5 right-2.5 text-[11px] font-bold text-white px-1.5 py-0.5 rounded" style={{ background: 'rgba(20,33,61,.78)', fontFamily: 'var(--font-mono)' }}>
+                              {formatDuration(snap.duration)}
+                            </span>
+                          ) : null}
+                        </button>
+                        <div className="flex flex-col gap-1 p-4 flex-1">
+                          <h3 className="font-semibold leading-snug truncate">{snap.name}</h3>
+                          <div className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>{t('collab.sharedOn', { date: formatDate(s.created_at) })}</div>
+                          {s.message && <p className="text-xs italic mt-1" style={{ color: 'var(--text-muted)' }}>“{s.message}”</p>}
+                          <div className="flex items-center gap-2 mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+                            <button
+                              onClick={() => saveSharedAsset(s)}
+                              disabled={busyCopyId === s.id || !online}
+                              className="px-3 py-1.5 rounded-md text-xs font-semibold text-white disabled:opacity-50"
+                              style={{ background: '#FA7A05' }}
+                            >
+                              {busyCopyId === s.id ? '…' : t('library.saveToLibrary')}
+                            </button>
+                            <button
+                              onClick={() => setPreviewAsset(snap)}
+                              className="px-3 py-1.5 rounded-md text-xs font-medium"
+                              style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
+                            >
+                              {t('library.preview')}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
-                <div className="flex flex-col gap-1 p-4 flex-1">
-                  <h3 className="font-semibold leading-snug truncate">{s.title}</h3>
-                  <div className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>{t('collab.sharedOn', { date: formatDate(s.created_at) })}</div>
-                  {s.message && <p className="text-xs italic mt-1" style={{ color: 'var(--text-muted)' }}>“{s.message}”</p>}
-                  <div className="flex items-center gap-2 mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
-                    <button
-                      onClick={() => s.demo_id && copyShared(s.demo_id)}
-                      disabled={busyCopyId === s.demo_id}
-                      className="px-3 py-1.5 rounded-md text-xs font-semibold text-white"
-                      style={{ background: '#FA7A05' }}
-                    >
-                      {busyCopyId === s.demo_id ? '…' : t('collab.createCopy')}
-                    </button>
-                  </div>
+              </section>
+            )}
+            {sharedDemos.length > 0 && (
+              <section>
+                {sharedAssets.length > 0 && (
+                  <h2 className="text-[11px] font-extrabold uppercase tracking-[0.1em] mb-3" style={{ color: 'var(--text-dim)' }}>
+                    {t('library.sharedDemosSection')}
+                  </h2>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {sharedDemos.map((s) => (
+                    <div key={s.id} className="rounded-xl overflow-hidden flex flex-col" style={{ background: 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}>
+                      <div className="aspect-video flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #FA7A05 0%, #14213D 100%)' }}>
+                        <span className="text-4xl font-bold text-white/90">{(s.title?.trim()?.[0] ?? '?').toUpperCase()}</span>
+                      </div>
+                      <div className="flex flex-col gap-1 p-4 flex-1">
+                        <h3 className="font-semibold leading-snug truncate">{s.title}</h3>
+                        <div className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>{t('collab.sharedOn', { date: formatDate(s.created_at) })}</div>
+                        {s.message && <p className="text-xs italic mt-1" style={{ color: 'var(--text-muted)' }}>“{s.message}”</p>}
+                        <div className="flex items-center gap-2 mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+                          <button
+                            onClick={() => s.demo_id && copyShared(s.demo_id)}
+                            disabled={busyCopyId === s.demo_id}
+                            className="px-3 py-1.5 rounded-md text-xs font-semibold text-white"
+                            style={{ background: '#FA7A05' }}
+                          >
+                            {busyCopyId === s.demo_id ? '…' : t('collab.createCopy')}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </div>
-            ))}
+              </section>
+            )}
           </div>
         )
+      })()}
+
+      {/* Edit details dialog */}
+      {editTarget && (
+        <EditDetailsDialog asset={editTarget} t={t} onSave={saveDetails} onClose={() => setEditTarget(null)} />
       )}
 
-      {/* Rename dialog */}
-      {renameTarget && (
-        <RenameDialog asset={renameTarget} t={t} onSave={saveRename} onClose={() => setRenameTarget(null)} />
+      {/* Popup player / viewer for any asset kind */}
+      {previewAsset && (
+        <ItemOverlay
+          item={{ id: previewAsset.id, title: previewAsset.name, url: previewAsset.url, content_type: previewAsset.kind, source: 'library' }}
+          onClose={() => setPreviewAsset(null)}
+        />
       )}
 
       {shareDialog && user && (
@@ -646,13 +794,18 @@ export default function MyLibraryPage() {
 // Asset card — grid tile or list row depending on `list`.
 // ─────────────────────────────────────────────────────────────────────────────
 function AssetCard({
-  asset, list, dateLabel, t, onRename, onDownload, onDelete,
+  asset, list, dateLabel, usedIn, t, onPreview, onShare, onEdit, onDownload, onDelete,
 }: {
   asset: LibraryAsset
   list: boolean
   dateLabel: string
+  /** Demos referencing this asset; undefined while the usage map is loading. */
+  usedIn?: AssetUsageRef[]
   t: (k: string, o?: Record<string, unknown>) => string
-  onRename: () => void
+  onPreview: () => void
+  /** Absent while offline — hides the Share action. */
+  onShare?: () => void
+  onEdit: () => void
   onDownload: () => void
   onDelete: () => void
 }) {
@@ -668,20 +821,23 @@ function AssetCard({
     meta.push(`${asset.width}×${asset.height}`)
   }
 
+  const cover = asset.kind === 'image' ? asset.url : asset.thumb_url ?? null
+
   const thumb = (
     <div
-      className={list ? 'relative flex-shrink-0' : 'relative'}
+      onClick={onPreview}
+      className={`${list ? 'relative flex-shrink-0' : 'relative'} cursor-pointer`}
       style={{
         height: list ? 'auto' : 128,
         width: list ? 150 : 'auto',
-        background: asset.kind === 'image' ? 'var(--input-bg)' : THUMB_PATTERN,
+        background: cover ? 'var(--input-bg)' : THUMB_PATTERN,
         borderBottom: list ? 'none' : '1px solid var(--border)',
         borderRight: list ? '1px solid var(--border)' : 'none',
       }}
     >
-      {asset.kind === 'image' && (
+      {cover && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={asset.url} alt={asset.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+        <img src={cover} alt={asset.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
       )}
       <span
         className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 text-[11px] font-bold px-2 py-1 rounded-full"
@@ -695,8 +851,36 @@ function AssetCard({
           {formatDuration(asset.duration)}
         </span>
       ) : null}
+      <button
+        onClick={(e) => { e.stopPropagation(); onPreview() }}
+        aria-label={t('library.preview')}
+        title={t('library.preview')}
+        className="absolute inset-0 m-auto grid place-items-center w-10 h-10 rounded-full text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+        style={{ background: 'rgba(20,33,61,.78)', boxShadow: 'var(--sh-sm)' }}
+      >
+        {asset.kind === 'video' ? (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+        ) : (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+        )}
+      </button>
     </div>
   )
+
+  const usedInLabel =
+    usedIn === undefined ? null : usedIn.length > 0 ? (
+      <span
+        className="text-[11px] font-semibold truncate"
+        style={{ color: 'var(--text-muted)' }}
+        title={usedIn.map((u) => u.title).join(', ')}
+      >
+        {t('library.usedInDemos', { count: usedIn.length })}
+      </span>
+    ) : (
+      <span className="text-[11px] truncate" style={{ color: 'var(--text-dim)' }}>
+        {t('library.notUsed')}
+      </span>
+    )
 
   const kebab = (
     <Menu
@@ -707,7 +891,9 @@ function AssetCard({
         </button>
       }
       items={[
-        { label: t('library.rename'), onSelect: onRename },
+        { label: t('library.preview'), onSelect: onPreview },
+        ...(onShare ? [{ label: t('share.share'), onSelect: onShare }] : []),
+        { label: t('library.editDetails'), onSelect: onEdit },
         { label: t('library.download'), onSelect: onDownload },
         { label: t('library.delete'), onSelect: onDelete, danger: true },
       ]}
@@ -716,13 +902,16 @@ function AssetCard({
 
   return (
     <div
-      className={list ? 'flex items-stretch rounded-2xl overflow-hidden' : 'flex flex-col rounded-2xl overflow-hidden'}
+      className={list ? 'group flex items-stretch rounded-2xl overflow-hidden' : 'group flex flex-col rounded-2xl overflow-hidden'}
       style={{ background: 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}
     >
       {thumb}
       <div className={list ? 'flex items-center gap-4 flex-1 px-4 py-2.5 min-w-0' : 'flex flex-col gap-2 p-3.5 flex-1'}>
         <div className={list ? 'min-w-0 flex-1' : ''}>
           <div className="font-bold text-sm truncate" style={{ color: 'var(--text)' }}>{asset.name}</div>
+          {!list && asset.description ? (
+            <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{asset.description}</p>
+          ) : null}
           {!list && (
             <div className="flex items-center gap-1.5 text-[11px] mt-1 flex-wrap" style={{ color: 'var(--text-dim)' }}>
               {meta.map((m, i) => (
@@ -744,8 +933,10 @@ function AssetCard({
             ))}
           </div>
         )}
+        {list && <span className="hidden sm:block flex-shrink-0 max-w-[180px]">{usedInLabel}</span>}
         {!list && <div className="flex-1" />}
         <div className={list ? 'flex items-center gap-2 flex-shrink-0' : 'flex items-center gap-2 pt-2.5'} style={list ? undefined : { borderTop: '1px solid var(--border)' }}>
+          {!list && usedInLabel}
           {!list && <div className="flex-1" />}
           {kebab}
         </div>
@@ -755,28 +946,103 @@ function AssetCard({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Rename dialog — small Modal with a single text field.
+// Edit details dialog — name, description, and a tag chip editor.
 // ─────────────────────────────────────────────────────────────────────────────
-function RenameDialog({
+const FIELD_LABEL: React.CSSProperties = { color: 'var(--text-dim)' }
+const FIELD_STYLE: React.CSSProperties = {
+  background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)',
+}
+
+function EditDetailsDialog({
   asset, t, onSave, onClose,
 }: {
   asset: LibraryAsset
   t: (k: string, o?: Record<string, unknown>) => string
-  onSave: (name: string) => void
+  onSave: (name: string, description: string, tags: string[]) => void
   onClose: () => void
 }) {
   const [name, setName] = useState(asset.name)
+  const [description, setDescription] = useState(asset.description ?? '')
+  const [tags, setTags] = useState<string[]>(asset.tags)
+  const [tagInput, setTagInput] = useState('')
+
+  const commitTag = () => {
+    const tag = tagInput.trim().replace(/,+$/, '')
+    setTagInput('')
+    if (!tag) return
+    setTags((prev) => (prev.some((x) => x.toLowerCase() === tag.toLowerCase()) ? prev : [...prev, tag]))
+  }
+  const onTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault()
+      commitTag()
+    } else if (e.key === 'Backspace' && tagInput === '' && tags.length > 0) {
+      setTags((prev) => prev.slice(0, -1))
+    }
+  }
+
   return (
-    <Modal open onClose={onClose} title={t('library.renameTitle')}>
-      <form onSubmit={(e) => { e.preventDefault(); onSave(name) }}>
-        <input
-          autoFocus
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="w-full px-3 py-2 rounded-lg text-sm outline-none"
-          style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
-        />
-        <div className="flex justify-end gap-2 mt-4">
+    <Modal open onClose={onClose} title={t('library.editDetailsTitle')}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          // A tag still sitting in the input counts — nobody should lose it to a missed Enter.
+          const last = tagInput.trim().replace(/,+$/, '')
+          const finalTags = last && !tags.some((x) => x.toLowerCase() === last.toLowerCase()) ? [...tags, last] : tags
+          onSave(name, description, finalTags)
+        }}
+        className="flex flex-col gap-4"
+      >
+        <label className="flex flex-col gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em]" style={FIELD_LABEL}>
+          {t('library.nameLabel')}
+          <input
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full px-3 py-2 rounded-lg text-sm font-normal normal-case tracking-normal outline-none"
+            style={FIELD_STYLE}
+          />
+        </label>
+        <label className="flex flex-col gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em]" style={FIELD_LABEL}>
+          {t('library.descriptionLabel')}
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder={t('library.descriptionPlaceholder')}
+            rows={3}
+            className="w-full px-3 py-2 rounded-lg text-sm font-normal normal-case tracking-normal outline-none resize-y"
+            style={FIELD_STYLE}
+          />
+        </label>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[11px] font-extrabold uppercase tracking-[0.08em]" style={FIELD_LABEL}>{t('library.tagsLabel')}</span>
+          <div className="flex flex-wrap items-center gap-1.5 px-2 py-1.5 rounded-lg" style={FIELD_STYLE}>
+            {tags.map((tag) => (
+              <span key={tag} className="inline-flex items-center gap-1 text-[11px] font-semibold pl-2 pr-1 py-0.5 rounded-full" style={{ color: 'var(--text-muted)', background: 'var(--surface-hover)', border: '1px solid var(--border)' }}>
+                {tag}
+                <button
+                  type="button"
+                  onClick={() => setTags((prev) => prev.filter((x) => x !== tag))}
+                  aria-label={t('library.removeTag', { tag })}
+                  className="grid place-items-center w-3.5 h-3.5 rounded-full hover:opacity-70"
+                  style={{ color: 'var(--text-dim)' }}
+                >
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                </button>
+              </span>
+            ))}
+            <input
+              value={tagInput}
+              onChange={(e) => setTagInput(e.target.value)}
+              onKeyDown={onTagKeyDown}
+              onBlur={commitTag}
+              placeholder={tags.length === 0 ? t('library.tagsPlaceholder') : ''}
+              className="flex-1 min-w-[140px] bg-transparent outline-none text-sm py-1"
+              style={{ color: 'var(--text)' }}
+            />
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 mt-1">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)' }}>
             {t('library.cancel')}
           </button>
