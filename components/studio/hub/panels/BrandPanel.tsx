@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
-import type { HubBrand, HubPage } from '@/lib/studio/hub-types'
+import type { HubBrand, HubLayout, HubPage } from '@/lib/studio/hub-types'
 import { DELETABLE_SLOTS, PALETTES, SLOT_LABEL_KEYS, accentOf, brandInitial } from '../hub-theme'
 import { HubIcons as I } from '../hub-icons'
 
@@ -21,6 +21,7 @@ async function uploadHubLogo(user: User, file: File): Promise<string> {
 }
 
 export default function BrandPanel({
+  layout,
   brand,
   brandName,
   page,
@@ -28,6 +29,7 @@ export default function BrandPanel({
   onBrand,
   onRestoreSlot,
 }: {
+  layout: HubLayout
   brand: HubBrand
   brandName: string
   page: HubPage
@@ -154,15 +156,39 @@ export default function BrandPanel({
       </div>
 
       <span className="edsec">{t('contentHub.editor.pageOptions')}</span>
-      <div className="crow">
-        <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showStatsBand')}</span>
-        <span
-          className={`tglsm ${brand.show_stats !== false ? 'on' : ''}`}
-          role="switch"
-          aria-checked={brand.show_stats !== false}
-          onClick={() => onBrand({ show_stats: brand.show_stats === false })}
-        />
-      </div>
+      {layout === 'stack' && (
+        <>
+          <div className="crow">
+            <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showProgressBar')}</span>
+            <span
+              className={`tglsm ${brand.show_progress !== false ? 'on' : ''}`}
+              role="switch"
+              aria-checked={brand.show_progress !== false}
+              onClick={() => onBrand({ show_progress: brand.show_progress === false })}
+            />
+          </div>
+          <div className="crow">
+            <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.autoplayVideos')}</span>
+            <span
+              className={`tglsm ${brand.autoplay !== false ? 'on' : ''}`}
+              role="switch"
+              aria-checked={brand.autoplay !== false}
+              onClick={() => onBrand({ autoplay: brand.autoplay === false })}
+            />
+          </div>
+        </>
+      )}
+      {layout === 'collection' && (
+        <div className="crow">
+          <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showStatsBand')}</span>
+          <span
+            className={`tglsm ${brand.show_stats !== false ? 'on' : ''}`}
+            role="switch"
+            aria-checked={brand.show_stats !== false}
+            onClick={() => onBrand({ show_stats: brand.show_stats === false })}
+          />
+        </div>
+      )}
       <div className="crow">
         <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showFooter')}</span>
         <span
@@ -181,17 +207,19 @@ export default function BrandPanel({
           onClick={() => onBrand({ show_powered_by: brand.show_powered_by === false })}
         />
       </div>
-      <div className="crow">
-        <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.openInNewTab')}</span>
-        <span
-          className={`tglsm ${brand.content_open_mode === 'newtab' ? 'on' : ''}`}
-          role="switch"
-          aria-checked={brand.content_open_mode === 'newtab'}
-          onClick={() => onBrand({ content_open_mode: brand.content_open_mode === 'newtab' ? 'overlay' : 'newtab' })}
-        />
-      </div>
+      {layout === 'collection' && (
+        <div className="crow">
+          <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.openInNewTab')}</span>
+          <span
+            className={`tglsm ${brand.content_open_mode === 'newtab' ? 'on' : ''}`}
+            role="switch"
+            aria-checked={brand.content_open_mode === 'newtab'}
+            onClick={() => onBrand({ content_open_mode: brand.content_open_mode === 'newtab' ? 'overlay' : 'newtab' })}
+          />
+        </div>
+      )}
 
-      {hiddenSlots.length > 0 && (
+      {layout === 'collection' && hiddenSlots.length > 0 && (
         <>
           <span className="edsec">{t('contentHub.editor.hiddenElements')}</span>
           {hiddenSlots.map((slot) => (

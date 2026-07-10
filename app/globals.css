@@ -638,6 +638,7 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .pvseg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--border)}
 .hub-app .pvseg button{display:grid;place-items:center;width:34px;height:28px;border:none;background:none;border-radius:999px;color:var(--text-dim);cursor:pointer}
 .hub-app .pvseg button.on{background:var(--panel);color:var(--primary-ink);box-shadow:var(--sh-sm)}
+.hub-app .pvseg button:disabled{opacity:.45;cursor:default}
 .hub-app .pvseg .mode{width:auto;padding:0 13px;font-family:var(--font-sans);font-size:12.5px;font-weight:700}
 .hub-app .pvtag{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim)}
 .hub-app .pvstage{flex:1;overflow:auto;background:var(--surface);padding:26px}
@@ -775,6 +776,37 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .sv.booth .svitem{padding:13px 14px}
 .hub-app .sv.booth .svbtn{padding:14px 20px;font-size:15px}
 .hub-app .sv.booth .svcard{padding:12px}
+/* topics placement — right rail (flip) + bottom bar (stackv) */
+.hub-app .svbody.flip{grid-template-columns:minmax(0,1fr) 300px}
+.hub-app .svbody.flip .svrail{order:2}
+.hub-app .svbody.stackv{display:flex;flex-direction:column;align-items:stretch}
+.hub-app .svbody.stackv .svrail{order:2;position:static;flex-direction:row;align-items:center;gap:14px;min-width:0}
+.hub-app .svbody.stackv .svrhd{flex-shrink:0}
+.hub-app .svbody.stackv .svcards{flex-direction:row;flex:1;min-width:0;overflow-x:auto;padding-bottom:2px}
+.hub-app .svtg{display:flex;flex-direction:column;min-width:0}
+.hub-app .svbody.stackv .svtg{min-width:196px;max-width:230px;flex:0 0 auto}
+.hub-app .svmedia.tall{height:400px}
+.hub-app .svmedia.has-content.tall{height:auto;min-height:400px}
+/* nested items — sub-list under the active rail card */
+.hub-app .svsub{display:flex;flex-direction:column;gap:5px;padding:7px 0 3px 13px;border-left:2px solid var(--acc);margin-left:14px}
+.hub-app .svsubitem{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-md);padding:7px 9px;cursor:pointer;font-family:var(--font-sans);color:var(--text-dim)}
+.hub-app .svsubitem:hover{border-color:var(--acc)}
+.hub-app .svsubitem.now{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+.hub-app .svsubitem .sinm{flex:1;min-width:0;font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hub-app .sv.booth .svsubitem{padding:11px 12px}
+/* footer */
+.hub-app .svfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;border-top:1px solid var(--border);font-size:12px;color:var(--text-dim);flex-wrap:wrap}
+/* placement variants on small screens (both the editor frame and the frameless /s share) */
+.hub-app .frame.mobile .svbody.flip{grid-template-columns:1fr}
+.hub-app .frame.mobile .svbody.flip .svrail{order:0}
+.hub-app .frame.mobile .svmedia.tall{height:240px}
+.hub-app .frame.mobile .svmedia.has-content.tall{height:auto;min-height:200px}
+@media (max-width: 860px){
+  .hub-app .svbody.flip{grid-template-columns:1fr}
+  .hub-app .svbody.flip .svrail{order:0}
+  .hub-app .svmedia.tall{height:240px}
+  .hub-app .svmedia.has-content.tall{height:auto;min-height:200px}
+}
 /* ===== HUB EDITOR ===== */
 .hub-app .edwrap{flex:1;display:grid;grid-template-columns:324px minmax(0,1fr);align-items:stretch;min-height:0}
 @media (max-width: 900px){.hub-app .edwrap{grid-template-columns:1fr}}
@@ -834,6 +866,40 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .crm:hover{background:var(--coral-soft);color:var(--coral)}
 .hub-app .addc{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;border:1.5px dashed var(--primary-border);border-radius:var(--r-md);background:var(--primary-softer);color:var(--primary-ink);font-family:var(--font-sans);font-size:13px;font-weight:700;cursor:pointer;margin-top:2px}
 .hub-app .edcanvas{overflow:auto;background:var(--surface);padding:26px;min-width:0}
+.hub-app .edstage{display:flex;flex-direction:column;min-height:0;min-width:0}
+.hub-app .edstage .edcanvas{flex:1}
+/* stack layout bar (above the editor canvas) */
+.hub-app .laybar{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--border);flex-wrap:wrap;flex-shrink:0}
+.hub-app .laybar .lbe{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim)}
+.hub-app .laybar .lbdiv{width:1px;height:22px;background:var(--border)}
+.hub-app .lp{display:flex;align-items:center;gap:9px;padding:5px 12px 5px 5px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--panel);cursor:pointer;font-family:var(--font-sans);font-size:12.5px;font-weight:700;color:var(--text-muted)}
+.hub-app .lp.on{border-color:var(--primary);color:var(--primary-ink);background:var(--primary-softer)}
+.hub-app .lp:disabled{opacity:.5;cursor:default}
+.hub-app .mm{width:44px;height:30px;border-radius:5px;overflow:hidden;display:flex;border:1px solid var(--border);background:var(--panel);flex-shrink:0}
+.hub-app .mm.colm{flex-direction:column}
+.hub-app .mmr{background:var(--text-muted);width:34%}
+.hub-app .mmr.h{width:100%;height:38%;margin-top:auto}
+.hub-app .mmp{flex:1;background:var(--surface-hover)}
+/* content panel — topic accordion */
+.hub-app .tcard{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--panel);overflow:hidden;flex-shrink:0}
+.hub-app .tcard.on{border-color:var(--primary);box-shadow:var(--sh-sm)}
+.hub-app .tcard.dragging{opacity:.45}
+.hub-app .tcard.drag-over{border-color:var(--primary);box-shadow:var(--sh-sm)}
+.hub-app .thd{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer}
+.hub-app .thd .hnd{color:var(--text-dim);cursor:grab;flex-shrink:0;display:inline-flex}
+.hub-app .tnm{flex:1;min-width:0;border:1px solid transparent;background:none;border-radius:7px;padding:4px 6px;font-size:12.5px;font-weight:800;letter-spacing:-.01em;color:var(--text);font-family:var(--font-sans);outline:none}
+.hub-app .tnm:hover{border-color:var(--border)}
+.hub-app .tnm:focus{border-color:var(--primary-border);background:var(--input-bg)}
+.hub-app .cpill{font-family:var(--font-mono);font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--surface-hover);color:var(--text-muted);flex-shrink:0}
+.hub-app .tcard.on .cpill{background:var(--primary-soft);color:var(--primary-ink)}
+.hub-app .chev{display:inline-flex;color:var(--text-dim);transition:transform .18s var(--ease);flex-shrink:0}
+.hub-app .chev.dn{transform:rotate(180deg)}
+.hub-app .titems{display:flex;flex-direction:column;gap:6px;padding:8px;border-top:1px solid var(--border);background:var(--surface)}
+.hub-app .titem{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-md);padding:7px 9px}
+.hub-app .titem.dragging{opacity:.45}
+.hub-app .titem.drag-over{border-color:var(--primary);box-shadow:var(--sh-sm)}
+.hub-app .titem .cn{flex:1;min-width:0;font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hub-app .titem .tv{font-size:10.5px;padding:3px 8px;flex-shrink:0}
 /* inline editing */
 .hub-app .edt{cursor:text;outline:2px dashed transparent;outline-offset:4px;border-radius:4px;transition:outline-color .12s}
 .hub-app .edt:hover{outline-color:var(--acc)}

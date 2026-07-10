@@ -53,6 +53,16 @@ export interface HubBrand {
   show_footer?: boolean
   /** How collection content opens: an on-page popup (default) or a new browser tab. */
   content_open_mode?: 'overlay' | 'newtab'
+  /** Stack layout — which side the topic rail sits on (default 'left'). */
+  stack_topics?: 'left' | 'right' | 'bottom'
+  /** Stack items — 'split' keeps the separate current-topic card (default, and what
+   *  pre-existing hubs render); 'nested' expands them under the active rail card.
+   *  Bottom placement always splits. New hubs are seeded 'nested'. */
+  stack_items?: 'nested' | 'split'
+  /** Show the topic rail's progress bar (stack; default true, hidden in bottom placement). */
+  show_progress?: boolean
+  /** Autoplay videos in guided mode (stack; default true — Booth always autoplays). */
+  autoplay?: boolean
 }
 
 /** Whole-element formatting for an inline-edited text slot. */
