@@ -3,6 +3,7 @@ import type { AppConfig } from '@/lib/types'
 import { loadConfig, saveConfig } from '@/lib/config-service'
 import {
   type Hub,
+  type HubBrand,
   type HubLayout,
   type HubStatus,
   toDemoEvent,
@@ -57,6 +58,13 @@ function patchCache(user: User | null, id: string, patch: Partial<Hub>): void {
   }
 }
 
+/** Brand seed for a brand-new hub. Stacks born in the create modal get the
+ *  nested rail; legacy imports (and duplicates, whose brand is copied from the
+ *  source afterwards) keep the field absent so existing content renders split. */
+function initialBrand(input: CreateHubInput): HubBrand {
+  return input.layout === 'stack' && !input.legacyEventId ? { stack_items: 'nested' } : {}
+}
+
 function emptyHub(user: User | null, input: CreateHubInput): Hub {
   return {
     id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : generateId(),
@@ -69,7 +77,7 @@ function emptyHub(user: User | null, input: CreateHubInput): Hub {
     archived_at: null,
     template: 'eval',
     content: { topics: [] },
-    brand: {},
+    brand: initialBrand(input),
     page: {},
     legacy_event_id: input.legacyEventId ?? null,
     created_at: new Date().toISOString(),
@@ -178,6 +186,7 @@ export async function createHub(
       name: input.name,
       layout: input.layout,
       booth_enabled: input.boothEnabled,
+      brand: initialBrand(input),
       legacy_event_id: input.legacyEventId ?? null,
     })
     .select('*')

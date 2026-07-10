@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import clsx from 'clsx'
 import { useTranslation } from 'react-i18next'
 import type { HubItem, HubSnapshot, HubTopic } from '@/lib/studio/hub-types'
 import ContentViewer from '@/components/ContentViewer'
@@ -17,12 +18,18 @@ export type StackMode = 'guided' | 'booth'
  * adds the welcome ribbon with a live idle-reset countdown, bigger touch
  * targets and the lead-capture bar. Used by the in-studio preview and the
  * public /s hub share view.
+ *
+ * Brand-driven layout: `stack_topics` places the rail left (default), right or
+ * as a horizontal bar below the content; `stack_items` renders the current
+ * topic's items either as the separate card (split, default) or nested under
+ * the active rail card. Bottom placement always splits.
  */
 export default function StackPlayerPage({
   snapshot,
   mode,
   presenterName,
   viewedKey,
+  focusTopic,
   onItemView,
   onItemProgress,
   onCompleted,
@@ -34,6 +41,8 @@ export default function StackPlayerPage({
   presenterName?: string | null
   /** localStorage key scope for the per-session viewed set (share token / hub id). */
   viewedKey: string
+  /** Editor-controlled focus: opens the topic when the nonce changes (optional). */
+  focusTopic?: { id: string; nonce: number } | null
   /** Fired with a monotonically increasing index each time an item is opened,
    *  plus the item itself and its topic when known (share analytics). */
   onItemView?: (index: number, item?: HubItem, topic?: HubTopic) => void
@@ -52,6 +61,14 @@ export default function StackPlayerPage({
     [snapshot],
   )
 
+  // Brand-driven layout + page options (absent fields keep the pre-existing look).
+  const placement = brand.stack_topics ?? 'left'
+  const itemsMode = placement === 'bottom' ? 'split' : (brand.stack_items ?? 'split')
+  const showProgress = brand.show_progress !== false && placement !== 'bottom'
+  const autoplay = mode === 'booth' || brand.autoplay !== false
+  const showFooter = brand.show_footer !== false
+  const showPoweredBy = brand.show_powered_by !== false
+
   const storageKey = `demostacker_hub_viewed:${viewedKey}`
   const [topicIdx, setTopicIdx] = useState(0)
   const [item, setItem] = useState<HubItem | null>(topics[0]?.videos[0] ?? null)
@@ -62,7 +79,7 @@ export default function StackPlayerPage({
     } catch {}
     return new Set(topics[0] ? [topics[0].id] : [])
   })
-  const [playing, setPlaying] = useState(true)
+  const [playing, setPlaying] = useState(autoplay)
   // Booth (unattended) starts muted so browsers allow the autoplay; the first
   // real tap unmutes. Guided mode is presenter-driven and never muted.
   const [muted, setMuted] = useState(mode === 'booth')
@@ -89,25 +106,39 @@ export default function StackPlayerPage({
       if (!topic) return
       setTopicIdx(idx)
       setItem(topic.videos[0] ?? null)
-      setPlaying(true)
+      setPlaying(autoplay)
       setMuted(false) // a real tap — sound is allowed from here on
       persistViewed(new Set(viewed).add(topic.id))
       viewCount.current += 1
       onItemView?.(viewCount.current, topic.videos[0] ?? undefined, topic)
     },
-    [topics, viewed, persistViewed, onItemView],
+    [topics, viewed, persistViewed, onItemView, autoplay],
   )
 
   const openItem = useCallback(
     (it: HubItem) => {
       setItem(it)
-      setPlaying(true)
+      setPlaying(true) // a direct item tap is explicit intent — play even with autoplay off
       setMuted(false)
       viewCount.current += 1
       onItemView?.(viewCount.current, it, topics[topicIdx])
     },
     [onItemView, topics, topicIdx],
   )
+
+  // Live feedback when the editor flips the autoplay toggle off (never force-play on).
+  useEffect(() => {
+    if (!autoplay) setPlaying(false)
+  }, [autoplay])
+
+  // Editor-controlled focus: the sidebar accordion opens a topic in the preview.
+  const focusHandled = useRef(0)
+  useEffect(() => {
+    if (!focusTopic || focusTopic.nonce === focusHandled.current) return
+    focusHandled.current = focusTopic.nonce
+    const idx = topics.findIndex((tp) => tp.id === focusTopic.id)
+    if (idx >= 0) openTopic(idx)
+  }, [focusTopic, topics, openTopic])
 
   // Completion = every topic viewed at least once (fires a single time).
   const completedRef = useRef(false)
@@ -170,30 +201,43 @@ export default function StackPlayerPage({
 
       {mode === 'booth' && <BoothRibbon secondsLeft={idleLeft} />}
 
-      <div className="svbody">
+      <div className={clsx('svbody', placement === 'right' && 'flip', placement === 'bottom' && 'stackv')}>
         {/* Topic rail */}
         <aside className="svrail">
           <div className="svrhd">
             <span className="e">{t('contentHub.player.inThisStack')}</span>
             <span className="s">{t('contentHub.player.progressViewed', { viewed: viewedCount, total: topics.length })}</span>
           </div>
-          <div className="svbar"><i style={{ width: `${progressPct}%` }} /></div>
+          {showProgress && <div className="svbar"><i style={{ width: `${progressPct}%` }} /></div>}
           <div className="svcards">
             {topics.map((tp, i) => {
               const on = i === topicIdx
               const done = viewed.has(tp.id) && !on
               return (
-                <button key={tp.id} className={`svcard ${on ? 'on' : ''}`} onClick={() => openTopic(i)}>
-                  <span className="svcn">{done ? I.check(15) : num(i)}</span>
-                  <div className="cm">
-                    <div className="nm">{tp.name}</div>
-                    <div className="mt">
-                      {t('contentHub.player.itemsCount', { count: tp.videos.length })}
-                      {on ? ` · ${t('contentHub.player.nowViewing')}` : done ? ` · ${t('contentHub.player.viewedLabel')}` : ''}
+                <div key={tp.id} className="svtg">
+                  <button className={`svcard ${on ? 'on' : ''}`} onClick={() => openTopic(i)}>
+                    <span className="svcn">{done ? I.check(15) : num(i)}</span>
+                    <div className="cm">
+                      <div className="nm">{tp.name}</div>
+                      <div className="mt">
+                        {t('contentHub.player.itemsCount', { count: tp.videos.length })}
+                        {on ? ` · ${t('contentHub.player.nowViewing')}` : done ? ` · ${t('contentHub.player.viewedLabel')}` : ''}
+                      </div>
                     </div>
-                  </div>
-                  {on && <span className="svchk">{I.chevronRight()}</span>}
-                </button>
+                    {on && <span className="svchk">{itemsMode === 'nested' ? I.chevronDown(16) : I.chevronRight()}</span>}
+                  </button>
+                  {itemsMode === 'nested' && on && (
+                    <div className="svsub">
+                      {tp.videos.map((it) => (
+                        <button key={it.id} className={`svsubitem ${it.id === item?.id ? 'now' : ''}`} onClick={() => openItem(it)}>
+                          {it.content_type === 'video' ? I.play(13) : I.link(13)}
+                          <span className="sinm">{it.title}</span>
+                          {it.meta && <span className="svdur">{it.meta}</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )
             })}
           </div>
@@ -203,7 +247,7 @@ export default function StackPlayerPage({
         <div className="svmain">
           <div className="svview">
             {item?.url ? (
-              <div className="svmedia has-content" style={{ position: 'relative' }}>
+              <div className={clsx('svmedia', 'has-content', placement === 'bottom' && 'tall')} style={{ position: 'relative' }}>
                 <span className="svnow">{t('contentHub.player.nowPlaying')}</span>
                 <ContentViewer
                   item={item}
@@ -217,7 +261,7 @@ export default function StackPlayerPage({
                 />
               </div>
             ) : (
-              <div className="svmedia">
+              <div className={clsx('svmedia', placement === 'bottom' && 'tall')}>
                 <span className="svnow">{t('contentHub.player.nowPlaying')}</span>
                 <button className="svplay" onClick={() => setPlaying(true)}>{I.play(24)}</button>
                 {item?.url && <span className="svmedlabel">{item.url}</span>}
@@ -229,35 +273,37 @@ export default function StackPlayerPage({
             </div>
           </div>
 
-          {/* Current topic items */}
-          <div className="svsec">
-            <div className="svsechd">
-              <span className="svsecn">{num(topicIdx)}</span>
-              <b>{topic.name}</b>
-              <span className="svcount">
-                <b>{topic.videos.length}</b> {t('contentHub.list.items', { count: topic.videos.length })}
-              </span>
+          {/* Current topic items (split mode; nested renders them in the rail) */}
+          {itemsMode === 'split' && (
+            <div className="svsec">
+              <div className="svsechd">
+                <span className="svsecn">{num(topicIdx)}</span>
+                <b>{topic.name}</b>
+                <span className="svcount">
+                  <b>{topic.videos.length}</b> {t('contentHub.list.items', { count: topic.videos.length })}
+                </span>
+              </div>
+              <div className="svitems">
+                {topic.videos.map((it) => {
+                  const now = it.id === item?.id
+                  const isVideo = it.content_type === 'video'
+                  return (
+                    <button key={it.id} className={`svitem ${now ? 'now' : ''}`} onClick={() => openItem(it)}>
+                      <span className="svthumb">
+                        {it.thumbnail_url ? <img src={it.thumbnail_url} alt="" /> : isVideo ? <span className="pl">{I.play(15)}</span> : I.link(16)}
+                      </span>
+                      <span className="inm">{it.title}</span>
+                      {it.meta && <span className="svdur">{it.meta}</span>}
+                      <span className={`tv ${isVideo ? 'video' : it.content_type === 'embed' ? 'link' : 'story'}`}>
+                        {isVideo ? I.video() : I.link(12)}
+                        {kindLabel(it, t)}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
-            <div className="svitems">
-              {topic.videos.map((it) => {
-                const now = it.id === item?.id
-                const isVideo = it.content_type === 'video'
-                return (
-                  <button key={it.id} className={`svitem ${now ? 'now' : ''}`} onClick={() => openItem(it)}>
-                    <span className="svthumb">
-                      {it.thumbnail_url ? <img src={it.thumbnail_url} alt="" /> : isVideo ? <span className="pl">{I.play(15)}</span> : I.link(16)}
-                    </span>
-                    <span className="inm">{it.title}</span>
-                    {it.meta && <span className="svdur">{it.meta}</span>}
-                    <span className={`tv ${isVideo ? 'video' : it.content_type === 'embed' ? 'link' : 'story'}`}>
-                      {isVideo ? I.video() : I.link(12)}
-                      {kindLabel(it, t)}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          )}
 
           {/* Booth: lead capture */}
           {mode === 'booth' && onLeadCapture && <LeadCaptureBar onCapture={onLeadCapture} />}
@@ -284,16 +330,22 @@ export default function StackPlayerPage({
               {I.chevronRight()}
             </button>
           </div>
-          {mode === 'guided' && (
-            <div className="svnav" style={{ justifyContent: 'flex-end' }}>
-              <span className="svpw">
-                {I.layers(14)}
-                {t('contentHub.player.poweredBy')}
-              </span>
-            </div>
-          )}
         </div>
       </div>
+
+      {(showFooter || showPoweredBy) && (
+        <div className="svfoot">
+          {showFooter && (
+            <span>{t('contentHub.player.footerPrivate', { year: new Date().getFullYear(), name: brandName })}</span>
+          )}
+          {showPoweredBy && (
+            <span className="svpw" style={showFooter ? undefined : { marginLeft: 'auto' }}>
+              {I.layers(14)}
+              {t('contentHub.player.poweredBy')}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   )
 }

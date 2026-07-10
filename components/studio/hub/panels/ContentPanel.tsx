@@ -13,20 +13,23 @@ function generateId() {
 
 /**
  * The Content segment of the editor sidebar. Collection hubs get the mock's
- * flat, drag-reorderable item list; stack hubs get the full topic tree
- * (rename / reorder / delete topics, reorder items within a topic, add
- * content per topic) since topics drive the buyer-facing rail.
+ * flat, drag-reorderable item list; stack hubs get a topic accordion (one
+ * expanded at a time) — rename / reorder / delete topics, reorder items within
+ * a topic, add content per topic — since topics drive the buyer-facing rail.
+ * Expanding a topic also focuses it in the live preview via onFocusTopic.
  */
 export default function ContentPanel({
   layout,
   content,
   onContent,
   onAddContent,
+  onFocusTopic,
 }: {
   layout: HubLayout
   content: HubContent
   onContent: (next: HubContent) => void
   onAddContent: (topicId: string | null) => void
+  onFocusTopic?: (topicId: string) => void
 }) {
   const { t } = useTranslation()
   const [dragItem, setDragItem] = useState<{ topicId: string; itemId: string } | null>(null)
@@ -36,6 +39,11 @@ export default function ContentPanel({
 
   const topics = content.topics ?? []
   const items = flattenItems(content)
+
+  // Accordion: one topic open at a time; falls back to the first when the open
+  // one is removed (or was never set).
+  const [openIdState, setOpenId] = useState<string | null>(topics[0]?.id ?? null)
+  const openId = openIdState && topics.some((tp) => tp.id === openIdState) ? openIdState : topics[0]?.id ?? null
 
   const removeItem = (itemId: string) => {
     onContent({
@@ -81,7 +89,10 @@ export default function ContentPanel({
   }
 
   const addTopic = () => {
-    onContent({ topics: [...topics, { id: generateId(), name: t('contentHub.editor.newTopicName'), videos: [] }] })
+    const id = generateId()
+    onContent({ topics: [...topics, { id, name: t('contentHub.editor.newTopicName'), videos: [] }] })
+    setOpenId(id)
+    onFocusTopic?.(id)
   }
 
   const itemRow = (item: HubItem, topic: HubTopic) => (
@@ -132,77 +143,122 @@ export default function ContentPanel({
     )
   }
 
+  const stackItemRow = (item: HubItem, topic: HubTopic) => {
+    const isVideo = item.content_type === 'video'
+    return (
+      <div
+        key={item.id}
+        className={`titem ${dragItem?.itemId === item.id ? 'dragging' : ''} ${dragOverItem === item.id ? 'drag-over' : ''}`}
+        draggable
+        onDragStart={() => setDragItem({ topicId: topic.id, itemId: item.id })}
+        onDragOver={(e) => {
+          if (dragItem && dragItem.topicId === topic.id) {
+            e.preventDefault()
+            setDragOverItem(item.id)
+          }
+        }}
+        onDragLeave={() => setDragOverItem((cur) => (cur === item.id ? null : cur))}
+        onDrop={(e) => {
+          e.preventDefault()
+          if (dragItem && dragItem.topicId === topic.id) reorderItem(topic.id, dragItem.itemId, item.id)
+          setDragItem(null)
+          setDragOverItem(null)
+        }}
+        onDragEnd={() => {
+          setDragItem(null)
+          setDragOverItem(null)
+        }}
+      >
+        <span className="hnd" title={t('content.dragToReorder')}>{I.drag()}</span>
+        <span className="cn">{item.title}</span>
+        <span className={`tv ${isVideo ? 'video' : item.content_type === 'embed' ? 'link' : 'story'}`}>
+          {isVideo ? I.video() : I.link(12)}
+          {kindLabel(item, t)}
+        </span>
+        <button className="crm" title={t('contentHub.editor.removeFromHub')} onClick={() => removeItem(item.id)}>
+          {I.close(12)}
+        </button>
+      </div>
+    )
+  }
+
   return (
     <>
       <span className="edsec">{t('contentHub.editor.contentCount', { count: items.length })}</span>
-      {topics.map((topic) => (
-        <div
-          key={topic.id}
-          className={dragTopic === topic.id ? 'dragging' : ''}
-          style={{
-            display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 0 4px',
-            borderTop: '1px solid var(--border)',
-            outline: dragOverTopic === topic.id ? '2px solid var(--primary-border)' : 'none',
-            borderRadius: 8,
-          }}
-          onDragOver={(e) => {
-            if (dragTopic) {
-              e.preventDefault()
-              setDragOverTopic(topic.id)
-            }
-          }}
-          onDrop={(e) => {
-            e.preventDefault()
-            if (dragTopic) reorderTopic(dragTopic, topic.id)
-            setDragTopic(null)
-            setDragOverTopic(null)
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span
-              className="hnd"
-              style={{ color: 'var(--text-dim)', cursor: 'grab', display: 'inline-flex' }}
-              draggable
-              onDragStart={() => setDragTopic(topic.id)}
-              onDragEnd={() => {
-                setDragTopic(null)
-                setDragOverTopic(null)
-              }}
-              title={t('content.dragToReorder')}
-            >
-              {I.drag()}
-            </span>
-            <input
-              value={topic.name}
-              onChange={(e) => renameTopic(topic.id, e.target.value)}
-              aria-label={t('contentHub.editor.topicName')}
-              style={{
-                flex: 1, minWidth: 0, border: '1px solid transparent', background: 'none', borderRadius: 7,
-                padding: '4px 6px', fontSize: 12.5, fontWeight: 800, color: 'var(--text)', fontFamily: 'var(--font-sans)', outline: 'none',
-              }}
-              onFocus={(e) => { e.target.style.borderColor = 'var(--primary-border)' }}
-              onBlur={(e) => { e.target.style.borderColor = 'transparent' }}
-            />
-            <span className="kchip">{topic.videos.length}</span>
-            <button className="crm" title={t('contentHub.editor.removeTopic')} onClick={() => removeTopic(topic.id)}>
-              {I.close(12)}
-            </button>
-          </div>
-          {topic.videos.map((item) => itemRow(item, topic))}
-          <button
-            className="addc"
-            style={{ padding: 8, fontSize: 12 }}
-            onClick={() => onAddContent(topic.id)}
-          >
-            {I.plus(12)}
-            {t('contentHub.editor.addContent')}
-          </button>
-        </div>
-      ))}
       <button className="addc" onClick={addTopic}>
         {I.plus(14)}
         {t('contentHub.editor.addTopic')}
       </button>
+      {topics.map((topic) => {
+        const open = topic.id === openId
+        return (
+          <div
+            key={topic.id}
+            className={`tcard ${open ? 'on' : ''} ${dragTopic === topic.id ? 'dragging' : ''} ${dragOverTopic === topic.id ? 'drag-over' : ''}`}
+            onDragOver={(e) => {
+              if (dragTopic) {
+                e.preventDefault()
+                setDragOverTopic(topic.id)
+              }
+            }}
+            onDrop={(e) => {
+              e.preventDefault()
+              if (dragTopic) reorderTopic(dragTopic, topic.id)
+              setDragTopic(null)
+              setDragOverTopic(null)
+            }}
+          >
+            <div
+              className="thd"
+              onClick={() => {
+                setOpenId(open ? null : topic.id)
+                if (!open) onFocusTopic?.(topic.id)
+              }}
+            >
+              <span
+                className="hnd"
+                draggable
+                onDragStart={() => setDragTopic(topic.id)}
+                onDragEnd={() => {
+                  setDragTopic(null)
+                  setDragOverTopic(null)
+                }}
+                title={t('content.dragToReorder')}
+              >
+                {I.drag()}
+              </span>
+              <input
+                className="tnm"
+                value={topic.name}
+                onChange={(e) => renameTopic(topic.id, e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+                aria-label={t('contentHub.editor.topicName')}
+              />
+              <span className="cpill">{topic.videos.length}</span>
+              <span className={`chev ${open ? 'dn' : ''}`}>{I.chevronDown(14)}</span>
+              <button
+                className="crm"
+                title={t('contentHub.editor.removeTopic')}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  removeTopic(topic.id)
+                }}
+              >
+                {I.close(12)}
+              </button>
+            </div>
+            {open && (
+              <div className="titems">
+                {topic.videos.map((item) => stackItemRow(item, topic))}
+                <button className="addc" style={{ padding: 9, fontSize: 12.5, marginTop: 0 }} onClick={() => onAddContent(topic.id)}>
+                  {I.plus(12)}
+                  {t('contentHub.editor.addContent')}
+                </button>
+              </div>
+            )}
+          </div>
+        )
+      })}
       <p className="edhint">{t('contentHub.editor.contentHint')}</p>
     </>
   )

@@ -12,6 +12,7 @@ import PreviewChrome, { type PreviewDevice } from './PreviewChrome'
 import CollectionPage, { type CollectionEditing } from './CollectionPage'
 import StackPlayerPage from './StackPlayerPage'
 import { stepStatValue } from './editor/StatStepper'
+import StackLayoutBar from './editor/StackLayoutBar'
 import TemplatePanel from './panels/TemplatePanel'
 import BrandPanel from './panels/BrandPanel'
 import ContentPanel from './panels/ContentPanel'
@@ -55,6 +56,7 @@ export default function HubEditor({
   const [seg, setSeg] = useState<EditorSeg>(initialSeg === 'template' && !isCollection ? 'brand' : initialSeg)
   const [device, setDevice] = useState<PreviewDevice>('desktop')
   const [sel, setSel] = useState<string | null>(null)
+  const [focusTopic, setFocusTopic] = useState<{ id: string; nonce: number } | null>(null)
   const [picker, setPicker] = useState<{ open: boolean; topicId: string | null }>({ open: false, topicId: null })
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved')
 
@@ -325,8 +327,8 @@ export default function HubEditor({
             <span className="edbadge">{t('contentHub.editor.editingBadge')}</span>
           </>
         }
-        device={device}
-        onDevice={setDevice}
+        device={isCollection ? device : undefined}
+        onDevice={isCollection ? setDevice : undefined}
         actions={
           <>
             <span className="autosave">
@@ -359,6 +361,7 @@ export default function HubEditor({
             {seg === 'template' && isCollection && <TemplatePanel template={draft.template} onPick={setTemplate} />}
             {seg === 'brand' && (
               <BrandPanel
+                layout={draft.layout}
                 brand={draft.brand ?? {}}
                 brandName={draft.brand?.brand_name || draft.name}
                 page={draft.page ?? {}}
@@ -373,17 +376,29 @@ export default function HubEditor({
                 content={draft.content ?? { topics: [] }}
                 onContent={setContent}
                 onAddContent={(topicId) => setPicker({ open: true, topicId })}
+                onFocusTopic={(id) => setFocusTopic({ id, nonce: Date.now() })}
               />
             )}
           </div>
         </aside>
-        <div className="edcanvas" onClick={() => setSel(null)}>
-          <div className={`frame ${device === 'mobile' ? 'mobile' : ''}`}>
-            {isCollection ? (
-              <CollectionPage snapshot={snapshot} editing={editing} updatedAt={draft.updated_at} />
-            ) : (
-              <StackPlayerPage snapshot={snapshot} mode="guided" viewedKey={`editor-${hub.id}`} presenterName={null} />
-            )}
+        <div className="edstage">
+          {!isCollection && (
+            <StackLayoutBar brand={draft.brand ?? {}} onBrand={setBrand} device={device} onDevice={setDevice} />
+          )}
+          <div className="edcanvas" onClick={() => setSel(null)}>
+            <div className={`frame ${device === 'mobile' ? 'mobile' : ''}`}>
+              {isCollection ? (
+                <CollectionPage snapshot={snapshot} editing={editing} updatedAt={draft.updated_at} />
+              ) : (
+                <StackPlayerPage
+                  snapshot={snapshot}
+                  mode="guided"
+                  viewedKey={`editor-${hub.id}`}
+                  presenterName={null}
+                  focusTopic={focusTopic}
+                />
+              )}
+            </div>
           </div>
         </div>
       </div>
