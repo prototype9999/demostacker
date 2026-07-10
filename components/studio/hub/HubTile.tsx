@@ -58,13 +58,13 @@ function TypeChip({ hub }: { hub: Hub }) {
   )
 }
 
-function BoothBadge({ on }: { on?: boolean }) {
+function BoothBadge() {
   const { t } = useTranslation()
-  // "On booth" = the single stack the booth player currently shows.
+  // Shown only on the single stack the booth player currently shows.
   return (
-    <span className={`boothbadge ${on ? 'on' : ''}`}>
-      {on ? <span className="dot" /> : I.booth()}
-      {t(on ? 'contentHub.list.onBooth' : 'contentHub.list.boothBadge')}
+    <span className="boothbadge">
+      <span className="dot" />
+      {t('contentHub.list.onBooth')}
     </span>
   )
 }
@@ -142,7 +142,7 @@ export default function HubTile(props: HubTileProps) {
             <span className="cname">{hub.name}</span>
             <StatusBadge hub={hub} sharedBadge={sharedBadge} />
             <TypeChip hub={hub} />
-            {hub.booth_enabled && <BoothBadge on={onBooth} />}
+            {onBooth && <BoothBadge />}
           </div>
           {counts}
         </div>
@@ -162,7 +162,7 @@ export default function HubTile(props: HubTileProps) {
     <div className="hcard">
       <div className="thumb">
         <TypeChip hub={hub} />
-        {hub.booth_enabled && <BoothBadge on={onBooth} />}
+        {onBooth && <BoothBadge />}
         <StatusBadge hub={hub} sharedBadge={sharedBadge} />
         <HubMiniMock layout={hub.layout} />
       </div>
