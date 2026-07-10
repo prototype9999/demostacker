@@ -631,6 +631,8 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .cactions{display:flex;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--border)}
 .hub-app .qa{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--border);background:var(--panel);border-radius:var(--r-sm);color:var(--text-muted);cursor:pointer}
 .hub-app .qa:hover{border-color:var(--primary-border);color:var(--primary-ink);background:var(--primary-soft)}
+.hub-app .qa:disabled,.hub-app .send:disabled{opacity:.4;cursor:default}
+.hub-app .qa:disabled:hover{border-color:var(--border);color:var(--text-muted);background:var(--panel)}
 /* ===== PREVIEW / EDITOR CHROME ===== */
 .hub-app .pvchrome{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px;min-height:52px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;position:sticky;top:0;z-index:10;flex-wrap:wrap}
 .hub-app .pvback{display:inline-flex;align-items:center;gap:8px;background:none;border:none;font-family:var(--font-sans);font-size:14px;font-weight:700;color:var(--text);cursor:pointer}

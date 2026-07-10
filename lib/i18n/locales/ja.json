@@ -735,6 +735,8 @@
       "publishDraft": "下書き",
       "share": "共有",
       "preview": "プレビュー",
+      "analytics": "分析を表示",
+      "analyticsLocked": "リンクで共有すると分析を表示できます",
       "editHub": "ハブを編集",
       "edit": "編集",
       "moreActions": "その他の操作",

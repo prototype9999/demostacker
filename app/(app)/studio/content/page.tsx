@@ -223,6 +223,20 @@ function ContentHubInner() {
     setSharedRows((rows) => rows.map((r) => (r.hub.id === id ? { ...r, hub: { ...r.hub, ...patch } } : r)))
   }, [])
 
+  /** Re-pull one hub's engagement (views/leads/share link) after sharing changes. */
+  const refreshEngagement = useCallback(
+    async (hubId: string) => {
+      if (!user) return
+      const fresh = await getHubEngagement(supabase, user, [hubId])
+      setEngagement((prev) => {
+        const next = new Map(prev)
+        next.set(hubId, fresh.get(hubId) ?? { views: 0, leads: 0, shareId: null })
+        return next
+      })
+    },
+    [user],
+  )
+
   const openShare = useCallback(
     (hub: Hub, initialTab: 'colleagues' | 'external' = 'colleagues', savedNote = false) => {
       const topics = hub.content?.topics?.length ?? 0
@@ -340,16 +354,18 @@ function ContentHubInner() {
       } else {
         menuItems.push({ label: t('contentHub.list.duplicateToMine'), onSelect: () => duplicate(hub) })
       }
+      const shareId = engagement.get(hub.id)?.shareId ?? null
       return {
         onEdit: () => goto({ hub: hub.id, screen: 'editor' }),
         onPreview: () => gotoPreview(hub),
         onShare: () => openShare(hub),
         onTogglePublish: () => togglePublish(hub),
         onOpenBooth: hub.booth_enabled ? () => openBooth(hub) : undefined,
+        onAnalytics: shareId ? () => router.push(`/studio/analytics?share=${shareId}`) : undefined,
         menuItems,
       }
     },
-    [ownsHub, t, duplicate, openBooth, setLiveOnBooth, boothEventId, archive, remove, goto, gotoPreview, openShare, togglePublish],
+    [ownsHub, t, duplicate, openBooth, setLiveOnBooth, boothEventId, archive, remove, goto, gotoPreview, openShare, togglePublish, engagement, router],
   )
 
   const onCreateContinue = useCallback(
@@ -459,7 +475,11 @@ function ContentHubInner() {
           initialTab={shareDialog.initialTab}
           meta={shareDialog.meta}
           savedNote={shareDialog.savedNote}
-          onClose={() => setShareDialog(null)}
+          onClose={() => {
+            const target = shareDialog.target
+            setShareDialog(null)
+            if (target.kind === 'hub') refreshEngagement(target.hub.id)
+          }}
           onSent={(count) => toast(t('contentHub.share.sentToast', { count }))}
         />
       )}

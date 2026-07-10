@@ -735,6 +735,8 @@
       "publishDraft": "Bozza",
       "share": "Condividi",
       "preview": "Anteprima",
+      "analytics": "Vedi le analisi",
+      "analyticsLocked": "Condividi tramite link per vedere le analisi",
       "editHub": "Modifica hub",
       "edit": "Modifica",
       "moreActions": "Altre azioni",
