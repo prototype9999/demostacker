@@ -356,7 +356,7 @@ export async function logShareEvent(
   event: ShareEvent,
 ): Promise<void> {
   try {
-    await client.from('share_events').insert({
+    const row: Record<string, unknown> = {
       share_id: event.share_id,
       recipient_id: event.recipient_id ?? null,
       session_id: event.session_id,
@@ -365,10 +365,31 @@ export async function logShareEvent(
       event_type: event.event_type,
       step_index: event.step_index ?? null,
       duration_ms: event.duration_ms ?? null,
-    })
+    }
+    // Enrichment columns (20260710000001) — sent only when set, so a database
+    // that hasn't run the migration yet still accepts the basic events.
+    if (event.item_id != null) {
+      row.item_id = event.item_id
+      row.item_title = event.item_title ?? null
+    }
+    if (event.meta != null) row.meta = event.meta
+    await client.from('share_events').insert(row)
   } catch {
     // analytics are best-effort — swallow failures so playback is unaffected.
   }
+}
+
+/** Flip the per-share "alert on first open" switch (owner-scoped via RLS). */
+export async function setShareNotify(
+  client: SupabaseClient,
+  id: string,
+  on: boolean,
+): Promise<void> {
+  const { error } = await client
+    .from('shares')
+    .update({ notify_on_first_open: on, updated_at: new Date().toISOString() })
+    .eq('id', id)
+  if (error) throw error
 }
 
 // ─── Analytics aggregation (client-side over RLS-protected owner rows) ────────
