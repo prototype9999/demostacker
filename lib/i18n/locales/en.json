@@ -1293,7 +1293,17 @@
     "tlCompleted": "Reached the end",
     "tlViewedStep": "Viewed step {{n}}",
     "tlLeft": "Left the session",
-    "bookCallWith": "Book a call with {{name}}"
+    "bookCallWith": "Book a call with {{name}}",
+    "replayTitle": "Session replay · visit {{n}}",
+    "replayBeta": "Beta",
+    "replayNoData": "No replay recorded for this visit yet.",
+    "replayNoCursor": "cursor not recorded",
+    "replayWatched": "Watched",
+    "replayPlay": "Play",
+    "replayPause": "Pause",
+    "replayMarkOpen": "Opened",
+    "replayMarkItem": "Viewed content",
+    "replayMarkCta": "Clicked a button"
   },
   "collab": {
     "modalTitle": "Share with your team",

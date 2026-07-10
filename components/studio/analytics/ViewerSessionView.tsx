@@ -1,10 +1,13 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ShareDetail, ShareEventMeta, ShareVisit, ViewerSummary } from '@/lib/studio/share-types'
-import { formatClock } from '@/lib/studio/analytics-service'
+import { supabase } from '@/lib/supabase'
+import { useStudioAuth } from '@/components/studio/StudioAuthGate'
+import type { ShareDetail, ShareEventMeta, ShareVisit, ViewerSummary, VisitReplay } from '@/lib/studio/share-types'
+import { formatClock, getViewerReplay } from '@/lib/studio/analytics-service'
 import EngagementRing from './EngagementRing'
+import ReplayPlayer from './ReplayPlayer'
 import VisitTimeline, { buildTimeline, entryDotColor } from './VisitTimeline'
 import { Avatar, UpLabel } from './ui'
 import { useFmtDate } from './format'
@@ -43,12 +46,30 @@ export default function ViewerSessionView({
   onBack: () => void
 }) {
   const { t } = useTranslation()
+  const { user } = useStudioAuth()
   const fmtDate = useFmtDate()
   const [selectedIdx, setSelectedIdx] = useState(() => Math.max(visits.length - 1, 0))
   const visit = visits[Math.min(selectedIdx, visits.length - 1)] ?? null
 
   const isInvite = detail.share.audience === 'invite'
   const entries = useMemo(() => (visit ? buildTimeline(visit, isInvite, t) : []), [visit, isInvite, t])
+
+  // Load this viewer's replay tracks (cursor/scroll/clicks) lazily per viewer.
+  const [replays, setReplays] = useState<VisitReplay[] | null>(null)
+  useEffect(() => {
+    setReplays(null)
+    if (!supabase || !user) return
+    const sessionIds = Array.from(
+      new Set(visits.flatMap((v) => v.events.map((e) => e.session_id).filter(Boolean))),
+    ) as string[]
+    let live = true
+    getViewerReplay(supabase, user, detail.share.id, detail.share, visits, sessionIds)
+      .then((r) => { if (live) setReplays(r) })
+      .catch(() => { if (live) setReplays([]) })
+    return () => { live = false }
+  }, [detail.share, user, viewer.key, visits])
+
+  const visitReplay = replays?.find((r) => r.visitIndex === visit?.index) ?? null
 
   // Client context: the latest open/return meta this viewer produced.
   const meta: ShareEventMeta = useMemo(() => {
@@ -170,24 +191,42 @@ export default function ViewerSessionView({
           })}
         </div>
 
-        {/* Step-by-step */}
-        <div style={{ background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 'var(--r-lg)', boxShadow: 'var(--sh-sm)', padding: '18px 22px' }}>
-          <div className="flex items-center gap-2.5 mb-2 flex-wrap">
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, letterSpacing: '-0.02em' }}>
+        {/* Replay + step-by-step (middle column) */}
+        <div className="flex flex-col gap-4">
+          <div>
+            <div className="flex items-center gap-2.5 mb-2 flex-wrap">
+              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, letterSpacing: '-0.02em' }}>
+                {t('share.replayTitle', { n: visit?.index ?? 1 })}
+              </h2>
+              <div className="flex-1" />
+              <span
+                style={{
+                  display: 'inline-flex', fontSize: 11, fontWeight: 800, padding: '3px 10px',
+                  borderRadius: 'var(--r-pill)', background: 'var(--primary-soft)', color: 'var(--primary-ink)',
+                }}
+              >
+                {t('share.replayBeta')}
+              </span>
+            </div>
+            {replays == null ? (
+              <div style={{ height: 180, display: 'grid', placeItems: 'center', color: 'var(--text-muted)', fontSize: 13, border: '1px solid var(--border)', borderRadius: 'var(--r-lg)', background: 'var(--panel)' }}>
+                {t('common.loading')}
+              </div>
+            ) : visitReplay ? (
+              <ReplayPlayer replay={visitReplay} snapshot={detail.share.hub_snapshot ?? null} shareTitle={detail.share.title} />
+            ) : (
+              <div style={{ padding: 20, color: 'var(--text-muted)', fontSize: 13, border: '1px dashed var(--border)', borderRadius: 'var(--r-lg)' }}>
+                {t('share.replayNoData')}
+              </div>
+            )}
+          </div>
+
+          <div style={{ background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 'var(--r-lg)', boxShadow: 'var(--sh-sm)', padding: '18px 22px' }}>
+            <h2 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 800, letterSpacing: '-0.02em' }}>
               {t('share.stepByStepTitle', { n: visit?.index ?? 1 })}
             </h2>
-            <div className="flex-1" />
-            <span
-              style={{
-                display: 'inline-flex', fontSize: 11, fontWeight: 800, padding: '3px 10px',
-                borderRadius: 'var(--r-pill)', background: 'var(--primary-soft)', color: 'var(--primary-ink)',
-              }}
-            >
-              {t('share.replayPhase2')}
-            </span>
+            <VisitTimeline entries={entries} />
           </div>
-          <p style={{ margin: '0 0 6px', fontSize: 13, color: 'var(--text-muted)' }}>{t('share.stepByStepDesc')}</p>
-          <VisitTimeline entries={entries} />
         </div>
 
         {/* This visit */}

@@ -4,6 +4,7 @@ import type {
   Share,
   ShareRecipient,
   ShareEvent,
+  ShareReplayBatch,
   AnalyticsRange,
   FollowUpStatus,
   ShareAnalytics,
@@ -13,6 +14,10 @@ import type {
   ItemAttention,
   FunnelStage,
   ShareDetail,
+  ReplayPoint,
+  ReplayScene,
+  ReplayMarker,
+  VisitReplay,
 } from './share-types'
 
 // Aggregation layer for the Analytics page. Like its predecessor in
@@ -681,6 +686,132 @@ export async function getShareDetail(
     funnel: buildFunnel(share, events, viewers.length),
     visitsByViewer,
   }
+}
+
+// ─── Session replay (phase 2) ─────────────────────────────────────────────────
+
+/** An absolute-timestamped replay sample flattened from the stored batches. */
+interface AbsSample {
+  ts: number
+  k: 'm' | 's' | 'c'
+  x: number
+  y: number
+}
+
+/** Assemble one visit's replay from its events + the cursor samples in its window. */
+function buildVisitReplay(visit: ShareVisit, share: Share, samples: AbsSample[], aspect: number): VisitReplay {
+  const catalog = itemCatalog(share)
+  const start = Date.parse(visit.startedAt)
+  const end = Date.parse(visit.endedAt)
+  const rel = (ts: number) => Math.max(0, ts - start)
+
+  const cursor: ReplayPoint[] = []
+  const scroll: ReplayPoint[] = []
+  const clicks: ReplayPoint[] = []
+  // A small pad absorbs the offset between heartbeat- and pointer-clock flushes.
+  for (const s of samples) {
+    if (s.ts < start - 2000 || s.ts > end + 2000) continue
+    const p = { t: rel(s.ts), x: s.x, y: s.y }
+    if (s.k === 'm') cursor.push(p)
+    else if (s.k === 's') scroll.push(p)
+    else clicks.push(p)
+  }
+  cursor.sort((a, b) => a.t - b.t)
+  scroll.sort((a, b) => a.t - b.t)
+  clicks.sort((a, b) => a.t - b.t)
+
+  // Peak watch percentage per item, for the scene progress bar.
+  const maxPctByItem = new Map<string, number>()
+  for (const e of visit.events) {
+    if (e.event_type === 'item_progress' && e.item_id) {
+      const pct = e.meta?.pct ?? 0
+      maxPctByItem.set(e.item_id, Math.max(maxPctByItem.get(e.item_id) ?? 0, pct))
+    }
+  }
+
+  // Scenes: a "home" span until the first item, then one span per item_open.
+  const opens = visit.events.filter((e) => e.event_type === 'item_open' && e.item_id)
+  const wallMs = Math.max(end - start, visit.durationMs, cursor.at(-1)?.t ?? 0, scroll.at(-1)?.t ?? 0)
+  const scenes: ReplayScene[] = []
+  const homeEnd = opens.length ? rel(ts(opens[0])) : wallMs
+  scenes.push({ fromMs: 0, toMs: homeEnd, itemId: null, title: '', topic: null, kind: null, thumbnailUrl: null, maxPct: 0 })
+  opens.forEach((e, i) => {
+    const from = rel(ts(e))
+    const to = i + 1 < opens.length ? rel(ts(opens[i + 1])) : wallMs
+    const info = e.item_id ? catalog.get(e.item_id) : undefined
+    scenes.push({
+      fromMs: from,
+      toMs: Math.max(to, from + 400),
+      itemId: e.item_id ?? null,
+      title: info?.title ?? e.item_title ?? '',
+      topic: info?.topic ?? e.meta?.topic_name ?? null,
+      kind: info?.kind ?? null,
+      thumbnailUrl: info?.thumbnailUrl ?? null,
+      maxPct: e.item_id ? (maxPctByItem.get(e.item_id) ?? 0) : 0,
+    })
+  })
+
+  const markers: ReplayMarker[] = []
+  for (const e of visit.events) {
+    const t = rel(ts(e))
+    const title = e.item_title ?? (e.item_id ? catalog.get(e.item_id)?.title ?? '' : '')
+    if (e.event_type === 'open' || e.event_type === 'return') markers.push({ t, kind: 'open', label: '' })
+    else if (e.event_type === 'item_open') markers.push({ t, kind: 'item', label: title })
+    else if (e.event_type === 'download') markers.push({ t, kind: 'download', label: title })
+    else if (e.event_type === 'cta_click') markers.push({ t, kind: 'cta', label: e.meta?.slot ?? '' })
+    else if (e.event_type === 'lead_capture') markers.push({ t, kind: 'lead', label: '' })
+    else if (e.event_type === 'complete') markers.push({ t, kind: 'complete', label: '' })
+  }
+  markers.sort((a, b) => a.t - b.t)
+
+  return {
+    visitIndex: visit.index,
+    durationMs: Math.max(wallMs, 1000),
+    aspect,
+    cursor,
+    clicks,
+    scroll,
+    scenes,
+    markers,
+    hasCursor: cursor.length > 0,
+  }
+}
+
+/**
+ * Load the replay batches for one viewer's sessions and assemble a VisitReplay
+ * per visit. Cursor/scroll/click come from the batches; scenes and markers are
+ * reconstructed from the visit's semantic events so a pre-phase-2 visit (no
+ * batches) still replays as a scene walk-through (hasCursor = false).
+ */
+export async function getViewerReplay(
+  client: SupabaseClient,
+  _user: User,
+  shareId: string,
+  share: Share,
+  visits: ShareVisit[],
+  sessionIds: string[],
+): Promise<VisitReplay[]> {
+  let samples: AbsSample[] = []
+  let aspect = 16 / 10
+  if (sessionIds.length > 0) {
+    const { data } = await client
+      .from('share_replay_batches')
+      .select('base_ms, viewport_w, viewport_h, samples')
+      .eq('share_id', shareId)
+      .in('session_id', sessionIds)
+    const batches = (data ?? []) as (ShareReplayBatch & { base_ms: number })[]
+    for (const b of batches) {
+      if (b.viewport_w && b.viewport_h) {
+        const a = b.viewport_w / b.viewport_h
+        if (a > 0.4 && a < 3) aspect = a
+      }
+      for (const s of b.samples ?? []) {
+        samples.push({ ts: b.base_ms + s.t, k: s.k, x: s.x / 1000, y: s.y / 1000 })
+      }
+    }
+    samples.sort((a, b) => a.ts - b.ts)
+  }
+  return visits.map((v) => buildVisitReplay(v, share, samples, aspect))
 }
 
 /** Format milliseconds as "3:42" (m:ss) for visit durations, per the mock. */

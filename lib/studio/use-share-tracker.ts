@@ -2,10 +2,22 @@
 
 import { useCallback, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
-import { logShareEvent } from './share-service'
-import type { ResolvedShare, ShareEventMeta } from './share-types'
+import { logReplayBatch, logShareEvent } from './share-service'
+import type { ResolvedShare, ReplaySample, ShareEventMeta } from './share-types'
 
 const HEARTBEAT_MS = 10_000
+
+// Session-replay capture (phase 2): passive, throttled sampling of cursor,
+// scroll and clicks — no permission prompt, no screen/keystroke capture. Flushed
+// as coalesced batches so the owner can reconstruct the visit as a scrubbable
+// playback without recording any pixels.
+const REPLAY_FLUSH_MS = 8_000
+const MOVE_THROTTLE_MS = 130
+const SCROLL_THROTTLE_MS = 200
+/** Hard cap so a viewer that stays offline can't grow the buffer unbounded. */
+const REPLAY_MAX_BUFFER = 800
+
+const clamp1000 = (v: number) => Math.max(0, Math.min(1000, Math.round(v)))
 
 /** The minimal item shape the tracker needs (HubItem / Video both satisfy it). */
 export interface TrackableItem {
@@ -96,6 +108,11 @@ export function useShareTracker(
   const firedMilestones = useRef<Set<string>>(new Set())
   const lastBeat = useRef(Date.now())
 
+  // Replay-capture buffers.
+  const replayBuf = useRef<ReplaySample[]>([])
+  const replayBase = useRef<number | null>(null)
+  const replaySeq = useRef(0)
+
   const shareId = resolved?.share.id
   const recipientId = resolved?.recipient?.id ?? null
 
@@ -161,6 +178,99 @@ export function useShareTracker(
 
     return () => clearInterval(iv)
   }, [shareId, recipientId, email, viewerName, active, urlToken])
+
+  // Passive replay capture. Attaches once the gate is passed; every listener is
+  // passive and timestamp-throttled, so it never blocks scrolling or input and
+  // is invisible to the viewer. Only cursor/scroll/click positions are sampled —
+  // never keystroke content, the screen, or other tabs.
+  useEffect(() => {
+    if (!supabase || !shareId || !active) return
+
+    let lastMove = 0
+    let lastScroll = 0
+
+    const push = (k: ReplaySample['k'], x: number, y: number) => {
+      const now = Date.now()
+      if (replayBase.current == null) replayBase.current = now
+      const buf = replayBuf.current
+      buf.push({ t: now - replayBase.current, k, x: clamp1000(x), y: clamp1000(y) })
+      if (buf.length > REPLAY_MAX_BUFFER) buf.shift()
+    }
+
+    const flush = () => {
+      if (!supabase || !sessionRef.current) return
+      const buf = replayBuf.current
+      if (buf.length === 0) return
+      const samples = buf.splice(0, buf.length)
+      const base = replayBase.current ?? Date.now()
+      replayBase.current = null
+      logReplayBatch(supabase, {
+        share_id: shareId,
+        recipient_id: recipientId,
+        session_id: sessionRef.current,
+        seq: replaySeq.current++,
+        base_ms: base,
+        viewport_w: window.innerWidth,
+        viewport_h: window.innerHeight,
+        samples,
+      })
+    }
+
+    const onMove = (e: PointerEvent) => {
+      const now = Date.now()
+      if (now - lastMove < MOVE_THROTTLE_MS) return
+      lastMove = now
+      const w = window.innerWidth || 1
+      const h = window.innerHeight || 1
+      push('m', (e.clientX / w) * 1000, (e.clientY / h) * 1000)
+    }
+
+    const onScroll = (e: Event) => {
+      const now = Date.now()
+      if (now - lastScroll < SCROLL_THROTTLE_MS) return
+      lastScroll = now
+      const t = e.target
+      let top = 0
+      let range = 0
+      if (t instanceof Element) {
+        top = t.scrollTop
+        range = t.scrollHeight - t.clientHeight
+      } else {
+        const el = document.scrollingElement || document.documentElement
+        top = el.scrollTop
+        range = el.scrollHeight - el.clientHeight
+      }
+      const frac = range > 0 ? top / range : 0
+      push('s', 0, frac * 1000)
+    }
+
+    const onDown = (e: PointerEvent) => {
+      const w = window.innerWidth || 1
+      const h = window.innerHeight || 1
+      push('c', (e.clientX / w) * 1000, (e.clientY / h) * 1000)
+    }
+
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+
+    window.addEventListener('pointermove', onMove, { passive: true })
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true })
+    window.addEventListener('pointerdown', onDown, { passive: true })
+    document.addEventListener('visibilitychange', onHidden)
+    window.addEventListener('pagehide', flush)
+    const iv = setInterval(flush, REPLAY_FLUSH_MS)
+
+    return () => {
+      flush()
+      clearInterval(iv)
+      window.removeEventListener('pointermove', onMove)
+      document.removeEventListener('scroll', onScroll, { capture: true } as EventListenerOptions)
+      window.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('visibilitychange', onHidden)
+      window.removeEventListener('pagehide', flush)
+    }
+  }, [shareId, recipientId, active])
 
   const emit = useCallback(
     (event: Omit<Parameters<typeof logShareEvent>[1], 'share_id' | 'recipient_id' | 'session_id'>) => {
