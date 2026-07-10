@@ -20,9 +20,11 @@ interface Props {
   onPause: () => void
   onPlay: () => void
   onEnded: () => void
+  /** Playback progress as a 0..1 fraction (share analytics milestones). */
+  onProgress?: (fraction: number) => void
 }
 
-export default function VideoPlayer({ src, playing, loop, muted = false, onPause, onPlay, onEnded }: Props) {
+export default function VideoPlayer({ src, playing, loop, muted = false, onPause, onPlay, onEnded, onProgress }: Props) {
   return (
     <div className="absolute inset-0">
       <ReactPlayer
@@ -36,6 +38,16 @@ export default function VideoPlayer({ src, playing, loop, muted = false, onPause
         onPause={onPause}
         onPlay={onPlay}
         onEnded={onEnded}
+        onTimeUpdate={
+          onProgress
+            ? (e: React.SyntheticEvent<HTMLVideoElement>) => {
+                const el = e.currentTarget
+                if (el?.duration && isFinite(el.duration) && el.duration > 0) {
+                  onProgress(el.currentTime / el.duration)
+                }
+              }
+            : undefined
+        }
         style={{ backgroundColor: '#000' }}
       />
     </div>
