@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import type { HubBrand, HubPage, HubPaletteKey, HubStat, HubTemplate, HubTextOverride } from '@/lib/studio/hub-types'
+import type { HubBrand, HubItem, HubPage, HubPaletteKey, HubStat, HubTemplate, HubTextOverride } from '@/lib/studio/hub-types'
 
 // Palette / template metadata + inline-editing slot resolution for Content Hub.
 // The customer accent (--acc) is the HUB's brand colour, never DemoStacker
@@ -141,6 +141,18 @@ export const SLOT_LABEL_KEYS: Record<string, string> = {
 }
 
 // ─── Misc display helpers ────────────────────────────────────────────────────
+
+/** Localized kind chip label for a content item (demo wins over content_type). */
+export function kindLabel(item: Pick<HubItem, 'source' | 'content_type'>, t: (k: string) => string): string {
+  if (item.source === 'demo') return t('contentHub.kind.demo')
+  switch (item.content_type) {
+    case 'video': return t('contentHub.kind.video')
+    case 'image': return t('contentHub.kind.image')
+    case 'pdf': return t('contentHub.kind.pdf')
+    case 'slides': return t('contentHub.kind.slides')
+    default: return t('contentHub.kind.link')
+  }
+}
 
 /** Stable avatar class (avA..avD) from an owner id. */
 export function avatarClass(id: string): string {

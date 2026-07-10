@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { HubContent, HubItem, HubLayout, HubTopic } from '@/lib/studio/hub-types'
 import { flattenItems } from '@/lib/studio/hub-types'
-import { kindLabel } from '../CollectionPage'
+import { kindLabel } from '../hub-theme'
 import { HubIcons as I } from '../hub-icons'
 
 function generateId() {

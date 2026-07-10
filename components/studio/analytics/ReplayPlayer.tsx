@@ -6,6 +6,8 @@ import type { HubSnapshot } from '@/lib/studio/hub-types'
 import { flattenItems } from '@/lib/studio/hub-types'
 import type { ReplayMarker, ReplayPoint, VisitReplay } from '@/lib/studio/share-types'
 import { formatClock } from '@/lib/studio/analytics-service'
+import { accentStyle } from '@/components/studio/hub/hub-theme'
+import ItemCover from '@/components/studio/hub/ItemCover'
 
 const SPEEDS = [1, 2, 4]
 
@@ -196,14 +198,11 @@ export default function ReplayPlayer({
               /* Home scene: hub name + item grid */
               <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <b style={{ fontSize: 16, letterSpacing: '-0.02em' }}>{snapshot?.name || shareTitle}</b>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, flex: 1 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, flex: 1, ...accentStyle(snapshot?.brand) }}>
                   {homeItems.map((it) => (
-                    <div key={it.id} style={{ borderRadius: 10, overflow: 'hidden', border: '1px solid var(--border)', background: it.thumbnail_url ? '#000' : 'repeating-linear-gradient(135deg, var(--surface-hover) 0 10px, var(--input-bg) 10px 20px)', position: 'relative', minHeight: 0 }}>
-                      {it.thumbnail_url && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={it.thumbnail_url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-                      )}
-                      <span style={{ position: 'absolute', left: 6, bottom: 6, right: 6, fontSize: 10, fontWeight: 700, color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,0.7)' }} className="truncate">{it.title}</span>
+                    <div key={it.id} style={{ borderRadius: 10, overflow: 'hidden', border: '1px solid var(--border)', position: 'relative', minHeight: 0 }}>
+                      <ItemCover item={it} iconSize={16} />
+                      <span style={{ position: 'absolute', left: 0, bottom: 0, right: 0, padding: '12px 6px 5px', fontSize: 10, fontWeight: 700, color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,0.7)', background: 'linear-gradient(transparent, rgba(0,0,0,0.55))' }} className="truncate">{it.title}</span>
                     </div>
                   ))}
                   {homeItems.length === 0 && <div style={{ gridColumn: '1 / -1', display: 'grid', placeItems: 'center', color: 'var(--text-dim)', fontSize: 13 }}>{shareTitle}</div>}
