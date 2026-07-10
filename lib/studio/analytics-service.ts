@@ -1,4 +1,5 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
+import { type CoverItem, itemThumbUrl } from './item-thumb'
 import { listShares } from './share-service'
 import type {
   Share,
@@ -97,7 +98,7 @@ function itemCatalog(share: Share): Map<string, ItemInfo> {
         topic: tp.name,
         topicId: tp.id,
         kind: v.content_type ?? null,
-        thumbnailUrl: (v as { thumbnail_url?: string }).thumbnail_url ?? null,
+        thumbnailUrl: itemThumbUrl(v as CoverItem),
         order: order++,
       })
     }

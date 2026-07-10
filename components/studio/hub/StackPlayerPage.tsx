@@ -5,9 +5,9 @@ import clsx from 'clsx'
 import { useTranslation } from 'react-i18next'
 import type { HubItem, HubSnapshot, HubTopic } from '@/lib/studio/hub-types'
 import ContentViewer from '@/components/ContentViewer'
-import { accentStyle, brandInitial, initialsOf } from './hub-theme'
-import { kindLabel } from './CollectionPage'
+import { accentStyle, brandInitial, initialsOf, kindLabel } from './hub-theme'
 import { HubIcons as I } from './hub-icons'
+import ItemCover from './ItemCover'
 import { BoothRibbon, LeadCaptureBar, useIdleCountdown } from './BoothExtras'
 
 export type StackMode = 'guided' | 'booth'
@@ -289,7 +289,7 @@ export default function StackPlayerPage({
                   return (
                     <button key={it.id} className={`svitem ${now ? 'now' : ''}`} onClick={() => openItem(it)}>
                       <span className="svthumb">
-                        {it.thumbnail_url ? <img src={it.thumbnail_url} alt="" /> : isVideo ? <span className="pl">{I.play(15)}</span> : I.link(16)}
+                        <ItemCover item={it} iconSize={14} />
                       </span>
                       <span className="inm">{it.title}</span>
                       {it.meta && <span className="svdur">{it.meta}</span>}

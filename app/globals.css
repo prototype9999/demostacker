@@ -631,6 +631,8 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .cactions{display:flex;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--border)}
 .hub-app .qa{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--border);background:var(--panel);border-radius:var(--r-sm);color:var(--text-muted);cursor:pointer}
 .hub-app .qa:hover{border-color:var(--primary-border);color:var(--primary-ink);background:var(--primary-soft)}
+.hub-app .qa:disabled,.hub-app .send:disabled{opacity:.4;cursor:default}
+.hub-app .qa:disabled:hover{border-color:var(--border);color:var(--text-muted);background:var(--panel)}
 /* ===== PREVIEW / EDITOR CHROME ===== */
 .hub-app .pvchrome{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px;min-height:52px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;position:sticky;top:0;z-index:10;flex-wrap:wrap}
 .hub-app .pvback{display:inline-flex;align-items:center;gap:8px;background:none;border:none;font-family:var(--font-sans);font-size:14px;font-weight:700;color:var(--text);cursor:pointer}
@@ -926,7 +928,7 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .shrtab.on{background:var(--panel);color:var(--text);box-shadow:var(--sh-sm)}
 .hub-app .prow{display:flex;align-items:center;gap:12px;padding:10px 4px}
 .hub-app .prow+.prow{border-top:1px solid var(--border)}
-.hub-app .pthumb{width:52px;height:38px;border-radius:8px;flex-shrink:0;display:grid;place-items:center;background:repeating-linear-gradient(135deg,var(--surface-hover) 0 7px,var(--input-bg) 7px 14px);border:1px solid var(--border);color:var(--text-dim);overflow:hidden}
+.hub-app .pthumb{position:relative;width:52px;height:38px;border-radius:8px;flex-shrink:0;display:grid;place-items:center;background:repeating-linear-gradient(135deg,var(--surface-hover) 0 7px,var(--input-bg) 7px 14px);border:1px solid var(--border);color:var(--text-dim);overflow:hidden}
 .hub-app .pthumb img{width:100%;height:100%;object-fit:cover}
 .hub-app .pn2{flex:1;min-width:0;line-height:1.3}
 .hub-app .pn2 .n{font-size:13.5px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -938,6 +940,13 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .urlfield input::placeholder{color:var(--text-dim)}
 .hub-app .updrop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:22px;border:1.5px dashed var(--border);border-radius:var(--r-lg);background:var(--surface);text-align:center;margin-top:12px;color:var(--text-dim);cursor:pointer}
 .hub-app .updrop.dragover{border-color:var(--primary);background:var(--primary-softer)}
+/* ===== ITEM COVER — real thumbnail or branded placeholder (hub + analytics) ===== */
+.icover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;--icover-base:var(--surface-hover);background:radial-gradient(120% 100% at 100% 0%,var(--acc-soft,rgba(79,70,229,.12)),transparent 55%),linear-gradient(140deg,var(--acc-soft,rgba(79,70,229,.16)),transparent 60%),var(--icover-base);color:var(--acc,#4f46e5)}
+.gal .icover{--icover-base:#f4f6fa} /* collection page is a fixed-light customer document */
+.icover-ic{display:grid;place-items:center;opacity:.9}
+.icover-lb{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.icover-host{font-family:var(--font-mono);font-size:10.5px;opacity:.6;max-width:85%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
 /* empty state + toast */
 .hub-app .hempty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:64px 24px;border:1.5px dashed var(--border);border-radius:var(--r-xl);color:var(--text-muted);text-align:center}
 .hub-app .htoast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:130;background:#14213D;color:#fff;font-size:13.5px;font-weight:700;padding:11px 20px;border-radius:999px;box-shadow:var(--sh-lg);animation:cs-rise .22s var(--ease)}

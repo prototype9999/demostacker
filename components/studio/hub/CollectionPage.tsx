@@ -4,8 +4,10 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { HubItem, HubSnapshot, HubStat } from '@/lib/studio/hub-types'
 import { flattenItems } from '@/lib/studio/hub-types'
-import { accentStyle, brandInitial, defaultStats, resolveSlot, templateDef } from './hub-theme'
+import { itemThumbUrl } from '@/lib/studio/item-thumb'
+import { accentStyle, brandInitial, defaultStats, kindLabel, resolveSlot, templateDef } from './hub-theme'
 import { HubIcons as I } from './hub-icons'
+import ItemCover from './ItemCover'
 import InlineText, { type InlineEditingApi } from './editor/InlineText'
 import StatStepper, { isSteppable } from './editor/StatStepper'
 
@@ -16,17 +18,6 @@ export interface CollectionEditing extends InlineEditingApi {
   commitItemText: (itemId: string, field: 'title' | 'description', text: string) => void
   removeItem: (itemId: string) => void
   openPicker: () => void
-}
-
-export function kindLabel(item: HubItem, t: (k: string) => string): string {
-  if (item.source === 'demo') return t('contentHub.kind.demo')
-  switch (item.content_type) {
-    case 'video': return t('contentHub.kind.video')
-    case 'image': return t('contentHub.kind.image')
-    case 'pdf': return t('contentHub.kind.pdf')
-    case 'slides': return t('contentHub.kind.slides')
-    default: return t('contentHub.kind.link')
-  }
 }
 
 /**
@@ -61,8 +52,11 @@ export default function CollectionPage({
   const showStats = tpl.showStats && brand.show_stats !== false
   const showPoweredBy = brand.show_powered_by !== false
   const showFooter = brand.show_footer !== false
-  const heroItem = items.find((it) => it.thumbnail_url) ?? null
-  const heroMedia = heroItem?.thumbnail_url ?? null
+  // Hero: first item with a real (stored or derivable) cover; on the read-only
+  // share/preview surfaces fall back to the first item's branded cover so the
+  // hero is never an empty box. The editor keeps the instructional placeholder.
+  const heroReal = items.find((it) => itemThumbUrl(it)) ?? null
+  const heroItem = heroReal ?? (!editing && items.length > 0 ? items[0] : null)
   const heroPlayable =
     !!heroItem && (heroItem.content_type === 'video' || heroItem.content_type === 'embed' || heroItem.source === 'demo')
 
@@ -149,8 +143,8 @@ export default function CollectionPage({
           </div>
         )}
         <div className="gcthumb">
+          <ItemCover item={item} iconSize={22} />
           <span className="gcb">{kindLabel(item, t)}</span>
-          {item.thumbnail_url && <img src={item.thumbnail_url} alt="" />}
           {isVideo && (
             <span className="gplay"><span>{I.play(16)}</span></span>
           )}
@@ -266,7 +260,11 @@ export default function CollectionPage({
     </div>
   )
 
-  const heroMediaInner = heroMedia ? <img src={heroMedia} alt="" /> : <span>{t('contentHub.canvas.heroMediaPlaceholder')}</span>
+  const heroMediaInner = heroItem ? (
+    <ItemCover item={heroItem} iconSize={34} label />
+  ) : (
+    <span>{t('contentHub.canvas.heroMediaPlaceholder')}</span>
+  )
   const heroMediaBox = !editing && onOpenItem && heroItem ? (
     <button className="ghero-media" onClick={() => onOpenItem(heroItem)} aria-label={heroItem.title}>
       {heroMediaInner}

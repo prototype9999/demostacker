@@ -735,6 +735,8 @@
       "publishDraft": "Borrador",
       "share": "Compartir",
       "preview": "Vista previa",
+      "analytics": "Ver analíticas",
+      "analyticsLocked": "Comparte mediante un enlace para ver las analíticas",
       "editHub": "Editar hub",
       "edit": "Editar",
       "moreActions": "Más acciones",

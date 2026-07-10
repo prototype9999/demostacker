@@ -360,6 +360,8 @@ export async function importLegacyStacks(
 export interface HubEngagement {
   views: number
   leads: number
+  /** Most recent active external share link — analytics deep-link target. */
+  shareId: string | null
 }
 
 /**
@@ -377,13 +379,18 @@ export async function getHubEngagement(
   try {
     const { data: shareData } = await client
       .from('shares')
-      .select('id, hub_id')
+      .select('id, hub_id, status, created_at')
       .eq('user_id', user.id)
       .eq('target_kind', 'hub')
       .in('hub_id', hubIds)
-    const shares = (shareData ?? []) as { id: string; hub_id: string }[]
+      .order('created_at', { ascending: false })
+    const shares = (shareData ?? []) as { id: string; hub_id: string; status: string }[]
     if (shares.length === 0) return out
     const hubByShare = new Map(shares.map((s) => [s.id, s.hub_id]))
+    const activeShare = new Map<string, string>()
+    for (const s of shares) {
+      if (s.status === 'active' && !activeShare.has(s.hub_id)) activeShare.set(s.hub_id, s.id)
+    }
     const { data: evtData } = await client
       .from('share_events')
       .select('share_id, session_id, email, event_type')
@@ -403,7 +410,7 @@ export async function getHubEngagement(
       }
     }
     for (const id of hubIds) {
-      out.set(id, { views: sessions.get(id)?.size ?? 0, leads: leads.get(id)?.size ?? 0 })
+      out.set(id, { views: sessions.get(id)?.size ?? 0, leads: leads.get(id)?.size ?? 0, shareId: activeShare.get(id) ?? null })
     }
   } catch {
     // engagement is decorative — degrade silently

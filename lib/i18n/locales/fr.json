@@ -735,6 +735,8 @@
       "publishDraft": "Brouillon",
       "share": "Partager",
       "preview": "Aperçu",
+      "analytics": "Voir les analyses",
+      "analyticsLocked": "Partagez via un lien pour voir les analyses",
       "editHub": "Modifier le hub",
       "edit": "Modifier",
       "moreActions": "Plus d’actions",

@@ -15,6 +15,8 @@ export interface HubTileActions {
   onShare: () => void
   onTogglePublish: () => void
   onOpenBooth?: () => void
+  /** Jump to this hub's analytics detail; absent until it has an external share link. */
+  onAnalytics?: () => void
   menuItems: MenuItem[]
 }
 
@@ -151,6 +153,16 @@ export default function HubTile(props: HubTileProps) {
           {!readOnly && <PublishSwitch hub={hub} onToggle={actions.onTogglePublish} />}
           <button className="send" onClick={actions.onShare} title={t('contentHub.list.share')}>{I.share()}</button>
           <button className="send" onClick={actions.onPreview} title={t('contentHub.list.preview')}>{I.eye()}</button>
+          {!readOnly && (
+            <button
+              className="send"
+              disabled={!actions.onAnalytics}
+              onClick={actions.onAnalytics}
+              title={t(actions.onAnalytics ? 'contentHub.list.analytics' : 'contentHub.list.analyticsLocked')}
+            >
+              {I.views(16)}
+            </button>
+          )}
           {!readOnly && <button className="btn btns" onClick={actions.onEdit}>{t('contentHub.list.editHub')}</button>}
           {kebab}
         </div>
@@ -174,6 +186,16 @@ export default function HubTile(props: HubTileProps) {
         <div className="cactions">
           <button className="qa" onClick={actions.onShare} title={t('contentHub.list.share')}>{I.share(15)}</button>
           <button className="qa" onClick={actions.onPreview} title={t('contentHub.list.preview')}>{I.eye(15)}</button>
+          {!readOnly && (
+            <button
+              className="qa"
+              disabled={!actions.onAnalytics}
+              onClick={actions.onAnalytics}
+              title={t(actions.onAnalytics ? 'contentHub.list.analytics' : 'contentHub.list.analyticsLocked')}
+            >
+              {I.views(15)}
+            </button>
+          )}
           <div className="f1" />
           {!readOnly && <PublishSwitch hub={hub} onToggle={actions.onTogglePublish} />}
           {!readOnly && <button className="btn btns" onClick={actions.onEdit}>{t('contentHub.list.edit')}</button>}

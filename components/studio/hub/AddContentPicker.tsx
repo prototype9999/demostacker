@@ -1,17 +1,18 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { detectContentType } from '@/lib/content-type'
 import type { HubItem } from '@/lib/studio/hub-types'
+import { type CoverItem, itemThumbUrl } from '@/lib/studio/item-thumb'
 import { type DemoListItem, type LibraryAsset, assetCoverUrl } from '@/lib/studio/types'
 import { listDemos, shareUrl } from '@/lib/studio/demo-service'
 import { createAsset, listAssets } from '@/lib/studio/asset-service'
 import Modal from '@/components/ui/Modal'
 import { HubIcons as I } from './hub-icons'
+import ItemCover from './ItemCover'
 
 type PickTab = 'demos' | 'library' | 'external'
 
@@ -100,7 +101,16 @@ export default function AddContentPicker({
       return
     }
     if (inHub({ url: value })) return
-    onAdd({ title, url: value, content_type: detectContentType(value), source: 'external' })
+    const content_type = detectContentType(value)
+    onAdd({
+      title,
+      url: value,
+      content_type,
+      source: 'external',
+      // Derive a YouTube/Vimeo poster now so frozen share snapshots, booth
+      // exports and analytics carry it too (viewers can't re-derive covers).
+      thumbnail_url: itemThumbUrl({ url: value, content_type }) ?? undefined,
+    })
     setUrl('')
   }
 
@@ -119,11 +129,11 @@ export default function AddContentPicker({
     }
   }
 
-  const rows = (list: { key: string; title: string; meta: string; thumb?: string; icon: ReactNode; added: boolean; add: () => void }[]) => (
+  const rows = (list: { key: string; title: string; meta: string; cover: CoverItem; added: boolean; add: () => void }[]) => (
     <div style={{ marginTop: 6 }}>
       {list.map((row) => (
         <div className="prow" key={row.key}>
-          <span className="pthumb">{row.thumb ? <img src={row.thumb} alt="" /> : row.icon}</span>
+          <span className="pthumb"><ItemCover item={row.cover} iconSize={15} /></span>
           <div className="pn2">
             <div className="n">{row.title}</div>
             <div className="m">{row.meta}</div>
@@ -169,8 +179,7 @@ export default function AddContentPicker({
                     key: d.id,
                     title: d.title,
                     meta: t('contentHub.picker.demoMeta', { count: d.stepCount }),
-                    thumb: d.cover,
-                    icon: I.demo(16),
+                    cover: { thumbnail_url: d.cover, content_type: 'embed', source: 'demo' } as CoverItem,
                     added: inHub({ demo_id: d.id }),
                     add: () => addDemo(d),
                   })),
@@ -193,8 +202,7 @@ export default function AddContentPicker({
                     key: a.id,
                     title: a.name,
                     meta: t(`contentHub.kind.${a.kind}`),
-                    thumb: assetCoverUrl(a) ?? undefined,
-                    icon: a.kind === 'video' ? I.video(15) : a.kind === 'slides' ? I.slides(15) : I.link(15),
+                    cover: { url: a.url, content_type: a.kind, thumbnail_url: assetCoverUrl(a) ?? undefined } as CoverItem,
                     added: inHub({ url: a.url }),
                     add: () => addAsset(a),
                   })),

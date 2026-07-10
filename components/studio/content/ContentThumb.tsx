@@ -3,18 +3,9 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState, useEffect } from 'react'
 import { detectContentType } from '@/lib/content-type'
+import { youtubeId, vimeoId } from '@/lib/studio/item-thumb'
 import { Video } from '@/lib/types'
 import { Icons } from './icons'
-
-function vimeoId(url: string): string | null {
-  const m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/i)
-  return m ? m[1] : null
-}
-
-function youtubeId(url: string): string | null {
-  const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/i)
-  return m ? m[1] : null
-}
 
 const Placeholder = () => (
   <div className="item-thumb"><Icons.film size={16} /></div>

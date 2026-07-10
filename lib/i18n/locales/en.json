@@ -735,6 +735,8 @@
       "publishDraft": "Draft",
       "share": "Share",
       "preview": "Preview",
+      "analytics": "View analytics",
+      "analyticsLocked": "Share via a link to see analytics",
       "editHub": "Edit hub",
       "edit": "Edit",
       "moreActions": "More actions",

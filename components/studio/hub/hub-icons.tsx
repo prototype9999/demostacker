@@ -57,4 +57,6 @@ export const HubIcons = {
   layers: (size = 14, sw = 1.9) => <S size={size} sw={sw}><path d="M12 3 3 8l9 5 9-5-9-5Z" /><path d="m3 13 9 5 9-5" /></S>,
   slides: (size = 16) => <S size={size}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" /></S>,
   usb: (size = 15) => <S size={size} sw={1.9}><path d="M12 2v13" /><circle cx="12" cy="19" r="2.6" /><path d="m12 5 3 3M12 8 8.5 11.5" /><circle cx="16" cy="7" r="1.4" /><rect x="6.6" y="10" width="3.4" height="3.4" rx="0.6" /></S>,
+  image: (size = 16) => <S size={size} sw={1.9}><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="m3 17 5-4.5 4 3.5 4-4 5 5" /></S>,
+  file: (size = 16) => <S size={size} sw={1.9}><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" /><path d="M14 2v5h5" /></S>,
 }
