@@ -1293,7 +1293,17 @@
     "tlCompleted": "끝까지 봤습니다",
     "tlViewedStep": "단계 {{n}} 조회",
     "tlLeft": "세션을 종료했습니다",
-    "bookCallWith": "{{name}}와 통화 예약"
+    "bookCallWith": "{{name}}와 통화 예약",
+    "replayTitle": "세션 리플레이 · 방문 {{n}}",
+    "replayBeta": "베타",
+    "replayNoData": "이 방문에 대한 리플레이가 아직 없습니다.",
+    "replayNoCursor": "커서 미기록",
+    "replayWatched": "시청함",
+    "replayPlay": "재생",
+    "replayPause": "일시정지",
+    "replayMarkOpen": "열람",
+    "replayMarkItem": "콘텐츠 조회",
+    "replayMarkCta": "버튼 클릭"
   },
   "collab": {
     "modalTitle": "팀과 공유",

@@ -1293,7 +1293,17 @@
     "tlCompleted": "最後まで到達しました",
     "tlViewedStep": "ステップ {{n}} を表示",
     "tlLeft": "セッションを終了しました",
-    "bookCallWith": "{{name}} さんとの通話を予約"
+    "bookCallWith": "{{name}} さんとの通話を予約",
+    "replayTitle": "セッションリプレイ · 訪問 {{n}}",
+    "replayBeta": "ベータ",
+    "replayNoData": "この訪問のリプレイはまだ記録されていません。",
+    "replayNoCursor": "カーソル未記録",
+    "replayWatched": "視聴済み",
+    "replayPlay": "再生",
+    "replayPause": "一時停止",
+    "replayMarkOpen": "オープン",
+    "replayMarkItem": "コンテンツを表示",
+    "replayMarkCta": "ボタンをクリック"
   },
   "collab": {
     "modalTitle": "チームと共有",

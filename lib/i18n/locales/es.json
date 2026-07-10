@@ -1293,7 +1293,17 @@
     "tlCompleted": "Llegó al final",
     "tlViewedStep": "Vio el paso {{n}}",
     "tlLeft": "Salió de la sesión",
-    "bookCallWith": "Agenda una llamada con {{name}}"
+    "bookCallWith": "Agenda una llamada con {{name}}",
+    "replayTitle": "Reproducción de sesión · visita {{n}}",
+    "replayBeta": "Beta",
+    "replayNoData": "Aún no hay reproducción registrada para esta visita.",
+    "replayNoCursor": "cursor no registrado",
+    "replayWatched": "Visto",
+    "replayPlay": "Reproducir",
+    "replayPause": "Pausar",
+    "replayMarkOpen": "Abrió",
+    "replayMarkItem": "Vio contenido",
+    "replayMarkCta": "Hizo clic en un botón"
   },
   "collab": {
     "modalTitle": "Compartir con tu equipo",
