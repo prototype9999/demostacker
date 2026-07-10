@@ -4,7 +4,8 @@ import { useEffect, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import { getShareAnalytics, formatWatch, resendInvite, revokeShare, shareLink } from '@/lib/studio/share-service'
+import { formatWatch, resendInvite, revokeShare, shareLink } from '@/lib/studio/share-service'
+import { getOverviewAnalytics } from '@/lib/studio/analytics-service'
 import type { AnalyticsRange, ShareAnalytics, ShareAnalyticsRow, FollowUpStatus } from '@/lib/studio/share-types'
 import SegmentedNav from '@/components/ui/SegmentedNav'
 import Menu from '@/components/ui/Menu'
@@ -33,7 +34,7 @@ export default function AnalyticsPage() {
       return
     }
     setLoading(true)
-    getShareAnalytics(supabase, user, range)
+    getOverviewAnalytics(supabase, user, range)
       .then(setData)
       .catch(() => setData(null))
       .finally(() => setLoading(false))

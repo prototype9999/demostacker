@@ -163,6 +163,8 @@ export interface ShareVisit {
 export interface ItemAttention {
   /** null = legacy pseudo-item bucketed by step_index. */
   itemId: string | null
+  /** Set on legacy buckets so the UI can label them "Step N". */
+  stepIndex?: number | null
   title: string
   topic: string | null
   kind: string | null
@@ -177,6 +179,8 @@ export interface ItemAttention {
 }
 
 export interface FunnelStage {
+  /** Caps get i18n labels in the UI; middle stages carry data labels (topic/item). */
+  kind: 'opened' | 'stage' | 'completed'
   label: string
   viewers: number
   /** 0..100 of viewers that reached this stage. */
@@ -196,6 +200,8 @@ export interface ShareDetail {
   completionPct: number
   attention: ItemAttention[]
   funnel: FunnelStage[]
+  /** Per-viewer visit breakdown (keyed by ViewerSummary.key) for the session view. */
+  visitsByViewer: Record<string, ShareVisit[]>
 }
 
 /** Per-share rollup used by the dashboard table + follow-up queue. */
@@ -215,6 +221,14 @@ export interface ShareAnalyticsRow {
   status: FollowUpStatus
   /** Recipient/company subtitle, or null for public links. */
   recipientLabel: string | null
+  /** Avatar-stack data: identified viewers (name/email), plus the anon count. */
+  namedViewers: { key: string; name: string | null; email: string | null }[]
+  anonViewers: number
+  firstOpenAt: string | null
+  /** Who opened first (name or email), when known. */
+  firstOpenBy: string | null
+  visitsCount: number
+  notifyOnFirstOpen: boolean
 }
 
 /** KPI card values, computed for the selected range with deltas vs the prior period. */
@@ -228,6 +242,16 @@ export interface ShareKpis {
   needFollowUp: number
   unopened: number
   stalled: number
+  uniqueViewers: number
+  identifiedViewers: number
+  anonViewers: number
+  /** Viewers whose first open falls inside the range. */
+  firstOpens: number
+  firstOpensDelta: number
+  /** First-open alerts recorded in the range. */
+  alertsSent: number
+  avgVisitMs: number
+  avgVisitDeltaMs: number
 }
 
 export interface ShareAnalytics {
