@@ -16,8 +16,9 @@ export default function SharedStackPlayer({
   onItemView,
 }: {
   stack: DemoEvent
-  /** Fired with a monotonically increasing index each time an item is opened. */
-  onItemView?: (index: number) => void
+  /** Fired with a monotonically increasing index each time an item is opened,
+   *  plus the item itself (share analytics). */
+  onItemView?: (index: number, item?: Video) => void
 }) {
   const { t } = useTranslation()
   const items = useMemo(
@@ -32,7 +33,7 @@ export default function SharedStackPlayer({
     setSelected(video)
     setPlaying(true)
     viewCount.n += 1
-    onItemView?.(viewCount.n)
+    onItemView?.(viewCount.n, video)
   }
 
   return (

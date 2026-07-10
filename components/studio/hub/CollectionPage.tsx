@@ -39,11 +39,14 @@ export default function CollectionPage({
   snapshot,
   editing = null,
   onOpenItem,
+  onCtaClick,
   updatedAt,
 }: {
   snapshot: HubSnapshot
   editing?: CollectionEditing | null
   onOpenItem?: (item: HubItem) => void
+  /** Share-view analytics: a CTA slot was clicked (href set when it opens a link). */
+  onCtaClick?: (slot: string, href?: string) => void
   updatedAt?: string | null
 }) {
   const { t, i18n } = useTranslation()
@@ -68,11 +71,13 @@ export default function CollectionPage({
 
   const openHref = (slot: string) => {
     const href = page.overrides?.[slot]?.href
+    onCtaClick?.(slot, href ?? undefined)
     if (href) window.open(href, '_blank', 'noopener')
   }
 
   const startTour = () => {
     const href = page.overrides?.['hero.ctaPrimary']?.href
+    onCtaClick?.('hero.ctaPrimary', href ?? undefined)
     if (href) window.open(href, '_blank', 'noopener')
     else gridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }

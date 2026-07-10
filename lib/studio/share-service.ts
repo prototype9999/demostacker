@@ -11,10 +11,6 @@ import {
   type ShareAudience,
   type ShareGateMode,
   type ResolvedShare,
-  type AnalyticsRange,
-  type FollowUpStatus,
-  type ShareAnalytics,
-  type ShareAnalyticsRow,
 } from './share-types'
 
 // CRUD + analytics for the Sharing feature. Follows the graceful-degradation
@@ -356,7 +352,7 @@ export async function logShareEvent(
   event: ShareEvent,
 ): Promise<void> {
   try {
-    await client.from('share_events').insert({
+    const row: Record<string, unknown> = {
       share_id: event.share_id,
       recipient_id: event.recipient_id ?? null,
       session_id: event.session_id,
@@ -365,186 +361,35 @@ export async function logShareEvent(
       event_type: event.event_type,
       step_index: event.step_index ?? null,
       duration_ms: event.duration_ms ?? null,
-    })
+    }
+    // Enrichment columns (20260710000001) — sent only when set, so a database
+    // that hasn't run the migration yet still accepts the basic events.
+    if (event.item_id != null) {
+      row.item_id = event.item_id
+      row.item_title = event.item_title ?? null
+    }
+    if (event.meta != null) row.meta = event.meta
+    await client.from('share_events').insert(row)
   } catch {
     // analytics are best-effort — swallow failures so playback is unaffected.
   }
 }
 
-// ─── Analytics aggregation (client-side over RLS-protected owner rows) ────────
-
-const DAY = 24 * 60 * 60 * 1000
-
-function rangeStart(range: AnalyticsRange, now: number): number {
-  if (range === '7d') return now - 7 * DAY
-  if (range === '30d') return now - 30 * DAY
-  return 0
-}
-
-/** A viewer is keyed by recipient (invite) or anonymous session (public). */
-function viewerKey(e: ShareEvent): string {
-  return e.recipient_id || e.session_id
-}
-
-function deriveStatus(row: {
-  opened: boolean
-  invited: number
-  opens: number
-  completionPct: number
-  totalWatchMs: number
-  lastActivity: number | null
-  createdAt: number
-  now: number
-}): FollowUpStatus {
-  const { opened, invited, opens, completionPct, totalWatchMs, lastActivity, createdAt, now } = row
-  const recent = (ms: number) => lastActivity != null && now - lastActivity <= ms
-  if (opened && (completionPct >= 60 || totalWatchMs > 90_000) && recent(2 * DAY)) return 'hot'
-  if (opened && recent(7 * DAY)) return 'engaged'
-  if (invited > 0 && opens === 0 && now - createdAt > 3 * DAY) return 'stalled'
-  if (opened && !recent(7 * DAY)) return 'stalled'
-  return 'none'
-}
-
-/**
- * Load all of the owner's shares/recipients/events (RLS-scoped to them) and
- * compute the dashboard rollups + KPIs for the selected range. Aggregating in
- * the client keeps the event log server-side-protected and fully type-checked;
- * Phase 1 data volumes are modest.
- */
-export async function getShareAnalytics(
+/** Flip the per-share "alert on first open" switch (owner-scoped via RLS). */
+export async function setShareNotify(
   client: SupabaseClient,
-  user: User,
-  range: AnalyticsRange,
-): Promise<ShareAnalytics> {
-  const shares = await listShares(client, user)
-  const shareIds = shares.map((s) => s.id)
-  const empty: ShareAnalytics = {
-    kpis: {
-      activeShares: 0, activeSharesDelta: 0, openRatePct: 0, openRateDeltaPts: 0,
-      avgWatchMs: 0, avgWatchDeltaMs: 0, needFollowUp: 0, unopened: 0, stalled: 0,
-    },
-    rows: [],
-  }
-  if (shareIds.length === 0) return empty
-
-  const [{ data: recData }, { data: evtData }] = await Promise.all([
-    client.from('share_recipients').select('*').in('share_id', shareIds),
-    client.from('share_events').select('*').in('share_id', shareIds),
-  ])
-  const recipients = (recData ?? []) as ShareRecipient[]
-  const events = (evtData ?? []) as ShareEvent[]
-
-  const now = Date.now()
-  const recipientsBy = new Map<string, ShareRecipient[]>()
-  for (const r of recipients) {
-    const arr = recipientsBy.get(r.share_id) ?? []
-    arr.push(r)
-    recipientsBy.set(r.share_id, arr)
-  }
-  const eventsBy = new Map<string, ShareEvent[]>()
-  for (const e of events) {
-    const arr = eventsBy.get(e.share_id) ?? []
-    arr.push(e)
-    eventsBy.set(e.share_id, arr)
-  }
-
-  // Per-share lifetime rollups for the table + follow-up queue.
-  const rows: ShareAnalyticsRow[] = shares.map((share) => {
-    const recs = recipientsBy.get(share.id) ?? []
-    const evts = eventsBy.get(share.id) ?? []
-    const viewers = new Set(evts.map(viewerKey))
-    const openedViewers = new Set(
-      evts.filter((e) => e.event_type === 'open' || e.event_type === 'return' || e.event_type === 'step_view').map(viewerKey),
-    )
-    const completedViewers = new Set(evts.filter((e) => e.event_type === 'complete').map(viewerKey))
-    const watchByViewer = new Map<string, number>()
-    for (const e of evts) {
-      if (e.duration_ms) watchByViewer.set(viewerKey(e), (watchByViewer.get(viewerKey(e)) ?? 0) + e.duration_ms)
-    }
-    const totalWatchMs = Array.from(watchByViewer.values()).reduce((a, b) => a + b, 0)
-    const distinctViewers = Math.max(viewers.size, 1)
-    const avgWatchMs = Math.round(totalWatchMs / distinctViewers)
-    const completionPct = openedViewers.size > 0
-      ? Math.round((completedViewers.size / openedViewers.size) * 100)
-      : 0
-    const lastActivity = evts.length
-      ? Math.max(...evts.map((e) => (e.created_at ? Date.parse(e.created_at) : 0)))
-      : null
-    const isInvite = share.audience === 'invite'
-    const opens = openedViewers.size
-    const status = deriveStatus({
-      opened: opens > 0,
-      invited: recs.length,
-      opens,
-      completionPct,
-      totalWatchMs,
-      lastActivity,
-      createdAt: Date.parse(share.created_at),
-      now,
-    })
-    const recipientLabel = isInvite
-      ? (recs[0]?.company || recs[0]?.email || (recs.length ? `${recs.length} recipients` : null))
-      : null
-    return {
-      share,
-      recipientsTotal: recs.length,
-      opens,
-      views: viewers.size,
-      avgWatchMs,
-      totalWatchMs,
-      completionPct,
-      lastActivityAt: lastActivity ? new Date(lastActivity).toISOString() : null,
-      status,
-      recipientLabel,
-    }
-  })
-
-  // Windowed KPIs (current vs prior period for deltas).
-  const winStart = rangeStart(range, now)
-  const winLen = range === 'all' ? now : now - winStart
-  const priorStart = winStart - winLen
-  const inWindow = (ms: number, start: number, end: number) => ms >= start && ms < end
-
-  function windowKpis(start: number, end: number) {
-    const winEvents = events.filter((e) => e.created_at && inWindow(Date.parse(e.created_at), start, end))
-    const winRecipients = recipients.filter((r) => inWindow(Date.parse(r.invited_at), start, end))
-    const opened = new Set(winEvents.filter((e) => e.event_type === 'open' || e.event_type === 'return').map(viewerKey))
-    const reach = winRecipients.length || opened.size || 1
-    const openRatePct = Math.round((opened.size / reach) * 100)
-    const watchByViewer = new Map<string, number>()
-    for (const e of winEvents) {
-      if (e.duration_ms) watchByViewer.set(viewerKey(e), (watchByViewer.get(viewerKey(e)) ?? 0) + e.duration_ms)
-    }
-    const viewers = watchByViewer.size || 1
-    const avgWatchMs = Math.round(Array.from(watchByViewer.values()).reduce((a, b) => a + b, 0) / viewers)
-    const createdActive = shares.filter(
-      (s) => s.status === 'active' && inWindow(Date.parse(s.created_at), start, end),
-    ).length
-    return { openRatePct, avgWatchMs, createdActive }
-  }
-
-  const cur = windowKpis(winStart, now)
-  const prior = range === 'all' ? { openRatePct: 0, avgWatchMs: 0, createdActive: 0 } : windowKpis(priorStart, winStart)
-
-  const stalled = rows.filter((r) => r.status === 'stalled').length
-  const unopened = rows.filter((r) => r.share.audience === 'invite' && r.opens === 0).length
-  const needFollowUp = rows.filter((r) => r.status === 'stalled' || r.status === 'hot').length
-
-  return {
-    kpis: {
-      activeShares: shares.filter((s) => s.status === 'active').length,
-      activeSharesDelta: cur.createdActive,
-      openRatePct: cur.openRatePct,
-      openRateDeltaPts: cur.openRatePct - prior.openRatePct,
-      avgWatchMs: cur.avgWatchMs,
-      avgWatchDeltaMs: cur.avgWatchMs - prior.avgWatchMs,
-      needFollowUp,
-      unopened,
-      stalled,
-    },
-    rows,
-  }
+  id: string,
+  on: boolean,
+): Promise<void> {
+  const { error } = await client
+    .from('shares')
+    .update({ notify_on_first_open: on, updated_at: new Date().toISOString() })
+    .eq('id', id)
+  if (error) throw error
 }
+
+// Analytics aggregation moved to analytics-service.ts (getOverviewAnalytics /
+// getShareDetail) when the Analytics page gained viewer/visit drill-ins.
 
 /** Format milliseconds as "12m 40s" / "50s" for the dashboard. */
 export function formatWatch(ms: number): string {

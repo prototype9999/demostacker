@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { HubItem, HubSnapshot } from '@/lib/studio/hub-types'
+import type { HubItem, HubSnapshot, HubTopic } from '@/lib/studio/hub-types'
 import ContentViewer from '@/components/ContentViewer'
 import { accentStyle, brandInitial, initialsOf } from './hub-theme'
 import { kindLabel } from './CollectionPage'
@@ -24,6 +24,8 @@ export default function StackPlayerPage({
   presenterName,
   viewedKey,
   onItemView,
+  onItemProgress,
+  onCompleted,
   onLeadCapture,
 }: {
   snapshot: HubSnapshot
@@ -32,8 +34,13 @@ export default function StackPlayerPage({
   presenterName?: string | null
   /** localStorage key scope for the per-session viewed set (share token / hub id). */
   viewedKey: string
-  /** Fired with a monotonically increasing index each time an item is opened. */
-  onItemView?: (index: number) => void
+  /** Fired with a monotonically increasing index each time an item is opened,
+   *  plus the item itself and its topic when known (share analytics). */
+  onItemView?: (index: number, item?: HubItem, topic?: HubTopic) => void
+  /** Video playback progress for the current item, as a 0..1 fraction. */
+  onItemProgress?: (item: HubItem, fraction: number) => void
+  /** Fired once, the first time every topic has been viewed. */
+  onCompleted?: () => void
   /** Booth lead capture sink; 'preview' shows the preview-only notice. */
   onLeadCapture?: (email: string) => Promise<'ok' | 'preview'>
 }) {
@@ -86,7 +93,7 @@ export default function StackPlayerPage({
       setMuted(false) // a real tap — sound is allowed from here on
       persistViewed(new Set(viewed).add(topic.id))
       viewCount.current += 1
-      onItemView?.(viewCount.current)
+      onItemView?.(viewCount.current, topic.videos[0] ?? undefined, topic)
     },
     [topics, viewed, persistViewed, onItemView],
   )
@@ -97,10 +104,20 @@ export default function StackPlayerPage({
       setPlaying(true)
       setMuted(false)
       viewCount.current += 1
-      onItemView?.(viewCount.current)
+      onItemView?.(viewCount.current, it, topics[topicIdx])
     },
-    [onItemView],
+    [onItemView, topics, topicIdx],
   )
+
+  // Completion = every topic viewed at least once (fires a single time).
+  const completedRef = useRef(false)
+  useEffect(() => {
+    if (completedRef.current || !onCompleted || topics.length === 0) return
+    if (topics.every((tp) => viewed.has(tp.id))) {
+      completedRef.current = true
+      onCompleted()
+    }
+  }, [viewed, topics, onCompleted])
 
   const resetBooth = useCallback(() => {
     setTopicIdx(0)
@@ -196,6 +213,7 @@ export default function StackPlayerPage({
                   onPause={() => setPlaying(false)}
                   onPlay={() => setPlaying(true)}
                   onEnded={() => setPlaying(false)}
+                  onProgress={onItemProgress ? (fraction) => onItemProgress(item, fraction) : undefined}
                 />
               </div>
             ) : (

@@ -27,7 +27,8 @@ function SharedContent() {
   const [email, setEmail] = useState<string | null>(null)
   const [viewerName, setViewerName] = useState<string | null>(null)
 
-  const { trackStep, trackComplete } = useShareTracker(resolved, email, viewerName, gatePassed)
+  const tracker = useShareTracker(resolved, token, email, viewerName, gatePassed)
+  const { trackStep, trackComplete } = tracker
 
   useEffect(() => {
     if (!supabase || !token) {
@@ -80,7 +81,7 @@ function SharedContent() {
   // Hub shares are fully branded pages — they carry their own chrome, so no
   // navy header. Booth mode on a kiosk display via ?booth=1.
   if (resolved.share.target_kind === 'hub' && resolved.share.hub_snapshot) {
-    return <HubShareView resolved={resolved} boothParam={params.get('booth') === '1'} onItemView={trackStep} />
+    return <HubShareView resolved={resolved} boothParam={params.get('booth') === '1'} tracker={tracker} />
   }
 
   const brand = resolved.share.brand_snapshot
@@ -95,7 +96,10 @@ function SharedContent() {
       )}
       <div className="flex-1 min-h-0">
         {resolved.share.target_kind === 'stack' && resolved.share.stack_snapshot ? (
-          <SharedStackPlayer stack={resolved.share.stack_snapshot} onItemView={trackStep} />
+          <SharedStackPlayer
+            stack={resolved.share.stack_snapshot}
+            onItemView={(index, item) => (item ? tracker.trackItemOpen(item) : trackStep(index))}
+          />
         ) : demo && demo.demo_type === 'sandbox' ? (
           <SandboxShare demoId={demo.id} />
         ) : demo ? (

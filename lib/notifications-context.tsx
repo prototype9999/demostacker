@@ -12,8 +12,9 @@ import {
 
 // Drives the in-app notification bell. Follows the OrgProvider pattern: resolve the
 // signed-in user via getUser + onAuthStateChange, then poll the inbox on an interval
-// and whenever the tab regains focus. Realtime is the documented upgrade path and
-// would only change this file. Degrades to empty/no-op when Supabase is unconfigured.
+// and whenever the tab regains focus. A Realtime INSERT subscription makes new rows
+// (e.g. first-open alerts) appear instantly; the poll remains the guaranteed path
+// when Realtime is unavailable. Degrades to empty/no-op when Supabase is unconfigured.
 
 const POLL_MS = 45_000
 
@@ -63,10 +64,37 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     }
     let cancelled = false
     let interval: ReturnType<typeof setInterval> | null = null
+    let channel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null
 
     const startPolling = () => {
       if (interval) clearInterval(interval)
       interval = setInterval(() => { void refresh() }, POLL_MS)
+    }
+
+    const stopRealtime = () => {
+      if (channel && supabase) void supabase.removeChannel(channel)
+      channel = null
+    }
+
+    // Instant delivery for new rows; failures are silent — the poll still runs.
+    const startRealtime = (userId: string) => {
+      if (!supabase) return
+      stopRealtime()
+      try {
+        channel = supabase
+          .channel(`notifications-${userId}`)
+          .on(
+            'postgres_changes',
+            { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
+            (payload) => {
+              const row = payload.new as AppNotification
+              setNotifications((prev) => (prev.some((n) => n.id === row.id) ? prev : [row, ...prev]))
+            },
+          )
+          .subscribe()
+      } catch {
+        channel = null
+      }
     }
 
     const onUser = (user: User | null) => {
@@ -75,10 +103,12 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       if (user) {
         void refresh()
         startPolling()
+        startRealtime(user.id)
       } else {
         setNotifications([])
         setLoading(false)
         if (interval) clearInterval(interval)
+        stopRealtime()
       }
     }
 
@@ -95,6 +125,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       cancelled = true
       sub.subscription.unsubscribe()
       if (interval) clearInterval(interval)
+      stopRealtime()
       window.removeEventListener('focus', onVisible)
       document.removeEventListener('visibilitychange', onVisible)
     }

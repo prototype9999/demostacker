@@ -14,6 +14,8 @@ interface Props {
   onPause: () => void
   onPlay: () => void
   onEnded: () => void
+  /** Video playback progress as a 0..1 fraction (video items only). */
+  onProgress?: (fraction: number) => void
 }
 
 /**
@@ -33,7 +35,7 @@ function toEmbedUrl(url: string): string {
   return url
 }
 
-export default function ContentViewer({ item, playing, loop, muted = false, onPause, onPlay, onEnded }: Props) {
+export default function ContentViewer({ item, playing, loop, muted = false, onPause, onPlay, onEnded, onProgress }: Props) {
   const [isOnline, setIsOnline] = useState(true)
 
   useEffect(() => {
@@ -122,6 +124,7 @@ export default function ContentViewer({ item, playing, loop, muted = false, onPa
       onPause={onPause}
       onPlay={onPlay}
       onEnded={onEnded}
+      onProgress={onProgress}
     />
   )
 }

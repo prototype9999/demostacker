@@ -39,6 +39,8 @@ export interface Share {
   require_email?: boolean
   /** Viewer gate: nothing, email only, or name + email. */
   gate_mode?: ShareGateMode
+  /** Send the owner an in-app + email alert when a viewer first opens this share. */
+  notify_on_first_open?: boolean
   status: ShareStatus
   created_at: string
   updated_at: string
@@ -57,7 +59,38 @@ export interface ShareRecipient {
   last_opened_at?: string | null
 }
 
-export type ShareEventType = 'open' | 'step_view' | 'complete' | 'return' | 'lead_capture'
+export type ShareEventType =
+  | 'open'
+  | 'step_view'
+  | 'complete'
+  | 'return'
+  | 'lead_capture'
+  /** Viewer clicked into a hub item / topic (carries item_id + item_title). */
+  | 'item_open'
+  /** Video watch milestone; meta.pct is the quartile reached (25|50|75|100). */
+  | 'item_progress'
+  /** Viewer opened a downloadable item (pdf/slides); meta.kind = content type. */
+  | 'download'
+  /** Viewer clicked a CTA/link on the hub page; meta.slot/href describe it. */
+  | 'cta_click'
+
+/** Small jsonb payload on share_events (20260710000001_share_activity_analytics.sql). */
+export interface ShareEventMeta {
+  /** Captured once on open/return — coarse client context, stored as data. */
+  device?: string
+  referrer?: string
+  /** IANA timezone as a privacy-friendly coarse location (no IP geolocation). */
+  tz?: string
+  lang?: string
+  /** Action payloads. */
+  pct?: number
+  href?: string
+  slot?: string
+  kind?: string
+  topic_id?: string
+  topic_name?: string
+  mode?: 'overlay' | 'newtab'
+}
 
 /** A single tracking event emitted by the recipient player. */
 export interface ShareEvent {
@@ -71,6 +104,10 @@ export interface ShareEvent {
   event_type: ShareEventType
   step_index?: number | null
   duration_ms?: number | null
+  /** Which hub item the event (or heartbeat window) belongs to. */
+  item_id?: string | null
+  item_title?: string | null
+  meta?: ShareEventMeta | null
   created_at?: string
 }
 
@@ -83,6 +120,89 @@ export interface ResolvedShare {
 
 export type AnalyticsRange = '7d' | '30d' | 'all'
 export type FollowUpStatus = 'hot' | 'engaged' | 'stalled' | 'none'
+
+/** One distinct viewer of a share, keyed by recipient (invite) or session (public). */
+export interface ViewerSummary {
+  /** recipient_id || session_id — also the `viewer` query param in Analytics. */
+  key: string
+  name: string | null
+  email: string | null
+  /** Known identity: an invite recipient, or a gate-captured email/name. */
+  identified: boolean
+  firstOpenAt: string | null
+  lastSeenAt: string | null
+  visits: number
+  totalWatchMs: number
+  /** The item this viewer spent the most time on. */
+  topItem: { id: string | null; title: string } | null
+  completed: boolean
+  /** A first-open alert was sent for this viewer. */
+  alertSent: boolean
+  /** Share is gated but this viewer has no captured email (forwarded/legacy). */
+  gateSkipped: boolean
+  /** Engagement score 0..100 (best visit + return bonus). */
+  score: number
+}
+
+/** One visit — a viewer's events split on >30 min inactivity gaps. */
+export interface ShareVisit {
+  index: number
+  startedAt: string
+  endedAt: string
+  durationMs: number
+  /** Distinct item titles viewed, in first-seen order. */
+  itemsViewed: string[]
+  topics: string[]
+  /** Chronological raw events (timeline building blocks). */
+  events: ShareEvent[]
+  score: number
+  completed: boolean
+}
+
+/** Per-item attention rollup for the "Content by attention" ranking. */
+export interface ItemAttention {
+  /** null = legacy pseudo-item bucketed by step_index. */
+  itemId: string | null
+  /** Set on legacy buckets so the UI can label them "Step N". */
+  stepIndex?: number | null
+  title: string
+  topic: string | null
+  kind: string | null
+  thumbnailUrl: string | null
+  watchMs: number
+  avgWatchMs: number
+  viewersSeen: number
+  /** 0..100 of the share's viewers that saw this item. */
+  pctSeen: number
+  /** watchMs / max(watchMs) — drives the cold→hot bar. */
+  heat: number
+}
+
+export interface FunnelStage {
+  /** Caps get i18n labels in the UI; middle stages carry data labels (topic/item). */
+  kind: 'opened' | 'stage' | 'completed'
+  label: string
+  viewers: number
+  /** 0..100 of viewers that reached this stage. */
+  pct: number
+}
+
+/** Full drill-in rollup for one share (Analytics share-detail view). */
+export interface ShareDetail {
+  share: Share
+  viewers: ViewerSummary[]
+  identifiedCount: number
+  anonCount: number
+  visitsCount: number
+  /** Visits in the last 7 days vs the 7 before, in %. 0 when no prior data. */
+  visitsDeltaPct: number
+  avgVisitMs: number
+  completionPct: number
+  attention: ItemAttention[]
+  funnel: FunnelStage[]
+  /** Per-viewer visit breakdown (keyed by ViewerSummary.key) for the session view. */
+  visitsByViewer: Record<string, ShareVisit[]>
+}
 
 /** Per-share rollup used by the dashboard table + follow-up queue. */
 export interface ShareAnalyticsRow {
@@ -101,6 +221,14 @@ export interface ShareAnalyticsRow {
   status: FollowUpStatus
   /** Recipient/company subtitle, or null for public links. */
   recipientLabel: string | null
+  /** Avatar-stack data: identified viewers (name/email), plus the anon count. */
+  namedViewers: { key: string; name: string | null; email: string | null }[]
+  anonViewers: number
+  firstOpenAt: string | null
+  /** Who opened first (name or email), when known. */
+  firstOpenBy: string | null
+  visitsCount: number
+  notifyOnFirstOpen: boolean
 }
 
 /** KPI card values, computed for the selected range with deltas vs the prior period. */
@@ -114,6 +242,16 @@ export interface ShareKpis {
   needFollowUp: number
   unopened: number
   stalled: number
+  uniqueViewers: number
+  identifiedViewers: number
+  anonViewers: number
+  /** Viewers whose first open falls inside the range. */
+  firstOpens: number
+  firstOpensDelta: number
+  /** First-open alerts recorded in the range. */
+  alertsSent: number
+  avgVisitMs: number
+  avgVisitDeltaMs: number
 }
 
 export interface ShareAnalytics {

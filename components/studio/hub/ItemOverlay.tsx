@@ -19,7 +19,16 @@ export function opensExternally(item: HubItem): boolean {
  * Full-screen media overlay for collection items (video / image / pdf /
  * slides), reusing the booth's ContentViewer so every format renders the same.
  */
-export default function ItemOverlay({ item, onClose }: { item: HubItem; onClose: () => void }) {
+export default function ItemOverlay({
+  item,
+  onClose,
+  onProgress,
+}: {
+  item: HubItem
+  onClose: () => void
+  /** Video playback progress as a 0..1 fraction (share analytics). */
+  onProgress?: (fraction: number) => void
+}) {
   const { t } = useTranslation()
 
   useEffect(() => {
@@ -51,7 +60,7 @@ export default function ItemOverlay({ item, onClose }: { item: HubItem; onClose:
         style={{ position: 'relative', flex: 1, minHeight: 0, borderRadius: 14, overflow: 'hidden', background: '#000' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <ContentViewer item={item} playing loop={false} onPause={() => {}} onPlay={() => {}} onEnded={() => {}} />
+        <ContentViewer item={item} playing loop={false} onPause={() => {}} onPlay={() => {}} onEnded={() => {}} onProgress={onProgress} />
       </div>
     </div>
   )
