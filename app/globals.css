@@ -698,7 +698,6 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .svmark{width:32px;height:32px;border-radius:9px;background:var(--acc);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;flex-shrink:0;overflow:hidden}
 .hub-app .svmark img{width:100%;height:100%;object-fit:cover}
 .hub-app .svbrand{font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--text)}
-.hub-app .svtag{margin-left:auto;font-size:12px;font-weight:700;color:var(--text-dim)}
 .hub-app .svbody{display:grid;grid-template-columns:322px minmax(0,1fr);gap:22px;padding:22px 24px 26px;align-items:start}
 .hub-app .frame.mobile .svbody{grid-template-columns:1fr;padding:18px 16px 22px}
 @media (max-width: 860px){.hub-app .svbody{grid-template-columns:1fr}}

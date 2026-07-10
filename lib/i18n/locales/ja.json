@@ -814,8 +814,6 @@
       "nextTopic": "次のトピック",
       "presentedBy": "プレゼンター: {{name}}",
       "poweredBy": "Powered by DemoStacker",
-      "footerPrivate": "© {{year}} {{name}} · プライベートハブ",
-      "guidedBy": "Guided by DemoStacker",
       "viewedLabel": "閲覧済み",
       "nowViewing": "閲覧中",
       "empty": "このハブにはまだコンテンツがありません。",

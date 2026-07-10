@@ -814,8 +814,6 @@
       "nextTopic": "Next topic",
       "presentedBy": "Presented by {{name}}",
       "poweredBy": "Powered by DemoStacker",
-      "footerPrivate": "© {{year}} {{name}} · Private hub",
-      "guidedBy": "Guided by DemoStacker",
       "viewedLabel": "viewed",
       "nowViewing": "now viewing",
       "empty": "This hub has no content yet.",
