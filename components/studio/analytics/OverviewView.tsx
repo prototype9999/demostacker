@@ -248,9 +248,11 @@ export default function OverviewView({
                         {hasViewers ? (
                           <>
                             <AvatarStack named={row.namedViewers} anonCount={row.anonViewers} />
-                            <span className="truncate" style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 8 }}>
-                              {t('share.viewersNamed', { count: row.namedViewers.length })}
-                            </span>
+                            {row.namedViewers.length > 0 && (
+                              <span className="truncate" style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 8 }}>
+                                {t('share.viewersNamed', { count: row.namedViewers.length })}
+                              </span>
+                            )}
                           </>
                         ) : (
                           <span style={{ fontSize: 12, color: 'var(--text-dim)' }}>{t('share.noViewersYet')}</span>

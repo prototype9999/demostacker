@@ -67,7 +67,7 @@ export function KpiCard({
             {delta}
           </span>
         )}
-        {note && <span style={{ color: 'var(--text-dim)' }}>{delta ? ' ' : ''}{note}</span>}
+        {note && <span style={{ color: 'var(--text-dim)' }}>{delta ? ' · ' : ''}{note}</span>}
       </div>
     </div>
   )
