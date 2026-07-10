@@ -43,6 +43,10 @@ import UsbBundleModal from '@/components/studio/hub/UsbBundleModal'
 //   /studio/content?hub=<id>&screen=editor[&seg=…] → hub editor
 //   /studio/content?hub=<id>&screen=preview[&mode] → buyer-facing preview
 
+// Saved Guided|Booth stack-preview toggle. Preview always opens with this
+// preference (default: guided) — booth-enabled stacks no longer force booth mode.
+const PREVIEW_MODE_KEY = 'demostacker.stackPreviewMode'
+
 export default function ContentHubPage() {
   return (
     <Suspense fallback={null}>
@@ -102,6 +106,27 @@ function ContentHubInner() {
       router.replace(`/studio/content?${qs}`)
     },
     [router],
+  )
+
+  const gotoPreview = useCallback(
+    (hub: Hub) => {
+      let saved: string | null = null
+      try {
+        saved = window.localStorage.getItem(PREVIEW_MODE_KEY)
+      } catch {}
+      goto({ hub: hub.id, screen: 'preview', ...(hub.layout === 'stack' && saved === 'booth' ? { mode: 'booth' } : {}) })
+    },
+    [goto],
+  )
+
+  const setPreviewMode = useCallback(
+    (hub: Hub, m: 'guided' | 'booth') => {
+      try {
+        window.localStorage.setItem(PREVIEW_MODE_KEY, m)
+      } catch {}
+      goto({ hub: hub.id, screen: 'preview', ...(m === 'booth' ? { mode: 'booth' } : {}) })
+    },
+    [goto],
   )
 
   // Auth (same pattern as the page this replaces).
@@ -317,14 +342,14 @@ function ContentHubInner() {
       }
       return {
         onEdit: () => goto({ hub: hub.id, screen: 'editor' }),
-        onPreview: () => goto({ hub: hub.id, screen: 'preview', ...(hub.layout === 'stack' && hub.booth_enabled ? { mode: 'booth' } : {}) }),
+        onPreview: () => gotoPreview(hub),
         onShare: () => openShare(hub),
         onTogglePublish: () => togglePublish(hub),
         onOpenBooth: hub.booth_enabled ? () => openBooth(hub) : undefined,
         menuItems,
       }
     },
-    [ownsHub, t, duplicate, openBooth, setLiveOnBooth, boothEventId, archive, remove, goto, openShare, togglePublish],
+    [ownsHub, t, duplicate, openBooth, setLiveOnBooth, boothEventId, archive, remove, goto, gotoPreview, openShare, togglePublish],
   )
 
   const onCreateContinue = useCallback(
@@ -339,14 +364,14 @@ function ContentHubInner() {
         })
         setOwnHubs((hubs) => [hub, ...hubs])
         setCreateOpen(false)
-        goto({ hub: hub.id, screen: 'preview', ...(booth ? { mode: 'booth' } : {}) })
+        gotoPreview(hub)
       } catch {
         toast(t('contentHub.list.actionError'))
       } finally {
         setCreateBusy(false)
       }
     },
-    [user, organization?.id, t, goto, toast],
+    [user, organization?.id, t, gotoPreview, toast],
   )
 
   // ── Render ──────────────────────────────────────────────────────────────────
@@ -373,9 +398,7 @@ function ContentHubInner() {
           patchLocal(activeHub.id, { ...patch, updated_at: new Date().toISOString() })
         }}
         onExit={() => goto(null)}
-        onPreview={() =>
-          goto({ hub: activeHub.id, screen: 'preview', ...(activeHub.layout === 'stack' && activeHub.booth_enabled ? { mode: 'booth' } : {}) })
-        }
+        onPreview={() => gotoPreview(activeHub)}
         onSaveShare={() => openShare(activeHub, 'external', true)}
       />
     )
@@ -395,7 +418,7 @@ function ContentHubInner() {
           mode={previewMode}
           canEdit={isOwn}
           presenterName={ownerName(activeHub)}
-          onMode={(m) => goto({ hub: activeHub.id, screen: 'preview', ...(m === 'booth' ? { mode: 'booth' } : {}) })}
+          onMode={(m) => setPreviewMode(activeHub, m)}
           onBack={() => goto(null)}
           onEdit={() => goto({ hub: activeHub.id, screen: 'editor', seg: 'content' })}
           onSaveShare={() => openShare(activeHub, 'external', true)}
