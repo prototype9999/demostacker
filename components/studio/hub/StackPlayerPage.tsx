@@ -196,7 +196,6 @@ export default function StackPlayerPage({
       <div className="svtop">
         <span className="svmark">{brand.logo_url ? <img src={brand.logo_url} alt="" /> : brandInitial(brandName)}</span>
         <span className="svbrand">{brandName}</span>
-        <span className="svtag">{t('contentHub.player.guidedBy')}</span>
       </div>
 
       {mode === 'booth' && <BoothRibbon secondsLeft={idleLeft} />}
@@ -336,7 +335,7 @@ export default function StackPlayerPage({
       {(showFooter || showPoweredBy) && (
         <div className="svfoot">
           {showFooter && (
-            <span>{t('contentHub.player.footerPrivate', { year: new Date().getFullYear(), name: brandName })}</span>
+            <span>{t('contentHub.canvas.footerPrivate', { year: new Date().getFullYear() })}</span>
           )}
           {showPoweredBy && (
             <span className="svpw" style={showFooter ? undefined : { marginLeft: 'auto' }}>
