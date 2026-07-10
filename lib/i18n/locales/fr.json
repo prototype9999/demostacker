@@ -819,7 +819,8 @@
       "viewedLabel": "vu",
       "nowViewing": "en cours",
       "empty": "Ce hub n’a pas encore de contenu.",
-      "closeItem": "Fermer"
+      "closeItem": "Fermer",
+      "openExternal": "Ouvrir dans un nouvel onglet"
     },
     "booth": {
       "welcome": "Bienvenue — explorez à votre rythme. Touchez un sujet pour commencer.",
@@ -962,7 +963,8 @@
       "pdf": "PDF",
       "slides": "Diapositives",
       "demo": "Démo",
-      "link": "Lien"
+      "link": "Lien",
+      "website": "Site web"
     },
     "share": {
       "meta": "{{topics}} sujets · {{items}} éléments",

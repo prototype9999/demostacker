@@ -819,7 +819,8 @@
       "viewedLabel": "閲覧済み",
       "nowViewing": "閲覧中",
       "empty": "このハブにはまだコンテンツがありません。",
-      "closeItem": "閉じる"
+      "closeItem": "閉じる",
+      "openExternal": "新しいタブで開く"
     },
     "booth": {
       "welcome": "ようこそ — 自分のペースでご覧ください。トピックをタップして開始します。",
@@ -962,7 +963,8 @@
       "pdf": "PDF",
       "slides": "スライド",
       "demo": "デモ",
-      "link": "リンク"
+      "link": "リンク",
+      "website": "ウェブサイト"
     },
     "share": {
       "meta": "{{topics}}トピック · {{items}}アイテム",

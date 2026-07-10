@@ -6,3 +6,5 @@ usb-bundle/
 *.local
 *.tsbuildinfo
 packages/replica-extension/replica-extension.zip
+# staged by scripts/copy-pdf-worker.mjs (predev/prebuild)
+public/pdf.worker.min.mjs

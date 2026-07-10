@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import VideoPlayer from './VideoPlayer'
 import { detectContentType } from '@/lib/content-type'
+import { isVideoUrl } from '@/lib/studio/item-thumb'
 import { Video } from '@/lib/types'
 
 interface Props {
@@ -50,7 +51,13 @@ export default function ContentViewer({ item, playing, loop, muted = false, onPa
     }
   }, [])
 
-  const type = detectContentType(item.url, item.content_type)
+  let type = detectContentType(item.url, item.content_type)
+  // External links classified 'video' before Website typing existed: if the
+  // URL is neither a video file nor a known video host, react-player would
+  // show a dead black stage — render the site as an embed instead.
+  if (type === 'video' && (item as { source?: string }).source === 'external' && !isVideoUrl(item.url)) {
+    type = 'embed'
+  }
 
   if (type === 'image') {
     return (

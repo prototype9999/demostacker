@@ -150,6 +150,7 @@ export function kindLabel(item: Pick<HubItem, 'source' | 'content_type'>, t: (k:
     case 'image': return t('contentHub.kind.image')
     case 'pdf': return t('contentHub.kind.pdf')
     case 'slides': return t('contentHub.kind.slides')
+    case 'embed': return t('contentHub.kind.website')
     default: return t('contentHub.kind.link')
   }
 }

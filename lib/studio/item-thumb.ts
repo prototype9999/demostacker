@@ -12,6 +12,23 @@ export interface CoverItem {
   source?: 'demo' | 'library' | 'external' | 'upload'
 }
 
+const VIDEO_FILE_EXTS = /\.(mp4|webm|ogv|ogg|mov|m4v|m3u8|mpd)(\?|#|$)/i
+const VIDEO_HOSTS = /(^|\.)((youtube|youtube-nocookie)\.com|youtu\.be|vimeo\.com|wistia\.(com|net)|loom\.com|twitch\.tv|dailymotion\.com|streamable\.com|mux\.com)/i
+
+/**
+ * Whether a URL points at playable video content (direct file or a known
+ * video host) rather than a generic website. Used to classify pasted external
+ * links and to stop the player from iframing / react-playing the wrong thing.
+ */
+export function isVideoUrl(url: string): boolean {
+  if (VIDEO_FILE_EXTS.test(url)) return true
+  try {
+    return VIDEO_HOSTS.test(new URL(url).hostname)
+  } catch {
+    return false
+  }
+}
+
 export function vimeoId(url: string): string | null {
   const m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/i)
   return m ? m[1] : null

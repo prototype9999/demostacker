@@ -6,7 +6,7 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { detectContentType } from '@/lib/content-type'
 import type { HubItem } from '@/lib/studio/hub-types'
-import { type CoverItem, itemThumbUrl } from '@/lib/studio/item-thumb'
+import { type CoverItem, isVideoUrl, itemThumbUrl } from '@/lib/studio/item-thumb'
 import { type DemoListItem, type LibraryAsset, assetCoverUrl } from '@/lib/studio/types'
 import { listDemos, shareUrl } from '@/lib/studio/demo-service'
 import { createAsset, listAssets } from '@/lib/studio/asset-service'
@@ -43,6 +43,8 @@ export default function AddContentPicker({
   const [demoQuery, setDemoQuery] = useState('')
   const [assetQuery, setAssetQuery] = useState('')
   const [url, setUrl] = useState('')
+  // Video|Website choice for extensionless links; null = follow isVideoUrl.
+  const [linkKind, setLinkKind] = useState<'video' | 'embed' | null>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState(false)
   const [dragOver, setDragOver] = useState(false)
@@ -101,7 +103,11 @@ export default function AddContentPicker({
       return
     }
     if (inHub({ url: value })) return
-    const content_type = detectContentType(value)
+    // File extensions win (image/pdf/slides); otherwise the user's Video|Website
+    // choice, defaulting to known-video-host detection so plain sites embed.
+    const ext = detectContentType(value)
+    const extIsFile = ext === 'image' || ext === 'pdf' || ext === 'slides'
+    const content_type = extIsFile ? ext : linkKind ?? (isVideoUrl(value) ? 'video' : 'embed')
     onAdd({
       title,
       url: value,
@@ -112,6 +118,7 @@ export default function AddContentPicker({
       thumbnail_url: itemThumbUrl({ url: value, content_type }) ?? undefined,
     })
     setUrl('')
+    setLinkKind(null)
   }
 
   const handleFiles = async (file: File | undefined) => {
@@ -223,6 +230,25 @@ export default function AddContentPicker({
                 />
                 <button className="padd" onClick={addLink}>{t('contentHub.picker.addLink')}</button>
               </div>
+              {(() => {
+                const value = url.trim()
+                if (!value) return null
+                const ext = detectContentType(value)
+                if (ext === 'image' || ext === 'pdf' || ext === 'slides') return null
+                const sel = linkKind ?? (isVideoUrl(value) ? 'video' : 'embed')
+                return (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
+                    <div className="pvseg">
+                      <button className={`mode ${sel === 'video' ? 'on' : ''}`} onClick={() => setLinkKind('video')}>
+                        {t('contentHub.kind.video')}
+                      </button>
+                      <button className={`mode ${sel === 'embed' ? 'on' : ''}`} onClick={() => setLinkKind('embed')}>
+                        {t('contentHub.kind.website')}
+                      </button>
+                    </div>
+                  </div>
+                )
+              })()}
               <div
                 className={`updrop ${dragOver ? 'dragover' : ''}`}
                 onClick={() => fileInput.current?.click()}
