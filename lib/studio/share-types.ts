@@ -111,6 +111,76 @@ export interface ShareEvent {
   created_at?: string
 }
 
+// ─── Session replay (Analytics phase 2) ──────────────────────────────────────
+
+/** m = pointer move · s = scroll (y is the scroll fraction) · c = click. */
+export type ReplaySampleKind = 'm' | 's' | 'c'
+
+/** One coalesced interaction sample; x/y normalized 0..1000 of the viewport. */
+export interface ReplaySample {
+  /** ms offset from the batch's base_ms. */
+  t: number
+  k: ReplaySampleKind
+  x: number
+  y: number
+}
+
+/** A flushed batch of samples (share_replay_batches row). */
+export interface ShareReplayBatch {
+  share_id: string
+  recipient_id?: string | null
+  session_id: string
+  seq: number
+  base_ms: number
+  viewport_w?: number | null
+  viewport_h?: number | null
+  samples: ReplaySample[]
+}
+
+/** A cursor/scroll/click point on the assembled visit timeline (t = ms from
+ *  visit start; x/y are 0..1 fractions of the viewport). */
+export interface ReplayPoint {
+  t: number
+  x: number
+  y: number
+}
+
+/** Which hub item is on screen over a span of the replay. */
+export interface ReplayScene {
+  fromMs: number
+  toMs: number
+  itemId: string | null
+  title: string
+  topic: string | null
+  kind: string | null
+  thumbnailUrl: string | null
+  /** Peak video watch percentage reached while this scene was open. */
+  maxPct: number
+}
+
+/** A labeled moment on the scrubber (item open, download, completion…). */
+export interface ReplayMarker {
+  t: number
+  kind: 'open' | 'item' | 'download' | 'cta' | 'complete' | 'lead'
+  label: string
+}
+
+/** Everything the ReplayPlayer needs to reconstruct one visit. */
+export interface VisitReplay {
+  visitIndex: number
+  durationMs: number
+  /** viewport width / height, for the aspect-locked stage (defaults to 16/10). */
+  aspect: number
+  cursor: ReplayPoint[]
+  clicks: ReplayPoint[]
+  /** Scroll fraction over time (y = 0..1 of the scrollable height). */
+  scroll: ReplayPoint[]
+  scenes: ReplayScene[]
+  markers: ReplayMarker[]
+  /** True when real cursor samples were captured (false = pre-phase-2 visit). */
+  hasCursor: boolean
+}
+
 /** What the recipient welcome page resolves a token into. */
 export interface ResolvedShare {
   share: Share

@@ -7,6 +7,7 @@ import {
   type Share,
   type ShareRecipient,
   type ShareEvent,
+  type ShareReplayBatch,
   type ShareTargetKind,
   type ShareAudience,
   type ShareGateMode,
@@ -372,6 +373,27 @@ export async function logShareEvent(
     await client.from('share_events').insert(row)
   } catch {
     // analytics are best-effort — swallow failures so playback is unaffected.
+  }
+}
+
+/** Insert a coalesced replay batch (anon-allowed). Best-effort; never throws. */
+export async function logReplayBatch(
+  client: SupabaseClient,
+  batch: ShareReplayBatch,
+): Promise<void> {
+  try {
+    await client.from('share_replay_batches').insert({
+      share_id: batch.share_id,
+      recipient_id: batch.recipient_id ?? null,
+      session_id: batch.session_id,
+      seq: batch.seq,
+      base_ms: batch.base_ms,
+      viewport_w: batch.viewport_w ?? null,
+      viewport_h: batch.viewport_h ?? null,
+      samples: batch.samples,
+    })
+  } catch {
+    // Replay is best-effort — a dropped batch just shortens the reconstruction.
   }
 }
 
