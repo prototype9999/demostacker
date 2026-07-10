@@ -60,6 +60,11 @@ export default function NotificationBell() {
   const lineFor = (n: AppNotification): string => {
     const actor = n.payload.actor_name ?? t('notifications.someone')
     const title = n.payload.title ?? ''
+    if (n.type === 'share_first_open') {
+      return n.payload.viewer_label
+        ? t('notifications.firstOpen', { viewer: n.payload.viewer_label, title })
+        : t('notifications.firstOpenAnon', { title })
+    }
     if (n.payload.target_kind === 'stack') return t('notifications.sharedStack', { actor, title })
     if (n.payload.target_kind === 'demo') return t('notifications.sharedDemo', { actor, title })
     if (n.payload.target_kind === 'brand') return t('notifications.sharedTemplate', { actor, title })
@@ -100,6 +105,12 @@ export default function NotificationBell() {
     await markRead(n.id)
     setOpen(false)
     router.push('/studio/demos?view=shared')
+  }
+
+  const viewAnalytics = async (n: AppNotification) => {
+    await markRead(n.id)
+    setOpen(false)
+    router.push(n.payload.share_id ? `/studio/analytics?share=${n.payload.share_id}` : '/studio/analytics')
   }
 
   return (
@@ -154,7 +165,8 @@ export default function NotificationBell() {
               </p>
             )}
             {notifications.map((n) => {
-              const kind = n.payload.target_kind
+              const isFirstOpen = n.type === 'share_first_open'
+              const kind = isFirstOpen ? undefined : n.payload.target_kind
               const busy = busyId === n.id
               return (
                 <div
@@ -186,6 +198,9 @@ export default function NotificationBell() {
                       )}
                       {kind === 'library_asset' && (
                         <button onClick={() => viewDemo(n)} className="btn btn-ghost btn-sm">{t('notifications.view')}</button>
+                      )}
+                      {isFirstOpen && (
+                        <button onClick={() => viewAnalytics(n)} className="btn btn-soft btn-sm">{t('notifications.viewAnalytics')}</button>
                       )}
                       <span style={{ fontSize: 11, color: 'var(--text-dim)', marginLeft: 'auto' }}>{timeAgo(n.created_at, t)}</span>
                     </div>

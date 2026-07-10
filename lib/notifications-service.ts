@@ -9,17 +9,24 @@ import type { CollabTargetKind } from './studio/collab-service'
 export interface NotificationPayload {
   actor_name?: string
   title?: string
-  target_kind?: CollabTargetKind
+  target_kind?: CollabTargetKind | string
   demo_id?: string
   brand_profile_id?: string
   stack_snapshot?: unknown
   message?: string
+  /** share_first_open (notify-first-open edge function) fields. */
+  share_id?: string
+  /** Viewer name/email when known; absent = anonymous viewer. */
+  viewer_label?: string | null
+  /** recipient_id or the anonymous session id — the alert dedupe key. */
+  viewer_key?: string
 }
 
 export interface AppNotification {
   id: string
   user_id: string
-  organization_id: string
+  /** Null for owner-personal alerts (e.g. share_first_open) without an org. */
+  organization_id: string | null
   type: string
   actor_id: string | null
   collab_share_id: string | null
