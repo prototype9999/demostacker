@@ -269,6 +269,13 @@ export default function StackPlayerPage({
             <div className="svmeta">
               <h2>{item?.title ?? topic.name}</h2>
               {item?.description && <p>{item.description}</p>}
+              {item?.source === 'external' && item.url && (
+                // Sites that refuse to be iframed show a blank stage — always
+                // offer the real destination in a new tab.
+                <a className="svext" href={item.url} target="_blank" rel="noreferrer">
+                  {t('contentHub.player.openExternal')} {I.arrowRight(13)}
+                </a>
+              )}
             </div>
           </div>
 

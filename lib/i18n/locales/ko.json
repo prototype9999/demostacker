@@ -819,7 +819,8 @@
       "viewedLabel": "확인함",
       "nowViewing": "보는 중",
       "empty": "이 허브에는 아직 콘텐츠가 없습니다.",
-      "closeItem": "닫기"
+      "closeItem": "닫기",
+      "openExternal": "새 탭에서 열기"
     },
     "booth": {
       "welcome": "환영합니다 — 원하는 속도로 둘러보세요. 주제를 탭하면 시작됩니다.",
@@ -962,7 +963,8 @@
       "pdf": "PDF",
       "slides": "슬라이드",
       "demo": "데모",
-      "link": "링크"
+      "link": "링크",
+      "website": "웹사이트"
     },
     "share": {
       "meta": "주제 {{topics}}개 · 항목 {{items}}개",

@@ -161,13 +161,15 @@ export default function MyLibraryPage() {
     listSharedWithMe(supabase, user, ['demo', 'library_asset'], organization?.id).then(setShared).catch(() => setShared([]))
   }, [user, organization?.id])
 
-  // Backfill covers for videos that predate auto-capture (or whose capture
-  // failed at upload). Quiet and best-effort, two at a time; the ref stops
-  // re-attempts for assets that failed this session.
+  // Backfill covers for videos/PDFs that predate auto-capture (or whose
+  // capture failed at upload). Quiet and best-effort, two at a time; the ref
+  // stops re-attempts for assets that failed this session.
   const coverAttempted = useRef<Set<string>>(new Set())
   useEffect(() => {
     if (!supabase || !user || !online) return
-    const pending = assets.filter((a) => a.kind === 'video' && !a.thumb_url && !coverAttempted.current.has(a.id))
+    const pending = assets.filter(
+      (a) => (a.kind === 'video' || a.kind === 'pdf') && !a.thumb_url && !coverAttempted.current.has(a.id),
+    )
     if (pending.length === 0) return
     pending.forEach((a) => coverAttempted.current.add(a.id))
     let cancelled = false

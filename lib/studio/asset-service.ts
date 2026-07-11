@@ -3,6 +3,7 @@ import type { AssetKind, LibraryAsset } from './types'
 import { kindFromFile } from './types'
 import { uploadLibraryAsset, uploadLibraryAssetThumb, removeLibraryAsset } from './storage'
 import { extractCoverBlob } from './frame-extraction'
+import { extractPdfCoverBlob } from './pdf-cover'
 
 // CRUD for the personal Library (the "My assets" tab). Mirrors the graceful,
 // null-guarded style of demo-service.ts; the file objects live in the public
@@ -120,12 +121,13 @@ export async function createLibraryAssetFromBlob(
   // uploadLibraryAsset reads `.name`/`.type`; wrap a bare Blob in a named File.
   const file = blob instanceof File ? blob : new File([blob], opts.name, { type: blob.type })
   const url = await uploadLibraryAsset(client, user, id, file)
-  // Videos get an auto-captured cover for the Library card. Best-effort: an
-  // undecodable codec just means the card keeps its placeholder.
+  // Videos get an auto-captured cover, PDFs a first-page render, for the
+  // Library card. Best-effort: an undecodable file keeps its placeholder.
   let thumb_url: string | null = null
-  if (kind === 'video') {
+  if (kind === 'video' || kind === 'pdf') {
     try {
-      thumb_url = await uploadLibraryAssetThumb(client, user, id, await extractCoverBlob(blob))
+      const cover = kind === 'video' ? await extractCoverBlob(blob) : await extractPdfCoverBlob(blob)
+      thumb_url = await uploadLibraryAssetThumb(client, user, id, cover)
     } catch {
       thumb_url = null
     }
@@ -177,18 +179,21 @@ export async function updateAssetDetails(
 }
 
 /**
- * Backfill the cover of an already-uploaded video (assets that predate covers,
- * or whose capture failed at upload). Never throws — resolves to the new
- * thumb_url, or null when nothing was (or could be) generated.
+ * Backfill the cover of an already-uploaded video or PDF (assets that predate
+ * covers, or whose capture failed at upload). Never throws — resolves to the
+ * new thumb_url, or null when nothing was (or could be) generated.
  */
 export async function ensureAssetCover(
   client: SupabaseClient,
   user: User,
   asset: LibraryAsset,
 ): Promise<string | null> {
-  if (asset.kind !== 'video' || asset.thumb_url) return asset.thumb_url ?? null
+  if ((asset.kind !== 'video' && asset.kind !== 'pdf') || asset.thumb_url) return asset.thumb_url ?? null
   try {
-    const cover = await extractCoverBlob(asset.url)
+    const cover =
+      asset.kind === 'video'
+        ? await extractCoverBlob(asset.url)
+        : await extractPdfCoverBlob(await (await fetch(asset.url)).blob())
     const thumb_url = await uploadLibraryAssetThumb(client, user, asset.id, cover)
     const { error } = await client
       .from('library_assets')

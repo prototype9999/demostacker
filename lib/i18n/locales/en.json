@@ -819,7 +819,8 @@
       "viewedLabel": "viewed",
       "nowViewing": "now viewing",
       "empty": "This hub has no content yet.",
-      "closeItem": "Close"
+      "closeItem": "Close",
+      "openExternal": "Open in new tab"
     },
     "booth": {
       "welcome": "Welcome — explore at your own pace. Tap any topic to begin.",
@@ -962,7 +963,8 @@
       "pdf": "PDF",
       "slides": "Slides",
       "demo": "Demo",
-      "link": "Link"
+      "link": "Link",
+      "website": "Website"
     },
     "share": {
       "meta": "{{topics}} topics · {{items}} items",

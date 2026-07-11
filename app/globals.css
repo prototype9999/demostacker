@@ -737,6 +737,8 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .svmeta{padding:16px 18px}
 .hub-app .svmeta h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--text)}
 .hub-app .svmeta p{margin:6px 0 0;font-size:13.5px;line-height:1.55;color:var(--text-muted);max-width:560px}
+.hub-app .svext{display:inline-flex;align-items:center;gap:5px;margin-top:8px;font-size:12.5px;font-weight:700;color:var(--acc,var(--primary-ink));text-decoration:none}
+.hub-app .svext:hover{text-decoration:underline}
 .hub-app .svsec{background:var(--panel);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-sm);overflow:hidden}
 .hub-app .svsechd{display:flex;align-items:center;gap:13px;padding:13px 16px}
 .hub-app .svsecn{width:30px;height:30px;border-radius:9px;flex-shrink:0;display:grid;place-items:center;font-family:var(--font-mono);font-size:13px;font-weight:800;background:var(--acc);color:#fff}
