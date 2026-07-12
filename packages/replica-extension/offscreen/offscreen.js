@@ -36,7 +36,7 @@ const POSTER_UPLOAD_TIMEOUT_MS = 120000
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (msg?.target !== 'offscreen') return undefined
   if (msg.type === 'OFFSCREEN_START') {
-    start(msg.streamId, msg.maxMs)
+    start(msg.streamId, msg.maxMs, msg.sourceType)
       .then(() => respond({ ok: true }))
       .catch((e) => respond({ ok: false, error: e.message }))
     return true
@@ -73,14 +73,16 @@ function sendResult(result) {
 
 /* ---------------- recording ---------------- */
 
-async function start(streamId, maxMs) {
+async function start(streamId, maxMs, sourceType) {
   if (state.recorder) throw new Error('Already recording')
-  // Non-standard `mandatory` syntax is how Chrome accepts a tabCapture stream id.
+  // Non-standard `mandatory` syntax is how Chrome accepts a capture stream id.
+  // 'tab' ids come from tabCapture.getMediaStreamId (silent); 'desktop' ids come
+  // from the desktopCapture share-picker fallback.
   state.stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
     video: {
       mandatory: {
-        chromeMediaSource: 'tab',
+        chromeMediaSource: sourceType === 'desktop' ? 'desktop' : 'tab',
         chromeMediaSourceId: streamId,
         maxWidth: 2560,
         maxHeight: 1440,

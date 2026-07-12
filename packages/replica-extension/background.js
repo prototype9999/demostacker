@@ -519,9 +519,9 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (msg?.target === 'offscreen') return undefined // background→offscreen broadcast echo
 
   if (msg.type === 'START_VIDEO_RECORDING') {
-    startVideoRecording(msg.tabId, msg.tabTitle)
+    startVideoRecording(msg.tabId, msg.tabTitle, msg.desktopStreamId)
       .then(() => respond({ ok: true }))
-      .catch((e) => respond({ ok: false, error: e.message }))
+      .catch((e) => respond({ ok: false, error: e.message, code: e.code }))
     return true
   }
   if (msg.type === 'VIDEO_MARK_CLIP') {
@@ -588,7 +588,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   return undefined
 })
 
-async function startVideoRecording(tabId, tabTitle) {
+async function startVideoRecording(tabId, tabTitle, desktopStreamId) {
   const conn = await getConnection()
   if (!conn.accessToken || !conn.supabaseUrl) throw new Error('Not connected to DemoStacker')
   if (!conn.activeDemoId) throw new Error('No active demo selected')
@@ -596,20 +596,28 @@ async function startVideoRecording(tabId, tabTitle) {
   const { videoSession } = await chrome.storage.local.get('videoSession')
   if (videoSession) throw new Error('A recording is already running')
 
-  const streamId = await new Promise((resolve, reject) => {
-    chrome.tabCapture.getMediaStreamId({ targetTabId: tabId }, (id) => {
-      if (chrome.runtime.lastError || !id) {
-        // tabCapture only works on a tab the extension was invoked on — the
-        // toolbar click that opened the panel grants it for that tab.
-        reject(new Error(
-          'Chrome blocked recording this tab. Click the DemoStacker toolbar icon while on the tab you want to record, then press Start.',
-        ))
-      } else resolve(id)
+  // Preferred path: silent tab capture. It only works on a tab the extension
+  // was *invoked* on (toolbar click), and that grant dies on navigation or tab
+  // switch — so in everyday use it often isn't there. When it's missing the
+  // panel retries with a desktopCapture picker stream id (the user picks the
+  // tab in Chrome's own share dialog), which needs no invocation at all.
+  let streamId = desktopStreamId
+  let sourceType = 'desktop'
+  if (!streamId) {
+    streamId = await new Promise((resolve, reject) => {
+      chrome.tabCapture.getMediaStreamId({ targetTabId: tabId }, (id) => {
+        if (chrome.runtime.lastError || !id) {
+          const err = new Error('Chrome needs you to pick the tab to record.')
+          err.code = 'INVOKE_REQUIRED' // panel catches this and opens the share picker
+          reject(err)
+        } else resolve(id)
+      })
     })
-  })
+    sourceType = 'tab'
+  }
 
   await ensureOffscreenDocument()
-  const res = await sendToOffscreen({ type: 'OFFSCREEN_START', streamId, maxMs: MAX_RECORDING_MS })
+  const res = await sendToOffscreen({ type: 'OFFSCREEN_START', streamId, sourceType, maxMs: MAX_RECORDING_MS })
   if (!res?.ok) throw new Error(res?.error || 'Could not start the recorder')
 
   await chrome.storage.local.set({

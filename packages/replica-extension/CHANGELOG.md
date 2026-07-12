@@ -4,6 +4,17 @@ Versioning follows the `manifest.json` `version` field (the number the Chrome We
 Store ships). Bump it in **both** `manifest.json` and `package.json` with every
 release, and add an entry here.
 
+## 2.1.1
+
+- **Fixes "Chrome blocked recording this tab" when starting a Video Mix
+  session.** Silent tab capture only works on a tab where the extension was
+  just invoked (a toolbar click), and Chrome drops that grant whenever you
+  navigate or switch tabs — which is exactly how a docked side panel gets used.
+  When the silent path is blocked, the extension now automatically opens
+  Chrome's standard share picker instead: pick the tab (or a window/screen)
+  once and recording starts. New permission: `desktopCapture` (powers the
+  picker fallback).
+
 ## 2.1.0
 
 - **Video Mix demos now record real video.** Starting a session on a Video Mix

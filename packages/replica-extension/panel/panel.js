@@ -556,18 +556,25 @@ async function startSession() {
 
 // Ask background to start tab capture into the offscreen recorder. On success
 // the storage change flips the panel into the videorec view.
+//
+// Silent tab capture needs Chrome to consider the extension "invoked" on the
+// tab (a toolbar click), and that grant evaporates on navigation/tab switch —
+// so when background reports INVOKE_REQUIRED we fall back to Chrome's own
+// share picker (desktopCapture): the user picks the tab once and the picker
+// itself is the consent, no toolbar-click dance needed.
 async function startVideoSession() {
   setStatus('Starting the recording…', false)
   try {
     await applyResize()
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
     if (!tab?.id) throw new Error('No active tab to record')
-    const resp = await new Promise((resolve) =>
-      chrome.runtime.sendMessage(
-        { type: 'START_VIDEO_RECORDING', tabId: tab.id, tabTitle: tab.title || '' },
-        (r) => resolve(chrome.runtime.lastError ? { ok: false, error: chrome.runtime.lastError.message } : r),
-      ),
-    )
+    let resp = await sendStartVideo(tab)
+    if (!resp?.ok && resp?.code === 'INVOKE_REQUIRED') {
+      setStatus('Pick this tab in the Chrome dialog to start…', false)
+      const streamId = await chooseShareStream()
+      if (!streamId) throw new Error('Recording cancelled — nothing was chosen to share.')
+      resp = await sendStartVideo(tab, streamId)
+    }
     if (!resp?.ok) throw new Error(resp?.error || 'Could not start the recording')
     ui.error = ''
   } catch (e) {
@@ -575,6 +582,30 @@ async function startVideoSession() {
     setStatus(e.message, true)
     render()
   }
+}
+
+function sendStartVideo(tab, desktopStreamId) {
+  return new Promise((resolve) =>
+    chrome.runtime.sendMessage(
+      { type: 'START_VIDEO_RECORDING', tabId: tab.id, tabTitle: tab.title || '', desktopStreamId },
+      (r) => resolve(chrome.runtime.lastError ? { ok: false, error: chrome.runtime.lastError.message } : r),
+    ),
+  )
+}
+
+// Chrome's native share picker. Called from the panel (an extension page) so
+// the returned stream id is scoped to this extension's contexts — the
+// offscreen recorder can consume it. Resolves null if the user cancels.
+function chooseShareStream() {
+  return new Promise((resolve) => {
+    try {
+      chrome.desktopCapture.chooseDesktopMedia(['tab', 'window', 'screen'], (streamId) => {
+        resolve(streamId || null)
+      })
+    } catch {
+      resolve(null)
+    }
+  })
 }
 
 function videoMarkClip() {
