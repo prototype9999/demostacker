@@ -408,6 +408,8 @@ function StandardEditor() {
         intro: demo.intro ?? null,
         outro: demo.outro ?? null,
         tour: demo.tour ?? null,
+        tags: demo.tags ?? [],
+        autoplay: demo.autoplay ?? true,
       })
       await replaceSteps(supabase, demo.id, ordered)
       skipSnapshot.current = true // the save reflow isn't a user edit

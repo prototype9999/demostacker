@@ -449,7 +449,7 @@ export default function VideoMixEditor() {
     setPageMode(mode)
     setSelectedElementId(null)
   }, [])
-  const patchMeta = useCallback((patch: Partial<Pick<Demo, 'title' | 'description' | 'tour' | 'status'>>) => {
+  const patchMeta = useCallback((patch: Partial<Demo>) => {
     setDemo((prev) => (prev ? { ...prev, ...patch } : prev))
     setDirty(true)
   }, [])
@@ -544,10 +544,14 @@ export default function VideoMixEditor() {
     try {
       await updateDemo(supabase, demo.id, {
         title: demo.title,
+        description: demo.description ?? null,
         status: demo.status,
         intro: demo.intro ?? null,
         outro: demo.outro ?? null,
         sections: demo.sections,
+        tour: demo.tour ?? null,
+        tags: demo.tags ?? [],
+        autoplay: demo.autoplay ?? true,
       })
       await replaceSteps(supabase, demo.id, steps)
       setDirty(false)
