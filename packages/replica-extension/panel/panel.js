@@ -265,7 +265,7 @@ function viewVideoRecording(s) {
   const elapsed = Math.max(0, (Date.now() - vs.startedAt) / 1000)
 
   // Cache what the 1s ticker needs so it can update text without a re-render.
-  ui.video = { startedAt: vs.startedAt, tabId: vs.tabId, openIn }
+  ui.video = { startedAt: vs.startedAt, tabId: vs.tabId, mode: vs.mode, openIn }
 
   const openRow = `<div class="srow live">
     <span class="idx">${String(items.length + 1).padStart(2, '0')}</span>
@@ -454,6 +454,9 @@ async function videoTimerTick() {
   t.textContent = fmtClock(elapsed)
   const seg = document.getElementById('vopenseg-meta')
   if (seg) seg.textContent = `${fmtClock(ui.video.openIn)} – now · ${fmtClock(elapsed - ui.video.openIn)}`
+  // In relay mode the user may have shared a window/screen, not this tab —
+  // the "left the recorded tab" note only makes sense for silent tab capture.
+  if (ui.video.mode !== 'tab') return
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
     const away = !!(tab && ui.video.tabId && tab.id !== ui.video.tabId)
@@ -560,20 +563,22 @@ async function startSession() {
 // Silent tab capture needs Chrome to consider the extension "invoked" on the
 // tab (a toolbar click), and that grant evaporates on navigation/tab switch —
 // so when background reports INVOKE_REQUIRED we fall back to Chrome's own
-// share picker (desktopCapture): the user picks the tab once and the picker
-// itself is the consent, no toolbar-click dance needed.
+// share picker (desktopCapture). Picker stream ids are frame-bound to the
+// document that requested them, so in that fallback THIS panel consumes the
+// stream and runs the MediaRecorder, relaying encoded chunks to the offscreen
+// document — which stays the durable buffer/uploader either way.
 async function startVideoSession() {
   setStatus('Starting the recording…', false)
   try {
     await applyResize()
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
     if (!tab?.id) throw new Error('No active tab to record')
-    let resp = await sendStartVideo(tab)
+    let resp = await sendStartVideo({ tabId: tab.id, tabTitle: tab.title || '' })
     if (!resp?.ok && resp?.code === 'INVOKE_REQUIRED') {
       setStatus('Pick this tab in the Chrome dialog to start…', false)
       const streamId = await chooseShareStream()
       if (!streamId) throw new Error('Recording cancelled — nothing was chosen to share.')
-      resp = await sendStartVideo(tab, streamId)
+      resp = await startRelayRecording(streamId, tab)
     }
     if (!resp?.ok) throw new Error(resp?.error || 'Could not start the recording')
     ui.error = ''
@@ -584,18 +589,15 @@ async function startVideoSession() {
   }
 }
 
-function sendStartVideo(tab, desktopStreamId) {
+function sendStartVideo(fields) {
   return new Promise((resolve) =>
-    chrome.runtime.sendMessage(
-      { type: 'START_VIDEO_RECORDING', tabId: tab.id, tabTitle: tab.title || '', desktopStreamId },
-      (r) => resolve(chrome.runtime.lastError ? { ok: false, error: chrome.runtime.lastError.message } : r),
+    chrome.runtime.sendMessage({ type: 'START_VIDEO_RECORDING', ...fields }, (r) =>
+      resolve(chrome.runtime.lastError ? { ok: false, error: chrome.runtime.lastError.message } : r),
     ),
   )
 }
 
-// Chrome's native share picker. Called from the panel (an extension page) so
-// the returned stream id is scoped to this extension's contexts — the
-// offscreen recorder can consume it. Resolves null if the user cancels.
+// Chrome's native share picker. Resolves null if the user cancels.
 function chooseShareStream() {
   return new Promise((resolve) => {
     try {
@@ -607,6 +609,123 @@ function chooseShareStream() {
     }
   })
 }
+
+/* ---- relay recorder (picker fallback) ---- */
+// The panel owns the stream + MediaRecorder; every encoded chunk is pushed to
+// the offscreen document as it appears, so at most ~1s is lost if this panel
+// closes. A bare "lifeline" Port lets background notice that close and
+// finalise the session with what was already relayed.
+let relay = null // { stream, recorder, video, lifeline, sendQueue, stopped }
+
+async function startRelayRecording(streamId, tab) {
+  let stream
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        mandatory: {
+          chromeMediaSource: 'desktop',
+          chromeMediaSourceId: streamId,
+          maxWidth: 2560,
+          maxHeight: 1440,
+          maxFrameRate: 30,
+        },
+      },
+    })
+  } catch (e) {
+    return { ok: false, error: `Could not open the shared stream (${e.message})` }
+  }
+
+  const mimeType = pickWebm()
+  const resp = await sendStartVideo({ tabId: tab.id, tabTitle: tab.title || '', relay: true, mimeType })
+  if (!resp?.ok) {
+    stream.getTracks().forEach((t) => t.stop())
+    return resp
+  }
+
+  const video = document.createElement('video')
+  video.muted = true
+  video.srcObject = stream
+  await video.play().catch(() => {})
+
+  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_000_000 })
+  relay = { stream, recorder, video, lifeline: chrome.runtime.connect({ name: 'video-relay-lifeline' }), sendQueue: Promise.resolve(), stopped: null }
+  relay.stopped = new Promise((resolve) => { recorder.onstop = () => resolve() })
+  recorder.ondataavailable = (e) => {
+    if (!e.data || !e.data.size) return
+    // Serialise on each ack so chunks reach the offscreen buffer in order.
+    relay.sendQueue = relay.sendQueue.then(async () => {
+      const b64 = await blobToB64(e.data)
+      await new Promise((resolve) =>
+        chrome.runtime.sendMessage({ target: 'offscreen', type: 'RELAY_CHUNK', b64 }, () => {
+          void chrome.runtime.lastError
+          resolve()
+        }),
+      )
+    })
+  }
+  recorder.start(1000)
+  const [track] = stream.getVideoTracks()
+  if (track) {
+    // Chrome's floating "Stop sharing" bar ends the track — treat it as Stop.
+    track.onended = async () => {
+      await flushRelay()
+      chrome.runtime.sendMessage({ type: 'STOP_VIDEO_RECORDING' }, () => void chrome.runtime.lastError)
+    }
+  }
+  return { ok: true }
+}
+
+// Stop the recorder and wait until every chunk (including the final flush) has
+// been acked by the offscreen document.
+async function flushRelay() {
+  if (!relay) return
+  const r = relay
+  if (r.recorder.state !== 'inactive') r.recorder.stop()
+  await r.stopped
+  await r.sendQueue
+  chrome.runtime.sendMessage({ target: 'offscreen', type: 'RELAY_END' }, () => void chrome.runtime.lastError)
+  r.stream.getTracks().forEach((t) => t.stop())
+  r.video.srcObject = null
+  try { r.lifeline.disconnect() } catch { /* already gone */ }
+  relay = null
+}
+
+function grabRelayFrame() {
+  const v = relay?.video
+  if (!v || !v.videoWidth) return null
+  const canvas = document.createElement('canvas')
+  canvas.width = v.videoWidth
+  canvas.height = v.videoHeight
+  canvas.getContext('2d').drawImage(v, 0, 0)
+  return { dataUrl: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height }
+}
+
+function pickWebm() {
+  const candidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+  return candidates.find((c) => MediaRecorder.isTypeSupported(c)) || 'video/webm'
+}
+
+function blobToB64(blob) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader()
+    fr.onload = () => resolve(String(fr.result).split(',')[1] || '')
+    fr.onerror = () => reject(new Error('Could not encode a video chunk'))
+    fr.readAsDataURL(blob)
+  })
+}
+
+// Background asks us to stop the relay recorder before it assembles the blob.
+chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+  if (msg?.target !== 'panel') return undefined
+  if (msg.type === 'RELAY_STOP') {
+    flushRelay()
+      .then(() => respond({ ok: true }))
+      .catch(() => respond({ ok: true })) // never hold up the stop over cleanup
+    return true
+  }
+  return undefined
+})
 
 function videoMarkClip() {
   const btn = document.querySelector('[data-act="video-clip"]')
@@ -623,7 +742,9 @@ async function videoSnapshot() {
   if (btn) btn.disabled = true
   setStatus('Capturing…', false)
   const { videoSession } = await getState()
-  chrome.runtime.sendMessage({ type: 'VIDEO_SNAPSHOT', label: videoSession?.tabTitle || '' }, (resp) => {
+  // Relay mode: the live <video> is right here — grab the frame locally.
+  const frame = relay ? grabRelayFrame() : undefined
+  chrome.runtime.sendMessage({ type: 'VIDEO_SNAPSHOT', label: videoSession?.tabTitle || '', frame }, (resp) => {
     if (btn) btn.disabled = false
     if (chrome.runtime.lastError || !resp?.ok) setStatus(resp?.error || 'Screenshot failed', true)
     else setStatus('Captured ✓', false)

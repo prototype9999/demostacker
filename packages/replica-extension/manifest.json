@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "DemoStacker",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "Capture any web app screen for your DemoStacker demos",
   "permissions": ["activeTab", "scripting", "storage", "sidePanel", "tabCapture", "offscreen", "desktopCapture"],
   "host_permissions": ["<all_urls>"],

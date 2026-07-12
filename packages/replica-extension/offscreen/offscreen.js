@@ -17,9 +17,10 @@
 // can retry with a fresh token — the recording is never discarded until stored.
 
 const state = {
+  mode: null, // 'local' (we hold the MediaRecorder) | 'relay' (panel records, we buffer)
   stream: null,
   recorder: null,
-  chunks: [],
+  chunks: [], // Blob parts: recorder Blobs (local) or Uint8Arrays (relay)
   mimeType: '',
   video: null, // hidden <video> playing the live stream (frame grabs need it)
   blob: null, // finalised recording, retained until upload succeeds
@@ -46,6 +47,32 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       .then((res) => respond(res))
       .catch((e) => respond({ ok: false, error: e.message }))
     return true
+  }
+  // Relay mode: desktopCapture picker stream ids are frame-bound, so the PANEL
+  // (the document that showed the picker) owns the MediaRecorder and streams
+  // its encoded chunks here. This document stays the durable buffer + uploader:
+  // if the panel closes mid-recording, everything already relayed survives and
+  // the session auto-finalises.
+  if (msg.type === 'RELAY_ARM') {
+    state.mode = 'relay'
+    state.chunks = []
+    state.blob = null
+    state.assetId = null
+    state.ended = false
+    state.mimeType = msg.mimeType || 'video/webm'
+    clearTimeout(state.maxTimer)
+    if (msg.maxMs > 0) state.maxTimer = setTimeout(() => sourceEnded('max-duration'), msg.maxMs)
+    respond({ ok: true })
+    return false
+  }
+  if (msg.type === 'RELAY_CHUNK') {
+    if (state.mode === 'relay' && msg.b64) state.chunks.push(b64ToBytes(msg.b64))
+    respond({ ok: true }) // panel serialises on this ack to keep chunk order
+    return false
+  }
+  if (msg.type === 'RELAY_END') {
+    respond({ ok: true })
+    return false
   }
   if (msg.type === 'OFFSCREEN_STOP') {
     // Ack immediately and deliver the outcome as a message: the upload can take
@@ -75,6 +102,7 @@ function sendResult(result) {
 
 async function start(streamId, maxMs, sourceType) {
   if (state.recorder) throw new Error('Already recording')
+  state.mode = 'local'
   // Non-standard `mandatory` syntax is how Chrome accepts a capture stream id.
   // 'tab' ids come from tabCapture.getMediaStreamId (silent); 'desktop' ids come
   // from the desktopCapture share-picker fallback.
@@ -283,6 +311,13 @@ async function grabPosterAt(video, atSec, duration) {
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85))
   if (!blob) throw new Error('Poster frame failed')
   return blob
+}
+
+function b64ToBytes(b64) {
+  const bin = atob(b64)
+  const out = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+  return out
 }
 
 function onceEvent(el, name) {
