@@ -580,14 +580,15 @@
   var HOST_ID = "replica-recorder-bar-host";
   var host = null;
   function initRecorderBar() {
-    chrome.storage.local.get(["recording"], (d) => {
-      if (d.recording) mountBar();
-    });
-    chrome.storage.onChanged.addListener((changes) => {
-      if (changes.recording) {
-        if (changes.recording.newValue) mountBar();
+    const reconcile = () => {
+      chrome.storage.local.get(["recording", "activeDemoType"], (d) => {
+        if (d.recording && d.activeDemoType !== "video") mountBar();
         else unmountBar();
-      }
+      });
+    };
+    reconcile();
+    chrome.storage.onChanged.addListener((changes) => {
+      if (changes.recording || changes.activeDemoType) reconcile();
       if (changes.sessionScreens && host) refreshCount();
     });
   }

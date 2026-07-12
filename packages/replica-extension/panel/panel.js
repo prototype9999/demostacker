@@ -5,6 +5,11 @@
 //   picker   — connected, choosing a target: New demo (type pill) or Add to existing
 //   ready    — connected with a target: start a session or grab a single screen
 //   recording— a session is live: watch the list grow, stop & review
+//   videorec — a Video Mix session is live: elapsed timer, capture clip /
+//              screenshot buttons, and the growing clip+screenshot sequence.
+//              The tab is recorded as real video (offscreen doc, driven by
+//              background.js) — there is no on-page bar in this mode.
+//   videoingest — the recording is being saved: upload/steps progress, retry
 //   review   — session stopped: success summary, add one more, open in DemoStacker
 // State lives in chrome.storage.local (shared with background + the on-page bar);
 // storage.onChanged drives re-renders so the panel tracks captures in real time.
@@ -24,12 +29,13 @@ const ui = {
   newName: '',
   singleLabel: '',
   error: '',
+  video: null, // cache for the live-recording ticker: { startedAt, tabId, openIn }
 }
 
 async function getState() {
   return new Promise((resolve) => {
     chrome.storage.local.get(
-      ['accessToken', 'supabaseUrl', 'activeDemoId', 'activeDemoType', 'appUrl', 'user', 'sessionScreens', 'recording', 'resizePreset'],
+      ['accessToken', 'supabaseUrl', 'activeDemoId', 'activeDemoType', 'appUrl', 'user', 'sessionScreens', 'recording', 'resizePreset', 'videoSession', 'videoIngest'],
       resolve,
     )
   })
@@ -50,6 +56,8 @@ const icoExternal = ic('<path d="M7 17 17 7M9 7h8v8"/>', { s: 14 })
 const icoCheck = ic('<path d="M20 6 9 17l-5-5"/>', { s: 12, w: 3 })
 const icoImage = ic('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/>', { s: 15, w: 1.6 })
 const icoBack = ic('<path d="m15 18-6-6 6-6"/>', { s: 16, w: 2.2 })
+const icoClip = ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 10h4M3 14h4M17 10h4M17 14h4"/>', { s: 15, w: 1.7 })
+const icoAlert = ic('<path d="m10.3 3.9-8.2 14a2 2 0 0 0 1.7 3h16.4a2 2 0 0 0 1.7-3l-8.2-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>', { s: 26, w: 1.8 })
 
 /* ---------------- helpers ---------------- */
 function escapeHtml(s) {
@@ -61,7 +69,7 @@ function demoTypeLabel(t) {
   return t === 'video' ? 'Video Mix' : t === 'sandbox' ? 'Sandbox' : t === 'replica' ? 'Clone' : 'Standard'
 }
 function typeHint(t) {
-  if (t === 'video') return 'Video Mix — full-page stills with timeline callouts. Add clips in the editor after capturing.'
+  if (t === 'video') return 'Video Mix — records the tab as video. Mark clips and grab screenshots as you go, then fine-tune everything in the editor.'
   if (t === 'sandbox') return 'Sandbox — an editable HTML clone of the live page. Text and numbers stay editable after capture.'
   return 'Standard — a clickable, step-by-step walkthrough built from full-page screenshots.'
 }
@@ -147,10 +155,14 @@ function viewReady(s) {
   const target = escapeHtml(s.user?.demoTitle || 'your demo')
   const typeName = demoTypeLabel(s.activeDemoType)
   const mode = ui.captureMode
+  const isVideo = s.activeDemoType === 'video'
+  const sessionHint = isVideo
+    ? 'Records this tab as video — mark clips and grab screenshots from this panel as you go.'
+    : 'Capture each screen as you click through the app — grab them from the bar that appears on the page.'
   const primary =
     mode === 'session'
       ? `<button class="capbtn" data-act="start-session"><span style="width:11px;height:11px;border-radius:999px;background:#fff;"></span>Start recording</button>
-         <div class="hint">${icoInfo}Capture each screen as you click through the app — grab them from the bar that appears on the page.</div>`
+         <div class="hint">${icoInfo}${sessionHint}</div>`
       : `<input class="fld" id="single-label" placeholder="Screen label (e.g. Dashboard)" value="${escapeAttr(ui.singleLabel)}" />
          <button class="capbtn" data-act="capture-single">${icoCamera}Capture screen</button>`
   return `<div class="psec">
@@ -242,12 +254,142 @@ function viewRecording(s) {
   </div>`
 }
 
+/* ---- Video Mix session (live) ---- */
+// The panel is the whole recording UI in video mode — there is no on-page bar.
+// The mm:ss timer and the open clip's "…and counting" row tick locally (from
+// videoSession.startedAt); markers re-render through storage.onChanged like
+// every other view.
+function viewVideoRecording(s) {
+  const vs = s.videoSession || { startedAt: Date.now(), markers: [], tabTitle: '', tabId: null }
+  const { items, openClipNo, openIn } = videoSequence(vs)
+  const elapsed = Math.max(0, (Date.now() - vs.startedAt) / 1000)
+
+  // Cache what the 1s ticker needs so it can update text without a re-render.
+  ui.video = { startedAt: vs.startedAt, tabId: vs.tabId, openIn }
+
+  const openRow = `<div class="srow live">
+    <span class="idx">${String(items.length + 1).padStart(2, '0')}</span>
+    <span class="sthumb"><span class="recdot-sm"></span></span>
+    <span class="grow"><span class="sname">Clip ${openClipNo}</span><span class="smeta" id="vopenseg-meta">${escapeHtml(fmtClock(openIn))} – now · ${escapeHtml(fmtClock(elapsed - openIn))}</span></span>
+    <span class="newtag" style="color:var(--rec);">REC</span>
+  </div>`
+  const closedRows = items
+    .slice()
+    .reverse()
+    .map((it, ri) => {
+      const n = items.length - ri
+      const idx = String(n).padStart(2, '0')
+      if (it.type === 'clip') {
+        return `<div class="srow">
+          <span class="idx">${idx}</span>
+          <span class="sthumb">${icoClip}</span>
+          <span class="grow"><span class="sname">Clip ${it.n}</span><span class="smeta">${fmtClock(it.in)} – ${fmtClock(it.out)} · ${fmtClock(it.out - it.in)}</span></span>
+          <span class="tick">${icoCheck}</span>
+        </div>`
+      }
+      return `<div class="srow">
+        <span class="idx">${idx}</span>
+        <span class="sthumb cam">${icoCamera}</span>
+        <span class="grow"><span class="sname">${escapeHtml(it.label || 'Screenshot')}</span><span class="smeta">Screenshot · at ${fmtClock(it.at)}</span></span>
+        <span class="tick">${icoCheck}</span>
+      </div>`
+    })
+    .join('')
+
+  return `<div class="psec" style="padding-bottom:6px;">
+    <div class="banner banner-rec">
+      <span class="pulse"></span>
+      <div class="grow">
+        <div class="vtimer" id="vtimer">${fmtClock(elapsed)}</div>
+        <div class="bs">Recording${vs.tabTitle ? ` · ${escapeHtml(vs.tabTitle)}` : ' this tab'}</div>
+        <div class="bs vaway hide" id="vaway">You've left the recorded tab — it's still recording.</div>
+      </div>
+    </div>
+    <button class="capbtn" data-act="video-clip">${icoClip}Capture clip</button>
+    <button class="ghostbtn" data-act="video-shot">${icoCamera}Capture screenshot</button>
+    <div id="cap-status" class="status ${ui.error ? 'error' : ''}">${escapeHtml(ui.error)}</div>
+    <div class="row"><span class="eyebrow">This session</span><span class="count">${items.length + 1}</span></div>
+  </div>
+  <div class="scroll">${openRow}${closedRows}</div>
+  <div class="foot">
+    <button class="navbtn" data-act="video-stop">${icoStop}Stop &amp; review</button>
+  </div>`
+}
+
+// Flatten markers into the chronological sequence the demo will end up with:
+// closed clips keyed by their end, screenshots keyed by when they were grabbed.
+function videoSequence(vs) {
+  const markers = vs.markers || []
+  const boundaries = markers
+    .filter((m) => m.kind === 'clip')
+    .map((m) => m.at)
+    .sort((a, b) => a - b)
+  const clips = boundaries.map((b, i) => ({ type: 'clip', in: i ? boundaries[i - 1] : 0, out: b, key: b }))
+  const shots = markers
+    .filter((m) => m.kind === 'shot')
+    .map((m) => ({ type: 'shot', at: m.at, label: m.label, key: m.at }))
+  const items = [...clips, ...shots].sort((a, b) => a.key - b.key)
+  let n = 0
+  items.forEach((it) => { if (it.type === 'clip') { n += 1; it.n = n } })
+  return { items, openClipNo: n + 1, openIn: boundaries.length ? boundaries[boundaries.length - 1] : 0 }
+}
+
+function fmtClock(sec) {
+  const s = Math.max(0, Math.floor(sec))
+  const two = (v) => String(v).padStart(2, '0')
+  const h = Math.floor(s / 3600)
+  const m = Math.floor(s / 60) % 60
+  return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`
+}
+
+/* ---- Video Mix ingest (saving after stop) ---- */
+function viewVideoIngest(s) {
+  const ing = s.videoIngest || {}
+  if (ing.phase === 'error') {
+    // A retriable failure keeps the recording alive in the offscreen document;
+    // discarding is the explicit way out (it also frees the recorder).
+    const canRetry = !!s.videoSession
+    return `<div class="psec">
+      <div class="banner" style="background:var(--coral-soft);border:1px solid rgba(225,29,72,0.3);">
+        <span style="color:var(--rose);flex-shrink:0;display:grid;place-items:center;">${icoAlert}</span>
+        <div class="grow"><div class="bt">Couldn't save the recording</div><div class="bs">${escapeHtml(ing.error || 'Something went wrong')}</div></div>
+      </div>
+      ${canRetry
+        ? `<button class="capbtn" data-act="video-retry">Try again</button>
+           <div class="hint">${icoInfo}Your recording is kept until it uploads — retrying won't lose it.</div>
+           <button class="linky" data-act="video-discard" style="align-self:center;">Discard this recording</button>`
+        : `<button class="ghostbtn" data-act="video-dismiss">Back to capture</button>`}
+      <div id="cap-status" class="status ${ui.error ? 'error' : ''}">${escapeHtml(ui.error)}</div>
+    </div>`
+  }
+  const label =
+    ing.phase === 'uploading'
+      ? `Uploading video${typeof ing.pct === 'number' ? ` · ${Math.round(ing.pct * 100)}%` : '…'}`
+      : ing.phase === 'steps'
+        ? 'Creating your clips and steps…'
+        : 'Saving your recording…'
+  const pct = ing.phase === 'uploading' ? ing.pct || 0 : ing.phase === 'steps' ? 1 : 0.04
+  return `<div class="psec">
+    <div class="banner banner-rec" style="border-color:var(--primary-border);background:var(--primary-softer);">
+      <span class="spin"></span>
+      <div class="grow"><div class="bt">${label}</div><div class="bs">Hang tight — your demo opens in DemoStacker when it's ready.</div></div>
+    </div>
+    <div class="vprog"><span style="width:${Math.round(Math.min(1, Math.max(0, pct)) * 100)}%"></span></div>
+  </div>`
+}
+
 function viewReview(s) {
   const screens = s.sessionScreens || []
+  const vdone = s.activeDemoType === 'video' && s.videoIngest?.phase === 'done'
+  const vclips = vdone ? s.videoIngest.clips || 0 : 0
+  const vshots = vdone ? s.videoIngest.shots || 0 : 0
+  const bannerTitle = vdone
+    ? `Recording saved · ${vclips} ${vclips === 1 ? 'clip' : 'clips'}${vshots ? ` · ${vshots} ${vshots === 1 ? 'screenshot' : 'screenshots'}` : ''}`
+    : `Session captured · ${screens.length} ${screens.length === 1 ? 'screen' : 'screens'}`
   return `<div class="psec" style="padding-bottom:6px;">
     <div class="banner banner-ok">
       <span class="okmark">${icoCheck}</span>
-      <div class="grow"><div class="bt">Session captured · ${screens.length} ${screens.length === 1 ? 'screen' : 'screens'}</div><div class="bs">Review and edit in DemoStacker</div></div>
+      <div class="grow"><div class="bt">${bannerTitle}</div><div class="bs">${vdone ? 'The full video and every step are in your demo' : 'Review and edit in DemoStacker'}</div></div>
     </div>
     <div>
       <div class="eyebrow" style="margin-bottom:8px;">Add a single screen</div>
@@ -270,21 +412,56 @@ function viewReview(s) {
 async function render() {
   const s = await getState()
   const connected = !!(s.accessToken && s.supabaseUrl)
+  const ingesting = s.videoIngest && s.videoIngest.phase && s.videoIngest.phase !== 'done'
   let view
   if (!connected) view = 'connect'
+  else if (s.recording && s.activeDemoType === 'video' && s.videoSession) view = 'videorec'
   else if (s.recording) view = 'recording'
+  else if (ingesting) view = 'videoingest'
   else if (ui.screen === 'picker' || !s.activeDemoId) view = 'picker'
   else if (ui.screen === 'review') view = 'review'
   else view = 'ready'
 
   let body
   if (view === 'connect') body = viewConnect()
+  else if (view === 'videorec') body = viewVideoRecording(s)
   else if (view === 'recording') body = viewRecording(s)
+  else if (view === 'videoingest') body = viewVideoIngest(s)
   else if (view === 'picker') body = viewPicker(s)
   else if (view === 'review') body = viewReview(s)
   else body = viewReady(s)
 
   app.innerHTML = header(view, s) + body
+  ensureVideoTimer(view === 'videorec')
+}
+
+// One shared 1s ticker for the live video view. It only patches text (timer,
+// open-clip duration, "left the tab" note) — full re-renders stay driven by
+// storage.onChanged so typing/scroll state elsewhere is never clobbered.
+let videoTick = 0
+function ensureVideoTimer(on) {
+  if (on && !videoTick) videoTick = setInterval(videoTimerTick, 1000)
+  if (!on && videoTick) {
+    clearInterval(videoTick)
+    videoTick = 0
+  }
+}
+
+async function videoTimerTick() {
+  const t = document.getElementById('vtimer')
+  if (!t || !ui.video) return
+  const elapsed = Math.max(0, (Date.now() - ui.video.startedAt) / 1000)
+  t.textContent = fmtClock(elapsed)
+  const seg = document.getElementById('vopenseg-meta')
+  if (seg) seg.textContent = `${fmtClock(ui.video.openIn)} – now · ${fmtClock(elapsed - ui.video.openIn)}`
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+    const away = !!(tab && ui.video.tabId && tab.id !== ui.video.tabId)
+    const note = document.getElementById('vaway')
+    if (note) note.classList.toggle('hide', !away)
+  } catch {
+    /* tab query unavailable — skip the away note */
+  }
 }
 
 function setStatus(msg, isError, isWarn) {
@@ -342,6 +519,11 @@ function createDemo() {
     ui.newName = ''
     ui.error = ''
     ui.screen = null
+    if (ui.pickerType === 'video') {
+      // Video Mix records the tab as video from the panel — no on-page bar.
+      await startVideoSession()
+      return
+    }
     await applyResize()
     await chrome.storage.local.set({ recording: true, sessionScreens: [] })
     await injectContentScript()
@@ -363,9 +545,90 @@ async function pickExisting(id, type, title) {
 }
 
 async function startSession() {
+  const { activeDemoType } = await getState()
+  if (activeDemoType === 'video') return startVideoSession()
   await applyResize()
   await chrome.storage.local.set({ recording: true, sessionScreens: [] })
   await injectContentScript()
+}
+
+/* ---------------- Video Mix session actions ---------------- */
+
+// Ask background to start tab capture into the offscreen recorder. On success
+// the storage change flips the panel into the videorec view.
+async function startVideoSession() {
+  setStatus('Starting the recording…', false)
+  try {
+    await applyResize()
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (!tab?.id) throw new Error('No active tab to record')
+    const resp = await new Promise((resolve) =>
+      chrome.runtime.sendMessage(
+        { type: 'START_VIDEO_RECORDING', tabId: tab.id, tabTitle: tab.title || '' },
+        (r) => resolve(chrome.runtime.lastError ? { ok: false, error: chrome.runtime.lastError.message } : r),
+      ),
+    )
+    if (!resp?.ok) throw new Error(resp?.error || 'Could not start the recording')
+    ui.error = ''
+  } catch (e) {
+    ui.error = e.message
+    setStatus(e.message, true)
+    render()
+  }
+}
+
+function videoMarkClip() {
+  const btn = document.querySelector('[data-act="video-clip"]')
+  if (btn) btn.disabled = true
+  chrome.runtime.sendMessage({ type: 'VIDEO_MARK_CLIP' }, (resp) => {
+    if (btn) btn.disabled = false
+    if (chrome.runtime.lastError || !resp?.ok) setStatus(resp?.error || 'Could not mark the clip', true)
+    // Success re-renders via storage.onChanged (a new marker landed).
+  })
+}
+
+async function videoSnapshot() {
+  const btn = document.querySelector('[data-act="video-shot"]')
+  if (btn) btn.disabled = true
+  setStatus('Capturing…', false)
+  const { videoSession } = await getState()
+  chrome.runtime.sendMessage({ type: 'VIDEO_SNAPSHOT', label: videoSession?.tabTitle || '' }, (resp) => {
+    if (btn) btn.disabled = false
+    if (chrome.runtime.lastError || !resp?.ok) setStatus(resp?.error || 'Screenshot failed', true)
+    else setStatus('Captured ✓', false)
+  })
+}
+
+function videoStop() {
+  const btn = document.querySelector('[data-act="video-stop"]')
+  if (btn) {
+    btn.disabled = true
+    btn.textContent = 'Finishing…'
+  }
+  chrome.runtime.sendMessage({ type: 'STOP_VIDEO_RECORDING' }, (resp) => {
+    if (chrome.runtime.lastError || !resp?.ok) {
+      if (btn) {
+        btn.disabled = false
+        btn.innerHTML = `${icoStop}Stop &amp; review`
+      }
+      setStatus(resp?.error || 'Could not stop the recording', true)
+    }
+    // Success: recording flips false + videoIngest appears → ingest view.
+  })
+}
+
+function videoRetry() {
+  chrome.runtime.sendMessage({ type: 'RETRY_VIDEO_INGEST' }, (resp) => {
+    if (chrome.runtime.lastError || !resp?.ok) setStatus(resp?.error || 'Retry failed', true)
+  })
+}
+
+function videoDiscard() {
+  chrome.runtime.sendMessage({ type: 'DISCARD_VIDEO_RECORDING' }, () => {
+    ui.screen = null
+    ui.error = ''
+    render()
+  })
 }
 
 async function captureSingle() {
@@ -456,6 +719,12 @@ app.addEventListener('click', (e) => {
     case 'mode-single': ui.captureMode = 'single'; ui.error = ''; return render()
     case 'start-session': return startSession()
     case 'capture-single': return captureSingle()
+    case 'video-clip': return videoMarkClip()
+    case 'video-shot': return videoSnapshot()
+    case 'video-stop': return videoStop()
+    case 'video-retry': return videoRetry()
+    case 'video-discard': return videoDiscard()
+    case 'video-dismiss': chrome.storage.local.set({ videoIngest: null }); ui.error = ''; return undefined
     case 'stop': return stopSession()
     case 'open-editor': return openEditor()
     case 'new-session': ui.screen = 'picker'; ui.pickerMode = 'new'; ui.error = ''; return render()

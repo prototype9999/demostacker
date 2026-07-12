@@ -4,6 +4,24 @@ Versioning follows the `manifest.json` `version` field (the number the Chrome We
 Store ships). Bump it in **both** `manifest.json` and `package.json` with every
 release, and add an entry here.
 
+## 2.1.0
+
+- **Video Mix demos now record real video.** Starting a session on a Video Mix
+  demo records the tab as video (via Chrome tab capture — no share dialog, and
+  navigation within the tab stays in the recording). The side panel becomes the
+  recording control room: a live elapsed timer, a **Capture clip** button that
+  marks where one clip ends and the next begins, and a **Capture screenshot**
+  button that grabs a still frame — with every clip and screenshot appearing in
+  a live sequence as you go. Stopping uploads the full recording as the demo's
+  source video and creates the clip and still steps in order, ready to edit in
+  the Video Mix editor.
+- **Fixes the on-page capture bar appearing during Video Mix sessions.** The
+  floating "Capture screen" bar is for click-to-capture demos; it no longer
+  mounts while a Video Mix session records (it would have been visible inside
+  the recording).
+- New permissions: `tabCapture` (record the tab) and `offscreen` (keep the
+  recorder alive independent of the side panel).
+
 ## 2.0.1
 
 - **Fixes 404 errors from captured SPA pages.** Sandbox capture stripped the page's
