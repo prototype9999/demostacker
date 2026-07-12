@@ -6,12 +6,16 @@ import type { EditorTool } from './EditorToolbar'
 
 export type AddElementKind = 'hotspot' | 'tooltip' | 'media' | 'text'
 
-// Horizontal toolbar across the top of the demo editor. The Add-element
-// dropdown lives in the right cluster with the pro tools and Preview / Publish.
+// Horizontal toolbar across the top of the demo editors (Standard + Video Mix).
+// Left cluster: back, editable title, type badge, settings gear, saved dot,
+// undo/redo. Right cluster: Add element, pro tools, Preview / Share / Save.
 export default function EditorTopBar({
   title,
+  onTitleChange,
+  badgeLabel,
   tool,
   onBack,
+  onOpenSettings,
   onAddElement,
   zoomEnabled,
   zoomAvailable,
@@ -20,17 +24,23 @@ export default function EditorTopBar({
   onToggleGuides,
   onUndo,
   canUndo,
+  onRedo,
+  canRedo,
   toolbarOpen,
   onToggleToolbar,
   onPreview,
-  published,
+  onShare,
   saving,
   dirty,
-  onPublish,
+  onSave,
 }: {
   title: string
+  onTitleChange: (title: string) => void
+  /** Demo-type badge, e.g. t('studio.ndStandard') / t('studio.ndVideo'). */
+  badgeLabel: string
   tool: EditorTool
   onBack: () => void
+  onOpenSettings: () => void
   onAddElement: (kind: AddElementKind) => void
   zoomEnabled: boolean
   zoomAvailable: boolean
@@ -39,13 +49,15 @@ export default function EditorTopBar({
   onToggleGuides: () => void
   onUndo: () => void
   canUndo: boolean
+  onRedo: () => void
+  canRedo: boolean
   toolbarOpen: boolean
   onToggleToolbar: () => void
   onPreview: () => void
-  published: boolean
+  onShare: () => void
   saving: boolean
   dirty: boolean
-  onPublish: () => void
+  onSave: () => void
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -60,29 +72,42 @@ export default function EditorTopBar({
         {t('studio.navDemos')}
       </button>
       <Divider />
-      <span className="font-bold text-sm truncate max-w-[260px]" style={{ color: 'var(--text)' }}>{title}</span>
-      <span className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--green)' }}>
+      <input
+        value={title}
+        onChange={(e) => onTitleChange(e.target.value)}
+        aria-label={t('studio.demoTitle')}
+        className="font-bold text-sm bg-transparent outline-none"
+        style={{ width: 210, padding: '7px 8px', borderRadius: 8, color: 'var(--text)' }}
+      />
+      <span className="inline-flex items-center shrink-0" style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.03em', textTransform: 'uppercase', padding: '3px 9px', borderRadius: 7, color: 'var(--primary-ink)', background: 'var(--primary-soft)' }}>
+        {badgeLabel}
+      </span>
+      <button
+        onClick={onOpenSettings}
+        title={t('studio.demoSettings')}
+        aria-label={t('studio.demoSettings')}
+        className="w-8 h-8 grid place-items-center rounded-lg transition-colors shrink-0"
+        style={{ color: 'var(--text-muted)' }}
+        onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--surface)'; e.currentTarget.style.color = 'var(--text)' }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-muted)' }}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </button>
+      <span className="flex items-center gap-1.5 text-[12px] shrink-0" style={{ color: 'var(--green)' }}>
         <span className="w-1.5 h-1.5 rounded-full" style={{ background: dirty ? 'var(--text-dim)' : 'var(--green)' }} />
         {saving ? t('studio.saving') : dirty ? t('studio.draft') : t('studio.saved')}
       </span>
 
       <Divider />
-      <button
-        onClick={onUndo}
-        disabled={!canUndo}
-        title={`${t('studio.undo')} (⌘Z)`}
-        className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-[12.5px] font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-        style={{
-          color: canUndo ? 'var(--text)' : 'var(--text-muted)',
-          border: `1px solid ${canUndo ? 'var(--border)' : 'transparent'}`,
-          background: 'transparent',
-        }}
-        onMouseEnter={(e) => { if (canUndo) e.currentTarget.style.background = 'var(--surface)' }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
-      >
+      <HistoryButton onClick={onUndo} enabled={canUndo} label={t('studio.undo')} title={`${t('studio.undo')} (⌘Z)`}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 1 2.6 6.36" /><path d="M3 12l1.1 4.7 4.6-1.6" /></svg>
-        {t('studio.undo')}
-      </button>
+      </HistoryButton>
+      <HistoryButton onClick={onRedo} enabled={canRedo} label={t('studio.redo')} title={`${t('studio.redo')} (⌘⇧Z)`}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 0-2.6 6.36" /><path d="M21 12l-1.1 4.7-4.6-1.6" /></svg>
+      </HistoryButton>
 
       <div className="flex-1" />
 
@@ -163,13 +188,21 @@ export default function EditorTopBar({
         {t('studio.preview')}
       </button>
       <button
-        onClick={onPublish}
-        disabled={saving}
+        onClick={onShare}
+        className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-semibold"
+        style={{ background: 'var(--panel)', border: '1px solid var(--border)', color: 'var(--text)' }}
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg>
+        {t('share.share')}
+      </button>
+      <button
+        onClick={onSave}
+        disabled={saving || !dirty}
         className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-semibold text-white disabled:opacity-60"
         style={{ background: 'var(--primary)', boxShadow: 'var(--sh-primary)' }}
       >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14" /></svg>
-        {saving ? t('studio.saving') : published ? t('studio.published') : t('studio.publish')}
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8M7 3v5h8" /></svg>
+        {saving ? t('studio.saving') : dirty ? t('studio.save') : t('studio.saved')}
       </button>
     </div>
   )
@@ -177,6 +210,37 @@ export default function EditorTopBar({
 
 function Divider() {
   return <span className="w-px h-6" style={{ background: 'var(--border)' }} />
+}
+
+// Undo / Redo pair — bordered when actionable, ghosted when the stack is empty.
+function HistoryButton({
+  onClick, enabled, label, title, children,
+}: {
+  onClick: () => void
+  enabled: boolean
+  label: string
+  title: string
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={!enabled}
+      title={title}
+      aria-label={label}
+      className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-[12.5px] font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+      style={{
+        color: enabled ? 'var(--text)' : 'var(--text-muted)',
+        border: `1px solid ${enabled ? 'var(--border)' : 'transparent'}`,
+        background: 'transparent',
+      }}
+      onMouseEnter={(e) => { if (enabled) e.currentTarget.style.background = 'var(--surface)' }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
+    >
+      {children}
+      {label}
+    </button>
+  )
 }
 
 function ProTool({
