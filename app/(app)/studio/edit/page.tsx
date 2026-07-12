@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, useMemo, useState, useCallback } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
@@ -16,7 +16,7 @@ import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard, StepElement, DemoType, LibraryAsset } from '@/lib/studio/types'
 import { defaultZoomRegion } from '@/lib/studio/types'
-import SectionedStepList, { type PageMode, type AddStepKind } from '@/components/studio/editor/SectionedStepList'
+import SectionedStepList, { type PageMode, type AddStepKind, type AddStepAt } from '@/components/studio/editor/SectionedStepList'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
 import ViewportZoomControl, { useViewportZoom } from '@/components/studio/editor/ViewportZoomControl'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
@@ -289,13 +289,18 @@ function StandardEditor() {
     setSelectedElementId(null)
   }, [])
 
+  // Where the next added step should land ("insert here" zone); null = append.
+  // Stored on a ref because the capture overlay / library picker resolve async.
+  const pendingInsertRef = useRef<AddStepAt | null>(null)
+
   const addStep = useCallback(
-    (kind: AddStepKind) => {
+    (kind: AddStepKind, at?: AddStepAt) => {
       if (kind === 'page') {
         selectPage('intro')
         return
       }
-      // Upload / Import open the in-editor capture overlay to append more steps.
+      pendingInsertRef.current = at ?? null
+      // Upload / Import open the in-editor capture overlay to add more steps.
       if (kind === 'upload' || kind === 'import') {
         setCaptureOpen(true)
         return
@@ -308,28 +313,34 @@ function StandardEditor() {
     [selectPage],
   )
 
-  // Append a Library image as a new still-image step. The URL is already hosted,
-  // so just mark dirty; the existing save() persists via replaceSteps.
+  // Add a Library image as a new still-image step at the pending insert point
+  // (default: append). The URL is already hosted, so just mark dirty; the
+  // existing save() persists via replaceSteps.
   const addStepFromLibrary = useCallback(
     (asset: LibraryAsset) => {
-      setSteps((prev) => {
-        const step: DemoStep = {
-          id: crypto.randomUUID(),
-          position: prev.length,
-          image_url: asset.url,
-          image_width: asset.width ?? undefined,
-          image_height: asset.height ?? undefined,
-          hotspots: [],
-        }
-        setActiveIndex(prev.length)
-        return [...prev, step]
-      })
+      if (!demo) return
+      const at = pendingInsertRef.current
+      pendingInsertRef.current = null
+      const idx = Math.min(at?.index ?? steps.length, steps.length)
+      const step: DemoStep = {
+        id: crypto.randomUUID(),
+        position: idx,
+        image_url: asset.url,
+        image_width: asset.width ?? undefined,
+        image_height: asset.height ?? undefined,
+        hotspots: [],
+        section_id: at?.sectionId,
+      }
+      const reflowed = reflowSteps([...steps.slice(0, idx), step, ...steps.slice(idx)], demo.sections)
+      setSteps(reflowed)
+      const newIdx = reflowed.findIndex((s) => s.id === step.id)
+      setActiveIndex(newIdx >= 0 ? newIdx : idx)
       setSelectedElementId(null)
       setPageMode(null)
       setDirty(true)
       setLibraryOpen(false)
     },
-    [],
+    [demo, steps],
   )
 
   // Clear the ?capture=1 flag so a reload doesn't reopen the overlay over a
@@ -338,18 +349,23 @@ function StandardEditor() {
     if (id && params.get('capture')) router.replace(`/studio/edit?id=${id}`)
   }, [id, params, router])
 
-  // Captured frames arrive as ready-to-store steps; append them, persist through
-  // the same reflow/replaceSteps path as a save, and close the overlay.
+  // Captured frames arrive as ready-to-store steps; splice them in at the
+  // pending insert point (default: append), persist through the same
+  // reflow/replaceSteps path as a save, and close the overlay.
   const onCaptured = useCallback(
     async (newSteps: DemoStep[]) => {
       if (!supabase || !demo) return
-      const firstNew = steps.length
-      const combined = [...steps, ...newSteps]
+      const at = pendingInsertRef.current
+      pendingInsertRef.current = null
+      const idx = Math.min(at?.index ?? steps.length, steps.length)
+      const stamped = at?.sectionId ? newSteps.map((s) => ({ ...s, section_id: at.sectionId })) : newSteps
+      const combined = [...steps.slice(0, idx), ...stamped, ...steps.slice(idx)]
       const ordered = reflowSteps(combined, demo.sections)
       await replaceSteps(supabase, demo.id, ordered)
       skipNext() // persisted captures aren't undoable
       setSteps(ordered)
-      setActiveIndex(firstNew)
+      const firstNew = stamped[0] ? ordered.findIndex((s) => s.id === stamped[0].id) : idx
+      setActiveIndex(firstNew >= 0 ? firstNew : idx)
       setCaptureOpen(false)
       clearCaptureFlag()
     },
@@ -359,6 +375,7 @@ function StandardEditor() {
   // Back from the capture overlay: a still-empty demo is an abandoned draft, so
   // delete it and return to the New Demo page; otherwise just close the overlay.
   const onAbandonCapture = useCallback(async () => {
+    pendingInsertRef.current = null
     if (steps.length === 0 && supabase && demo) {
       await deleteDemo(supabase, demo.id)
       router.push('/studio/record')
@@ -608,7 +625,7 @@ function StandardEditor() {
       )}
 
       {libraryOpen && user && (
-        <LibraryImagePicker user={user} onPick={addStepFromLibrary} onClose={() => setLibraryOpen(false)} />
+        <LibraryImagePicker user={user} onPick={addStepFromLibrary} onClose={() => { pendingInsertRef.current = null; setLibraryOpen(false) }} />
       )}
 
       <DemoSettingsDialog demo={demo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onPatchMeta={patchMeta} />

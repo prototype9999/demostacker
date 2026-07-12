@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react'
+import { Fragment, useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
@@ -26,6 +26,7 @@ import EditorCaptureOverlay from '@/components/studio/capture/EditorCaptureOverl
 import PropertiesPanel from '@/components/studio/editor/PropertiesPanel'
 import { PagePreview, PageSettings } from '@/components/studio/editor/PageEditor'
 import AddStepMenu from '@/components/studio/editor/AddStepMenu'
+import InsertStepZone from '@/components/studio/editor/InsertStepZone'
 import PageCard from '@/components/studio/editor/PageCard'
 import SectionHeaderRow from '@/components/studio/editor/SectionHeaderRow'
 import ViewportZoomControl, { useViewportZoom } from '@/components/studio/editor/ViewportZoomControl'
@@ -89,8 +90,9 @@ export default function VideoMixEditor() {
   const [error, setError] = useState<string | null>(null)
   // In-editor capture overlay (opened by "Capture Now" via ?capture=1, or Add step).
   const [captureOpen, setCaptureOpen] = useState(() => params.get('capture') === '1')
-  // Floating "Add step" menu + the "From library" source picker it can open.
-  const [addOpen, setAddOpen] = useState(false)
+  // Floating "Add step" menu (bottom button appends: at === null; an insert
+  // zone between cards carries its flat insertion index) + the library picker.
+  const [addMenu, setAddMenu] = useState<{ at: number | null } | null>(null)
   const [libraryOpen, setLibraryOpen] = useState(false)
   // Step-rail drag-and-drop reordering.
   const [dragIndex, setDragIndex] = useState<number | null>(null)
@@ -676,69 +678,93 @@ export default function VideoMixEditor() {
     if (dur > 0) setCaptureRange((r) => r ?? { in: 0, out: Math.min(8, dur) })
   }, [activeAsset])
 
+  // Splice freshly-built steps into the array at `at` (default: append). Steps
+  // inserted between cards inherit the section they land in; replaceSteps
+  // renumbers positions by array order on persist.
+  const insertNewSteps = useCallback(async (newSteps: DemoStep[], at?: number) => {
+    const idx = Math.min(at ?? steps.length, steps.length)
+    const sectionId = at != null ? steps[idx]?.section_id ?? steps[idx - 1]?.section_id : undefined
+    const stamped = sectionId ? newSteps.map((s) => ({ ...s, section_id: sectionId })) : newSteps
+    await persistSteps([...steps.slice(0, idx), ...stamped, ...steps.slice(idx)])
+    setActiveIndex(idx)
+    setCanvasView('step')
+  }, [steps, persistSteps])
+
   // Capture an exact [inT, outT] range of the active source as a new clip step.
   // The poster is a frame grabbed at the range start.
-  const captureRangeAsStep = useCallback(async (inT: number, outT: number) => {
+  const captureRangeAsStep = useCallback(async (inT: number, outT: number, at?: number) => {
     if (!supabase || !demo || !activeAsset || !user) return
     setError(null)
     setCaptureBusy(true)
     try {
       const frame = await extractFrameAt(activeAsset.url, inT)
-      const firstNew = steps.length
       const newSteps = await framesToSteps(supabase, user!, demo.id, [{ ...frame, timestamp: inT, outTimestamp: outT }], {
         mode: 'video',
         videoUrl: activeAsset.url,
         videoDuration: activeAsset.duration || sourceDur || undefined,
-        startPosition: firstNew,
+        startPosition: steps.length,
       })
-      await persistSteps([...steps, ...newSteps])
-      setActiveIndex(firstNew)
-      setCanvasView('step')
+      await insertNewSteps(newSteps, at)
     } catch (e) {
       setError(errorMessage(e, 'Could not add a step from the video.'))
     } finally {
       setCaptureBusy(false)
     }
-  }, [demo, activeAsset, sourceDur, steps, user, persistSteps])
+  }, [demo, activeAsset, sourceDur, steps, user, insertNewSteps])
 
   // Manual step (Add-step menu / toolbar scissors): on the source view use the
   // marked range; elsewhere cut playhead → +5s (capped at the source end).
-  const addStepFromPlayhead = useCallback(async () => {
+  const addStepFromPlayhead = useCallback(async (at?: number) => {
     if (!activeAsset) return
     if (captureRange && canvasView === 'source') {
-      await captureRangeAsStep(captureRange.in, captureRange.out)
+      await captureRangeAsStep(captureRange.in, captureRange.out, at)
       return
     }
     const dur = sourceDur || activeAsset.duration || 0
-    const at = sourceVideoRef.current?.currentTime ?? sourceTime
-    await captureRangeAsStep(at, dur > 0 ? Math.max(Math.min(at + 5, dur), at + 0.5) : at + 5)
+    const cur = sourceVideoRef.current?.currentTime ?? sourceTime
+    await captureRangeAsStep(cur, dur > 0 ? Math.max(Math.min(cur + 5, dur), cur + 0.5) : cur + 5, at)
   }, [activeAsset, captureRange, canvasView, sourceDur, sourceTime, captureRangeAsStep])
 
   // Auto-detect: scene-sample the source into clip steps split at screen changes.
-  const autoDetect = useCallback(async () => {
+  const autoDetect = useCallback(async (at?: number) => {
     if (!supabase || !demo || !activeAsset || !user) return
     setDetecting(true)
     setError(null)
     try {
       const frames = await autoSampleFrames(activeAsset.url)
-      const firstNew = steps.length
       const newSteps = await framesToSteps(supabase, user!, demo.id, frames, {
         mode: 'video',
         videoUrl: activeAsset.url,
         videoDuration: activeAsset.duration,
-        startPosition: firstNew,
+        startPosition: steps.length,
       })
-      await persistSteps([...steps, ...newSteps])
-      setActiveIndex(firstNew)
-      setCanvasView('step')
+      await insertNewSteps(newSteps, at)
     } catch (e) {
       setError(errorMessage(e, 'Could not auto-detect steps.'))
     } finally {
       setDetecting(false)
     }
-  }, [demo, activeAsset, steps, user, persistSteps])
+  }, [demo, activeAsset, steps, user, insertNewSteps])
 
   const totalDuration = useMemo(() => steps.reduce((sum, s) => sum + clipLen(s), 0), [steps])
+
+  // Add-step menu contents; `at` is the insertion index (null = append). Shared
+  // by the bottom button and the insert zones between cards.
+  const addMenuSections = useCallback((at: number | null) => [
+    {
+      items: [
+        { icon: <ClipIcon />, title: t('studio.vmAddClip'), sub: t('studio.vmAddClipDesc'), onClick: () => { addStepFromPlayhead(at ?? undefined); setAddMenu(null) }, disabled: !activeAsset },
+        { icon: <DetectIcon />, title: t('studio.vmAutoDetectMenu'), sub: t('studio.vmAutoDetectDesc'), onClick: () => { autoDetect(at ?? undefined); setAddMenu(null) }, disabled: !activeAsset },
+      ],
+    },
+    {
+      label: t('studio.vmSourceSection'),
+      items: [
+        { icon: <LibIcon />, title: t('studio.vmFromLibrary'), sub: t('studio.vmFromLibraryDesc'), onClick: () => { setLibraryOpen(true); setAddMenu(null) } },
+        { icon: <RecordIcon />, title: t('studio.vmRecordSource'), sub: t('studio.vmRecordSourceDesc'), onClick: () => { setCaptureOpen(true); setAddMenu(null) } },
+      ],
+    },
+  ], [t, activeAsset, addStepFromPlayhead, autoDetect])
 
   if (loading) return <div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</div>
   if (!demo) {
@@ -893,8 +919,11 @@ export default function VideoMixEditor() {
                     const sel = canvasView === 'step' && i === activeIndex
                     const isDropTarget = dropIndex === i && dragIndex !== null && dragIndex !== i
                     return (
+                      <Fragment key={s.id}>
+                      <InsertStepZone onClick={() => setAddMenu({ at: i })}>
+                        {addMenu?.at === i && <AddStepMenu onClose={() => setAddMenu(null)} sections={addMenuSections(i)} />}
+                      </InsertStepZone>
                       <div
-                        key={s.id}
                         draggable
                         onDragStart={(e) => { setDragIndex(i); e.dataTransfer.effectAllowed = 'move' }}
                         onDragOver={(e) => { e.preventDefault(); if (dragIndex !== null && dragIndex !== i) setDropIndex(i) }}
@@ -929,11 +958,17 @@ export default function VideoMixEditor() {
                         </div>
                         <div className="px-2 pt-1.5 pb-1.5 text-xs font-bold truncate">{s.title || t('studio.stepN', { n: i + 1 })}</div>
                       </div>
+                      </Fragment>
                     )
                   })}
                 </div>
               )
             })}
+            {steps.length > 0 && (
+              <InsertStepZone onClick={() => setAddMenu({ at: steps.length })}>
+                {addMenu?.at === steps.length && <AddStepMenu onClose={() => setAddMenu(null)} sections={addMenuSections(steps.length)} />}
+              </InsertStepZone>
+            )}
             <PageCard
               title={t('studio.outroPage')}
               sub={t('studio.outroCta')}
@@ -945,28 +980,11 @@ export default function VideoMixEditor() {
             />
           </div>
           <div className="p-3.5 relative" style={{ borderTop: '1px solid var(--border)' }}>
-            {addOpen && (
-              <AddStepMenu
-                onClose={() => setAddOpen(false)}
-                sections={[
-                  {
-                    items: [
-                      { icon: <ClipIcon />, title: t('studio.vmAddClip'), sub: t('studio.vmAddClipDesc'), onClick: () => { addStepFromPlayhead(); setAddOpen(false) }, disabled: !activeAsset },
-                      { icon: <DetectIcon />, title: t('studio.vmAutoDetectMenu'), sub: t('studio.vmAutoDetectDesc'), onClick: () => { autoDetect(); setAddOpen(false) }, disabled: !activeAsset },
-                    ],
-                  },
-                  {
-                    label: t('studio.vmSourceSection'),
-                    items: [
-                      { icon: <LibIcon />, title: t('studio.vmFromLibrary'), sub: t('studio.vmFromLibraryDesc'), onClick: () => { setLibraryOpen(true); setAddOpen(false) } },
-                      { icon: <RecordIcon />, title: t('studio.vmRecordSource'), sub: t('studio.vmRecordSourceDesc'), onClick: () => { setCaptureOpen(true); setAddOpen(false) } },
-                    ],
-                  },
-                ]}
-              />
+            {addMenu !== null && addMenu.at === null && (
+              <AddStepMenu onClose={() => setAddMenu(null)} sections={addMenuSections(null)} />
             )}
             <button
-              onClick={() => setAddOpen((o) => !o)}
+              onClick={() => setAddMenu((m) => (m ? null : { at: null }))}
               className="w-full flex items-center justify-center gap-2 font-bold text-sm"
               style={{ border: '1.5px solid var(--primary-border)', background: 'var(--primary-soft)', color: 'var(--primary-ink)', padding: 11, borderRadius: 12 }}
             >
@@ -986,7 +1004,7 @@ export default function VideoMixEditor() {
               onToggleZoom={toggleZoom}
               canDelete={!!selectedElementId}
               onDelete={deleteSelectedEl}
-              onCaptureClip={addStepFromPlayhead}
+              onCaptureClip={() => addStepFromPlayhead()}
               captureClipDisabled={!activeAsset}
               mediaKind={activeStep.media_kind ?? 'still'}
               onToggleKind={() => setKind(activeStep.media_kind === 'still' ? 'clip' : 'still')}
@@ -1023,8 +1041,8 @@ export default function VideoMixEditor() {
                   onRangeChange={setCaptureRange}
                   onTimeUpdate={setSourceTime}
                   onLoadedMetadata={onSourceMeta}
-                  onAutoDetect={autoDetect}
-                  onCapture={addStepFromPlayhead}
+                  onAutoDetect={() => autoDetect()}
+                  onCapture={() => addStepFromPlayhead()}
                   onSelectStep={selectStep}
                 />
               </div>
@@ -1145,14 +1163,14 @@ export default function VideoMixEditor() {
                   <span style={{ fontSize: 13, fontWeight: 700 }}>{t('studio.autoDetect')}</span>
                 </div>
                 <p style={{ margin: '0 0 12px', fontSize: 12, lineHeight: 1.5, color: 'var(--text-muted)' }}>{t('studio.vmDetectHelp')}</p>
-                <button onClick={autoDetect} disabled={detecting} className="btn btn-primary w-full">
+                <button onClick={() => autoDetect()} disabled={detecting} className="btn btn-primary w-full">
                   {detecting ? t('studio.autoDetecting') : t('studio.autoDetect')}
                 </button>
               </div>
               <div className="rounded-xl p-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
                 <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{t('studio.vmCaptureRangeTitle')}</div>
                 <p style={{ margin: '0 0 12px', fontSize: 12, lineHeight: 1.5, color: 'var(--text-muted)' }}>{t('studio.vmCaptureHelp')}</p>
-                <button onClick={addStepFromPlayhead} disabled={captureBusy || !captureRange} className="btn btn-ghost w-full disabled:opacity-50">
+                <button onClick={() => addStepFromPlayhead()} disabled={captureBusy || !captureRange} className="btn btn-ghost w-full disabled:opacity-50">
                   {captureBusy ? t('studio.vmCapturing') : t('studio.vmCaptureAsStep')}
                 </button>
               </div>

@@ -1,15 +1,21 @@
 'use client'
 
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DemoStep, SectionMeta } from '@/lib/studio/types'
 import { groupSteps } from '@/lib/studio/sections'
-import AddStepMenu from './AddStepMenu'
+import AddStepMenu, { type AddStepMenuSection } from './AddStepMenu'
+import InsertStepZone from './InsertStepZone'
 import PageCard from './PageCard'
 import SectionHeaderRow from './SectionHeaderRow'
 
 export type PageMode = 'intro' | 'outro' | null
 export type AddStepKind = 'page' | 'library' | 'upload' | 'import'
+/** Insertion point for a new step: flat index + the section it lands in. */
+export interface AddStepAt {
+  index: number
+  sectionId?: string
+}
 
 // Left rail: Intro / Outro page cards (always present, selectable), step
 // thumbnails grouped into editor-only sections, and a prominent Add-step menu.
@@ -48,11 +54,37 @@ export default function SectionedStepList({
   onRenameSection: (id: string, name: string) => void
   onDeleteSection: (id: string) => void
   onAssignStep: (index: number, sectionId: string | undefined) => void
-  onAddStep: (kind: AddStepKind) => void
+  /** `at` omitted = append (bottom button); set = insert at that position. */
+  onAddStep: (kind: AddStepKind, at?: AddStepAt) => void
 }) {
   const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [addOpen, setAddOpen] = useState(false)
+  // Insert zone whose menu is open (anchored between two step cards).
+  const [insertAnchor, setInsertAnchor] = useState<AddStepAt | null>(null)
+
+  // Menu contents shared by the bottom Add-step button and the insert zones.
+  const menuSections = (at?: AddStepAt): AddStepMenuSection[] => {
+    const pick = (kind: AddStepKind) => () => { onAddStep(kind, at); setAddOpen(false); setInsertAnchor(null) }
+    return [
+      {
+        items: [
+          { icon: <PageIcon />, title: t('studio.addStepIntroOutro'), sub: t('studio.addStepIntroOutroDesc'), onClick: pick('page') },
+          { icon: <FormIcon />, title: t('studio.elemLeadForm'), sub: t('studio.elemLeadFormDesc'), soon: true },
+          { icon: <LibraryIcon />, title: t('studio.addStepLibrary'), sub: t('studio.addStepLibraryDesc'), onClick: pick('library') },
+          { icon: <UploadIcon />, title: t('studio.addStepUpload'), sub: t('studio.addStepUploadDesc'), onClick: pick('upload') },
+          { icon: <ImportIcon />, title: t('studio.addStepImport'), sub: t('studio.addStepImportDesc'), onClick: pick('import') },
+        ],
+      },
+      {
+        label: t('studio.record'),
+        items: [
+          { icon: <ChromeIcon />, title: t('studio.chromeExtension'), sub: t('studio.chromeExtensionDesc'), soon: true },
+          { icon: <DesktopIcon />, title: t('studio.desktopApp'), sub: t('studio.desktopAppDesc'), soon: true },
+        ],
+      },
+    ]
+  }
 
   const groups = groupSteps(steps, sections)
   const toggle = (id: string) =>
@@ -96,26 +128,41 @@ export default function SectionedStepList({
               {!isCollapsed && (
                 <div className="flex flex-col gap-1.5">
                   {group.items.map(({ step, index }, posInGroup) => (
-                    <StepThumb
-                      key={step.id}
-                      step={step}
-                      index={index}
-                      active={stepActive(index)}
-                      sections={sections}
-                      sectionId={group.section?.id}
-                      canUp={posInGroup > 0}
-                      canDown={posInGroup < group.items.length - 1}
-                      onSelect={() => onSelect(index)}
-                      onReorder={onReorder}
-                      onDelete={() => onDelete(index)}
-                      onAssign={(sid) => onAssignStep(index, sid)}
-                    />
+                    <Fragment key={step.id}>
+                      <InsertStepZone onClick={() => setInsertAnchor({ index, sectionId: group.section?.id })}>
+                        {insertAnchor?.index === index && (
+                          <AddStepMenu onClose={() => setInsertAnchor(null)} sections={menuSections(insertAnchor)} />
+                        )}
+                      </InsertStepZone>
+                      <StepThumb
+                        step={step}
+                        index={index}
+                        active={stepActive(index)}
+                        sections={sections}
+                        sectionId={group.section?.id}
+                        canUp={posInGroup > 0}
+                        canDown={posInGroup < group.items.length - 1}
+                        onSelect={() => onSelect(index)}
+                        onReorder={onReorder}
+                        onDelete={() => onDelete(index)}
+                        onAssign={(sid) => onAssignStep(index, sid)}
+                      />
+                    </Fragment>
                   ))}
                 </div>
               )}
             </div>
           )
         })}
+
+        {/* Insert after the very last step (zones above cards cover the rest). */}
+        {steps.length > 0 && (
+          <InsertStepZone onClick={() => setInsertAnchor({ index: steps.length, sectionId: steps[steps.length - 1]?.section_id })}>
+            {insertAnchor?.index === steps.length && (
+              <AddStepMenu onClose={() => setInsertAnchor(null)} sections={menuSections(insertAnchor)} />
+            )}
+          </InsertStepZone>
+        )}
 
         {/* + Section */}
         <button
@@ -143,29 +190,7 @@ export default function SectionedStepList({
 
       {/* Add step */}
       <div className="p-3 relative" style={{ borderTop: '1px solid var(--border)' }}>
-        {addOpen && (
-          <AddStepMenu
-            onClose={() => setAddOpen(false)}
-            sections={[
-              {
-                items: [
-                  { icon: <PageIcon />, title: t('studio.addStepIntroOutro'), sub: t('studio.addStepIntroOutroDesc'), onClick: () => { onAddStep('page'); setAddOpen(false) } },
-                  { icon: <FormIcon />, title: t('studio.elemLeadForm'), sub: t('studio.elemLeadFormDesc'), soon: true },
-                  { icon: <LibraryIcon />, title: t('studio.addStepLibrary'), sub: t('studio.addStepLibraryDesc'), onClick: () => { onAddStep('library'); setAddOpen(false) } },
-                  { icon: <UploadIcon />, title: t('studio.addStepUpload'), sub: t('studio.addStepUploadDesc'), onClick: () => { onAddStep('upload'); setAddOpen(false) } },
-                  { icon: <ImportIcon />, title: t('studio.addStepImport'), sub: t('studio.addStepImportDesc'), onClick: () => { onAddStep('import'); setAddOpen(false) } },
-                ],
-              },
-              {
-                label: t('studio.record'),
-                items: [
-                  { icon: <ChromeIcon />, title: t('studio.chromeExtension'), sub: t('studio.chromeExtensionDesc'), soon: true },
-                  { icon: <DesktopIcon />, title: t('studio.desktopApp'), sub: t('studio.desktopAppDesc'), soon: true },
-                ],
-              },
-            ]}
-          />
-        )}
+        {addOpen && <AddStepMenu onClose={() => setAddOpen(false)} sections={menuSections()} />}
         <button
           onClick={() => setAddOpen((o) => !o)}
           className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white"
