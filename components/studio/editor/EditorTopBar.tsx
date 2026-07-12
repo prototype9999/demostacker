@@ -181,11 +181,6 @@ export default function EditorTopBar({
         labelClassName="hidden min-[1800px]:inline"
         icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>}
       />
-      <ProTool
-        disabled badge="soon" label={t('studio.convertCta')} title={t('studio.convertCta')}
-        labelClassName="hidden min-[1800px]:inline"
-        icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3h18v12H3z" /><path d="m7 21 5-4 5 4" /></svg>}
-      />
 
       <Divider />
 
