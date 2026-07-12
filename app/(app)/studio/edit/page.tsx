@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, useRef, useState, useCallback } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
@@ -11,15 +11,19 @@ import EditorCaptureOverlay from '@/components/studio/capture/EditorCaptureOverl
 import { uploadElementMedia } from '@/lib/studio/storage'
 import { detectTextRegions, regionsToHotspots } from '@/lib/studio/ocr'
 import { reflowSteps } from '@/lib/studio/sections'
+import { useDocHistory } from '@/lib/studio/use-doc-history'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard, StepElement, DemoType, LibraryAsset } from '@/lib/studio/types'
 import { defaultZoomRegion } from '@/lib/studio/types'
-import SectionedStepList, { type PageMode, type AddStepKind } from '@/components/studio/editor/SectionedStepList'
+import SectionedStepList, { type PageMode, type AddStepKind, type AddStepAt } from '@/components/studio/editor/SectionedStepList'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
+import ViewportZoomControl, { useViewportZoom } from '@/components/studio/editor/ViewportZoomControl'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
 import EditorTopBar, { type AddElementKind } from '@/components/studio/editor/EditorTopBar'
 import PropertiesPanel from '@/components/studio/editor/PropertiesPanel'
+import DemoSettingsDialog from '@/components/studio/editor/DemoSettingsDialog'
+import ShareDialog from '@/components/share/ShareDialog'
 import { PagePreview, PageSettings } from '@/components/studio/editor/PageEditor'
 import LibraryImagePicker from '@/components/studio/editor/LibraryImagePicker'
 import DemoPublishBar from '@/components/studio/editor/DemoPublishBar'
@@ -57,54 +61,23 @@ function StandardEditor() {
   // Capture happens inside the editor now: "Capture Now" on the New Demo page
   // creates an empty demo and lands here with ?capture=1 to open the overlay.
   const [captureOpen, setCaptureOpen] = useState(() => params.get('capture') === '1')
+  // Top-bar gear dialog + sharing modal ("saved" = a dirty doc was saved on open).
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState<{ savedNote: boolean } | null>(null)
+  // Editor-only canvas zoom (Fit / percent, pinch via wheelRef on the canvas host).
+  const { zoom, setZoom, zoomIn, zoomOut, scale, wheelRef } = useViewportZoom()
 
-  // Global undo: snapshot the document ({demo, steps}) before each change. All
-  // mutators update demo/steps immutably, so an effect can record the previous
-  // value whenever either reference changes.
-  const undoStack = useRef<{ demo: Demo; steps: DemoStep[] }[]>([])
-  const prevDoc = useRef<{ demo: Demo | null; steps: DemoStep[] }>({ demo: null, steps: [] })
-  const skipSnapshot = useRef(false)
-  const [canUndo, setCanUndo] = useState(false)
-
-  useEffect(() => {
-    if (skipSnapshot.current) {
-      skipSnapshot.current = false
-      prevDoc.current = { demo, steps }
-      return
-    }
-    // Record the pre-change doc, skipping the initial null→loaded transition.
-    if (prevDoc.current.demo && (prevDoc.current.demo !== demo || prevDoc.current.steps !== steps)) {
-      undoStack.current.push(prevDoc.current as { demo: Demo; steps: DemoStep[] })
-      if (undoStack.current.length > 50) undoStack.current.shift()
-      setCanUndo(true)
-    }
-    prevDoc.current = { demo, steps }
-  }, [demo, steps])
-
-  const undo = useCallback(() => {
-    const prev = undoStack.current.pop()
-    if (!prev) return
-    skipSnapshot.current = true
-    setDemo(prev.demo)
-    setSteps(prev.steps)
+  // Global undo/redo over the whole document ({demo, steps}). All mutators
+  // update demo/steps immutably, so the hook can snapshot on reference changes.
+  const doc = useMemo(() => (demo ? { demo, steps } : null), [demo, steps])
+  const applyDoc = useCallback((d: { demo: Demo; steps: DemoStep[] }) => {
+    setDemo(d.demo)
+    setSteps(d.steps)
     setDirty(true)
-    setActiveIndex((i) => Math.min(i, Math.max(0, prev.steps.length - 1)))
+    setActiveIndex((i) => Math.min(i, Math.max(0, d.steps.length - 1)))
     setSelectedElementId(null)
-    setCanUndo(undoStack.current.length > 0)
   }, [])
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || e.shiftKey) return
-      const el = e.target as HTMLElement | null
-      const tag = el?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || el?.isContentEditable) return // keep native text undo
-      e.preventDefault()
-      undo()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [undo])
+  const { undo, redo, canUndo, canRedo, skipNext } = useDocHistory(doc, applyDoc)
 
   useEffect(() => {
     if (!supabase || !id) {
@@ -316,13 +289,18 @@ function StandardEditor() {
     setSelectedElementId(null)
   }, [])
 
+  // Where the next added step should land ("insert here" zone); null = append.
+  // Stored on a ref because the capture overlay / library picker resolve async.
+  const pendingInsertRef = useRef<AddStepAt | null>(null)
+
   const addStep = useCallback(
-    (kind: AddStepKind) => {
+    (kind: AddStepKind, at?: AddStepAt) => {
       if (kind === 'page') {
         selectPage('intro')
         return
       }
-      // Upload / Import open the in-editor capture overlay to append more steps.
+      pendingInsertRef.current = at ?? null
+      // Upload / Import open the in-editor capture overlay to add more steps.
       if (kind === 'upload' || kind === 'import') {
         setCaptureOpen(true)
         return
@@ -335,28 +313,34 @@ function StandardEditor() {
     [selectPage],
   )
 
-  // Append a Library image as a new still-image step. The URL is already hosted,
-  // so just mark dirty; the existing save() persists via replaceSteps.
+  // Add a Library image as a new still-image step at the pending insert point
+  // (default: append). The URL is already hosted, so just mark dirty; the
+  // existing save() persists via replaceSteps.
   const addStepFromLibrary = useCallback(
     (asset: LibraryAsset) => {
-      setSteps((prev) => {
-        const step: DemoStep = {
-          id: crypto.randomUUID(),
-          position: prev.length,
-          image_url: asset.url,
-          image_width: asset.width ?? undefined,
-          image_height: asset.height ?? undefined,
-          hotspots: [],
-        }
-        setActiveIndex(prev.length)
-        return [...prev, step]
-      })
+      if (!demo) return
+      const at = pendingInsertRef.current
+      pendingInsertRef.current = null
+      const idx = Math.min(at?.index ?? steps.length, steps.length)
+      const step: DemoStep = {
+        id: crypto.randomUUID(),
+        position: idx,
+        image_url: asset.url,
+        image_width: asset.width ?? undefined,
+        image_height: asset.height ?? undefined,
+        hotspots: [],
+        section_id: at?.sectionId,
+      }
+      const reflowed = reflowSteps([...steps.slice(0, idx), step, ...steps.slice(idx)], demo.sections)
+      setSteps(reflowed)
+      const newIdx = reflowed.findIndex((s) => s.id === step.id)
+      setActiveIndex(newIdx >= 0 ? newIdx : idx)
       setSelectedElementId(null)
       setPageMode(null)
       setDirty(true)
       setLibraryOpen(false)
     },
-    [],
+    [demo, steps],
   )
 
   // Clear the ?capture=1 flag so a reload doesn't reopen the overlay over a
@@ -365,27 +349,33 @@ function StandardEditor() {
     if (id && params.get('capture')) router.replace(`/studio/edit?id=${id}`)
   }, [id, params, router])
 
-  // Captured frames arrive as ready-to-store steps; append them, persist through
-  // the same reflow/replaceSteps path as a save, and close the overlay.
+  // Captured frames arrive as ready-to-store steps; splice them in at the
+  // pending insert point (default: append), persist through the same
+  // reflow/replaceSteps path as a save, and close the overlay.
   const onCaptured = useCallback(
     async (newSteps: DemoStep[]) => {
       if (!supabase || !demo) return
-      const firstNew = steps.length
-      const combined = [...steps, ...newSteps]
+      const at = pendingInsertRef.current
+      pendingInsertRef.current = null
+      const idx = Math.min(at?.index ?? steps.length, steps.length)
+      const stamped = at?.sectionId ? newSteps.map((s) => ({ ...s, section_id: at.sectionId })) : newSteps
+      const combined = [...steps.slice(0, idx), ...stamped, ...steps.slice(idx)]
       const ordered = reflowSteps(combined, demo.sections)
       await replaceSteps(supabase, demo.id, ordered)
-      skipSnapshot.current = true
+      skipNext() // persisted captures aren't undoable
       setSteps(ordered)
-      setActiveIndex(firstNew)
+      const firstNew = stamped[0] ? ordered.findIndex((s) => s.id === stamped[0].id) : idx
+      setActiveIndex(firstNew >= 0 ? firstNew : idx)
       setCaptureOpen(false)
       clearCaptureFlag()
     },
-    [demo, steps, clearCaptureFlag],
+    [demo, steps, clearCaptureFlag, skipNext],
   )
 
   // Back from the capture overlay: a still-empty demo is an abandoned draft, so
   // delete it and return to the New Demo page; otherwise just close the overlay.
   const onAbandonCapture = useCallback(async () => {
+    pendingInsertRef.current = null
     if (steps.length === 0 && supabase && demo) {
       await deleteDemo(supabase, demo.id)
       router.push('/studio/record')
@@ -408,22 +398,25 @@ function StandardEditor() {
         intro: demo.intro ?? null,
         outro: demo.outro ?? null,
         tour: demo.tour ?? null,
+        tags: demo.tags ?? [],
+        autoplay: demo.autoplay ?? true,
       })
       await replaceSteps(supabase, demo.id, ordered)
-      skipSnapshot.current = true // the save reflow isn't a user edit
+      skipNext() // the save reflow isn't a user edit
       setSteps(ordered)
       setDirty(false)
     } finally {
       setSaving(false)
     }
-  }, [demo, steps])
+  }, [demo, steps, skipNext])
 
-  // Top-bar Publish: flip to published and persist in one go.
-  const publish = useCallback(async () => {
-    if (!demo) return
-    if (demo.status !== 'published') patchMeta({ status: 'published' })
-    await save()
-  }, [demo, patchMeta, save])
+  // Top-bar Share: persist any pending edits first (the recipient should see
+  // what the author sees), then open the sharing modal.
+  const openShare = useCallback(async () => {
+    const didSave = dirty
+    if (dirty) await save()
+    setShareOpen({ savedNote: didSave })
+  }, [dirty, save])
 
   if (loading) {
     return <div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</div>
@@ -453,7 +446,7 @@ function StandardEditor() {
           </button>
         </div>
         <div className="flex-1 min-h-0">
-          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} freeRoam={demo.demo_type === 'replica'} initialIndex={activeIndex} />
+          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} freeRoam={demo.demo_type === 'replica'} autoplay={demo.autoplay ?? true} initialIndex={activeIndex} />
         </div>
       </div>
     )
@@ -463,8 +456,11 @@ function StandardEditor() {
     <div className="relative flex flex-col h-full" style={{ color: 'var(--text)' }}>
       <EditorTopBar
         title={demo.title}
+        onTitleChange={(v) => patchMeta({ title: v })}
+        badgeLabel={t('studio.ndStandard')}
         tool={tool}
         onBack={() => router.push('/studio/demos')}
+        onOpenSettings={() => setSettingsOpen(true)}
         onAddElement={addElement}
         zoomEnabled={!!activeStep?.zoom?.enabled}
         zoomAvailable={!pageMode && !!activeStep}
@@ -473,13 +469,15 @@ function StandardEditor() {
         onToggleGuides={() => setGuides((g) => !g)}
         onUndo={undo}
         canUndo={canUndo}
+        onRedo={redo}
+        canRedo={canRedo}
         toolbarOpen={toolbarOpen}
         onToggleToolbar={() => setToolbarOpen((o) => !o)}
         onPreview={() => setPreview(true)}
-        published={demo.status === 'published'}
+        onShare={openShare}
         saving={saving}
         dirty={dirty}
-        onPublish={publish}
+        onSave={save}
       />
 
       <div className="flex flex-1 min-h-0">
@@ -521,33 +519,40 @@ function StandardEditor() {
         )}
 
         {/* Center: page editor or annotation canvas */}
-        <div className="flex-1 min-w-0 h-full relative">
+        <div ref={wheelRef} className="flex-1 min-w-0 h-full relative" style={{ overflow: scale === null ? undefined : 'auto' }}>
           {pageMode ? (
             <PagePreview mode={pageMode} demo={demo} editable onUpdateIntro={updateIntro} onUpdateOutro={updateOutro} />
           ) : activeStep ? (
             <>
-              <StepCanvas
-                step={activeStep}
-                tool={tool}
-                selectedElementId={selectedElementId}
-                onSelectElement={setSelectedElementId}
-                onChange={updateStep}
-                onDeleteElement={deleteElementById}
-                onEditElement={editElement}
-                cardOverlay={
-                  <>
-                    {demo.tour?.enabled && demo.sections.length > 0 && (
-                      <TourPreview
-                        steps={steps}
-                        sections={demo.sections}
-                        title={demo.title}
-                        activeIndex={activeIndex}
-                        onJump={selectStep}
-                      />
-                    )}
-                  </>
-                }
-              />
+              {/* Only the canvas scales; the zoom pill, guides and OCR button
+                  overlay the viewport (matching the Video Mix editor). */}
+              <div style={{ height: '100%', transform: scale === null ? undefined : `scale(${scale})`, transformOrigin: 'top center' }}>
+                <StepCanvas
+                  step={activeStep}
+                  tool={tool}
+                  selectedElementId={selectedElementId}
+                  onSelectElement={setSelectedElementId}
+                  onChange={updateStep}
+                  onDeleteElement={deleteElementById}
+                  onEditElement={editElement}
+                  cardOverlay={
+                    <>
+                      {demo.tour?.enabled && demo.sections.length > 0 && (
+                        <TourPreview
+                          steps={steps}
+                          sections={demo.sections}
+                          title={demo.title}
+                          activeIndex={activeIndex}
+                          onJump={selectStep}
+                        />
+                      )}
+                    </>
+                  }
+                />
+              </div>
+              <div className="absolute z-30" style={{ top: 12, right: 16 }}>
+                <ViewportZoomControl zoom={zoom} onZoom={setZoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />
+              </div>
               {guides && (
                 <div className="absolute inset-0 pointer-events-none z-20" aria-hidden>
                   <div className="absolute top-0 bottom-0 left-1/2 w-px" style={{ background: 'var(--primary-border)' }} />
@@ -562,7 +567,7 @@ function StandardEditor() {
                 <button
                   onClick={autoDetectText}
                   disabled={ocrBusy}
-                  className="absolute right-3 top-3 z-30 flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold disabled:opacity-60"
+                  className="absolute right-3 top-14 z-30 flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold disabled:opacity-60"
                   style={{ background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}
                   title={t('studio.autoDetectHint')}
                 >
@@ -599,13 +604,12 @@ function StandardEditor() {
                 selectedElementId={selectedElementId}
                 onChangeStep={updateStep}
                 onSelectElement={setSelectedElementId}
-                onPatchMeta={patchMeta}
                 onUploadMedia={uploadMedia}
               />
             )}
           </div>
           <div className="p-4" style={{ borderTop: '1px solid var(--border)' }}>
-            <DemoPublishBar demo={demo} saving={saving} dirty={dirty} onChange={patchMeta} onSave={save} />
+            <DemoPublishBar demo={demo} saving={saving} dirty={dirty} onChange={patchMeta} />
           </div>
         </div>
       </div>
@@ -621,7 +625,20 @@ function StandardEditor() {
       )}
 
       {libraryOpen && user && (
-        <LibraryImagePicker user={user} onPick={addStepFromLibrary} onClose={() => setLibraryOpen(false)} />
+        <LibraryImagePicker user={user} onPick={addStepFromLibrary} onClose={() => { pendingInsertRef.current = null; setLibraryOpen(false) }} />
+      )}
+
+      <DemoSettingsDialog demo={demo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onPatchMeta={patchMeta} />
+
+      {shareOpen && user && (
+        <ShareDialog
+          target={{ kind: 'demo', demoId: demo.id, title: demo.title }}
+          user={user}
+          savedNote={shareOpen.savedNote}
+          initialTab={demo.status === 'published' ? 'external' : 'colleagues'}
+          allowExternal={demo.status === 'published'}
+          onClose={() => setShareOpen(null)}
+        />
       )}
     </div>
   )

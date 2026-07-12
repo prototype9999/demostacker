@@ -1,13 +1,21 @@
 'use client'
 
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DemoStep, SectionMeta } from '@/lib/studio/types'
 import { groupSteps } from '@/lib/studio/sections'
-import AddStepMenu from './AddStepMenu'
+import AddStepMenu, { type AddStepMenuSection } from './AddStepMenu'
+import InsertStepZone from './InsertStepZone'
+import PageCard from './PageCard'
+import SectionHeaderRow from './SectionHeaderRow'
 
 export type PageMode = 'intro' | 'outro' | null
 export type AddStepKind = 'page' | 'library' | 'upload' | 'import'
+/** Insertion point for a new step: flat index + the section it lands in. */
+export interface AddStepAt {
+  index: number
+  sectionId?: string
+}
 
 // Left rail: Intro / Outro page cards (always present, selectable), step
 // thumbnails grouped into editor-only sections, and a prominent Add-step menu.
@@ -46,12 +54,37 @@ export default function SectionedStepList({
   onRenameSection: (id: string, name: string) => void
   onDeleteSection: (id: string) => void
   onAssignStep: (index: number, sectionId: string | undefined) => void
-  onAddStep: (kind: AddStepKind) => void
+  /** `at` omitted = append (bottom button); set = insert at that position. */
+  onAddStep: (kind: AddStepKind, at?: AddStepAt) => void
 }) {
   const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
-  const [renaming, setRenaming] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
+  // Insert zone whose menu is open (anchored between two step cards).
+  const [insertAnchor, setInsertAnchor] = useState<AddStepAt | null>(null)
+
+  // Menu contents shared by the bottom Add-step button and the insert zones.
+  const menuSections = (at?: AddStepAt): AddStepMenuSection[] => {
+    const pick = (kind: AddStepKind) => () => { onAddStep(kind, at); setAddOpen(false); setInsertAnchor(null) }
+    return [
+      {
+        items: [
+          { icon: <PageIcon />, title: t('studio.addStepIntroOutro'), sub: t('studio.addStepIntroOutroDesc'), onClick: pick('page') },
+          { icon: <FormIcon />, title: t('studio.elemLeadForm'), sub: t('studio.elemLeadFormDesc'), soon: true },
+          { icon: <LibraryIcon />, title: t('studio.addStepLibrary'), sub: t('studio.addStepLibraryDesc'), onClick: pick('library') },
+          { icon: <UploadIcon />, title: t('studio.addStepUpload'), sub: t('studio.addStepUploadDesc'), onClick: pick('upload') },
+          { icon: <ImportIcon />, title: t('studio.addStepImport'), sub: t('studio.addStepImportDesc'), onClick: pick('import') },
+        ],
+      },
+      {
+        label: t('studio.record'),
+        items: [
+          { icon: <ChromeIcon />, title: t('studio.chromeExtension'), sub: t('studio.chromeExtensionDesc'), soon: true },
+          { icon: <DesktopIcon />, title: t('studio.desktopApp'), sub: t('studio.desktopAppDesc'), soon: true },
+        ],
+      },
+    ]
+  }
 
   const groups = groupSteps(steps, sections)
   const toggle = (id: string) =>
@@ -83,63 +116,53 @@ export default function SectionedStepList({
           const isCollapsed = group.section ? collapsed.has(group.section.id) : false
           return (
             <div key={key} className="flex flex-col gap-2">
-              <div className="flex items-center gap-1 px-0.5" style={{ color: 'var(--text-muted)' }}>
-                {group.section ? (
-                  <>
-                    <button onClick={() => toggle(group.section!.id)} className="text-[11px] w-4">{isCollapsed ? '▸' : '▾'}</button>
-                    {renaming === group.section.id ? (
-                      <input
-                        autoFocus
-                        defaultValue={group.section.name}
-                        onBlur={(e) => { onRenameSection(group.section!.id, e.target.value || group.section!.name); setRenaming(null) }}
-                        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
-                        className="flex-1 px-1 py-0.5 rounded text-[11px]"
-                        style={{ background: 'var(--input-bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
-                      />
-                    ) : (
-                      <button
-                        onClick={() => setRenaming(group.section!.id)}
-                        className="flex-1 text-left text-[11px] font-bold uppercase tracking-wide truncate"
-                        style={{ color: 'var(--text-muted)' }}
-                        title={t('studio.renameSection')}
-                      >
-                        {group.section.name}
-                      </button>
-                    )}
-                    <span className="text-[10px] font-semibold" style={{ color: 'var(--text-dim)' }}>{group.items.length}</span>
-                    <button onClick={() => onDeleteSection(group.section!.id)} className="text-xs px-1" title={t('studio.deleteSection')}>✕</button>
-                  </>
-                ) : (
-                  <div className="flex items-center justify-between w-full">
-                    <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>{t('studio.ungrouped')}</span>
-                    <span className="text-[10px] font-semibold" style={{ color: 'var(--text-dim)' }}>{group.items.length}</span>
-                  </div>
-                )}
-              </div>
+              <SectionHeaderRow
+                section={group.section}
+                count={group.items.length}
+                collapsed={isCollapsed}
+                onToggleCollapse={() => group.section && toggle(group.section.id)}
+                onRename={(name) => group.section && onRenameSection(group.section.id, name)}
+                onDelete={() => group.section && onDeleteSection(group.section.id)}
+              />
 
               {!isCollapsed && (
                 <div className="flex flex-col gap-1.5">
                   {group.items.map(({ step, index }, posInGroup) => (
-                    <StepThumb
-                      key={step.id}
-                      step={step}
-                      index={index}
-                      active={stepActive(index)}
-                      sections={sections}
-                      sectionId={group.section?.id}
-                      canUp={posInGroup > 0}
-                      canDown={posInGroup < group.items.length - 1}
-                      onSelect={() => onSelect(index)}
-                      onReorder={onReorder}
-                      onDelete={() => onDelete(index)}
-                      onAssign={(sid) => onAssignStep(index, sid)}
-                    />
+                    <Fragment key={step.id}>
+                      <InsertStepZone onClick={() => setInsertAnchor({ index, sectionId: group.section?.id })}>
+                        {insertAnchor?.index === index && (
+                          <AddStepMenu onClose={() => setInsertAnchor(null)} sections={menuSections(insertAnchor)} />
+                        )}
+                      </InsertStepZone>
+                      <StepThumb
+                        step={step}
+                        index={index}
+                        active={stepActive(index)}
+                        sections={sections}
+                        sectionId={group.section?.id}
+                        canUp={posInGroup > 0}
+                        canDown={posInGroup < group.items.length - 1}
+                        onSelect={() => onSelect(index)}
+                        onReorder={onReorder}
+                        onDelete={() => onDelete(index)}
+                        onAssign={(sid) => onAssignStep(index, sid)}
+                      />
+                    </Fragment>
                   ))}
                 </div>
               )}
             </div>
           )
         })}
+
+        {/* Insert after the very last step (zones above cards cover the rest). */}
+        {steps.length > 0 && (
+          <InsertStepZone onClick={() => setInsertAnchor({ index: steps.length, sectionId: steps[steps.length - 1]?.section_id })}>
+            {insertAnchor?.index === steps.length && (
+              <AddStepMenu onClose={() => setInsertAnchor(null)} sections={menuSections(insertAnchor)} />
+            )}
+          </InsertStepZone>
+        )}
 
         {/* + Section */}
         <button
@@ -167,29 +190,7 @@ export default function SectionedStepList({
 
       {/* Add step */}
       <div className="p-3 relative" style={{ borderTop: '1px solid var(--border)' }}>
-        {addOpen && (
-          <AddStepMenu
-            onClose={() => setAddOpen(false)}
-            sections={[
-              {
-                items: [
-                  { icon: <PageIcon />, title: t('studio.addStepIntroOutro'), sub: t('studio.addStepIntroOutroDesc'), onClick: () => { onAddStep('page'); setAddOpen(false) } },
-                  { icon: <FormIcon />, title: t('studio.elemLeadForm'), sub: t('studio.elemLeadFormDesc'), soon: true },
-                  { icon: <LibraryIcon />, title: t('studio.addStepLibrary'), sub: t('studio.addStepLibraryDesc'), onClick: () => { onAddStep('library'); setAddOpen(false) } },
-                  { icon: <UploadIcon />, title: t('studio.addStepUpload'), sub: t('studio.addStepUploadDesc'), onClick: () => { onAddStep('upload'); setAddOpen(false) } },
-                  { icon: <ImportIcon />, title: t('studio.addStepImport'), sub: t('studio.addStepImportDesc'), onClick: () => { onAddStep('import'); setAddOpen(false) } },
-                ],
-              },
-              {
-                label: t('studio.record'),
-                items: [
-                  { icon: <ChromeIcon />, title: t('studio.chromeExtension'), sub: t('studio.chromeExtensionDesc'), soon: true },
-                  { icon: <DesktopIcon />, title: t('studio.desktopApp'), sub: t('studio.desktopAppDesc'), soon: true },
-                ],
-              },
-            ]}
-          />
-        )}
+        {addOpen && <AddStepMenu onClose={() => setAddOpen(false)} sections={menuSections()} />}
         <button
           onClick={() => setAddOpen((o) => !o)}
           className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white"
@@ -199,68 +200,6 @@ export default function SectionedStepList({
           {t('studio.addStep')}
         </button>
       </div>
-    </div>
-  )
-}
-
-function PageCard({
-  title, sub, tone, active, enabled, onToggle, onClick,
-}: {
-  title: string
-  sub: string
-  tone: 'intro' | 'outro'
-  active: boolean
-  enabled: boolean
-  onToggle: () => void
-  onClick: () => void
-}) {
-  const { t } = useTranslation()
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onClick}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } }}
-      className="relative flex items-center gap-2.5 p-2.5 rounded-xl text-left cursor-pointer transition-colors"
-      style={{
-        background: active ? 'var(--primary-soft)' : 'var(--bg)',
-        border: `1px solid ${active ? 'var(--primary-border)' : 'var(--border)'}`,
-        opacity: !enabled && !active ? 0.7 : 1,
-      }}
-      onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = 'var(--surface)' }}
-      onMouseLeave={(e) => { if (!active) e.currentTarget.style.background = 'var(--bg)' }}
-    >
-      <span
-        className="shrink-0 w-9 h-7 rounded-md grid place-items-center text-white"
-        style={{ background: tone === 'intro' ? 'linear-gradient(135deg,#FA7A05,#E86A00)' : 'linear-gradient(135deg,#14213D,#2b3d63)' }}
-      >
-        {tone === 'intro' ? (
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M9 22V12h6v10" /></svg>
-        ) : (
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5M21 12H9" /></svg>
-        )}
-      </span>
-      <span className="flex-1 min-w-0 pr-6">
-        <span className="block text-[12.5px] font-bold truncate" style={{ color: active ? 'var(--primary-ink)' : 'var(--text)' }}>{title}</span>
-        <span className="block text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>{sub}</span>
-      </span>
-
-      {/* Visibility (eye) toggle — show / hide this page in the demo. */}
-      <button
-        onClick={(e) => { e.stopPropagation(); onToggle() }}
-        title={enabled ? t('studio.hideFromDemo') : t('studio.showInDemo')}
-        aria-pressed={enabled}
-        className="absolute top-1.5 right-1.5 w-6 h-6 grid place-items-center rounded-md transition-colors"
-        style={{ color: enabled ? 'var(--primary-ink)' : 'var(--text-dim)' }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--surface)' }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
-      >
-        {enabled ? (
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
-        ) : (
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9.9 4.2A10.9 10.9 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-3 3.7M6.2 6.2A18.3 18.3 0 0 0 2 11s3.5 7 10 7a10.7 10.7 0 0 0 4.8-1.1" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /><path d="m2 2 20 20" /></svg>
-        )}
-      </button>
     </div>
   )
 }

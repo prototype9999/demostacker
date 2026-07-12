@@ -267,6 +267,10 @@ export interface Demo {
   outro?: ExitCard | null
   /** Optional guided tour (chapter navigator over sections). */
   tour?: TourConfig | null
+  /** Free-form labels, editable in the Demo settings dialog. */
+  tags?: string[]
+  /** Player auto-advances clips/stills. `undefined` (pre-migration rows) means true. */
+  autoplay?: boolean
   /** Video Mix: uploaded source recordings. Steps reference these by URL. */
   assets?: DemoAsset[]
   created_at: string

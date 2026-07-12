@@ -108,7 +108,10 @@ export async function listDemos(client: SupabaseClient, user: User): Promise<Dem
     const assets = Array.isArray((demo as Record<string, unknown>).assets)
       ? ((demo as Record<string, unknown>).assets as DemoAsset[])
       : []
-    return { ...(demo as unknown as Demo), demo_type, sections, assets, cover, stepCount: steps.length }
+    const tags = Array.isArray((demo as Record<string, unknown>).tags)
+      ? ((demo as Record<string, unknown>).tags as string[])
+      : []
+    return { ...(demo as unknown as Demo), demo_type, sections, assets, tags, cover, stepCount: steps.length }
   })
 }
 
@@ -207,7 +210,10 @@ function assembleDemo(data: Record<string, unknown>): DemoWithSteps {
   const assets = Array.isArray((demo as Record<string, unknown>).assets)
     ? ((demo as Record<string, unknown>).assets as DemoAsset[])
     : []
-  return { ...(demo as unknown as Demo), demo_type, sections, assets, steps }
+  const tags = Array.isArray((demo as Record<string, unknown>).tags)
+    ? ((demo as Record<string, unknown>).tags as string[])
+    : []
+  return { ...(demo as unknown as Demo), demo_type, sections, assets, tags, steps }
 }
 
 /** Create an empty demo and return its row. */
@@ -230,7 +236,7 @@ export async function createDemo(
 export async function updateDemo(
   client: SupabaseClient,
   id: string,
-  patch: Partial<Pick<Demo, 'title' | 'description' | 'status' | 'sections' | 'intro' | 'outro' | 'tour' | 'assets'>>,
+  patch: Partial<Pick<Demo, 'title' | 'description' | 'status' | 'sections' | 'intro' | 'outro' | 'tour' | 'tags' | 'autoplay' | 'assets'>>,
 ): Promise<void> {
   const { error } = await client
     .from('demos')

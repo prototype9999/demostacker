@@ -12,9 +12,9 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), h
 // Maps the 4 Type-toggle labels to concrete element `type` values.
 const TYPE_MAP: Record<string, ElementType> = { hotspot: 'hotspot', tooltip: 'tooltip', text: 'textModal', media: 'mediaModal' }
 
-// Right-panel inspector for annotation (step) mode. Collapsible Demo / Step /
-// Element / (Media / Content) / Card / Interaction sections that adapt to the
-// selected element's type.
+// Right-panel inspector for annotation (step) mode. Collapsible Step / Element /
+// (Media / Content) / Card / Interaction sections that adapt to the selected
+// element's type. (Demo-level settings live in the top bar's gear dialog.)
 export default function PropertiesPanel({
   demo,
   step,
@@ -22,7 +22,6 @@ export default function PropertiesPanel({
   selectedElementId,
   onChangeStep,
   onSelectElement,
-  onPatchMeta,
   onUploadMedia,
 }: {
   demo: Demo
@@ -32,7 +31,6 @@ export default function PropertiesPanel({
   selectedElementId: string | null
   onChangeStep: (step: DemoStep) => void
   onSelectElement: (id: string | null) => void
-  onPatchMeta: (patch: Partial<Pick<Demo, 'title' | 'description' | 'tour'>>) => void
   onUploadMedia?: (file: File) => Promise<string>
 }) {
   const { t } = useTranslation()
@@ -71,17 +69,6 @@ export default function PropertiesPanel({
 
   return (
     <div className="flex flex-col">
-      {/* Demo */}
-      <Section title={t('studio.propDemo')} icon="◆">
-        <Field label={t('studio.demoTitle')}>
-          <input className={inputCls} style={inputStyle} value={demo.title} onChange={(e) => onPatchMeta({ title: e.target.value })} />
-        </Field>
-        <Field label={t('studio.description')}>
-          <textarea className={inputCls + ' resize-none'} style={inputStyle} rows={2} value={demo.description ?? ''} onChange={(e) => onPatchMeta({ description: e.target.value })} />
-        </Field>
-        <Toggle label={t('studio.tour')} checked={!!demo.tour?.enabled} onChange={(v) => onPatchMeta({ tour: { enabled: v } })} />
-      </Section>
-
       {/* Step */}
       <Section title={t('studio.propStep')} icon="▸" defaultOpen>
         {step ? (
