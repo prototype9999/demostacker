@@ -4,6 +4,31 @@ Versioning follows the `manifest.json` `version` field (the number the Chrome We
 Store ships). Bump it in **both** `manifest.json` and `package.json` with every
 release, and add an entry here.
 
+## 2.1.2
+
+- **Fixes "Error starting tab capture" after picking a tab in the share
+  dialog.** Chrome binds a share-picker stream to the document that opened the
+  picker, so the background recorder was never allowed to consume it. In the
+  picker fallback the side panel now records the stream itself and relays the
+  encoded chunks to the extension's background buffer as they're produced —
+  same quality, same upload pipeline. If the panel is closed mid-recording,
+  everything already relayed (all but the last second) is saved and the
+  session finishes automatically. Clicking Chrome's own "Stop sharing" bar now
+  also ends the session cleanly.
+- Any failure of silent tab capture now falls back to the share picker (not
+  just the "not invoked" case).
+
+## 2.1.1
+
+- **Fixes "Chrome blocked recording this tab" when starting a Video Mix
+  session.** Silent tab capture only works on a tab where the extension was
+  just invoked (a toolbar click), and Chrome drops that grant whenever you
+  navigate or switch tabs — which is exactly how a docked side panel gets used.
+  When the silent path is blocked, the extension now automatically opens
+  Chrome's standard share picker instead: pick the tab (or a window/screen)
+  once and recording starts. New permission: `desktopCapture` (powers the
+  picker fallback).
+
 ## 2.1.0
 
 - **Video Mix demos now record real video.** Starting a session on a Video Mix
