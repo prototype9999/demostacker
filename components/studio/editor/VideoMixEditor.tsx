@@ -25,6 +25,7 @@ import EditorCaptureOverlay from '@/components/studio/capture/EditorCaptureOverl
 import PropertiesPanel from '@/components/studio/editor/PropertiesPanel'
 import { PagePreview, PageSettings } from '@/components/studio/editor/PageEditor'
 import AddStepMenu from '@/components/studio/editor/AddStepMenu'
+import ViewportZoomControl, { useViewportZoom } from '@/components/studio/editor/ViewportZoomControl'
 import LibrarySourcePicker from '@/components/studio/editor/LibrarySourcePicker'
 import SourceCapturePanel from '@/components/studio/editor/SourceCapturePanel'
 import type { LibraryAsset } from '@/lib/studio/types'
@@ -62,8 +63,9 @@ export default function VideoMixEditor() {
   const [captureRange, setCaptureRange] = useState<{ in: number; out: number } | null>(null)
   const [captureBusy, setCaptureBusy] = useState(false)
   useEffect(() => { setCaptureRange(null) }, [activeAssetId])
-  // Editor-only preview zoom (does not affect published output).
-  const [displayScale, setDisplayScale] = useState<'fit' | '125' | '150'>('fit')
+  // Editor-only preview zoom (does not affect published output). Pinch on a
+  // touchpad (ctrl+wheel) zooms continuously via wheelRef on the canvas <main>.
+  const { zoom, setZoom, zoomIn, zoomOut, scale, wheelRef } = useViewportZoom()
   const [activeIndex, setActiveIndex] = useState(0)
   // Intro / Outro page editing (shared with the Standard editor).
   const [pageMode, setPageMode] = useState<'intro' | 'outro' | null>(null)
@@ -710,7 +712,7 @@ export default function VideoMixEditor() {
           </button>
         </div>
         <div className="flex-1 min-h-0">
-          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} initialIndex={activeIndex} />
+          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} autoplay={demo.autoplay ?? true} initialIndex={activeIndex} />
         </div>
       </div>
     )
@@ -910,26 +912,17 @@ export default function VideoMixEditor() {
             <PagePreview mode={pageMode} demo={demo} editable onUpdateIntro={updateIntro} onUpdateOutro={updateOutro} />
           ) : (
           <>
-          <main className="flex-1 min-h-0 relative flex items-center justify-center" style={{ padding: '30px 34px', overflow: displayScale === 'fit' ? 'hidden' : 'auto' }}>
+          <main ref={wheelRef} className="flex-1 min-h-0 relative flex items-center justify-center" style={{ padding: '30px 34px', overflow: scale === null ? 'hidden' : 'auto' }}>
             {/* Editor-only display zoom */}
             {(showSource || activeStep) && (
-              <div className="absolute z-30 flex items-center gap-1" style={{ top: 12, right: 16, background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 10, padding: 3, boxShadow: 'var(--sh-sm)' }}>
-                {(['fit', '125', '150'] as const).map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => setDisplayScale(s)}
-                    className="font-mono"
-                    style={{ fontSize: 11, fontWeight: 700, padding: '4px 9px', borderRadius: 7, color: displayScale === s ? 'var(--primary-ink)' : 'var(--text-muted)', background: displayScale === s ? 'var(--primary-soft)' : 'transparent' }}
-                  >
-                    {s === 'fit' ? t('studio.vmFit') : `${s}%`}
-                  </button>
-                ))}
+              <div className="absolute z-30" style={{ top: 12, right: 16 }}>
+                <ViewportZoomControl zoom={zoom} onZoom={setZoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />
               </div>
             )}
 
             {showSource && activeAsset ? (
               // Source capture view — play the recording, mark a range, cut steps.
-              <div className="w-full flex justify-center" style={{ transform: displayScale === 'fit' ? undefined : `scale(${displayScale === '125' ? 1.25 : 1.5})`, transformOrigin: 'top center' }}>
+              <div className="w-full flex justify-center" style={{ transform: scale === null ? undefined : `scale(${scale})`, transformOrigin: 'top center' }}>
                 <SourceCapturePanel
                   asset={activeAsset}
                   steps={steps}
@@ -960,7 +953,7 @@ export default function VideoMixEditor() {
               // A step is selected. Both still and clip use StepCanvas so the floating
               // toolbar and on-screen elements are available; a clip layers its <video>
               // (and control bar) as the canvas underlay.
-              <div className="relative w-full h-full" style={{ transform: displayScale === 'fit' ? undefined : `scale(${displayScale === '125' ? 1.25 : 1.5})`, transformOrigin: 'top center' }}>
+              <div className="relative w-full h-full" style={{ transform: scale === null ? undefined : `scale(${scale})`, transformOrigin: 'top center' }}>
                 <StepCanvas
                   step={activeStep}
                   tool={tool}

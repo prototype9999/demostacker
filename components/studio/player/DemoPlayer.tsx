@@ -48,6 +48,7 @@ export default function DemoPlayer({
   sections,
   tour,
   freeRoam,
+  autoplay = true,
   initialIndex = 0,
   onStepChange,
   onComplete,
@@ -61,6 +62,10 @@ export default function DemoPlayer({
   /** Clone Mode: clicking a hotspot with a `target` jumps to that step instead
    *  of advancing linearly, and a screen switcher is shown for free navigation. */
   freeRoam?: boolean
+  /** Per-demo behaviour (default true): clips/stills auto-advance when they
+   *  finish. When false, clips still play but pause at their end and the viewer
+   *  advances manually (Next / arrows / beacons). */
+  autoplay?: boolean
   /** Open on this step (e.g. the editor preview starts on the step being edited). */
   initialIndex?: number
   /** Fired with the current step index whenever it changes (for share tracking). */
@@ -174,11 +179,12 @@ export default function DemoPlayer({
     }
     if (v.readyState >= 1) start()
     else v.addEventListener('loadedmetadata', start, { once: true })
-    const fallbackMs = outT != null ? ((outT - inT) / speed) * 1000 + 500 : null
+    // Autoplay off → no fallback auto-advance; the viewer moves on manually.
+    const fallbackMs = autoplay && outT != null ? ((outT - inT) / speed) * 1000 + 500 : null
     const fb = fallbackMs != null ? setTimeout(() => { if (!advanced.current) { advanced.current = true; advance() } }, fallbackMs) : null
     return () => { if (fb) clearTimeout(fb) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, isClip, introVisible, ended])
+  }, [index, isClip, introVisible, ended, autoplay])
 
   // Surface the clip playhead (relative to trim-in) and auto-advance at trim-out.
   const onClipTime = useCallback(() => {
@@ -190,17 +196,17 @@ export default function DemoPlayer({
     if (!advanced.current && v.currentTime >= outT - 0.05) {
       advanced.current = true
       v.pause()
-      advance()
+      if (autoplay) advance()
     }
-  }, [step, advance])
+  }, [step, advance, autoplay])
 
   // Still steps hold for clip.hold seconds, then auto-advance (continuous playback).
   useEffect(() => {
-    if (isClip || introVisible || ended || blocking) return
+    if (!autoplay || isClip || introVisible || ended || blocking) return
     const holdMs = Math.max(0.5, step?.clip?.hold ?? 3) * 1000
     const id = setTimeout(() => advance(), holdMs)
     return () => clearTimeout(id)
-  }, [index, isClip, introVisible, ended, blocking, step, advance])
+  }, [index, isClip, introVisible, ended, blocking, step, advance, autoplay])
 
   if (total === 0 || !step) {
     return (

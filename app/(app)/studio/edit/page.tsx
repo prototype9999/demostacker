@@ -18,6 +18,7 @@ import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard, St
 import { defaultZoomRegion } from '@/lib/studio/types'
 import SectionedStepList, { type PageMode, type AddStepKind } from '@/components/studio/editor/SectionedStepList'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
+import ViewportZoomControl, { useViewportZoom } from '@/components/studio/editor/ViewportZoomControl'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
 import EditorTopBar, { type AddElementKind } from '@/components/studio/editor/EditorTopBar'
 import PropertiesPanel from '@/components/studio/editor/PropertiesPanel'
@@ -63,6 +64,8 @@ function StandardEditor() {
   // Top-bar gear dialog + sharing modal ("saved" = a dirty doc was saved on open).
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState<{ savedNote: boolean } | null>(null)
+  // Editor-only canvas zoom (Fit / percent, pinch via wheelRef on the canvas host).
+  const { zoom, setZoom, zoomIn, zoomOut, scale, wheelRef } = useViewportZoom()
 
   // Global undo/redo over the whole document ({demo, steps}). All mutators
   // update demo/steps immutably, so the hook can snapshot on reference changes.
@@ -426,7 +429,7 @@ function StandardEditor() {
           </button>
         </div>
         <div className="flex-1 min-h-0">
-          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} freeRoam={demo.demo_type === 'replica'} initialIndex={activeIndex} />
+          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} freeRoam={demo.demo_type === 'replica'} autoplay={demo.autoplay ?? true} initialIndex={activeIndex} />
         </div>
       </div>
     )
@@ -499,33 +502,40 @@ function StandardEditor() {
         )}
 
         {/* Center: page editor or annotation canvas */}
-        <div className="flex-1 min-w-0 h-full relative">
+        <div ref={wheelRef} className="flex-1 min-w-0 h-full relative" style={{ overflow: scale === null ? undefined : 'auto' }}>
           {pageMode ? (
             <PagePreview mode={pageMode} demo={demo} editable onUpdateIntro={updateIntro} onUpdateOutro={updateOutro} />
           ) : activeStep ? (
             <>
-              <StepCanvas
-                step={activeStep}
-                tool={tool}
-                selectedElementId={selectedElementId}
-                onSelectElement={setSelectedElementId}
-                onChange={updateStep}
-                onDeleteElement={deleteElementById}
-                onEditElement={editElement}
-                cardOverlay={
-                  <>
-                    {demo.tour?.enabled && demo.sections.length > 0 && (
-                      <TourPreview
-                        steps={steps}
-                        sections={demo.sections}
-                        title={demo.title}
-                        activeIndex={activeIndex}
-                        onJump={selectStep}
-                      />
-                    )}
-                  </>
-                }
-              />
+              {/* Only the canvas scales; the zoom pill, guides and OCR button
+                  overlay the viewport (matching the Video Mix editor). */}
+              <div style={{ height: '100%', transform: scale === null ? undefined : `scale(${scale})`, transformOrigin: 'top center' }}>
+                <StepCanvas
+                  step={activeStep}
+                  tool={tool}
+                  selectedElementId={selectedElementId}
+                  onSelectElement={setSelectedElementId}
+                  onChange={updateStep}
+                  onDeleteElement={deleteElementById}
+                  onEditElement={editElement}
+                  cardOverlay={
+                    <>
+                      {demo.tour?.enabled && demo.sections.length > 0 && (
+                        <TourPreview
+                          steps={steps}
+                          sections={demo.sections}
+                          title={demo.title}
+                          activeIndex={activeIndex}
+                          onJump={selectStep}
+                        />
+                      )}
+                    </>
+                  }
+                />
+              </div>
+              <div className="absolute z-30" style={{ top: 12, right: 16 }}>
+                <ViewportZoomControl zoom={zoom} onZoom={setZoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />
+              </div>
               {guides && (
                 <div className="absolute inset-0 pointer-events-none z-20" aria-hidden>
                   <div className="absolute top-0 bottom-0 left-1/2 w-px" style={{ background: 'var(--primary-border)' }} />
@@ -540,7 +550,7 @@ function StandardEditor() {
                 <button
                   onClick={autoDetectText}
                   disabled={ocrBusy}
-                  className="absolute right-3 top-3 z-30 flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold disabled:opacity-60"
+                  className="absolute right-3 top-14 z-30 flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold disabled:opacity-60"
                   style={{ background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}
                   title={t('studio.autoDetectHint')}
                 >

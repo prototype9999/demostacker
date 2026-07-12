@@ -111,6 +111,7 @@ function SharedContent() {
             sections={demo.sections}
             tour={demo.tour}
             freeRoam={demo.demo_type === 'replica'}
+            autoplay={demo.autoplay ?? true}
             onStepChange={trackStep}
             onComplete={trackComplete}
           />
