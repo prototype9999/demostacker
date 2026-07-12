@@ -13,6 +13,9 @@
 if (chrome.sidePanel?.setPanelBehavior) {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {})
 }
+if (chrome.action?.setBadgeBackgroundColor) {
+  chrome.action.setBadgeBackgroundColor({ color: '#FA7A05' }).catch(() => {})
+}
 
 // connection = { supabaseUrl, anonKey, accessToken, refreshToken, expiresAt,
 //                activeDemoId, activeDemoType, appUrl, user }
@@ -487,6 +490,419 @@ function userIdFromToken(token) {
     return null
   }
 }
+
+/* ======================= Video Mix session recording ======================= */
+// Video Mix demos record the tab as real video instead of click-to-capture
+// stills. The MediaRecorder lives in an offscreen document (offscreen/), which
+// survives the side panel closing and this worker suspending; this worker owns
+// all state (chrome.storage.local) and all database writes. The panel drives it
+// with messages and re-renders off storage changes:
+//
+//   videoSession { demoId, tabId, tabTitle, startedAt, markers[], clipPlan? }
+//     markers: { kind:'clip', at }             — lap boundary: one clip ends here
+//              { kind:'shot', at, id, label }  — still already stored by storeStep
+//   videoIngest null | { phase:'finishing'|'uploading'|'steps'|'done'|'error',
+//                        pct?, error?, clips?, shots? }
+//
+// On stop the offscreen doc uploads the full .webm + one poster per clip, then
+// posts VIDEO_INGEST_RESULT back here; finalizeVideoIngest() appends the video
+// to demos.assets, inserts the clip steps, and re-positions this session's
+// stills so everything lands in chronological order — exactly the shape the
+// app's VideoMixEditor already edits. No web-app changes needed.
+
+const MAX_RECORDING_MS = 30 * 60 * 1000
+// Laps quicker than this are almost certainly a double-press; a clip this short
+// is also below what the editor can meaningfully trim.
+const MIN_CLIP_SECONDS = 0.5
+
+chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+  if (msg?.target === 'offscreen') return undefined // background→offscreen broadcast echo
+
+  if (msg.type === 'START_VIDEO_RECORDING') {
+    startVideoRecording(msg.tabId, msg.tabTitle)
+      .then(() => respond({ ok: true }))
+      .catch((e) => respond({ ok: false, error: e.message }))
+    return true
+  }
+  if (msg.type === 'VIDEO_MARK_CLIP') {
+    appendVideoMarker((vs, at) => {
+      const boundaries = vs.markers.filter((m) => m.kind === 'clip').map((m) => m.at)
+      const last = boundaries.length ? Math.max(...boundaries) : 0
+      if (at - last < MIN_CLIP_SECONDS) return null // double-press: ignore quietly
+      return { kind: 'clip', at }
+    })
+      .then((marker) => respond({ ok: true, ignored: !marker, at: marker?.at }))
+      .catch((e) => respond({ ok: false, error: e.message }))
+    return true
+  }
+  if (msg.type === 'VIDEO_SNAPSHOT') {
+    videoSnapshot(msg.label)
+      .then(() => respond({ ok: true }))
+      .catch((e) => respond({ ok: false, error: e.message }))
+    return true
+  }
+  if (msg.type === 'STOP_VIDEO_RECORDING' || msg.type === 'RETRY_VIDEO_INGEST') {
+    kickoffVideoIngest(msg.type === 'RETRY_VIDEO_INGEST')
+      .then(() => respond({ ok: true }))
+      .catch((e) => respond({ ok: false, error: e.message }))
+    return true
+  }
+  if (msg.type === 'DISCARD_VIDEO_RECORDING') {
+    ;(async () => {
+      await chrome.offscreen.closeDocument().catch(() => {}) // drops the retained blob
+      await chrome.storage.local.remove('videoSession')
+      await chrome.storage.local.set({ recording: false, videoIngest: null })
+      chrome.action.setBadgeText({ text: '' }).catch(() => {})
+    })()
+      .then(() => respond({ ok: true }))
+      .catch((e) => respond({ ok: false, error: e.message }))
+    return true
+  }
+  if (msg.type === 'VIDEO_SOURCE_ENDED') {
+    // Recorded tab closed, capture killed, or max duration hit — treat as Stop.
+    kickoffVideoIngest(false).catch(() => {})
+    respond({ ok: true })
+    return false
+  }
+  if (msg.type === 'VIDEO_INGEST_PROGRESS') {
+    chrome.storage.local.get('videoIngest').then(({ videoIngest }) => {
+      // Only move forward — a late 'uploading' tick must not revive a session
+      // that already errored or finished.
+      if (!videoIngest || ['finishing', 'uploading', 'steps'].includes(videoIngest.phase)) {
+        chrome.storage.local.set({ videoIngest: { phase: msg.phase, pct: msg.pct } })
+      }
+    })
+    respond({ ok: true })
+    return false
+  }
+  if (msg.type === 'VIDEO_INGEST_RESULT') {
+    const r = msg.result
+    if (!r?.ok) {
+      setIngestError(r?.error || 'Could not save the recording')
+    } else {
+      finalizeVideoIngest(r).catch((e) => setIngestError(e.message))
+    }
+    respond({ ok: true })
+    return false
+  }
+  return undefined
+})
+
+async function startVideoRecording(tabId, tabTitle) {
+  const conn = await getConnection()
+  if (!conn.accessToken || !conn.supabaseUrl) throw new Error('Not connected to DemoStacker')
+  if (!conn.activeDemoId) throw new Error('No active demo selected')
+  if (!tabId) throw new Error('No active tab to record')
+  const { videoSession } = await chrome.storage.local.get('videoSession')
+  if (videoSession) throw new Error('A recording is already running')
+
+  const streamId = await new Promise((resolve, reject) => {
+    chrome.tabCapture.getMediaStreamId({ targetTabId: tabId }, (id) => {
+      if (chrome.runtime.lastError || !id) {
+        // tabCapture only works on a tab the extension was invoked on — the
+        // toolbar click that opened the panel grants it for that tab.
+        reject(new Error(
+          'Chrome blocked recording this tab. Click the DemoStacker toolbar icon while on the tab you want to record, then press Start.',
+        ))
+      } else resolve(id)
+    })
+  })
+
+  await ensureOffscreenDocument()
+  const res = await sendToOffscreen({ type: 'OFFSCREEN_START', streamId, maxMs: MAX_RECORDING_MS })
+  if (!res?.ok) throw new Error(res?.error || 'Could not start the recorder')
+
+  await chrome.storage.local.set({
+    recording: true,
+    sessionScreens: [],
+    videoSession: {
+      demoId: conn.activeDemoId,
+      tabId,
+      tabTitle: tabTitle || '',
+      startedAt: Date.now(),
+      markers: [],
+    },
+    videoIngest: null,
+  })
+  chrome.action.setBadgeText({ text: 'REC' }).catch(() => {})
+}
+
+// Serialise marker writes: two quick presses would otherwise read-modify-write
+// videoSession concurrently and drop one marker. The build callback receives the
+// live session + elapsed seconds and returns the marker to append (or null).
+let markerWrite = Promise.resolve()
+function appendVideoMarker(build) {
+  markerWrite = markerWrite
+    .catch(() => {}) // one failed append must not poison the chain
+    .then(async () => {
+      const { videoSession, recording } = await chrome.storage.local.get(['videoSession', 'recording'])
+      if (!videoSession || !recording) throw new Error('No video recording in progress')
+      const at = Math.max(0, (Date.now() - videoSession.startedAt) / 1000)
+      const marker = build(videoSession, at)
+      if (!marker) return null
+      videoSession.markers = [...(videoSession.markers || []), marker]
+      await chrome.storage.local.set({ videoSession })
+      return marker
+    })
+  return markerWrite
+}
+
+// "Capture screenshot" during a video session: grab a frame of the *recorded*
+// tab from the live stream (never scroll-and-stitch — that would be visible in
+// the recording), store it through the normal still pipeline, then remember
+// where in the timeline it belongs.
+async function videoSnapshot(label) {
+  const { videoSession, recording } = await chrome.storage.local.get(['videoSession', 'recording'])
+  if (!videoSession || !recording) throw new Error('No video recording in progress')
+  const at = Math.max(0, (Date.now() - videoSession.startedAt) / 1000)
+
+  const grab = await sendToOffscreen({ type: 'OFFSCREEN_GRAB_FRAME' })
+  if (!grab?.ok) throw new Error(grab?.error || 'Could not grab a frame')
+
+  const meta = {
+    id: crypto.randomUUID(),
+    label: (label || '').trim() || videoSession.tabTitle || 'Screenshot',
+    width: grab.width,
+    height: grab.height,
+    capturedAt: new Date().toISOString(),
+  }
+  await storeStep(meta, grab.dataUrl)
+  await appendVideoMarker(() => ({ kind: 'shot', at, id: meta.id, label: meta.label }))
+}
+
+// Stop (or retry a failed stop): freeze the clip plan, hand the upload to the
+// offscreen doc, and let VIDEO_INGEST_RESULT drive the database phase. The clip
+// plan (step ids + in-points) is persisted so a retry reuses the same ids —
+// uploads upsert and inserts ignore duplicates, making the whole path re-runnable.
+let ingestKickoffInFlight = false
+async function kickoffVideoIngest(isRetry) {
+  // Stop click and tab-close can land within the same worker life a few ms
+  // apart — before either has written the 'finishing' phase the other checks.
+  if (ingestKickoffInFlight && !isRetry) return
+  ingestKickoffInFlight = true
+  try {
+    await kickoffVideoIngestInner(isRetry)
+  } finally {
+    ingestKickoffInFlight = false
+  }
+}
+
+async function kickoffVideoIngestInner(isRetry) {
+  const { videoSession, videoIngest } = await chrome.storage.local.get(['videoSession', 'videoIngest'])
+  if (!videoSession) throw new Error('No video recording in progress')
+  const running = videoIngest && ['finishing', 'uploading', 'steps'].includes(videoIngest.phase)
+  if (running && !isRetry) return // stop already underway (e.g. Stop click + tab close)
+
+  await chrome.storage.local.set({ recording: false, videoIngest: { phase: 'finishing' } })
+  chrome.action.setBadgeText({ text: '' }).catch(() => {})
+
+  try {
+    if (!videoSession.clipPlan) {
+      const boundaries = videoSession.markers
+        .filter((m) => m.kind === 'clip')
+        .map((m) => m.at)
+        .sort((a, b) => a - b)
+      videoSession.clipPlan = [0, ...boundaries].map((inSec) => ({
+        stepId: crypto.randomUUID(),
+        in: inSec,
+      }))
+      await chrome.storage.local.set({ videoSession })
+    }
+
+    const auth = await getFreshAuth(videoSession.demoId)
+    const res = await sendToOffscreen({ type: 'OFFSCREEN_STOP', auth, clipPlan: videoSession.clipPlan })
+    if (!res?.ok) throw new Error(res?.error || 'The recorder is no longer available')
+  } catch (e) {
+    await setIngestError(e.message)
+    throw e
+  }
+}
+
+// Database phase, run when the offscreen doc reports the upload finished:
+// register the video as the demo's source asset, insert one clip step per lap
+// segment, and re-position this session's screenshots chronologically.
+let finalizeInFlight = false
+async function finalizeVideoIngest(result) {
+  if (finalizeInFlight) return // duplicate VIDEO_INGEST_RESULT (double-stop race)
+  finalizeInFlight = true
+  try {
+    await finalizeVideoIngestInner(result)
+  } finally {
+    finalizeInFlight = false
+  }
+}
+
+async function finalizeVideoIngestInner(result) {
+  const { videoSession } = await chrome.storage.local.get('videoSession')
+  if (!videoSession) return // already finalized
+  await chrome.storage.local.set({ videoIngest: { phase: 'steps' } })
+
+  const conn = await getConnection()
+  const base = conn.supabaseUrl.replace(/\/$/, '')
+  const demoId = videoSession.demoId
+  const duration = result.duration
+
+  // 1. Append the recording to demos.assets (skip if a retry already did).
+  const dr = await authedFetch(`${base}/rest/v1/demos?id=eq.${demoId}&select=assets`)
+  if (!dr.ok) throw new Error(`Could not load the demo (${dr.status})`)
+  const drows = await dr.json()
+  const assets = Array.isArray(drows?.[0]?.assets) ? drows[0].assets : []
+  if (!assets.some((a) => a?.id === result.assetId)) {
+    assets.push({
+      id: result.assetId,
+      url: result.url,
+      name: `Session recording — ${new Date().toLocaleDateString()}`,
+      duration,
+      width: result.width || undefined,
+      height: result.height || undefined,
+    })
+  }
+  const patch = await authedFetch(`${base}/rest/v1/demos?id=eq.${demoId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ assets, updated_at: new Date().toISOString() }),
+  })
+  if (!patch.ok) throw new Error(`Could not save the recording to the demo (${patch.status})`)
+
+  // 2. Lap segments → clip steps. Marker times are wall-clock; the encoded video
+  //    can come out marginally shorter, so clamp and drop empty tails.
+  const plan = videoSession.clipPlan || []
+  const segments = plan
+    .map((p, i) => ({
+      stepId: p.stepId,
+      in: Math.min(p.in, duration),
+      out: Math.min(i + 1 < plan.length ? plan[i + 1].in : duration, duration),
+    }))
+    .filter((s) => s.out - s.in >= MIN_CLIP_SECONDS / 2)
+
+  // 3. Chronological order across clips + screenshots: a clip "completes" at its
+  //    out-point, a screenshot at the moment it was grabbed.
+  const shots = videoSession.markers.filter((m) => m.kind === 'shot')
+  const ordered = [
+    ...segments.map((s) => ({ type: 'clip', key: s.out, seg: s })),
+    ...shots.map((m) => ({ type: 'shot', key: m.at, marker: m })),
+  ].sort((a, b) => a.key - b.key)
+
+  // New steps append after whatever the demo already had (same rule as storeStep).
+  const pr = await authedFetch(
+    `${base}/rest/v1/demo_steps?demo_id=eq.${demoId}&select=id,position&order=position.desc`,
+  )
+  const prows = pr.ok ? await pr.json() : []
+  const shotIds = new Set(shots.map((m) => m.id))
+  const maxExisting = (Array.isArray(prows) ? prows : [])
+    .filter((r) => !shotIds.has(r.id))
+    .reduce((mx, r) => Math.max(mx, Number(r.position) || 0), -1)
+  const basePos = maxExisting + 1
+
+  let clipNo = 0
+  const clipRows = []
+  const shotPositions = []
+  ordered.forEach((item, i) => {
+    if (item.type === 'clip') {
+      clipNo += 1
+      clipRows.push({
+        id: item.seg.stepId,
+        demo_id: demoId,
+        position: basePos + i,
+        image_url: result.posters?.[item.seg.stepId] || '',
+        image_width: result.width || null,
+        image_height: result.height || null,
+        title: `Clip ${clipNo}`,
+        hotspots: [],
+        media_kind: 'clip',
+        clip: { src: result.url, in: item.seg.in, out: item.seg.out, speed: 1 },
+      })
+    } else {
+      shotPositions.push({ id: item.marker.id, position: basePos + i })
+    }
+  })
+
+  if (clipRows.length) {
+    // ignore-duplicates makes a retry that already inserted these rows a no-op.
+    const ins = await authedFetch(`${base}/rest/v1/demo_steps?on_conflict=id`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal, resolution=ignore-duplicates',
+      },
+      body: JSON.stringify(clipRows),
+    })
+    if (!ins.ok) throw new Error(`Could not create the clip steps (${ins.status})`)
+  }
+  for (const sp of shotPositions) {
+    await authedFetch(`${base}/rest/v1/demo_steps?id=eq.${sp.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ position: sp.position }),
+    }).catch(() => {}) // a still keeping its append-position is not worth failing over
+  }
+
+  // 4. Done — the recorder is no longer needed; drop straight into the editor.
+  await chrome.offscreen.closeDocument().catch(() => {})
+  await chrome.storage.local.remove('videoSession')
+  await chrome.storage.local.set({
+    videoIngest: { phase: 'done', clips: clipRows.length, shots: shots.length },
+  })
+  const appUrl = (conn.appUrl || 'https://app.demostacker.com').replace(/\/$/, '')
+  chrome.tabs.create({ url: `${appUrl}/studio/edit/?id=${demoId}` })
+}
+
+async function setIngestError(message) {
+  await chrome.storage.local.set({ videoIngest: { phase: 'error', error: message } })
+}
+
+// Like authedFetch's token handling, but returns credentials for the offscreen
+// doc (which cannot reach chrome.storage). Refresh proactively when the token is
+// within 5 minutes of expiry — a long video upload must not straddle expiry.
+async function getFreshAuth(demoId) {
+  const conn = await getConnection()
+  if (!conn.accessToken || !conn.supabaseUrl) throw new Error('Not connected to DemoStacker')
+  let token = conn.accessToken
+  if (conn.refreshToken && conn.expiresAt && conn.expiresAt - Date.now() / 1000 < 300) {
+    try { token = await refreshAccessToken() } catch { /* stale token may still work */ }
+  }
+  const userId = conn.user?.id || userIdFromToken(token)
+  if (!userId) throw new Error('Could not resolve account — reconnect to DemoStacker')
+  return {
+    token,
+    supabaseUrl: conn.supabaseUrl.replace(/\/$/, ''),
+    anonKey: conn.anonKey || '',
+    userId,
+    demoId,
+  }
+}
+
+async function ensureOffscreenDocument() {
+  if (await chrome.offscreen.hasDocument()) return
+  await chrome.offscreen.createDocument({
+    url: 'offscreen/offscreen.html',
+    reasons: ['USER_MEDIA'],
+    justification: 'Record the current tab as video for a Video Mix demo session',
+  })
+}
+
+function sendToOffscreen(msg) {
+  return chrome.runtime
+    .sendMessage({ target: 'offscreen', ...msg })
+    .catch((e) => ({ ok: false, error: e?.message || 'Recorder not available' }))
+}
+
+// If the browser (not just this worker) restarted mid-recording, the offscreen
+// document — and the recording — are gone. Surface that instead of leaving the
+// panel stuck on a recording view for a session that no longer exists.
+;(async () => {
+  try {
+    const { videoSession } = await chrome.storage.local.get('videoSession')
+    if (videoSession && !(await chrome.offscreen.hasDocument())) {
+      await chrome.storage.local.remove('videoSession')
+      await chrome.storage.local.set({
+        recording: false,
+        videoIngest: { phase: 'error', error: 'The recording was interrupted before it could be saved.' },
+      })
+      chrome.action.setBadgeText({ text: '' }).catch(() => {})
+    }
+  } catch { /* offscreen API unavailable — nothing to reconcile */ }
+})()
 
 // Auth handshake — the DemoStacker /extension-auth page calls
 // chrome.runtime.sendMessage(extensionId, { type: 'AUTH_TOKEN', ... }).
