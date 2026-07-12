@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, useRef, useState, useCallback } from 'react'
+import { Suspense, useEffect, useMemo, useState, useCallback } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
@@ -11,6 +11,7 @@ import EditorCaptureOverlay from '@/components/studio/capture/EditorCaptureOverl
 import { uploadElementMedia } from '@/lib/studio/storage'
 import { detectTextRegions, regionsToHotspots } from '@/lib/studio/ocr'
 import { reflowSteps } from '@/lib/studio/sections'
+import { useDocHistory } from '@/lib/studio/use-doc-history'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard, StepElement, DemoType, LibraryAsset } from '@/lib/studio/types'
@@ -20,6 +21,8 @@ import StepCanvas from '@/components/studio/editor/StepCanvas'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
 import EditorTopBar, { type AddElementKind } from '@/components/studio/editor/EditorTopBar'
 import PropertiesPanel from '@/components/studio/editor/PropertiesPanel'
+import DemoSettingsDialog from '@/components/studio/editor/DemoSettingsDialog'
+import ShareDialog from '@/components/share/ShareDialog'
 import { PagePreview, PageSettings } from '@/components/studio/editor/PageEditor'
 import LibraryImagePicker from '@/components/studio/editor/LibraryImagePicker'
 import DemoPublishBar from '@/components/studio/editor/DemoPublishBar'
@@ -57,54 +60,21 @@ function StandardEditor() {
   // Capture happens inside the editor now: "Capture Now" on the New Demo page
   // creates an empty demo and lands here with ?capture=1 to open the overlay.
   const [captureOpen, setCaptureOpen] = useState(() => params.get('capture') === '1')
+  // Top-bar gear dialog + sharing modal ("saved" = a dirty doc was saved on open).
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState<{ savedNote: boolean } | null>(null)
 
-  // Global undo: snapshot the document ({demo, steps}) before each change. All
-  // mutators update demo/steps immutably, so an effect can record the previous
-  // value whenever either reference changes.
-  const undoStack = useRef<{ demo: Demo; steps: DemoStep[] }[]>([])
-  const prevDoc = useRef<{ demo: Demo | null; steps: DemoStep[] }>({ demo: null, steps: [] })
-  const skipSnapshot = useRef(false)
-  const [canUndo, setCanUndo] = useState(false)
-
-  useEffect(() => {
-    if (skipSnapshot.current) {
-      skipSnapshot.current = false
-      prevDoc.current = { demo, steps }
-      return
-    }
-    // Record the pre-change doc, skipping the initial null→loaded transition.
-    if (prevDoc.current.demo && (prevDoc.current.demo !== demo || prevDoc.current.steps !== steps)) {
-      undoStack.current.push(prevDoc.current as { demo: Demo; steps: DemoStep[] })
-      if (undoStack.current.length > 50) undoStack.current.shift()
-      setCanUndo(true)
-    }
-    prevDoc.current = { demo, steps }
-  }, [demo, steps])
-
-  const undo = useCallback(() => {
-    const prev = undoStack.current.pop()
-    if (!prev) return
-    skipSnapshot.current = true
-    setDemo(prev.demo)
-    setSteps(prev.steps)
+  // Global undo/redo over the whole document ({demo, steps}). All mutators
+  // update demo/steps immutably, so the hook can snapshot on reference changes.
+  const doc = useMemo(() => (demo ? { demo, steps } : null), [demo, steps])
+  const applyDoc = useCallback((d: { demo: Demo; steps: DemoStep[] }) => {
+    setDemo(d.demo)
+    setSteps(d.steps)
     setDirty(true)
-    setActiveIndex((i) => Math.min(i, Math.max(0, prev.steps.length - 1)))
+    setActiveIndex((i) => Math.min(i, Math.max(0, d.steps.length - 1)))
     setSelectedElementId(null)
-    setCanUndo(undoStack.current.length > 0)
   }, [])
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || e.shiftKey) return
-      const el = e.target as HTMLElement | null
-      const tag = el?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || el?.isContentEditable) return // keep native text undo
-      e.preventDefault()
-      undo()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [undo])
+  const { undo, redo, canUndo, canRedo, skipNext } = useDocHistory(doc, applyDoc)
 
   useEffect(() => {
     if (!supabase || !id) {
@@ -374,13 +344,13 @@ function StandardEditor() {
       const combined = [...steps, ...newSteps]
       const ordered = reflowSteps(combined, demo.sections)
       await replaceSteps(supabase, demo.id, ordered)
-      skipSnapshot.current = true
+      skipNext() // persisted captures aren't undoable
       setSteps(ordered)
       setActiveIndex(firstNew)
       setCaptureOpen(false)
       clearCaptureFlag()
     },
-    [demo, steps, clearCaptureFlag],
+    [demo, steps, clearCaptureFlag, skipNext],
   )
 
   // Back from the capture overlay: a still-empty demo is an abandoned draft, so
@@ -412,20 +382,21 @@ function StandardEditor() {
         autoplay: demo.autoplay ?? true,
       })
       await replaceSteps(supabase, demo.id, ordered)
-      skipSnapshot.current = true // the save reflow isn't a user edit
+      skipNext() // the save reflow isn't a user edit
       setSteps(ordered)
       setDirty(false)
     } finally {
       setSaving(false)
     }
-  }, [demo, steps])
+  }, [demo, steps, skipNext])
 
-  // Top-bar Publish: flip to published and persist in one go.
-  const publish = useCallback(async () => {
-    if (!demo) return
-    if (demo.status !== 'published') patchMeta({ status: 'published' })
-    await save()
-  }, [demo, patchMeta, save])
+  // Top-bar Share: persist any pending edits first (the recipient should see
+  // what the author sees), then open the sharing modal.
+  const openShare = useCallback(async () => {
+    const didSave = dirty
+    if (dirty) await save()
+    setShareOpen({ savedNote: didSave })
+  }, [dirty, save])
 
   if (loading) {
     return <div className="p-8 text-sm" style={{ color: 'var(--text-muted)' }}>{t('common.loading')}</div>
@@ -465,8 +436,11 @@ function StandardEditor() {
     <div className="relative flex flex-col h-full" style={{ color: 'var(--text)' }}>
       <EditorTopBar
         title={demo.title}
+        onTitleChange={(v) => patchMeta({ title: v })}
+        badgeLabel={t('studio.ndStandard')}
         tool={tool}
         onBack={() => router.push('/studio/demos')}
+        onOpenSettings={() => setSettingsOpen(true)}
         onAddElement={addElement}
         zoomEnabled={!!activeStep?.zoom?.enabled}
         zoomAvailable={!pageMode && !!activeStep}
@@ -475,13 +449,15 @@ function StandardEditor() {
         onToggleGuides={() => setGuides((g) => !g)}
         onUndo={undo}
         canUndo={canUndo}
+        onRedo={redo}
+        canRedo={canRedo}
         toolbarOpen={toolbarOpen}
         onToggleToolbar={() => setToolbarOpen((o) => !o)}
         onPreview={() => setPreview(true)}
-        published={demo.status === 'published'}
+        onShare={openShare}
         saving={saving}
         dirty={dirty}
-        onPublish={publish}
+        onSave={save}
       />
 
       <div className="flex flex-1 min-h-0">
@@ -601,13 +577,12 @@ function StandardEditor() {
                 selectedElementId={selectedElementId}
                 onChangeStep={updateStep}
                 onSelectElement={setSelectedElementId}
-                onPatchMeta={patchMeta}
                 onUploadMedia={uploadMedia}
               />
             )}
           </div>
           <div className="p-4" style={{ borderTop: '1px solid var(--border)' }}>
-            <DemoPublishBar demo={demo} saving={saving} dirty={dirty} onChange={patchMeta} onSave={save} />
+            <DemoPublishBar demo={demo} saving={saving} dirty={dirty} onChange={patchMeta} />
           </div>
         </div>
       </div>
@@ -624,6 +599,19 @@ function StandardEditor() {
 
       {libraryOpen && user && (
         <LibraryImagePicker user={user} onPick={addStepFromLibrary} onClose={() => setLibraryOpen(false)} />
+      )}
+
+      <DemoSettingsDialog demo={demo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onPatchMeta={patchMeta} />
+
+      {shareOpen && user && (
+        <ShareDialog
+          target={{ kind: 'demo', demoId: demo.id, title: demo.title }}
+          user={user}
+          savedNote={shareOpen.savedNote}
+          initialTab={demo.status === 'published' ? 'external' : 'colleagues'}
+          allowExternal={demo.status === 'published'}
+          onClose={() => setShareOpen(null)}
+        />
       )}
     </div>
   )

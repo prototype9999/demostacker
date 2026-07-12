@@ -37,8 +37,9 @@ export interface VideoMixTimelineProps {
   onSeek: (clipT: number) => void
   onSelectElement: (id: string | null) => void
   onPatchElement: (id: string, patch: Partial<StepElement>) => void
-  /** Called once when a trim-handle drag starts (push an undo snapshot). */
-  onTrimStart: () => void
+  /** Optional: called once when a trim-handle drag starts. (History snapshots
+   *  are handled by the editor's doc-history coalescer, not this callback.) */
+  onTrimStart?: () => void
   /** Live-applied trim during a handle drag; `side` lets the editor scrub-preview
    *  the moving edge. */
   onTrim: (next: DemoStep, side: 'in' | 'out') => void
@@ -172,7 +173,7 @@ export default function VideoMixTimeline({
     const snap = step // trim is always derived from the drag-start snapshot
     const snapIn = snap.clip?.in ?? 0
     const snapOut = snap.clip?.out ?? 30
-    onTrimStart()
+    onTrimStart?.()
     startPointerDrag(e, {
       onMove: (ev) => {
         const tSec = toSec(ev.clientX)

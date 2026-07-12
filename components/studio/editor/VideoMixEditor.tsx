@@ -10,6 +10,7 @@ import { deleteDemo, getDemo, listDemos, replaceSteps, updateDemo, errorMessage 
 import { framesToSteps, uploadElementMedia, uploadScreenshot } from '@/lib/studio/storage'
 import { autoSampleFrames, extractFrameAt } from '@/lib/studio/frame-extraction'
 import { SPEEDS, clipLen, fmt, parse, trimClipIn, trimClipOut } from '@/lib/studio/clip-ops'
+import { useDocHistory } from '@/lib/studio/use-doc-history'
 import type { Demo, DemoStep, DemoAsset, DemoListItem, MediaKind, StepElement, IntroCard, ExitCard } from '@/lib/studio/types'
 import { defaultZoomRegion, elementVisibleAt } from '@/lib/studio/types'
 import VideoMixTimeline from '@/components/studio/editor/VideoMixTimeline'
@@ -17,6 +18,9 @@ import DemoPlayer from '@/components/studio/player/DemoPlayer'
 import DemoPublishBar from '@/components/studio/editor/DemoPublishBar'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
+import EditorTopBar from '@/components/studio/editor/EditorTopBar'
+import DemoSettingsDialog from '@/components/studio/editor/DemoSettingsDialog'
+import ShareDialog from '@/components/share/ShareDialog'
 import EditorCaptureOverlay from '@/components/studio/capture/EditorCaptureOverlay'
 import PropertiesPanel from '@/components/studio/editor/PropertiesPanel'
 import { PagePreview, PageSettings } from '@/components/studio/editor/PageEditor'
@@ -68,7 +72,11 @@ export default function VideoMixEditor() {
   // surface Standard demos use, so Video Mix steps carry the same elements.
   const [tool, setTool] = useState<EditorTool>('select')
   const [toolbarOpen, setToolbarOpen] = useState(true)
+  const [guides, setGuides] = useState(false)
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null)
+  // Top-bar gear dialog + sharing modal ("saved" = a dirty doc was saved on open).
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState<{ savedNote: boolean } | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
@@ -89,36 +97,18 @@ export default function VideoMixEditor() {
   // source-context rendering when the asset was stored without one.
   const [stepVideoDur, setStepVideoDur] = useState(0)
 
-  // Steps-only undo for destructive timeline edits (trim / split / cut / delete).
-  // Explicitly pushed before each operation — a snapshot-on-every-change effect
-  // (the Standard editor's approach) would flood the stack during live trim drags.
-  const stepsRef = useRef<DemoStep[]>([])
-  useEffect(() => { stepsRef.current = steps }, [steps])
-  const undoStack = useRef<DemoStep[][]>([])
-  const pushUndo = useCallback(() => {
-    undoStack.current.push(stepsRef.current)
-    if (undoStack.current.length > 30) undoStack.current.shift()
-  }, [])
-  const undo = useCallback(() => {
-    const prev = undoStack.current.pop()
-    if (!prev) return
-    setSteps(prev)
+  // Whole-document undo/redo ({demo, steps}), shared with the Standard editor.
+  // The hook's time-window coalescer keeps live trim drags (a steps update per
+  // pointermove) down to a single history entry.
+  const doc = useMemo(() => (demo ? { demo, steps } : null), [demo, steps])
+  const applyDoc = useCallback((d: { demo: Demo; steps: DemoStep[] }) => {
+    setDemo(d.demo)
+    setSteps(d.steps)
     setDirty(true)
-    setActiveIndex((i) => Math.min(i, Math.max(0, prev.length - 1)))
+    setActiveIndex((i) => Math.min(i, Math.max(0, d.steps.length - 1)))
     setSelectedElementId(null)
   }, [])
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || e.shiftKey) return
-      const el = e.target as HTMLElement | null
-      const tag = el?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || el?.isContentEditable) return // keep native text undo
-      e.preventDefault()
-      undo()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [undo])
+  const { undo, redo, canUndo, canRedo, skipNext } = useDocHistory(doc, applyDoc)
 
   useEffect(() => {
     if (!supabase || !id) {
@@ -374,7 +364,6 @@ export default function VideoMixEditor() {
   const applyClipEdit = useCallback(
     (replacement: DemoStep[], selectOffset: number) => {
       if (replacement.length === 0) return
-      pushUndo()
       const prevIds = new Set(steps.map((s) => s.id))
       const next = [...steps.slice(0, activeIndex), ...replacement, ...steps.slice(activeIndex + 1)]
       const newIndex = Math.min(activeIndex + selectOffset, next.length - 1)
@@ -394,18 +383,17 @@ export default function VideoMixEditor() {
         extractFrameAt(s.clip.src, s.clip.in ?? 0)
           .then((frame) => uploadScreenshot(supabase!, user, demo.id, stepId, frame.blob))
           .then((url) => {
+            skipNext() // background poster upload isn't a user edit
             setSteps((prev) => prev.map((p) => (p.id === stepId ? { ...p, image_url: url } : p)))
             setDirty(true)
           })
           .catch(() => { /* keep the inherited poster */ })
       }
     },
-    [steps, activeIndex, pushUndo, user, demo],
+    [steps, activeIndex, user, demo, skipNext],
   )
 
-  // Timeline speed + delete get an undo snapshot (they're one-shot destructive
-  // actions, unlike the incremental right-panel controls).
-  const setClipSpeed = useCallback((sp: number) => { pushUndo(); patchClip({ speed: sp }) }, [pushUndo, patchClip])
+  const setClipSpeed = useCallback((sp: number) => { patchClip({ speed: sp }) }, [patchClip])
 
   // Playback keyboard shortcuts (clip steps): Space/K play-pause, ←/→ scrub ∓1s,
   // M mute. Disabled while previewing, on a page, or when typing in a field.
@@ -487,11 +475,10 @@ export default function VideoMixEditor() {
     setDirty(true)
   }, [])
 
-  // Timeline trash button: delete the active step, undoably.
+  // Timeline trash button: delete the active step.
   const deleteActiveStep = useCallback(() => {
-    pushUndo()
     deleteStep(activeIndex)
-  }, [pushUndo, deleteStep, activeIndex])
+  }, [deleteStep, activeIndex])
 
   const duplicateStep = useCallback((i: number) => {
     setSteps((prev) => {
@@ -532,9 +519,10 @@ export default function VideoMixEditor() {
     async (next: DemoStep[]) => {
       if (!supabase || !demo) return
       await replaceSteps(supabase, demo.id, next)
+      skipNext() // persisted captures aren't undoable (matches the Standard editor)
       setSteps(next)
     },
-    [demo],
+    [demo, skipNext],
   )
 
   const save = useCallback(async () => {
@@ -561,6 +549,14 @@ export default function VideoMixEditor() {
       setSaving(false)
     }
   }, [demo, steps])
+
+  // Top-bar Share: persist any pending edits first (the recipient should see
+  // what the author sees), then open the sharing modal.
+  const openShare = useCallback(async () => {
+    const didSave = dirty
+    if (dirty) await save()
+    setShareOpen({ savedNote: didSave })
+  }, [dirty, save])
 
   const clearCaptureFlag = useCallback(() => {
     if (id && params.get('capture')) router.replace(`/studio/edit?id=${id}`)
@@ -722,38 +718,32 @@ export default function VideoMixEditor() {
 
   return (
     <div className="cs-app relative flex flex-col h-full" style={{ color: 'var(--text)', background: 'var(--panel-2)' }}>
-      {/* Top bar */}
-      <header className="flex items-center gap-3 px-4 shrink-0" style={{ height: 56, background: 'var(--panel)', borderBottom: '1px solid var(--border)', zIndex: 30 }}>
-        <button onClick={() => router.push('/studio/demos')} className="flex items-center gap-1.5 text-sm font-bold" style={{ color: 'var(--text-muted)' }}>
-          <Chevron /> {t('studio.navDemos')}
-        </button>
-        <Sep />
-        <input
-          value={demo.title}
-          onChange={(e) => { setDemo({ ...demo, title: e.target.value }); setDirty(true) }}
-          className="font-bold text-sm bg-transparent outline-none"
-          style={{ width: 230, padding: '7px 8px', borderRadius: 8, color: 'var(--text)' }}
-        />
-        <TypeBadge label={t('studio.ndVideo')} />
-        <SavedDot saving={saving} dirty={dirty} />
-        <div className="flex-1" />
-        <SoonTool label={t('studio.aiVoice')} />
-        <SoonTool label={t('studio.videoAvatar')} />
-        <Sep />
-        <button
-          onClick={() => setToolbarOpen((o) => !o)}
-          title={t('studio.toolbarToggle')}
-          className="btn btn-ghost btn-sm"
-          style={toolbarOpen ? { background: 'var(--primary-soft)', color: 'var(--primary-ink)' } : undefined}
-          aria-pressed={toolbarOpen}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>
-        </button>
-        <button onClick={() => setPreview(true)} className="btn btn-ghost btn-sm">{t('studio.preview')}</button>
-        <button onClick={save} disabled={saving || !dirty} className="btn btn-primary btn-sm">
-          {saving ? t('studio.saving') : dirty ? t('studio.save') : t('studio.saved')}
-        </button>
-      </header>
+      {/* Top bar (shared with the Standard editor) */}
+      <EditorTopBar
+        title={demo.title}
+        onTitleChange={(v) => patchMeta({ title: v })}
+        badgeLabel={t('studio.ndVideo')}
+        tool={tool}
+        onBack={() => router.push('/studio/demos')}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onAddElement={(k) => pickTool(k)}
+        zoomEnabled={!!activeStep?.zoom?.enabled}
+        zoomAvailable={!pageMode && !showSource && !!activeStep}
+        onToggleZoom={toggleZoom}
+        guides={guides}
+        onToggleGuides={() => setGuides((g) => !g)}
+        onUndo={undo}
+        canUndo={canUndo}
+        onRedo={redo}
+        canRedo={canRedo}
+        toolbarOpen={toolbarOpen}
+        onToggleToolbar={() => setToolbarOpen((o) => !o)}
+        onPreview={() => setPreview(true)}
+        onShare={openShare}
+        saving={saving}
+        dirty={dirty}
+        onSave={save}
+      />
 
       <div className="flex flex-1 min-h-0">
         {/* Sources + Steps rail */}
@@ -1017,6 +1007,18 @@ export default function VideoMixEditor() {
                 />
               </div>
             )}
+
+            {/* Layout guides (thirds + center), same overlay as the Standard editor. */}
+            {guides && !showSource && activeStep && (
+              <div className="absolute inset-0 pointer-events-none z-20" aria-hidden>
+                <div className="absolute top-0 bottom-0 left-1/2 w-px" style={{ background: 'var(--primary-border)' }} />
+                <div className="absolute left-0 right-0 top-1/2 h-px" style={{ background: 'var(--primary-border)' }} />
+                <div className="absolute top-0 bottom-0 left-1/3 w-px" style={{ background: 'var(--border)' }} />
+                <div className="absolute top-0 bottom-0 left-2/3 w-px" style={{ background: 'var(--border)' }} />
+                <div className="absolute left-0 right-0 top-1/3 h-px" style={{ background: 'var(--border)' }} />
+                <div className="absolute left-0 right-0 top-2/3 h-px" style={{ background: 'var(--border)' }} />
+              </div>
+            )}
           </main>
 
           {/* Timeline dock */}
@@ -1031,7 +1033,6 @@ export default function VideoMixEditor() {
               onSeek={seekToClipT}
               onSelectElement={setSelectedElementId}
               onPatchElement={patchElement}
-              onTrimStart={pushUndo}
               onTrim={handleTrim}
               onApplyEdit={applyClipEdit}
               onDeleteStep={deleteActiveStep}
@@ -1142,7 +1143,6 @@ export default function VideoMixEditor() {
                 selectedElementId={selectedElementId}
                 onChangeStep={replaceActiveStep}
                 onSelectElement={setSelectedElementId}
-                onPatchMeta={patchMeta}
                 onUploadMedia={uploadMedia}
               />
             </>
@@ -1173,6 +1173,19 @@ export default function VideoMixEditor() {
           user={user}
           onPick={(a) => { addFromLibrary(a); setLibraryOpen(false) }}
           onClose={() => setLibraryOpen(false)}
+        />
+      )}
+
+      <DemoSettingsDialog demo={demo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onPatchMeta={patchMeta} />
+
+      {shareOpen && user && (
+        <ShareDialog
+          target={{ kind: 'demo', demoId: demo.id, title: demo.title }}
+          user={user}
+          savedNote={shareOpen.savedNote}
+          initialTab={demo.status === 'published' ? 'external' : 'colleagues'}
+          allowExternal={demo.status === 'published'}
+          onClose={() => setShareOpen(null)}
         />
       )}
     </div>
@@ -1228,33 +1241,11 @@ function RailCtrlBtn({ onClick, title, danger, children }: { onClick: (e: React.
 }
 function PlayIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg> }
 function PauseIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg> }
-function Sep() { return <span style={{ width: 1, height: 24, background: 'var(--border)' }} /> }
-function Chevron() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg> }
 function SecLabel({ children }: { children: ReactNode }) {
   return <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-dim)' }}>{children}</span>
 }
 function FieldLabel({ children }: { children: ReactNode }) {
   return <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 8 }}>{children}</div>
-}
-function TypeBadge({ label }: { label: string }) {
-  return <span className="inline-flex items-center gap-1.5" style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.03em', textTransform: 'uppercase', padding: '3px 9px', borderRadius: 7, color: 'var(--primary-ink)', background: 'var(--primary-soft)' }}>{label}</span>
-}
-function SavedDot({ saving, dirty }: { saving: boolean; dirty: boolean }) {
-  const { t } = useTranslation()
-  return (
-    <span className="inline-flex items-center gap-1.5" style={{ fontSize: 12, color: 'var(--text-dim)', fontWeight: 600 }}>
-      <span style={{ width: 7, height: 7, borderRadius: 999, background: dirty ? 'var(--text-dim)' : 'var(--green)' }} />
-      {saving ? t('studio.saving') : dirty ? t('studio.draft') : t('studio.saved')}
-    </span>
-  )
-}
-function SoonTool({ label }: { label: string }) {
-  const { t } = useTranslation()
-  return (
-    <button disabled className="btn btn-ghost btn-sm opacity-60" title={t('studio.proSoon')}>
-      {label}<span style={{ fontSize: 9, fontWeight: 800, textTransform: 'uppercase', marginLeft: 4, color: 'var(--text-dim)' }}>{t('studio.soon')}</span>
-    </button>
-  )
 }
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
