@@ -107,10 +107,10 @@ export default function EditorTopBar({
 
       <Divider />
       <HistoryButton onClick={onUndo} enabled={canUndo} label={t('studio.undo')} title={`${t('studio.undo')} (⌘Z)`}>
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 1 2.6 6.36" /><path d="M3 12l1.1 4.7 4.6-1.6" /></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
       </HistoryButton>
       <HistoryButton onClick={onRedo} enabled={canRedo} label={t('studio.redo')} title={`${t('studio.redo')} (⌘⇧Z)`}>
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 0-2.6 6.36" /><path d="M21 12l-1.1 4.7-4.6-1.6" /></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></svg>
       </HistoryButton>
 
       <div className="flex-1" />
@@ -222,7 +222,9 @@ function Divider() {
   return <span className="w-px h-6" style={{ background: 'var(--border)' }} />
 }
 
-// Undo / Redo pair — icon-only (label in the tooltip), bordered when actionable.
+// Undo / Redo pair — icon-only, styled like the Content Hub editor's `.icsm`
+// buttons (always-bordered 32px squares, greyed via opacity when disabled).
+// Inline tokens because `.icsm` is scoped to `.hub-app` and this bar isn't.
 function HistoryButton({
   onClick, enabled, label, title, children,
 }: {
@@ -238,14 +240,15 @@ function HistoryButton({
       disabled={!enabled}
       title={title}
       aria-label={label}
-      className="grid place-items-center w-9 h-9 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+      className="grid place-items-center w-8 h-8 transition-colors disabled:opacity-40 disabled:cursor-default shrink-0"
       style={{
-        color: enabled ? 'var(--text)' : 'var(--text-muted)',
-        border: `1px solid ${enabled ? 'var(--border)' : 'transparent'}`,
-        background: 'transparent',
+        color: 'var(--text-muted)',
+        border: '1px solid var(--border)',
+        borderRadius: 'var(--r-sm)',
+        background: 'var(--panel)',
       }}
       onMouseEnter={(e) => { if (enabled) e.currentTarget.style.background = 'var(--surface)' }}
-      onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--panel)' }}
     >
       {children}
     </button>
