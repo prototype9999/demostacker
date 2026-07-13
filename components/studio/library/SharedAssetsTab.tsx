@@ -12,6 +12,7 @@ import {
   createFolder,
   deleteFolder,
   getOrgLibraryStats,
+  isDuplicateOrgItem,
   listOrgFolders,
   listOrgLibraryItems,
   rateItem,
@@ -309,6 +310,7 @@ export default function SharedAssetsTab({
         note: sel.note,
         submitterName: fullName,
         submitterTitle: profileTitle,
+        replaceItemId: sel.replaceItemId,
       }
       try {
         if (submitModal?.mode === 'adminAdd') {
@@ -321,7 +323,15 @@ export default function SharedAssetsTab({
         setSubmitModal(null)
         await loadAll()
       } catch (err) {
-        flash(errorMessage(err))
+        // A duplicate means a row for this item already exists (e.g. a stale
+        // list after someone else's action, or a double submit) — say so
+        // instead of surfacing the raw unique-constraint error, and refresh.
+        if (isDuplicateOrgItem(err)) {
+          flash(t('orgLibrary.submit.duplicateToast'))
+          await loadAll()
+        } else {
+          flash(errorMessage(err))
+        }
       } finally {
         setModalBusy(false)
       }

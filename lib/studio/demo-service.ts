@@ -259,6 +259,36 @@ export async function deleteDemo(client: SupabaseClient, id: string): Promise<vo
 }
 
 /**
+ * Duplicate one of the caller's own demos in full — metadata and steps (with
+ * fresh ids). The copy is created as a draft with its own share token. Mirrors
+ * collab-service's copySharedDemo, which only carries title + steps.
+ */
+export async function duplicateDemo(
+  client: SupabaseClient,
+  user: User,
+  id: string,
+  copyLabel = 'copy',
+): Promise<Demo> {
+  const source = await getDemo(client, id)
+  if (!source) throw new Error('Demo not found')
+
+  const copy = await createDemo(client, user, `${source.title} (${copyLabel})`, source.demo_type)
+  await updateDemo(client, copy.id, {
+    description: source.description,
+    sections: source.sections,
+    intro: source.intro,
+    outro: source.outro,
+    tour: source.tour,
+    tags: source.tags,
+    autoplay: source.autoplay,
+    assets: source.assets,
+  })
+  const steps = source.steps.map((s) => ({ ...s, id: crypto.randomUUID() }))
+  if (steps.length > 0) await replaceSteps(client, copy.id, steps)
+  return copy
+}
+
+/**
  * Replace the full ordered step list for a demo. Steps are re-numbered by array
  * order. Simpler and more predictable than diffing for the MVP editor.
  */

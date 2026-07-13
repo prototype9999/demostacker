@@ -25,6 +25,8 @@ export interface SubmitSelection {
   folderId: string | null
   note: string
   certifyNow: boolean
+  /** The picked item's old REJECTED row — cleared so resubmission can insert. */
+  replaceItemId?: string
 }
 
 /** Org-library row lookup key per source item. */
@@ -289,13 +291,20 @@ export default function SubmitCertificationModal({
                 folderId: folderId && folderId !== 'none' ? folderId : null,
                 note,
                 certifyNow: mode === 'adminAdd' && certifyNow,
+                replaceItemId: rejectedRow?.id,
               })
             }
             disabled={!canConfirm}
             className="px-3.5 py-2 rounded-lg text-[13px] font-bold text-white disabled:opacity-50"
             style={{ background: '#FA7A05' }}
           >
-            {busy ? '…' : mode === 'submit' ? t('orgLibrary.submit.submitCta') : t('orgLibrary.submit.addCta')}
+            {busy
+              ? '…'
+              : mode !== 'submit'
+                ? t('orgLibrary.submit.addCta')
+                : rejectedRow
+                  ? t('orgLibrary.submit.resubmitCta')
+                  : t('orgLibrary.submit.submitCta')}
           </button>
         </div>
       </div>
