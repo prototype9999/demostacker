@@ -29,6 +29,8 @@ export default function AdminPage() {
   const [newCode, setNewCode] = useState('')
   const [newSeats, setNewSeats] = useState('0')
   const [newCalc, setNewCalc] = useState(true)
+  // Org library ships flagged-off by default while it rolls out.
+  const [newOrgLib, setNewOrgLib] = useState(false)
 
   const refresh = useCallback(async () => {
     if (!supabase) { setLoading(false); return }
@@ -59,9 +61,9 @@ export default function AdminPage() {
         name: newName.trim(),
         join_code: newCode.trim().toUpperCase(),
         seat_limit: Math.max(0, parseInt(newSeats, 10) || 0),
-        features: { calculator: newCalc },
+        features: { calculator: newCalc, orgLibrary: newOrgLib },
       })
-      setNewName(''); setNewCode(''); setNewSeats('0'); setNewCalc(true)
+      setNewName(''); setNewCode(''); setNewSeats('0'); setNewCalc(true); setNewOrgLib(false)
       flash(t('orgAdmin.created'))
       refresh()
     } catch (err) {
@@ -165,6 +167,10 @@ export default function AdminPage() {
             <input type="checkbox" checked={newCalc} onChange={(e) => setNewCalc(e.target.checked)} />
             {t('orgAdmin.featureCalculator')}
           </label>
+          <label style={checkboxLabel}>
+            <input type="checkbox" checked={newOrgLib} onChange={(e) => setNewOrgLib(e.target.checked)} />
+            {t('orgAdmin.featureOrgLibrary')}
+          </label>
           <button style={primaryBtn} type="button" onClick={handleCreate}>{t('orgAdmin.create')}</button>
         </div>
       </section>
@@ -192,6 +198,11 @@ export default function AdminPage() {
                 <input type="checkbox" checked={!!org.features.calculator}
                   onChange={(e) => patchOrg(org.id, { features: { ...org.features, calculator: e.target.checked } })} />
                 {t('orgAdmin.featureCalculator')}
+              </label>
+              <label style={checkboxLabel}>
+                <input type="checkbox" checked={!!org.features.orgLibrary}
+                  onChange={(e) => patchOrg(org.id, { features: { ...org.features, orgLibrary: e.target.checked } })} />
+                {t('orgAdmin.featureOrgLibrary')}
               </label>
               <button style={primaryBtn} type="button" onClick={() => handleSaveOrg(org)}>{t('orgAdmin.save')}</button>
               <button style={dangerBtn} type="button" onClick={() => handleDeleteOrg(org)}>{t('orgAdmin.delete')}</button>

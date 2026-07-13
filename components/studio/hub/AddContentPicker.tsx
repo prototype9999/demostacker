@@ -89,6 +89,7 @@ export default function AddContentPicker({
       url: asset.url,
       content_type: asset.kind,
       source: 'library',
+      library_asset_id: asset.id,
       thumbnail_url: assetCoverUrl(asset) ?? undefined,
     })
   }

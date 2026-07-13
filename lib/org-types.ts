@@ -3,6 +3,8 @@
 /** Per-organization feature flags. Open-ended; `calculator` is the first one. */
 export interface OrgFeatures {
   calculator?: boolean
+  /** Org library: admin-curated folders + certified content on the Shared assets tab. */
+  orgLibrary?: boolean
   [key: string]: boolean | undefined
 }
 
