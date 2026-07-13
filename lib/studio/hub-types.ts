@@ -20,6 +20,10 @@ export interface HubItem extends Video {
   source?: 'demo' | 'library' | 'external' | 'upload'
   /** Set when source === 'demo' — the Studio demo embedded via its share URL. */
   demo_id?: string
+  /** Set when source === 'library' — the library_assets row the item was added
+   *  from. Stamped by the pickers so org-library reuse stats can identify
+   *  assets without URL matching (legacy items are matched by URL). */
+  library_asset_id?: string
   /** Display label like "3:12" or "8 pages" (from the picker; cosmetic). */
   meta?: string
   /** Optional thumbnail/cover for collection cards & player rails. */
