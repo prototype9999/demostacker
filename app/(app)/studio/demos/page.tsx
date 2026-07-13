@@ -9,7 +9,7 @@ import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { listDemos, deleteDemo, errorMessage, getAssetUsageMap, type AssetUsageRef } from '@/lib/studio/demo-service'
 import { listAssets, createAsset, updateAssetDetails, deleteAsset, ensureAssetCover } from '@/lib/studio/asset-service'
-import { type DemoListItem, type LibraryAsset, type AssetKind, assetCoverUrl } from '@/lib/studio/types'
+import { type DemoListItem, type LibraryAsset, type AssetKind, type DemoType, type DemoStatus, assetCoverUrl } from '@/lib/studio/types'
 import ShareDialog, { type ShareDialogTarget } from '@/components/share/ShareDialog'
 import { type CollabShare, copySharedDemo, copySharedAsset, listSharedWithMe } from '@/lib/studio/collab-service'
 import ItemOverlay from '@/components/studio/hub/ItemOverlay'
@@ -18,7 +18,9 @@ import Modal from '@/components/ui/Modal'
 
 type LibTab = 'demos' | 'assets' | 'shared'
 type AssetFilter = AssetKind | 'all'
-type AssetSort = 'recent' | 'name'
+type SortKey = 'recent' | 'name'
+type DemoTypeFilter = DemoType | 'all'
+type DemoStatusFilter = DemoStatus | 'all'
 
 // Per-kind accent + badge label key, mirroring the design's cv-video/image/slide/pdf.
 const KIND_COLOR: Record<AssetKind, string> = {
@@ -32,6 +34,21 @@ const KIND_LABEL: Record<AssetKind, string> = {
   image: 'library.kindImage',
   slides: 'library.kindSlides',
   pdf: 'library.kindPdf',
+}
+
+// Same idea for demo capture types — accent + label for the My Demos filter
+// chips and the per-card type badge.
+const DEMO_TYPE_COLOR: Record<DemoType, string> = {
+  standard: 'var(--primary-ink)',
+  video: 'var(--coral)',
+  replica: 'var(--teal)',
+  sandbox: 'var(--green)',
+}
+const DEMO_TYPE_LABEL: Record<DemoType, string> = {
+  standard: 'library.demoTypeStandard',
+  video: 'library.demoTypeVideo',
+  replica: 'library.demoTypeReplica',
+  sandbox: 'library.demoTypeSandbox',
 }
 
 const THUMB_PATTERN =
@@ -105,13 +122,18 @@ export default function MyLibraryPage() {
   // My demos
   const [demos, setDemos] = useState<DemoListItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [demoFilter, setDemoFilter] = useState<DemoTypeFilter>('all')
+  const [demoQuery, setDemoQuery] = useState('')
+  const [demoStatus, setDemoStatus] = useState<DemoStatusFilter>('all')
+  const [demoSort, setDemoSort] = useState<SortKey>('recent')
+  const [demoView, setDemoView] = useState<'grid' | 'list'>('grid')
 
   // My assets
   const [assets, setAssets] = useState<LibraryAsset[]>([])
   const [assetsLoading, setAssetsLoading] = useState(true)
   const [filter, setFilter] = useState<AssetFilter>('all')
   const [query, setQuery] = useState('')
-  const [sort, setSort] = useState<AssetSort>('recent')
+  const [sort, setSort] = useState<SortKey>('recent')
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [upload, setUpload] = useState<{ current: number; total: number } | null>(null)
   const [dragOver, setDragOver] = useState(false)
@@ -301,6 +323,39 @@ export default function MyLibraryPage() {
     { key: 'pdf', label: t('library.filterPdfs') },
   ]
 
+  // Counts per capture type for the My Demos filter chips.
+  const demoTypeCounts = useMemo(() => {
+    const c: Record<DemoTypeFilter, number> = { all: demos.length, standard: 0, video: 0, replica: 0, sandbox: 0 }
+    for (const d of demos) c[d.demo_type ?? 'standard']++
+    return c
+  }, [demos])
+
+  const visibleDemos = useMemo(() => {
+    const q = demoQuery.trim().toLowerCase()
+    const matches = (d: DemoListItem) =>
+      !q || d.title.toLowerCase().includes(q) || (d.description ?? '').toLowerCase().includes(q)
+    let list = demos.filter(
+      (d) =>
+        (demoFilter === 'all' || (d.demo_type ?? 'standard') === demoFilter) &&
+        (demoStatus === 'all' || d.status === demoStatus) &&
+        matches(d),
+    )
+    if (demoSort === 'name') list = [...list].sort((a, b) => a.title.localeCompare(b.title, i18n.language))
+    return list // 'recent' keeps the service's updated_at-desc order
+  }, [demos, demoFilter, demoStatus, demoQuery, demoSort, i18n.language])
+
+  // Clone Mode (`replica`) has no New Demo entry point, so its chip only
+  // appears while such demos exist (or while it's the active filter).
+  const DEMO_FILTERS: { key: DemoTypeFilter; label: string }[] = [
+    { key: 'all', label: t('library.filterAll') },
+    { key: 'standard', label: t('library.demoTypeStandard') },
+    { key: 'video', label: t('library.demoTypeVideo') },
+    { key: 'sandbox', label: t('library.demoTypeSandbox') },
+    ...(demoTypeCounts.replica > 0 || demoFilter === 'replica'
+      ? [{ key: 'replica' as const, label: t('library.demoTypeReplica') }]
+      : []),
+  ]
+
   return (
     <div className="cs-app p-6 max-w-6xl mx-auto" style={{ color: 'var(--text)' }}>
       {/* Header */}
@@ -382,88 +437,144 @@ export default function MyLibraryPage() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {demos.map((d) => {
-              const published = d.status === 'published'
-              return (
-                <div
-                  key={d.id}
-                  className="group rounded-xl overflow-hidden flex flex-col transition-all duration-150 hover:-translate-y-0.5"
-                  style={{ background: 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}
-                  onMouseEnter={(e) => { e.currentTarget.style.boxShadow = '0 12px 32px rgba(0,0,0,0.18)'; e.currentTarget.style.borderColor = 'rgba(250, 122, 5,0.5)' }}
-                  onMouseLeave={(e) => { e.currentTarget.style.boxShadow = 'var(--sh-sm)'; e.currentTarget.style.borderColor = 'var(--border)' }}
-                >
-                  <Link href={`/studio/edit?id=${d.id}`} className="relative block aspect-video overflow-hidden" style={{ background: 'var(--bg)' }}>
-                    {d.cover ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={d.cover} alt={d.title} loading="lazy" className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #FA7A05 0%, #14213D 100%)' }}>
-                        <span className="text-4xl font-bold text-white/90">{(d.title?.trim()?.[0] ?? '?').toUpperCase()}</span>
-                      </div>
-                    )}
-                    <span
-                      className="absolute top-2 right-2 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full backdrop-blur-sm"
-                      style={{ background: published ? 'rgba(34,197,94,0.9)' : 'rgba(0,0,0,0.55)', color: '#fff' }}
+          <>
+            {/* Toolbar */}
+            <div className="flex items-center gap-3 mb-4 flex-wrap">
+              <div className="inline-flex gap-1.5 flex-wrap">
+                {DEMO_FILTERS.map((f) => {
+                  const on = demoFilter === f.key
+                  return (
+                    <button
+                      key={f.key}
+                      onClick={() => setDemoFilter(f.key)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full"
+                      style={{
+                        color: on ? '#fff' : 'var(--text-muted)',
+                        background: on ? '#FA7A05' : 'var(--surface)',
+                        border: `1px solid ${on ? '#FA7A05' : 'var(--border)'}`,
+                        boxShadow: on ? 'var(--sh-primary)' : 'none',
+                      }}
                     >
-                      {d.status}
-                    </span>
-                  </Link>
+                      {f.label}
+                      <span className="text-[11px]" style={{ fontFamily: 'var(--font-mono)', opacity: 0.7 }}>{demoTypeCounts[f.key]}</span>
+                    </button>
+                  )
+                })}
+              </div>
 
-                  <div className="flex flex-col gap-1 p-4 flex-1">
-                    <h3 className="font-semibold leading-snug truncate">{d.title}</h3>
-                    {d.description ? (
-                      <p className="text-xs line-clamp-2" style={{ color: 'var(--text-muted)' }}>{d.description}</p>
-                    ) : (
-                      <span className="text-xs italic" style={{ color: 'var(--text-dim)' }}>{t('studio.noDescription')}</span>
-                    )}
-                    <div className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
-                      {t('studio.stepCount', { count: d.stepCount })} · {t('studio.updatedOn', { date: formatDate(d.updated_at) })}
-                    </div>
+              <div className="flex-1" />
 
-                    <div className="flex items-center gap-2 mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
-                      <Link href={`/studio/edit?id=${d.id}`} className="px-3 py-1.5 rounded-md text-xs font-semibold text-white" style={{ background: '#FA7A05' }}>
-                        {t('studio.edit')}
-                      </Link>
-                      {online && user && (
-                        <button
-                          onClick={() => setShareDialog({ target: { kind: 'demo', demoId: d.id, title: d.title }, initialTab: published ? 'external' : 'colleagues', allowExternal: published })}
-                          className="px-3 py-1.5 rounded-md text-xs font-medium"
-                          style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
-                        >
-                          {t('share.share')}
-                        </button>
-                      )}
-                      <button
-                        onClick={() => removeDemo(d.id)}
-                        className="ml-auto p-1.5 rounded-md opacity-60 hover:opacity-100 transition-opacity"
-                        style={{ color: '#dc2626' }}
-                        title={t('studio.delete')}
-                        aria-label={t('studio.delete')}
-                      >
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="3 6 5 6 21 6" />
-                          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
+              <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-dim)' }}>
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M21 21l-4.3-4.3" />
+                </svg>
+                <input
+                  value={demoQuery}
+                  onChange={(e) => setDemoQuery(e.target.value)}
+                  placeholder={t('library.demoSearchPlaceholder')}
+                  className="bg-transparent outline-none text-sm w-40"
+                  style={{ color: 'var(--text)' }}
+                />
+              </div>
 
-            {/* Ghost "new demo" tile */}
-            <button
-              onClick={() => router.push('/studio/record')}
-              className="rounded-xl flex flex-col items-center justify-center gap-2 min-h-[220px] transition-colors"
-              style={{ border: '1px dashed var(--border)', color: 'var(--text-muted)' }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#FA7A05'; e.currentTarget.style.color = '#FA7A05' }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-muted)' }}
-            >
-              <span className="text-3xl leading-none">+</span>
-              <span className="text-sm font-medium">{t('studio.newDemo')}</span>
-            </button>
-          </div>
+              <div className="inline-flex gap-0.5 p-1 rounded-full" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                {([
+                  { key: 'all', label: t('library.demoStatusAll') },
+                  { key: 'draft', label: t('library.demoStatusDraft') },
+                  { key: 'published', label: t('library.demoStatusPublished') },
+                ] as { key: DemoStatusFilter; label: string }[]).map((s) => {
+                  const on = demoStatus === s.key
+                  return (
+                    <button
+                      key={s.key}
+                      onClick={() => setDemoStatus(s.key)}
+                      className="px-3 py-1.5 rounded-full text-xs font-semibold"
+                      style={{ color: on ? '#fff' : 'var(--text-muted)', background: on ? '#FA7A05' : 'transparent', boxShadow: on ? 'var(--sh-primary)' : 'none' }}
+                    >
+                      {s.label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="inline-flex gap-0.5 p-1 rounded-full" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                {([
+                  { key: 'recent', label: t('library.sortRecent') },
+                  { key: 'name', label: t('library.sortName') },
+                ] as { key: SortKey; label: string }[]).map((s) => {
+                  const on = demoSort === s.key
+                  return (
+                    <button
+                      key={s.key}
+                      onClick={() => setDemoSort(s.key)}
+                      className="px-3 py-1.5 rounded-full text-xs font-semibold"
+                      style={{ color: on ? '#fff' : 'var(--text-muted)', background: on ? '#FA7A05' : 'transparent', boxShadow: on ? 'var(--sh-primary)' : 'none' }}
+                    >
+                      {s.label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="inline-flex gap-0.5 p-1 rounded-lg" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                <button
+                  onClick={() => setDemoView('grid')}
+                  aria-label={t('library.gridView')}
+                  title={t('library.gridView')}
+                  className="grid place-items-center w-7 h-7 rounded-md"
+                  style={{ color: demoView === 'grid' ? 'var(--primary-ink)' : 'var(--text-dim)', background: demoView === 'grid' ? 'var(--panel)' : 'transparent', boxShadow: demoView === 'grid' ? 'var(--sh-sm)' : 'none' }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+                </button>
+                <button
+                  onClick={() => setDemoView('list')}
+                  aria-label={t('library.listView')}
+                  title={t('library.listView')}
+                  className="grid place-items-center w-7 h-7 rounded-md"
+                  style={{ color: demoView === 'list' ? 'var(--primary-ink)' : 'var(--text-dim)', background: demoView === 'list' ? 'var(--panel)' : 'transparent', boxShadow: demoView === 'list' ? 'var(--sh-sm)' : 'none' }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
+                </button>
+              </div>
+            </div>
+
+            {visibleDemos.length === 0 ? (
+              <div className="rounded-xl p-10 text-center" style={{ border: '1px dashed var(--border)', color: 'var(--text-muted)' }}>
+                <p>{t('library.demoNoMatches')}</p>
+              </div>
+            ) : (
+              <div className={demoView === 'list' ? 'flex flex-col gap-2.5' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'}>
+                {visibleDemos.map((d) => (
+                  <DemoCard
+                    key={d.id}
+                    demo={d}
+                    list={demoView === 'list'}
+                    dateLabel={formatDate(d.updated_at)}
+                    t={t}
+                    onShare={online && user ? () => setShareDialog({ target: { kind: 'demo', demoId: d.id, title: d.title }, initialTab: d.status === 'published' ? 'external' : 'colleagues', allowExternal: d.status === 'published' }) : undefined}
+                    onDelete={() => removeDemo(d.id)}
+                  />
+                ))}
+
+                {/* Ghost "new demo" tile / row */}
+                <button
+                  onClick={() => router.push('/studio/record')}
+                  className={
+                    demoView === 'list'
+                      ? 'rounded-xl flex items-center justify-center gap-2 py-3 transition-colors'
+                      : 'rounded-xl flex flex-col items-center justify-center gap-2 min-h-[220px] transition-colors'
+                  }
+                  style={{ border: '1px dashed var(--border)', color: 'var(--text-muted)' }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#FA7A05'; e.currentTarget.style.color = '#FA7A05' }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-muted)' }}
+                >
+                  {demoView !== 'list' && <span className="text-3xl leading-none">+</span>}
+                  <span className="text-sm font-medium">{t('studio.newDemo')}</span>
+                </button>
+              </div>
+            )}
+          </>
         )
       )}
 
@@ -523,7 +634,7 @@ export default function MyLibraryPage() {
               {([
                 { key: 'recent', label: t('library.sortRecent') },
                 { key: 'name', label: t('library.sortName') },
-              ] as { key: AssetSort; label: string }[]).map((s) => {
+              ] as { key: SortKey; label: string }[]).map((s) => {
                 const on = sort === s.key
                 return (
                   <button
@@ -788,6 +899,174 @@ export default function MyLibraryPage() {
           {toast}
         </div>
       )}
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Demo card — grid tile or list row depending on `list`.
+// ─────────────────────────────────────────────────────────────────────────────
+function DemoCard({
+  demo: d, list, dateLabel, t, onShare, onDelete,
+}: {
+  demo: DemoListItem
+  list: boolean
+  dateLabel: string
+  t: (k: string, o?: Record<string, unknown>) => string
+  /** Absent while offline — hides the Share action. */
+  onShare?: () => void
+  onDelete: () => void
+}) {
+  const published = d.status === 'published'
+  const type = d.demo_type ?? 'standard'
+
+  const typeBadge = (
+    <span
+      className="inline-flex items-center flex-shrink-0 text-[10.5px] font-bold px-2 py-0.5 rounded-full"
+      style={
+        list
+          ? { background: 'var(--surface-hover)', color: DEMO_TYPE_COLOR[type], border: '1px solid var(--border)' }
+          : { background: 'var(--panel)', color: DEMO_TYPE_COLOR[type], boxShadow: 'var(--sh-sm)' }
+      }
+    >
+      {t(DEMO_TYPE_LABEL[type])}
+    </span>
+  )
+
+  const cover = d.cover ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={d.cover}
+      alt={d.title}
+      loading="lazy"
+      className={list ? 'absolute inset-0 w-full h-full object-cover' : 'w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]'}
+    />
+  ) : (
+    <div
+      className={list ? 'absolute inset-0 flex items-center justify-center' : 'w-full h-full flex items-center justify-center'}
+      style={{ background: 'linear-gradient(135deg, #FA7A05 0%, #14213D 100%)' }}
+    >
+      <span className={`${list ? 'text-2xl' : 'text-4xl'} font-bold text-white/90`}>{(d.title?.trim()?.[0] ?? '?').toUpperCase()}</span>
+    </div>
+  )
+
+  const trashIcon = (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    </svg>
+  )
+
+  if (list) {
+    return (
+      <div className="group flex items-stretch rounded-xl overflow-hidden" style={{ background: 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}>
+        <Link
+          href={`/studio/edit?id=${d.id}`}
+          className="relative flex-shrink-0 overflow-hidden"
+          style={{ width: 150, background: 'var(--bg)', borderRight: '1px solid var(--border)' }}
+        >
+          {cover}
+        </Link>
+        <div className="flex items-center gap-4 flex-1 px-4 py-3 min-w-0">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <h3 className="font-semibold text-sm leading-snug truncate">{d.title}</h3>
+              {typeBadge}
+            </div>
+            {d.description ? (
+              <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{d.description}</p>
+            ) : null}
+          </div>
+          <div className="hidden md:block text-[11px] flex-shrink-0" style={{ color: 'var(--text-muted)' }}>
+            {t('studio.stepCount', { count: d.stepCount })} · {t('studio.updatedOn', { date: dateLabel })}
+          </div>
+          <span
+            className="hidden sm:inline-flex flex-shrink-0 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full"
+            style={{ background: published ? 'rgba(34,197,94,0.9)' : 'rgba(0,0,0,0.55)', color: '#fff' }}
+          >
+            {t(published ? 'studio.published' : 'studio.draft')}
+          </span>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <Link href={`/studio/edit?id=${d.id}`} className="px-3 py-1.5 rounded-md text-xs font-semibold text-white" style={{ background: '#FA7A05' }}>
+              {t('studio.edit')}
+            </Link>
+            {onShare && (
+              <button
+                onClick={onShare}
+                className="px-3 py-1.5 rounded-md text-xs font-medium"
+                style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
+              >
+                {t('share.share')}
+              </button>
+            )}
+            <button
+              onClick={onDelete}
+              className="p-1.5 rounded-md opacity-60 hover:opacity-100 transition-opacity"
+              style={{ color: '#dc2626' }}
+              title={t('studio.delete')}
+              aria-label={t('studio.delete')}
+            >
+              {trashIcon}
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className="group rounded-xl overflow-hidden flex flex-col transition-all duration-150 hover:-translate-y-0.5"
+      style={{ background: 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}
+      onMouseEnter={(e) => { e.currentTarget.style.boxShadow = '0 12px 32px rgba(0,0,0,0.18)'; e.currentTarget.style.borderColor = 'rgba(250, 122, 5,0.5)' }}
+      onMouseLeave={(e) => { e.currentTarget.style.boxShadow = 'var(--sh-sm)'; e.currentTarget.style.borderColor = 'var(--border)' }}
+    >
+      <Link href={`/studio/edit?id=${d.id}`} className="relative block aspect-video overflow-hidden" style={{ background: 'var(--bg)' }}>
+        {cover}
+        <span className="absolute top-2 left-2">{typeBadge}</span>
+        <span
+          className="absolute top-2 right-2 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full backdrop-blur-sm"
+          style={{ background: published ? 'rgba(34,197,94,0.9)' : 'rgba(0,0,0,0.55)', color: '#fff' }}
+        >
+          {t(published ? 'studio.published' : 'studio.draft')}
+        </span>
+      </Link>
+
+      <div className="flex flex-col gap-1 p-4 flex-1">
+        <h3 className="font-semibold leading-snug truncate">{d.title}</h3>
+        {d.description ? (
+          <p className="text-xs line-clamp-2" style={{ color: 'var(--text-muted)' }}>{d.description}</p>
+        ) : (
+          <span className="text-xs italic" style={{ color: 'var(--text-dim)' }}>{t('studio.noDescription')}</span>
+        )}
+        <div className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
+          {t('studio.stepCount', { count: d.stepCount })} · {t('studio.updatedOn', { date: dateLabel })}
+        </div>
+
+        <div className="flex items-center gap-2 mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+          <Link href={`/studio/edit?id=${d.id}`} className="px-3 py-1.5 rounded-md text-xs font-semibold text-white" style={{ background: '#FA7A05' }}>
+            {t('studio.edit')}
+          </Link>
+          {onShare && (
+            <button
+              onClick={onShare}
+              className="px-3 py-1.5 rounded-md text-xs font-medium"
+              style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
+            >
+              {t('share.share')}
+            </button>
+          )}
+          <button
+            onClick={onDelete}
+            className="ml-auto p-1.5 rounded-md opacity-60 hover:opacity-100 transition-opacity"
+            style={{ color: '#dc2626' }}
+            title={t('studio.delete')}
+            aria-label={t('studio.delete')}
+          >
+            {trashIcon}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
