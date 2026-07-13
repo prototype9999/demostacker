@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
@@ -12,13 +12,41 @@ import { Icons } from '@/components/studio/content/icons'
 import { useTheme } from '@/lib/use-theme'
 import { useOrg } from '@/lib/org-context'
 import Modal from '@/components/ui/Modal'
+import SegmentedNav from '@/components/ui/SegmentedNav'
+import Select from '@/components/ui/Select'
 import UserAvatar from '@/components/account/UserAvatar'
 import AvatarArt from '@/components/account/AvatarArt'
 import { AVATARS, DEFAULT_AVATAR, parseAvatar, type AvatarDescriptor } from '@/lib/avatars'
 
+const TABS = ['profile', 'security', 'workspace', 'preferences', 'meet'] as const
+type Tab = (typeof TABS)[number]
+
+// Language options mirror components/LanguageSelector.tsx — each language is
+// shown in its own language, so the labels are deliberately not translated.
+const LANGS = [
+  { value: 'en', label: '🇺🇸 EN' },
+  { value: 'ja', label: '🇯🇵 日本語' },
+  { value: 'ko', label: '🇰🇷 한국어' },
+  { value: 'es', label: '🇪🇸 ES' },
+  { value: 'fr', label: '🇫🇷 FR' },
+  { value: 'it', label: '🇮🇹 IT' },
+]
+
 function initialsFrom(name: string): string {
   const parts = name.trim().split(/[\s@.]+/).filter(Boolean)
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || 'U'
+}
+
+// Only http(s) URLs may reach the preview iframe / open-link anchor.
+function safeCalendarUrl(raw: string): string | null {
+  const s = raw.trim()
+  if (!s) return null
+  try {
+    const u = new URL(s)
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null
+  } catch {
+    return null
+  }
 }
 
 // Persist a light, local-only preference (no backend field for these yet).
@@ -37,9 +65,10 @@ function usePref(key: string, initial: boolean): [boolean, (v: boolean) => void]
 
 // Top-level account / preferences page. Its settings (theme, online mode) are
 // app-wide, so it deliberately lives at /account, not under any one section.
-export default function AccountPage() {
+function AccountPage() {
   const router = useRouter()
-  const { t } = useTranslation()
+  const searchParams = useSearchParams()
+  const { t, i18n } = useTranslation()
 
   const [user, setUser] = useState<User | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
@@ -57,6 +86,15 @@ export default function AccountPage() {
       }
     })
   }, [router])
+
+  const [tab, setTab] = useState<Tab>('profile')
+
+  // Deep links like /account?tab=security open on the named tab (mirrors the
+  // org-admin page's ?tab= handling).
+  useEffect(() => {
+    const q = searchParams.get('tab')
+    if (q && (TABS as readonly string[]).includes(q)) setTab(q as Tab)
+  }, [searchParams])
 
   const [demosBuilt, setDemosBuilt] = useState<number | null>(null)
   const [toastMsg, setToastMsg] = useState('')
@@ -87,16 +125,23 @@ export default function AccountPage() {
   // The avatar as it was when the photo modal opened, so Cancel can revert.
   const avatarBeforeEdit = useRef<AvatarDescriptor | null>(null)
 
-  // Password change (Security card).
+  // Password change (Security tab).
   const [pw, setPw] = useState({ cur: '', next: '', conf: '' })
   const [showPw, setShowPw] = useState(false)
   const [pwSaving, setPwSaving] = useState(false)
+
+  // Booking link (Meet me tab).
+  const [calLink, setCalLink] = useState('')
+  const [calSaving, setCalSaving] = useState(false)
+  const [calPreview, setCalPreview] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     if (!supabase || !user) return
     supabase
       .from('profiles')
-      .select('full_name, title, company_name, notify_by_email, avatar')
+      .select('full_name, title, company_name, notify_by_email, avatar, calendar_link')
       .eq('id', user.id)
       .single()
       .then(({ data }) => {
@@ -105,6 +150,7 @@ export default function AccountPage() {
         setFormCompany(data?.company_name ?? '')
         setNotifyEmail(data?.notify_by_email ?? true)
         setAvatar(parseAvatar(data?.avatar) ?? DEFAULT_AVATAR)
+        setCalLink(data?.calendar_link ?? '')
       })
   }, [user])
 
@@ -138,7 +184,7 @@ export default function AccountPage() {
     }
   }, [user, formName, formTitle, formCompany, avatar, toast, t, refreshProfile])
 
-  // ----- Password (Security card) -----
+  // ----- Password (Security tab) -----
   const savePassword = useCallback(async () => {
     if (!pw.cur || !pw.next) return toast(t('account.passwordEnterBoth'))
     if (pw.next !== pw.conf) return toast(t('account.passwordMismatch'))
@@ -157,6 +203,29 @@ export default function AccountPage() {
     setPw({ cur: '', next: '', conf: '' })
     toast(t('account.passwordUpdated'))
   }, [pw, user, toast, t])
+
+  // ----- Booking link (Meet me tab) -----
+  // Saves only calendar_link, so it can't clobber unsaved Profile-tab edits.
+  const saveCalendarLink = useCallback(async () => {
+    const trimmed = calLink.trim()
+    if (trimmed && !safeCalendarUrl(trimmed)) return toast(t('account.meetLinkInvalid'))
+    if (!supabase || !user) return
+    setCalSaving(true)
+    const { error } = await supabase.from('profiles').update({ calendar_link: trimmed || null }).eq('id', user.id)
+    setCalSaving(false)
+    toast(error ? 'Error saving link' : t('account.meetLinkSaved'))
+  }, [calLink, user, toast, t])
+
+  const copyCalLink = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(calLink.trim())
+    } catch {
+      return // clipboard needs a secure context; fail silently like elsewhere
+    }
+    setCopied(true)
+    if (copyTimer.current) clearTimeout(copyTimer.current)
+    copyTimer.current = setTimeout(() => setCopied(false), 1400)
+  }, [calLink])
 
   // ----- Avatar / photo modal -----
   const openPhoto = useCallback(() => {
@@ -203,6 +272,17 @@ export default function AccountPage() {
 
   const { isLight, setLight } = useTheme()
 
+  // Interface language — same mechanism as the banner's LanguageSelector.
+  // Read in an effect (not the initializer) to avoid an SSG hydration mismatch.
+  const [lang, setLang] = useState('en')
+  useEffect(() => { setLang(localStorage.getItem('demostacker_language') ?? 'en') }, [])
+  const changeLang = useCallback((code: string) => {
+    i18n.changeLanguage(code)
+    localStorage.setItem('demostacker_language', code)
+    document.documentElement.lang = code
+    setLang(code)
+  }, [i18n])
+
   const email = user?.email ?? '—'
   const metaName = (user?.user_metadata?.full_name as string | undefined)?.trim()
   const name = formName || metaName || (user?.email ? user.email.split('@')[0] : 'Demo User')
@@ -228,6 +308,16 @@ export default function AccountPage() {
       </div>
     )
   }
+
+  const calUrl = safeCalendarUrl(calLink)
+
+  const tabItems = [
+    { key: 'profile', label: t('account.profile'), onSelect: () => setTab('profile') },
+    { key: 'security', label: t('account.security'), onSelect: () => setTab('security') },
+    { key: 'workspace', label: t('account.workspace'), onSelect: () => setTab('workspace') },
+    { key: 'preferences', label: t('account.preferences'), onSelect: () => setTab('preferences') },
+    { key: 'meet', label: t('account.tabMeet'), onSelect: () => setTab('meet') },
+  ]
 
   return (
     <div className="cs-app" style={{ minHeight: '100%', background: 'var(--bg)' }}>
@@ -264,7 +354,7 @@ export default function AccountPage() {
           {/* details */}
           <div>
             {user && !user.email_confirmed_at && (
-              <div className="card" style={{ border: '1.5px solid #f59e0b', background: 'rgba(245,158,11,0.06)', marginBottom: 0 }}>
+              <div className="card" style={{ border: '1.5px solid #f59e0b', background: 'rgba(245,158,11,0.06)', marginBottom: 18 }}>
                 <div className="card-body" style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '16px 20px' }}>
                   <span style={{ fontSize: 20, lineHeight: 1, marginTop: 1 }}>✉</span>
                   <div>
@@ -275,140 +365,210 @@ export default function AccountPage() {
               </div>
             )}
 
-            <div className="card">
-              <div className="card-head"><div>
-                <div className="card-eyebrow">{t('account.profile')}</div>
-                <div className="card-sub" style={{ marginTop: 2 }}>{t('account.profileSub')}</div>
-              </div></div>
-              <div className="card-body">
-                <div className="form-row">
-                  <div className="form-field">
-                    <label>{t('account.fullName')}</label>
-                    <input className="input" value={formName} onChange={e => setFormName(e.target.value)} />
+            <div style={{ marginBottom: 18 }}>
+              <SegmentedNav items={tabItems} activeKey={tab} size="sm" ariaLabel={t('account.title')} />
+            </div>
+
+            {/* Profile */}
+            {tab === 'profile' && (
+              <div className="card">
+                <div className="card-head"><div>
+                  <div className="card-eyebrow">{t('account.profile')}</div>
+                  <div className="card-sub" style={{ marginTop: 2 }}>{t('account.profileSub')}</div>
+                </div></div>
+                <div className="card-body">
+                  <div className="form-row">
+                    <div className="form-field">
+                      <label>{t('account.fullName')}</label>
+                      <input className="input" value={formName} onChange={e => setFormName(e.target.value)} />
+                    </div>
+                    <div className="form-field">
+                      <label>{t('account.jobTitle')}</label>
+                      <input className="input" value={formTitle} onChange={e => setFormTitle(e.target.value)} placeholder={t('account.jobTitlePlaceholder')} />
+                    </div>
                   </div>
-                  <div className="form-field">
-                    <label>{t('account.jobTitle')}</label>
-                    <input className="input" value={formTitle} onChange={e => setFormTitle(e.target.value)} placeholder={t('account.jobTitlePlaceholder')} />
-                  </div>
-                </div>
-                <div className="form-row">
-                  <div className="form-field">
-                    <div className="label-row"><label>{t('account.roleLabel')}</label><span className="lr-tag">{t('account.roleReadOnly')}</span></div>
-                    <div className="field-static">
-                      <Icons.sparkle size={15} style={{ color: 'var(--primary-ink)' }} /> {t(roleLabelKey)}
-                      <span className="fs-lock"><Icons.lock size={13} /> {t('account.roleLocked')}</span>
+                  <div className="form-row">
+                    <div className="form-field">
+                      <div className="label-row"><label>{t('account.roleLabel')}</label><span className="lr-tag">{t('account.roleReadOnly')}</span></div>
+                      <div className="field-static">
+                        <Icons.sparkle size={15} style={{ color: 'var(--primary-ink)' }} /> {t(roleLabelKey)}
+                        <span className="fs-lock"><Icons.lock size={13} /> {t('account.roleLocked')}</span>
+                      </div>
+                    </div>
+                    <div className="form-field">
+                      <label>{t('account.companyName')}</label>
+                      <input className="input" value={formCompany} onChange={e => setFormCompany(e.target.value)} />
                     </div>
                   </div>
                   <div className="form-field">
-                    <label>{t('account.companyName')}</label>
-                    <input className="input" value={formCompany} onChange={e => setFormCompany(e.target.value)} />
+                    <label>{t('account.email')}</label>
+                    <input className="input mono" defaultValue={email} disabled />
                   </div>
+                  <p className="pw-hint" style={{ marginTop: -4 }}>{t('account.roleNote')}.</p>
+                  <button className="btn btn-primary" onClick={saveProfile} disabled={saving} style={{ marginTop: 4 }}>
+                    <Icons.check size={17} /> {saving ? '…' : t('account.saveProfile')}
+                  </button>
                 </div>
-                <div className="form-field">
-                  <label>{t('account.email')}</label>
-                  <input className="input mono" defaultValue={email} disabled />
-                </div>
-                <p className="pw-hint" style={{ marginTop: -4 }}>{t('account.roleNote')}.</p>
-                <button className="btn btn-primary" onClick={saveProfile} disabled={saving} style={{ marginTop: 4 }}>
-                  <Icons.check size={17} /> {saving ? '…' : t('account.saveProfile')}
-                </button>
               </div>
-            </div>
+            )}
 
             {/* Security */}
-            <div className="card">
-              <div className="card-head"><div>
-                <div className="card-eyebrow">{t('account.security')}</div>
-                <div className="card-sub" style={{ marginTop: 2 }}>{t('account.securitySub')}</div>
-              </div></div>
-              <div className="card-body">
-                <div className="form-field">
-                  <label>{t('account.currentPassword')}</label>
-                  <div className="input-wrap">
-                    <input className="input" type={showPw ? 'text' : 'password'} value={pw.cur} placeholder="••••••••"
-                      autoComplete="current-password"
-                      onChange={(e) => setPw({ ...pw, cur: e.target.value })} />
-                    <button className="reveal-btn" onClick={() => setShowPw((v) => !v)} title={showPw ? t('account.hide') : t('account.show')}><Icons.eye size={17} /></button>
-                  </div>
-                </div>
-                <div className="form-row">
+            {tab === 'security' && (
+              <div className="card">
+                <div className="card-head"><div>
+                  <div className="card-eyebrow">{t('account.security')}</div>
+                  <div className="card-sub" style={{ marginTop: 2 }}>{t('account.securitySub')}</div>
+                </div></div>
+                <div className="card-body">
                   <div className="form-field">
-                    <label>{t('account.newPassword')}</label>
-                    <input className="input" type={showPw ? 'text' : 'password'} value={pw.next} placeholder="••••••••"
-                      autoComplete="new-password"
-                      onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+                    <label>{t('account.currentPassword')}</label>
+                    <div className="input-wrap">
+                      <input className="input" type={showPw ? 'text' : 'password'} value={pw.cur} placeholder="••••••••"
+                        autoComplete="current-password"
+                        onChange={(e) => setPw({ ...pw, cur: e.target.value })} />
+                      <button className="reveal-btn" onClick={() => setShowPw((v) => !v)} title={showPw ? t('account.hide') : t('account.show')}><Icons.eye size={17} /></button>
+                    </div>
                   </div>
-                  <div className="form-field">
-                    <label>{t('account.confirmPassword')}</label>
-                    <input className="input" type={showPw ? 'text' : 'password'} value={pw.conf} placeholder="••••••••"
-                      autoComplete="new-password"
-                      onChange={(e) => setPw({ ...pw, conf: e.target.value })} />
+                  <div className="form-row">
+                    <div className="form-field">
+                      <label>{t('account.newPassword')}</label>
+                      <input className="input" type={showPw ? 'text' : 'password'} value={pw.next} placeholder="••••••••"
+                        autoComplete="new-password"
+                        onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+                    </div>
+                    <div className="form-field">
+                      <label>{t('account.confirmPassword')}</label>
+                      <input className="input" type={showPw ? 'text' : 'password'} value={pw.conf} placeholder="••••••••"
+                        autoComplete="new-password"
+                        onChange={(e) => setPw({ ...pw, conf: e.target.value })} />
+                    </div>
                   </div>
+                  <p className="pw-hint">{t('account.passwordHint')}</p>
+                  <button className="btn btn-ghost" onClick={savePassword} disabled={pwSaving}>
+                    <Icons.key size={17} /> {pwSaving ? '…' : t('account.updatePassword')}
+                  </button>
                 </div>
-                <p className="pw-hint">{t('account.passwordHint')}</p>
-                <button className="btn btn-ghost" onClick={savePassword} disabled={pwSaving}>
-                  <Icons.key size={17} /> {pwSaving ? '…' : t('account.updatePassword')}
-                </button>
               </div>
-            </div>
+            )}
 
-            <div className="card">
-              <div className="card-head"><div>
-                <div className="card-eyebrow">{t('account.workspace')}</div>
-                <div className="card-sub" style={{ marginTop: 2 }}>{t('account.workspaceSub')}</div>
-              </div></div>
-              <div className="card-body">
-                <div className="pref-row">
-                  <span className="event-ic" style={{ width: 40, height: 40 }}><Icons.building size={20} /></span>
-                  <div className="pr-txt"><b>{formCompany || '—'}</b><span>{t('account.workspacePlan')}</span></div>
-                </div>
-                {canManageOrg && (
+            {/* Workspace */}
+            {tab === 'workspace' && (
+              <div className="card">
+                <div className="card-head"><div>
+                  <div className="card-eyebrow">{t('account.workspace')}</div>
+                  <div className="card-sub" style={{ marginTop: 2 }}>{t('account.workspaceSub')}</div>
+                </div></div>
+                <div className="card-body">
                   <div className="pref-row">
-                    <div className="pr-txt"><b>{t('account.teams')}</b><span>{t('account.teamsSub')}</span></div>
-                    <Link href="/org-admin?tab=teams" className="btn btn-ghost btn-sm" style={{ textDecoration: 'none' }}>
-                      {t('account.manageTeams')}
-                    </Link>
+                    <span className="event-ic" style={{ width: 40, height: 40 }}><Icons.building size={20} /></span>
+                    <div className="pr-txt"><b>{formCompany || '—'}</b><span>{t('account.workspacePlan')}</span></div>
                   </div>
-                )}
+                  {canManageOrg && (
+                    <div className="pref-row">
+                      <div className="pr-txt"><b>{t('account.teams')}</b><span>{t('account.teamsSub')}</span></div>
+                      <Link href="/org-admin?tab=teams" className="btn btn-ghost btn-sm" style={{ textDecoration: 'none' }}>
+                        {t('account.manageTeams')}
+                      </Link>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
-            <div className="card">
-              <div className="card-head"><div>
-                <div className="card-eyebrow">{t('account.preferences')}</div>
-                <div className="card-sub" style={{ marginTop: 2 }}>{t('account.preferencesSub')}</div>
-              </div></div>
-              <div className="card-body" style={{ paddingTop: 4, paddingBottom: 8 }}>
-                <div className="pref-row">
-                  <div className="pr-txt"><b>{t('account.darkMode')}</b><span>{t('account.darkModeSub')}</span></div>
-                  <button className={`toggle ${!isLight ? 'on' : ''}`} onClick={() => setLight(!isLight)}>
-                    <span className="toggle-track"><span className="toggle-knob" /></span>
-                    {!isLight ? t('account.on') : t('account.off')}
-                  </button>
-                </div>
-                <div className="pref-row">
-                  <div className="pr-txt"><b>{t('account.autoplay')}</b><span>{t('account.autoplaySub')}</span></div>
-                  <button className={`toggle ${autoplay ? 'on' : ''}`} onClick={() => setAutoplay(!autoplay)}>
-                    <span className="toggle-track"><span className="toggle-knob" /></span>
-                    {autoplay ? t('account.on') : t('account.off')}
-                  </button>
-                </div>
-                <div className="pref-row">
-                  <div className="pr-txt"><b>{t('account.captions')}</b><span>{t('account.captionsSub')}</span></div>
-                  <button className={`toggle ${captions ? 'on' : ''}`} onClick={() => setCaptions(!captions)}>
-                    <span className="toggle-track"><span className="toggle-knob" /></span>
-                    {captions ? t('account.on') : t('account.off')}
-                  </button>
-                </div>
-                <div className="pref-row">
-                  <div className="pr-txt"><b>{t('account.emailNotifications')}</b><span>{t('account.emailNotificationsSub')}</span></div>
-                  <button className={`toggle ${notifyEmail ? 'on' : ''}`} onClick={() => toggleNotifyEmail(!notifyEmail)}>
-                    <span className="toggle-track"><span className="toggle-knob" /></span>
-                    {notifyEmail ? t('account.on') : t('account.off')}
-                  </button>
+            {/* Preferences */}
+            {tab === 'preferences' && (
+              <div className="card">
+                <div className="card-head"><div>
+                  <div className="card-eyebrow">{t('account.preferences')}</div>
+                  <div className="card-sub" style={{ marginTop: 2 }}>{t('account.preferencesSub')}</div>
+                </div></div>
+                <div className="card-body" style={{ paddingTop: 4, paddingBottom: 8 }}>
+                  <div className="pref-row">
+                    <div className="pr-txt"><b>{t('account.darkMode')}</b><span>{t('account.darkModeSub')}</span></div>
+                    <button className={`toggle ${!isLight ? 'on' : ''}`} onClick={() => setLight(!isLight)}>
+                      <span className="toggle-track"><span className="toggle-knob" /></span>
+                      {!isLight ? t('account.on') : t('account.off')}
+                    </button>
+                  </div>
+                  <div className="pref-row">
+                    <div className="pr-txt"><b>{t('account.autoplay')}</b><span>{t('account.autoplaySub')}</span></div>
+                    <button className={`toggle ${autoplay ? 'on' : ''}`} onClick={() => setAutoplay(!autoplay)}>
+                      <span className="toggle-track"><span className="toggle-knob" /></span>
+                      {autoplay ? t('account.on') : t('account.off')}
+                    </button>
+                  </div>
+                  <div className="pref-row">
+                    <div className="pr-txt"><b>{t('account.captions')}</b><span>{t('account.captionsSub')}</span></div>
+                    <button className={`toggle ${captions ? 'on' : ''}`} onClick={() => setCaptions(!captions)}>
+                      <span className="toggle-track"><span className="toggle-knob" /></span>
+                      {captions ? t('account.on') : t('account.off')}
+                    </button>
+                  </div>
+                  <div className="pref-row">
+                    <div className="pr-txt"><b>{t('account.emailNotifications')}</b><span>{t('account.emailNotificationsSub')}</span></div>
+                    <button className={`toggle ${notifyEmail ? 'on' : ''}`} onClick={() => toggleNotifyEmail(!notifyEmail)}>
+                      <span className="toggle-track"><span className="toggle-knob" /></span>
+                      {notifyEmail ? t('account.on') : t('account.off')}
+                    </button>
+                  </div>
+                  <div className="pref-row">
+                    <div className="pr-txt"><b>{t('account.language')}</b><span>{t('account.languageSub')}</span></div>
+                    <div style={{ width: 160 }}>
+                      <Select value={lang} onValueChange={changeLang} options={LANGS} ariaLabel={t('account.language')} />
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
+
+            {/* Meet me */}
+            {tab === 'meet' && (
+              <div className="card">
+                <div className="card-head"><div>
+                  <div className="card-eyebrow">{t('account.tabMeet')}</div>
+                  <div className="card-sub" style={{ marginTop: 2 }}>{t('account.meetSub')}</div>
+                </div></div>
+                <div className="card-body">
+                  <div className="form-field">
+                    <label>{t('account.meetLinkLabel')}</label>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <input className="input mono" style={{ flex: 1 }} value={calLink}
+                        placeholder="https://calendly.com/you/30min"
+                        onChange={(e) => { setCalLink(e.target.value); setCalPreview(false) }} />
+                      <button className="btn btn-ghost" onClick={copyCalLink} disabled={!calLink.trim()}>
+                        {copied ? t('account.meetCopied') : <><Icons.copy size={15} /> {t('account.meetCopy')}</>}
+                      </button>
+                    </div>
+                  </div>
+                  <p className="pw-hint" style={{ marginTop: -8 }}>{t('account.meetHint')}</p>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <button className="btn btn-primary" onClick={saveCalendarLink} disabled={calSaving}>
+                      <Icons.check size={17} /> {calSaving ? '…' : t('account.meetSaveLink')}
+                    </button>
+                    <button className="btn btn-ghost" onClick={() => setCalPreview(v => !v)} disabled={!calUrl}>
+                      {calPreview ? t('account.meetHidePreview') : t('account.meetPreview')}
+                    </button>
+                    <div style={{ flex: 1 }} />
+                    {calUrl && (
+                      <a href={calUrl} target="_blank" rel="noopener noreferrer"
+                        style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--primary-ink)', textDecoration: 'none' }}>
+                        {t('account.meetOpenLink')}
+                      </a>
+                    )}
+                  </div>
+                  <div style={{ marginTop: 16 }}>
+                    {calPreview && calUrl ? (
+                      <>
+                        <iframe src={calUrl} title={t('account.meetLinkLabel')} className="meet-frame" />
+                        <p className="pw-hint" style={{ marginTop: 8, marginBottom: 0 }}>{t('account.meetPreviewHint')}</p>
+                      </>
+                    ) : (
+                      <div className="meet-placeholder mono">{t('account.meetPlaceholder')}</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="card danger-card">
               <div className="card-body" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
@@ -463,5 +623,14 @@ export default function AccountPage() {
         <span className="tc"><Icons.check size={16} /></span> {toastMsg}
       </div>
     </div>
+  )
+}
+
+// useSearchParams requires a Suspense boundary for the static export build.
+export default function AccountPageWrapper() {
+  return (
+    <Suspense fallback={null}>
+      <AccountPage />
+    </Suspense>
   )
 }
