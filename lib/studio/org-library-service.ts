@@ -195,6 +195,24 @@ export interface SubmitItemInput {
   note?: string
   submitterName?: string | null
   submitterTitle?: string | null
+  /** A previously REJECTED row for the same source item — cleared before the
+   *  insert so resubmission doesn't trip the one-row-per-source unique index
+   *  (RLS lets submitters delete their own pending/rejected rows). */
+  replaceItemId?: string
+}
+
+/** True for the Postgres unique-violation the one-row-per-source indexes raise
+ *  (org_items_asset_uniq / org_items_demo_uniq) — e.g. a double-submit race.
+ *  Lets the UI show a friendly message instead of the raw constraint error. */
+export function isDuplicateOrgItem(err: unknown): boolean {
+  return !!err && typeof err === 'object' && (err as { code?: string }).code === '23505'
+}
+
+/** Clear the old rejected row ahead of a resubmission (no-op without an id). */
+async function clearReplacedItem(client: SupabaseClient, replaceItemId?: string): Promise<void> {
+  if (!replaceItemId) return
+  const { error } = await client.from('org_library_items').delete().eq('id', replaceItemId)
+  if (error) throw error
 }
 
 function itemRow(user: User, input: SubmitItemInput, status: 'pending' | 'listed') {
@@ -223,6 +241,7 @@ export async function submitForCertification(
   user: User,
   input: SubmitItemInput,
 ): Promise<{ item: OrgLibraryItem; notified: boolean }> {
+  await clearReplacedItem(client, input.replaceItemId)
   const { data, error } = await client
     .from('org_library_items')
     .insert(itemRow(user, input, 'pending'))
@@ -255,6 +274,7 @@ export async function adminAddItem(
   input: SubmitItemInput,
   certify: boolean,
 ): Promise<OrgLibraryItem> {
+  await clearReplacedItem(client, input.replaceItemId)
   const { data, error } = await client
     .from('org_library_items')
     .insert(itemRow(user, input, 'listed'))

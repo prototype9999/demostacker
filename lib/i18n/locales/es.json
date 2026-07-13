@@ -1644,6 +1644,8 @@
       "notePlaceholder": "¿Por qué merece certificarse? ¿Dónde ha funcionado?",
       "certifyNow": "Certificar inmediatamente",
       "submitCta": "Enviar a revisión",
+      "resubmitCta": "Reenviar a revisión",
+      "duplicateToast": "Este elemento ya está en la biblioteca de la organización o pendiente de revisión; la lista se ha actualizado.",
       "addCta": "Añadir a la biblioteca",
       "submittedToast": "Enviado: tus administradores han sido avisados",
       "addedToast": "Añadido a la biblioteca de la organización",

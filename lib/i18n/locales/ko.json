@@ -1644,6 +1644,8 @@
       "notePlaceholder": "인증할 가치가 있는 이유와 활용 사례를 적어 주세요",
       "certifyNow": "즉시 인증",
       "submitCta": "검토 요청 보내기",
+      "resubmitCta": "다시 검토 요청",
+      "duplicateToast": "이 항목은 이미 조직 라이브러리에 있거나 검토 대기 중입니다. 목록을 새로 고쳤습니다.",
       "addCta": "라이브러리에 추가",
       "submittedToast": "신청 완료 — 관리자에게 알림을 보냈습니다",
       "addedToast": "조직 라이브러리에 추가했습니다",

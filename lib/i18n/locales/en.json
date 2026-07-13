@@ -1644,6 +1644,8 @@
       "notePlaceholder": "Why is this worth certifying? Where has it worked?",
       "certifyNow": "Certify immediately",
       "submitCta": "Submit for review",
+      "resubmitCta": "Resubmit for review",
+      "duplicateToast": "This item is already in the org library or awaiting review — the list has been refreshed.",
       "addCta": "Add to library",
       "submittedToast": "Submitted — your admins have been notified",
       "addedToast": "Added to the org library",

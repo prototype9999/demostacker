@@ -1644,6 +1644,8 @@
       "notePlaceholder": "認定に値する理由や実績を書いてください",
       "certifyNow": "すぐに認定する",
       "submitCta": "レビューに送信",
+      "resubmitCta": "再申請する",
+      "duplicateToast": "このアイテムはすでに組織ライブラリにあるか、レビュー待ちです。一覧を更新しました。",
       "addCta": "ライブラリに追加",
       "submittedToast": "申請しました。管理者に通知済みです",
       "addedToast": "組織ライブラリに追加しました",

@@ -1644,6 +1644,8 @@
       "notePlaceholder": "Pourquoi mérite-t-il la certification ? Où a-t-il fait ses preuves ?",
       "certifyNow": "Certifier immédiatement",
       "submitCta": "Envoyer en relecture",
+      "resubmitCta": "Soumettre à nouveau",
+      "duplicateToast": "Cet élément est déjà dans la bibliothèque de l'organisation ou en attente de relecture — la liste a été actualisée.",
       "addCta": "Ajouter à la bibliothèque",
       "submittedToast": "Envoyé — vos admins ont été prévenus",
       "addedToast": "Ajouté à la bibliothèque de l'organisation",
