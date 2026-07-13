@@ -65,6 +65,13 @@ export default function NotificationBell() {
         ? t('notifications.firstOpen', { viewer: n.payload.viewer_label, title })
         : t('notifications.firstOpenAnon', { title })
     }
+    if (n.type === 'org_cert_submitted') return t('notifications.certSubmitted', { actor, title })
+    if (n.type === 'org_cert_reviewed') {
+      return n.payload.status === 'certified'
+        ? t('notifications.certApproved', { title })
+        : t('notifications.certRejected', { title })
+    }
+    if (n.type === 'org_folder_request') return t('notifications.folderRequested', { actor, title })
     if (n.payload.target_kind === 'stack') return t('notifications.sharedStack', { actor, title })
     if (n.payload.target_kind === 'demo') return t('notifications.sharedDemo', { actor, title })
     if (n.payload.target_kind === 'brand') return t('notifications.sharedTemplate', { actor, title })
@@ -105,6 +112,13 @@ export default function NotificationBell() {
     await markRead(n.id)
     setOpen(false)
     router.push('/studio/demos?view=shared')
+  }
+
+  // Admin: jump straight into the certification queue on the shared tab.
+  const viewQueue = async (n: AppNotification) => {
+    await markRead(n.id)
+    setOpen(false)
+    router.push('/studio/demos?view=shared&queue=1')
   }
 
   const viewAnalytics = async (n: AppNotification) => {
@@ -197,6 +211,12 @@ export default function NotificationBell() {
                         </>
                       )}
                       {kind === 'library_asset' && (
+                        <button onClick={() => viewDemo(n)} className="btn btn-ghost btn-sm">{t('notifications.view')}</button>
+                      )}
+                      {n.type === 'org_cert_submitted' && (
+                        <button onClick={() => viewQueue(n)} className="btn btn-primary btn-sm">{t('notifications.review')}</button>
+                      )}
+                      {n.type === 'org_cert_reviewed' && (
                         <button onClick={() => viewDemo(n)} className="btn btn-ghost btn-sm">{t('notifications.view')}</button>
                       )}
                       {isFirstOpen && (

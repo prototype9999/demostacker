@@ -20,6 +20,10 @@ export interface NotificationPayload {
   viewer_label?: string | null
   /** recipient_id or the anonymous session id — the alert dedupe key. */
   viewer_key?: string
+  /** org_cert_submitted / org_cert_reviewed (notify-org-library edge fn). */
+  item_id?: string
+  /** Review outcome on org_cert_reviewed: 'certified' | 'rejected'. */
+  status?: string
 }
 
 export interface AppNotification {
