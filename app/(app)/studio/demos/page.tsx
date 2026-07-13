@@ -16,6 +16,7 @@ import ItemOverlay from '@/components/studio/hub/ItemOverlay'
 import Menu from '@/components/ui/Menu'
 import Modal from '@/components/ui/Modal'
 import {
+  CertifiedShieldIcon,
   KIND_COLOR,
   KIND_LABEL,
   KindIcon,
@@ -24,6 +25,7 @@ import {
   formatDuration,
 } from '@/components/studio/library/asset-visuals'
 import SharedWithMeSection from '@/components/studio/library/SharedWithMeSection'
+import SharedAssetsTab from '@/components/studio/library/SharedAssetsTab'
 
 type LibTab = 'demos' | 'assets' | 'shared'
 type AssetFilter = AssetKind | 'all'
@@ -50,7 +52,9 @@ export default function MyLibraryPage() {
   const { t, i18n } = useTranslation()
   const router = useRouter()
   const { user, online } = useStudioAuth()
-  const { canCreate, loading: orgLoading, organization } = useOrg()
+  const { canCreate, canManageOrg, hasFeature, fullName, profileTitle, loading: orgLoading, organization } = useOrg()
+  // The Org Library replaces the person-to-person shared list when flagged on.
+  const orgLibraryOn = hasFeature('orgLibrary') && !!organization
 
   // Library is a creator/admin surface; viewers don't have this tab — redirect them
   // to their Content Stacks home if they deep-link here.
@@ -88,14 +92,24 @@ export default function MyLibraryPage() {
   const [shared, setShared] = useState<CollabShare[]>([])
   const [busyCopyId, setBusyCopyId] = useState<string | null>(null)
 
+  // Org Library (flag on): tab-pill count, queue deep-link signal, and the
+  // "Submit for certification" preselect handed over from an asset kebab.
+  const [orgCount, setOrgCount] = useState(0)
+  const [queueSignal, setQueueSignal] = useState(0)
+  const [submitPreselect, setSubmitPreselect] = useState<{ asset?: LibraryAsset; demo?: DemoListItem } | null>(null)
+
   const [shareDialog, setShareDialog] = useState<{ target: ShareDialogTarget; initialTab: 'colleagues' | 'external'; allowExternal: boolean } | null>(null)
   const [toast, setToast] = useState('')
   const flash = useCallback((msg: string) => { setToast(msg); setTimeout(() => setToast(''), 2600) }, [])
 
-  // The notification "View" action deep-links here with ?view=shared.
+  // The notification "View" action deep-links here with ?view=shared
+  // (&queue=1 additionally opens the admin certification queue).
   useEffect(() => {
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'shared') {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('view') === 'shared') {
       setTab('shared')
+      if (params.get('queue') === '1') setQueueSignal((s) => s + 1)
     }
   }, [])
 
@@ -333,7 +347,7 @@ export default function MyLibraryPage() {
         {([
           { key: 'demos', label: t('library.tabDemos'), count: demos.length },
           { key: 'assets', label: t('library.tabAssets'), count: assets.length },
-          { key: 'shared', label: t('library.tabShared'), count: shared.length },
+          { key: 'shared', label: t('library.tabShared'), count: orgLibraryOn ? orgCount : shared.length },
         ] as { key: LibTab; label: string; count: number }[]).map((tb) => {
           const active = tab === tb.key
           return (
@@ -346,6 +360,7 @@ export default function MyLibraryPage() {
                 borderBottom: `2px solid ${active ? '#FA7A05' : 'transparent'}`,
               }}
             >
+              {tb.key === 'shared' && orgLibraryOn && <CertifiedShieldIcon size={14} />}
               {tb.label}
               <span
                 className="text-[11px] font-extrabold px-1.5 py-0.5 rounded-full"
@@ -681,6 +696,11 @@ export default function MyLibraryPage() {
                       t={t}
                       onPreview={() => setPreviewAsset(a)}
                       onShare={online && user ? () => setShareDialog({ target: { kind: 'library_asset', asset: a, title: a.name }, initialTab: 'colleagues', allowExternal: false }) : undefined}
+                      onSubmitCert={
+                        orgLibraryOn && online && user
+                          ? () => { setSubmitPreselect({ asset: a }); setTab('shared') }
+                          : undefined
+                      }
                       onEdit={() => setEditTarget(a)}
                       onDownload={() => window.open(a.url, '_blank', 'noopener')}
                       onDelete={() => removeAsset(a)}
@@ -694,18 +714,48 @@ export default function MyLibraryPage() {
       )}
 
       {/* ───────────────────────── SHARED ASSETS ───────────────────────── */}
-      {tab === 'shared' && (
-        <SharedWithMeSection
-          shared={shared}
-          busyCopyId={busyCopyId}
-          online={online}
-          t={t}
-          formatDate={formatDate}
-          onPreview={setPreviewAsset}
-          onSaveAsset={saveSharedAsset}
-          onCopyDemo={copyShared}
-        />
-      )}
+      {tab === 'shared' &&
+        (orgLibraryOn && organization ? (
+          <SharedAssetsTab
+            client={supabase}
+            user={user}
+            online={online}
+            organizationId={organization.id}
+            orgName={organization.name}
+            isAdmin={canManageOrg}
+            canCreate={canCreate}
+            fullName={fullName}
+            profileTitle={profileTitle}
+            demos={demos}
+            assets={assets}
+            shared={shared}
+            busyCopyId={busyCopyId}
+            openQueueSignal={queueSignal}
+            submitPreselect={submitPreselect}
+            onSubmitPreselectConsumed={() => setSubmitPreselect(null)}
+            t={t}
+            formatDate={formatDate}
+            flash={flash}
+            onCountChange={setOrgCount}
+            onShareAsset={(asset, title) =>
+              setShareDialog({ target: { kind: 'library_asset', asset, title }, initialTab: 'colleagues', allowExternal: false })
+            }
+            onPreviewSharedAsset={setPreviewAsset}
+            onSaveSharedAsset={saveSharedAsset}
+            onCopyDemo={copyShared}
+          />
+        ) : (
+          <SharedWithMeSection
+            shared={shared}
+            busyCopyId={busyCopyId}
+            online={online}
+            t={t}
+            formatDate={formatDate}
+            onPreview={setPreviewAsset}
+            onSaveAsset={saveSharedAsset}
+            onCopyDemo={copyShared}
+          />
+        ))}
 
       {/* Edit details dialog */}
       {editTarget && (
@@ -918,7 +968,7 @@ function DemoCard({
 // Asset card — grid tile or list row depending on `list`.
 // ─────────────────────────────────────────────────────────────────────────────
 function AssetCard({
-  asset, list, dateLabel, usedIn, t, onPreview, onShare, onEdit, onDownload, onDelete,
+  asset, list, dateLabel, usedIn, t, onPreview, onShare, onSubmitCert, onEdit, onDownload, onDelete,
 }: {
   asset: LibraryAsset
   list: boolean
@@ -929,6 +979,8 @@ function AssetCard({
   onPreview: () => void
   /** Absent while offline — hides the Share action. */
   onShare?: () => void
+  /** Org Library flag on — offer submitting this asset for certification. */
+  onSubmitCert?: () => void
   onEdit: () => void
   onDownload: () => void
   onDelete: () => void
@@ -1017,6 +1069,7 @@ function AssetCard({
       items={[
         { label: t('library.preview'), onSelect: onPreview },
         ...(onShare ? [{ label: t('share.share'), onSelect: onShare }] : []),
+        ...(onSubmitCert ? [{ label: t('orgLibrary.submit.kebab'), onSelect: onSubmitCert }] : []),
         { label: t('library.editDetails'), onSelect: onEdit },
         { label: t('library.download'), onSelect: onDownload },
         { label: t('library.delete'), onSelect: onDelete, danger: true },

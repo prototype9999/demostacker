@@ -18,6 +18,8 @@ interface OrgContextValue {
   loading: boolean
   /** Signed-in user's display name (full_name) — drives the Banner avatar fallback. */
   fullName: string | null
+  /** Signed-in user's job title — denormalized onto org-library submissions. */
+  profileTitle: string | null
   /** Signed-in user's chosen avatar, shown app-wide (Banner) and on the profile page. */
   avatar: AvatarDescriptor | null
   /** Re-read the profile (e.g. after the user edits their name/avatar on /account). */
@@ -37,6 +39,7 @@ const OrgContext = createContext<OrgContextValue>({
   isSuperadmin: false,
   loading: true,
   fullName: null,
+  profileTitle: null,
   avatar: null,
   refreshProfile: () => {},
   hasFeature: () => false,
@@ -54,6 +57,7 @@ export function OrgProvider({ children }: { children: ReactNode }) {
   const [isSuperadmin, setIsSuperadmin] = useState(false)
   const [loading, setLoading] = useState(true)
   const [fullName, setFullName] = useState<string | null>(null)
+  const [profileTitle, setProfileTitle] = useState<string | null>(null)
   const [avatar, setAvatar] = useState<AvatarDescriptor | null>(null)
   // Bumped by refreshProfile() to re-run the loader against the current user.
   const [reloadKey, setReloadKey] = useState(0)
@@ -73,6 +77,7 @@ export function OrgProvider({ children }: { children: ReactNode }) {
           setRole(null)
           setIsSuperadmin(false)
           setFullName(null)
+          setProfileTitle(null)
           setAvatar(null)
           setLoading(false)
         }
@@ -80,7 +85,7 @@ export function OrgProvider({ children }: { children: ReactNode }) {
       }
       const { data } = await supabase!
         .from('profiles')
-        .select('role, is_superadmin, disabled, full_name, avatar, organizations(*)')
+        .select('role, is_superadmin, disabled, full_name, title, avatar, organizations(*)')
         .eq('id', uid)
         .single()
       if (cancelled) return
@@ -96,6 +101,7 @@ export function OrgProvider({ children }: { children: ReactNode }) {
       setRole((data?.role as ProfileRole) ?? null)
       setIsSuperadmin(!!data?.is_superadmin)
       setFullName((data?.full_name as string | null) ?? null)
+      setProfileTitle((data?.title as string | null) ?? null)
       setAvatar(parseAvatar(data?.avatar))
       setLoading(false)
     }
@@ -118,7 +124,7 @@ export function OrgProvider({ children }: { children: ReactNode }) {
 
   return (
     <OrgContext.Provider
-      value={{ organization, features, role, isSuperadmin, loading, fullName, avatar, refreshProfile, hasFeature, canCreate, canManageOrg }}
+      value={{ organization, features, role, isSuperadmin, loading, fullName, profileTitle, avatar, refreshProfile, hasFeature, canCreate, canManageOrg }}
     >
       {children}
     </OrgContext.Provider>

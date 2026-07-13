@@ -37,7 +37,7 @@ export interface OrgItemSnapshot {
   size_bytes?: number | null
   description?: string | null
   tags?: string[]
-  /** Demos: opens /share/<token> like hub demo items. */
+  /** Demos: opens shareUrl(token) → /d/?token=… like hub demo items. */
   share_token?: string
 }
 

@@ -155,13 +155,14 @@ create policy org_items_insert on public.org_library_items for insert
          or (status = 'listed' and (public.is_org_admin() or public.is_superadmin())))
   );
 
--- Submitters may withdraw a still-pending submission; admins may remove any
--- org item (e.g. retire stale content).
+-- Submitters may withdraw a pending submission or clear a rejected one (the
+-- per-source unique index would otherwise block ever resubmitting a fixed
+-- version); admins may remove any org item (e.g. retire stale content).
 drop policy if exists org_items_delete on public.org_library_items;
 create policy org_items_delete on public.org_library_items for delete
   using (
     organization_id = (select organization_id from public.profiles where id = auth.uid())
-    and ((submitted_by = auth.uid() and status = 'pending')
+    and ((submitted_by = auth.uid() and status in ('pending', 'rejected'))
          or public.is_org_admin() or public.is_superadmin())
   );
 
