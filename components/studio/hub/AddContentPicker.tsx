@@ -10,11 +10,14 @@ import { type CoverItem, isVideoUrl, itemThumbUrl } from '@/lib/studio/item-thum
 import { type DemoListItem, type LibraryAsset, assetCoverUrl } from '@/lib/studio/types'
 import { listDemos, shareUrl } from '@/lib/studio/demo-service'
 import { createAsset, listAssets } from '@/lib/studio/asset-service'
+import { type OrgFolder, type OrgLibraryItem, listOrgFolders, listOrgLibraryItems } from '@/lib/studio/org-library-service'
+import { useOrg } from '@/lib/org-context'
+import { orgItemToHubItem } from '@/components/studio/library/AddToHubModal'
 import Modal from '@/components/ui/Modal'
 import { HubIcons as I } from './hub-icons'
 import ItemCover from './ItemCover'
 
-type PickTab = 'demos' | 'library' | 'external'
+type PickTab = 'certified' | 'demos' | 'library' | 'external'
 
 export type NewHubItem = Omit<HubItem, 'id'>
 
@@ -37,9 +40,16 @@ export default function AddContentPicker({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const [tab, setTab] = useState<PickTab>('demos')
+  const { organization, hasFeature } = useOrg()
+  // Certified tab only exists for orgs with the org-library feature.
+  const certOn = !!organization && hasFeature('orgLibrary')
+  const [tab, setTab] = useState<PickTab>(certOn ? 'certified' : 'demos')
   const [demos, setDemos] = useState<DemoListItem[]>([])
   const [assets, setAssets] = useState<LibraryAsset[]>([])
+  const [orgFolders, setOrgFolders] = useState<OrgFolder[]>([])
+  const [orgItems, setOrgItems] = useState<OrgLibraryItem[]>([])
+  const [certFolderId, setCertFolderId] = useState<string | null>(null)
+  const [certQuery, setCertQuery] = useState('')
   const [demoQuery, setDemoQuery] = useState('')
   const [assetQuery, setAssetQuery] = useState('')
   const [url, setUrl] = useState('')
@@ -56,8 +66,52 @@ export default function AddContentPicker({
     listAssets(supabase, user).then(setAssets).catch(() => {})
   }, [user])
 
-  const inHub = (probe: { url?: string; demo_id?: string }) =>
-    existing.some((it) => (probe.demo_id && it.demo_id === probe.demo_id) || (probe.url && it.url === probe.url))
+  useEffect(() => {
+    if (!supabase || !user || !certOn) return
+    listOrgFolders(supabase, organization?.id).then(setOrgFolders).catch(() => {})
+    listOrgLibraryItems(supabase, organization?.id).then(setOrgItems).catch(() => {})
+  }, [user, certOn, organization?.id])
+
+  const inHub = (probe: { url?: string; demo_id?: string; library_asset_id?: string }) =>
+    existing.some(
+      (it) =>
+        (probe.demo_id && it.demo_id === probe.demo_id) ||
+        (probe.library_asset_id && it.library_asset_id === probe.library_asset_id) ||
+        (probe.url && it.url === probe.url),
+    )
+
+  const certified = useMemo(() => orgItems.filter((i) => i.status === 'certified'), [orgItems])
+
+  const certCounts = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const i of certified) if (i.folder_id) m.set(i.folder_id, (m.get(i.folder_id) ?? 0) + 1)
+    return m
+  }, [certified])
+
+  // Folders with nothing certified are dead ends in a compact picker — hide them.
+  const certFolders = useMemo(
+    () => orgFolders.filter((f) => (certCounts.get(f.id) ?? 0) > 0),
+    [orgFolders, certCounts],
+  )
+
+  const unfiledCertified = useMemo(() => certified.filter((i) => !i.folder_id), [certified])
+
+  const folderNameById = useMemo(() => new Map(orgFolders.map((f) => [f.id, f.name])), [orgFolders])
+
+  // Search flattens across all folders; null = no active query (browse mode).
+  const certMatches = useMemo(() => {
+    const q = certQuery.trim().toLowerCase()
+    if (!q) return null
+    return certified.filter((i) => {
+      const s = i.snapshot
+      return (
+        s.name.toLowerCase().includes(q) ||
+        (s.description ?? '').toLowerCase().includes(q) ||
+        (s.tags ?? []).some((tag) => tag.toLowerCase().includes(q)) ||
+        (i.submitter_name ?? '').toLowerCase().includes(q)
+      )
+    })
+  }, [certified, certQuery])
 
   const visibleDemos = useMemo(() => {
     const q = demoQuery.trim().toLowerCase()
@@ -68,6 +122,28 @@ export default function AddContentPicker({
     const q = assetQuery.trim().toLowerCase()
     return q ? assets.filter((a) => a.name.toLowerCase().includes(q)) : assets
   }, [assets, assetQuery])
+
+  const addCertified = (item: OrgLibraryItem) => {
+    const probe = orgItemToHubItem(item)
+    if (inHub(probe)) return
+    onAdd(probe)
+  }
+
+  // Certified rows render from the frozen snapshot only — members can't read
+  // the underlying asset/demo rows (RLS).
+  const certRow = (i: OrgLibraryItem, showFolder = false) => {
+    const probe = orgItemToHubItem(i)
+    const folderName = showFolder && i.folder_id ? folderNameById.get(i.folder_id) : undefined
+    const kind = t(`contentHub.kind.${i.snapshot.type}`)
+    return {
+      key: i.id,
+      title: i.snapshot.name,
+      meta: folderName ? `${kind} · ${folderName}` : kind,
+      cover: { url: probe.url, content_type: probe.content_type, thumbnail_url: probe.thumbnail_url, source: probe.source } as CoverItem,
+      added: inHub(probe),
+      add: () => addCertified(i),
+    }
+  }
 
   const addDemo = (demo: DemoListItem) => {
     if (inHub({ demo_id: demo.id })) return
@@ -158,6 +234,12 @@ export default function AddContentPicker({
     <Modal open onClose={onClose} maxWidth={620} title={t('contentHub.picker.title')} subtitle={t('contentHub.picker.subtitle')}>
       <div className="hub-app">
         <div className="shrtabs">
+          {certOn && (
+            <button className={`shrtab ${tab === 'certified' ? 'on' : ''}`} onClick={() => setTab('certified')}>
+              {I.shield()}
+              {t('contentHub.picker.tabCertified')}
+            </button>
+          )}
           <button className={`shrtab ${tab === 'demos' ? 'on' : ''}`} onClick={() => setTab('demos')}>
             {I.demo()}
             {t('contentHub.picker.tabDemos')}
@@ -173,6 +255,59 @@ export default function AddContentPicker({
         </div>
 
         <div style={{ padding: '16px 0 4px', minHeight: 230 }}>
+          {tab === 'certified' && certOn && (
+            <>
+              <label className="urlfield">
+                {I.search(15)}
+                <input value={certQuery} onChange={(e) => setCertQuery(e.target.value)} placeholder={t('contentHub.picker.searchCertified')} />
+              </label>
+              {certMatches ? (
+                certMatches.length === 0 ? (
+                  <p className="edhint" style={{ padding: '18px 4px' }}>{t('contentHub.picker.certNoMatches')}</p>
+                ) : (
+                  rows(certMatches.map((i) => certRow(i, true)))
+                )
+              ) : certFolderId ? (
+                <>
+                  <button className="certback" onClick={() => setCertFolderId(null)}>
+                    {I.chevronLeft(14)}
+                    {t('contentHub.picker.allFolders')}
+                    <span className="sep">›</span>
+                    {folderNameById.get(certFolderId)}
+                  </button>
+                  {rows(certified.filter((i) => i.folder_id === certFolderId).map((i) => certRow(i)))}
+                </>
+              ) : certified.length === 0 ? (
+                <p className="edhint" style={{ padding: '18px 4px' }}>{t('contentHub.picker.noCertified')}</p>
+              ) : (
+                <>
+                  <div style={{ marginTop: 6 }}>
+                    {certFolders.map((f) => (
+                      <button className="prow" key={f.id} onClick={() => setCertFolderId(f.id)}>
+                        <span className="pthumb">{I.folder(18)}</span>
+                        <div className="pn2">
+                          <div className="n">{f.name}</div>
+                          <div className="m">{t('contentHub.picker.certFolderMeta', { count: certCounts.get(f.id) ?? 0 })}</div>
+                        </div>
+                        <span style={{ color: 'var(--text-dim)', display: 'inline-flex', flexShrink: 0 }}>{I.chevronRight(16)}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {unfiledCertified.length > 0 && (
+                    <>
+                      {certFolders.length > 0 && (
+                        <div style={{ marginTop: 12, fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-dim)' }}>
+                          {t('contentHub.picker.certUnfiled')}
+                        </div>
+                      )}
+                      {rows(unfiledCertified.map((i) => certRow(i)))}
+                    </>
+                  )}
+                </>
+              )}
+            </>
+          )}
+
           {tab === 'demos' && (
             <>
               <label className="urlfield">

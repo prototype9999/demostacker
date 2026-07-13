@@ -981,7 +981,15 @@
       "noDemos": "No published demos yet — publish one in the Studio first.",
       "noAssets": "Your library is empty — upload files on the Library tab.",
       "demoMeta_one": "Interactive demo · {{count}} step",
-      "demoMeta_other": "Interactive demo · {{count}} steps"
+      "demoMeta_other": "Interactive demo · {{count}} steps",
+      "tabCertified": "Certified",
+      "searchCertified": "Search certified content…",
+      "noCertified": "No certified content yet — your org admins certify the best content in the org library.",
+      "certNoMatches": "No certified content matches your search.",
+      "allFolders": "All folders",
+      "certUnfiled": "Not in a folder",
+      "certFolderMeta_one": "{{count}} certified item",
+      "certFolderMeta_other": "{{count}} certified items"
     },
     "kind": {
       "video": "Video",
