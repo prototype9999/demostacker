@@ -50,6 +50,8 @@ export const HubIcons = {
   undo: (size = 15) => <S size={size} sw={2}><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></S>,
   redo: (size = 15) => <S size={size} sw={2}><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></S>,
   demo: (size = 15, sw = 1.9) => <S size={size} sw={sw}><path d="m4 4 7.5 16 2-6.5L20 11.5 4 4Z" /></S>,
+  shield: (size = 15) => <S size={size} sw={1.9}><path d="M12 2 4.5 5v6c0 4.8 3.2 8 7.5 9.5 4.3-1.5 7.5-4.7 7.5-9.5V5L12 2Z" /><path d="m9 11.5 2 2 4-4.5" /></S>,
+  folder: (size = 16) => <S size={size} sw={1.9}><path d="M3 7.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-8.2L9.5 4.6A1.5 1.5 0 0 0 8.3 4H5a2 2 0 0 0-2 2v1.5Z" /></S>,
   library: (size = 15) => <S size={size} sw={1.9}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15Z" /><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" /></S>,
   globe: (size = 15) => <S size={size} sw={1.9}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></S>,
   upload: (size = 20) => <S size={size} sw={1.9}><path d="M12 16V4m0 0-4 4m4-4 4 4" /><path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3" /></S>,

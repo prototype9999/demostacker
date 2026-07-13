@@ -981,7 +981,15 @@
       "noDemos": "Nessuna demo pubblicata: pubblicane prima una nello Studio.",
       "noAssets": "La tua libreria è vuota: carica file dalla scheda Libreria.",
       "demoMeta_one": "Demo interattiva · {{count}} passaggio",
-      "demoMeta_other": "Demo interattiva · {{count}} passaggi"
+      "demoMeta_other": "Demo interattiva · {{count}} passaggi",
+      "tabCertified": "Certificati",
+      "searchCertified": "Cerca contenuti certificati…",
+      "noCertified": "Ancora nessun contenuto certificato: gli amministratori della tua organizzazione certificano i contenuti migliori nella libreria dell'organizzazione.",
+      "certNoMatches": "Nessun contenuto certificato corrisponde alla tua ricerca.",
+      "allFolders": "Tutte le cartelle",
+      "certUnfiled": "Senza cartella",
+      "certFolderMeta_one": "{{count}} elemento certificato",
+      "certFolderMeta_other": "{{count}} elementi certificati"
     },
     "kind": {
       "video": "Video",

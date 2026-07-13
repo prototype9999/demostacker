@@ -981,7 +981,15 @@
       "noDemos": "게시된 데모가 없습니다. 먼저 Studio에서 게시하세요.",
       "noAssets": "라이브러리가 비어 있습니다. 라이브러리 탭에서 파일을 업로드하세요.",
       "demoMeta_one": "인터랙티브 데모 · {{count}}단계",
-      "demoMeta_other": "인터랙티브 데모 · {{count}}단계"
+      "demoMeta_other": "인터랙티브 데모 · {{count}}단계",
+      "tabCertified": "인증됨",
+      "searchCertified": "인증된 콘텐츠 검색…",
+      "noCertified": "아직 인증된 콘텐츠가 없습니다. 조직 관리자가 조직 라이브러리에서 우수한 콘텐츠를 인증합니다.",
+      "certNoMatches": "검색과 일치하는 인증된 콘텐츠가 없습니다.",
+      "allFolders": "모든 폴더",
+      "certUnfiled": "폴더 없음",
+      "certFolderMeta_one": "인증된 항목 {{count}}개",
+      "certFolderMeta_other": "인증된 항목 {{count}}개"
     },
     "kind": {
       "video": "동영상",

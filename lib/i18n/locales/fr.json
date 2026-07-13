@@ -981,7 +981,15 @@
       "noDemos": "Pas encore de démo publiée : publiez-en une dans le Studio d’abord.",
       "noAssets": "Votre bibliothèque est vide : envoyez des fichiers depuis l’onglet Bibliothèque.",
       "demoMeta_one": "Démo interactive · {{count}} étape",
-      "demoMeta_other": "Démo interactive · {{count}} étapes"
+      "demoMeta_other": "Démo interactive · {{count}} étapes",
+      "tabCertified": "Certifié",
+      "searchCertified": "Rechercher du contenu certifié…",
+      "noCertified": "Pas encore de contenu certifié : les administrateurs de votre organisation certifient les meilleurs contenus dans la bibliothèque de l’organisation.",
+      "certNoMatches": "Aucun contenu certifié ne correspond à votre recherche.",
+      "allFolders": "Tous les dossiers",
+      "certUnfiled": "Sans dossier",
+      "certFolderMeta_one": "{{count}} élément certifié",
+      "certFolderMeta_other": "{{count}} éléments certifiés"
     },
     "kind": {
       "video": "Vidéo",

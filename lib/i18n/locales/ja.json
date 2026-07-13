@@ -981,7 +981,15 @@
       "noDemos": "公開済みのデモがありません。まずStudioで公開してください。",
       "noAssets": "ライブラリが空です。ライブラリタブからファイルをアップロードしてください。",
       "demoMeta_one": "インタラクティブデモ · {{count}}ステップ",
-      "demoMeta_other": "インタラクティブデモ · {{count}}ステップ"
+      "demoMeta_other": "インタラクティブデモ · {{count}}ステップ",
+      "tabCertified": "認定済み",
+      "searchCertified": "認定済みコンテンツを検索…",
+      "noCertified": "認定済みコンテンツはまだありません。組織の管理者が組織ライブラリで優れたコンテンツを認定します。",
+      "certNoMatches": "検索に一致する認定済みコンテンツはありません。",
+      "allFolders": "すべてのフォルダ",
+      "certUnfiled": "フォルダ未分類",
+      "certFolderMeta_one": "認定済みアイテム{{count}}件",
+      "certFolderMeta_other": "認定済みアイテム{{count}}件"
     },
     "kind": {
       "video": "動画",
