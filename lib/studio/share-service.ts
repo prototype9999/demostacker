@@ -209,6 +209,35 @@ export async function listShares(client: SupabaseClient, user: User): Promise<Sh
   return (data ?? []) as Share[]
 }
 
+/**
+ * demo id → newest active share id, for the library cards' analytics quick
+ * button (mirrors the hubs' shareId gate). Quiet empty map on error — a
+ * failure only disables the button, never the card.
+ */
+export async function getDemoShareMap(
+  client: SupabaseClient | null,
+  user: User | null,
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>()
+  if (!client || !user) return map
+  try {
+    const { data, error } = await client
+      .from('shares')
+      .select('id, demo_id, created_at')
+      .eq('user_id', user.id)
+      .eq('status', 'active')
+      .not('demo_id', 'is', null)
+      .order('created_at', { ascending: false })
+    if (error) return map
+    for (const row of (data ?? []) as { id: string; demo_id: string }[]) {
+      if (!map.has(row.demo_id)) map.set(row.demo_id, row.id)
+    }
+    return map
+  } catch {
+    return map
+  }
+}
+
 export async function revokeShare(client: SupabaseClient, id: string): Promise<void> {
   const { error } = await client
     .from('shares')

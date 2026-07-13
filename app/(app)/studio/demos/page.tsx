@@ -7,7 +7,9 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import { listDemos, deleteDemo, errorMessage, getAssetUsageMap, type AssetUsageRef } from '@/lib/studio/demo-service'
+import { listDemos, deleteDemo, duplicateDemo, setDemoStatus as saveDemoStatus, shareUrl, errorMessage, getAssetUsageMap, type AssetUsageRef } from '@/lib/studio/demo-service'
+import { getDemoShareMap } from '@/lib/studio/share-service'
+import { HubIcons as I } from '@/components/studio/hub/hub-icons'
 import { listAssets, createAsset, updateAssetDetails, deleteAsset, ensureAssetCover } from '@/lib/studio/asset-service'
 import { type DemoListItem, type LibraryAsset, type AssetKind, type DemoType, type DemoStatus, assetCoverUrl } from '@/lib/studio/types'
 import ShareDialog, { type ShareDialogTarget } from '@/components/share/ShareDialog'
@@ -86,6 +88,8 @@ export default function MyLibraryPage() {
   const [previewAsset, setPreviewAsset] = useState<LibraryAsset | null>(null)
   // url → demos referencing it, for the "Used in N demos" indicator (null while loading).
   const [usage, setUsage] = useState<Map<string, AssetUsageRef[]> | null>(null)
+  // demo id → newest active share id; gates the analytics quick button (hubs pattern).
+  const [demoShareMap, setDemoShareMap] = useState<Map<string, string>>(new Map())
   const fileInput = useRef<HTMLInputElement>(null)
 
   // Shared with me (demos + library assets)
@@ -131,6 +135,7 @@ export default function MyLibraryPage() {
   useEffect(() => {
     if (!supabase || !user) return
     getAssetUsageMap(supabase, user).then(setUsage).catch(() => setUsage(null))
+    getDemoShareMap(supabase, user).then(setDemoShareMap)
   }, [user])
 
   useEffect(() => {
@@ -182,6 +187,34 @@ export default function MyLibraryPage() {
     await deleteDemo(supabase, id)
     refreshDemos()
   }, [refreshDemos])
+
+  // Published ⇄ draft from the card footer switch (hubs' publish-toggle pattern):
+  // optimistic flip, revert + flash on failure.
+  const toggleDemoStatus = useCallback(async (d: DemoListItem) => {
+    if (!supabase) return
+    const next: DemoStatus = d.status === 'published' ? 'draft' : 'published'
+    setDemos((prev) => prev.map((x) => (x.id === d.id ? { ...x, status: next } : x)))
+    try {
+      await saveDemoStatus(supabase, d.id, next)
+    } catch (e) {
+      setDemos((prev) => prev.map((x) => (x.id === d.id ? { ...x, status: d.status } : x)))
+      flash(errorMessage(e))
+    }
+  }, [flash])
+
+  const handleDuplicateDemo = useCallback(async (d: DemoListItem) => {
+    if (!supabase || !user) return
+    setBusyCopyId(d.id)
+    try {
+      await duplicateDemo(supabase, user, d.id, t('collab.copySuffix'))
+      flash(t('library.duplicated'))
+      refreshDemos()
+    } catch (e) {
+      flash(errorMessage(e))
+    } finally {
+      setBusyCopyId(null)
+    }
+  }, [user, t, flash, refreshDemos])
 
   // Upload one or more files into the Library, then refresh the list.
   const handleFiles = useCallback(async (files: FileList | File[]) => {
@@ -507,8 +540,22 @@ export default function MyLibraryPage() {
                     demo={d}
                     list={demoView === 'list'}
                     dateLabel={formatDate(d.updated_at)}
+                    busy={busyCopyId === d.id}
                     t={t}
                     onShare={online && user ? () => setShareDialog({ target: { kind: 'demo', demoId: d.id, title: d.title }, initialTab: d.status === 'published' ? 'external' : 'colleagues', allowExternal: d.status === 'published' }) : undefined}
+                    onPreview={d.status === 'published' ? () => window.open(shareUrl(d.share_token), '_blank', 'noopener') : undefined}
+                    onAnalytics={
+                      demoShareMap.has(d.id)
+                        ? () => router.push(`/studio/analytics?share=${demoShareMap.get(d.id)}`)
+                        : undefined
+                    }
+                    onToggleStatus={online ? () => toggleDemoStatus(d) : undefined}
+                    onDuplicate={online && user ? () => handleDuplicateDemo(d) : undefined}
+                    onSubmitCert={
+                      orgLibraryOn && online && user && d.status === 'published'
+                        ? () => { setSubmitPreselect({ demo: d }); setTab('shared') }
+                        : undefined
+                    }
                     onDelete={() => removeDemo(d.id)}
                   />
                 ))}
@@ -797,21 +844,125 @@ export default function MyLibraryPage() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Demo card — grid tile or list row depending on `list`.
+// Demo card — grid tile or list row depending on `list`. The footer mirrors
+// the hub tiles: quick icon actions (share / preview / analytics), a
+// published toggle, Edit, and a kebab with the extended options.
 // ─────────────────────────────────────────────────────────────────────────────
+
+/** 34px quick-action square (the hub tiles' `.qa`, in the page's inline style). */
+function QuickAction({
+  icon, title, onClick, disabled,
+}: {
+  icon: React.ReactNode
+  title: string
+  onClick?: () => void
+  disabled?: boolean
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      aria-label={title}
+      className="grid place-items-center w-[34px] h-[34px] rounded-md flex-shrink-0 disabled:opacity-40 disabled:cursor-default"
+      style={{ border: '1px solid var(--border)', background: 'var(--panel)', color: 'var(--text-muted)' }}
+    >
+      {icon}
+    </button>
+  )
+}
+
+/** Published ⇄ draft switch (the hub tiles' `pubsw`/`tglsm`, inline-styled).
+ *  Compact — no text label: the thumb's status pill already names the state,
+ *  and the label would wrap the footer onto two rows on grid cards. */
+function StatusToggle({
+  published, t, onToggle,
+}: {
+  published: boolean
+  t: (k: string) => string
+  onToggle: () => void
+}) {
+  const label = t(published ? 'studio.published' : 'studio.draft')
+  return (
+    <span
+      role="switch"
+      aria-checked={published}
+      aria-label={label}
+      onClick={onToggle}
+      title={label}
+      className="relative w-[34px] h-[19px] rounded-full flex-shrink-0 cursor-pointer select-none transition-colors"
+      style={{ background: published ? '#FA7A05' : 'var(--surface-hover)' }}
+    >
+      <span
+        className="absolute top-[3px] left-[3px] w-[13px] h-[13px] rounded-full bg-white transition-transform"
+        style={{ boxShadow: 'var(--sh-sm)', transform: published ? 'translateX(15px)' : 'none' }}
+      />
+    </span>
+  )
+}
+
 function DemoCard({
-  demo: d, list, dateLabel, t, onShare, onDelete,
+  demo: d, list, dateLabel, busy, t, onShare, onPreview, onAnalytics, onToggleStatus, onDuplicate, onSubmitCert, onDelete,
 }: {
   demo: DemoListItem
   list: boolean
   dateLabel: string
+  /** An action on this card (duplicate) is in flight. */
+  busy?: boolean
   t: (k: string, o?: Record<string, unknown>) => string
-  /** Absent while offline — hides the Share action. */
+  /** Absent while offline — disables the Share quick action. */
   onShare?: () => void
+  /** Absent for drafts — the public player only serves published demos. */
+  onPreview?: () => void
+  /** Absent until the demo has an active share link (hubs' analytics gate). */
+  onAnalytics?: () => void
+  /** Absent while offline. */
+  onToggleStatus?: () => void
+  onDuplicate?: () => void
+  /** Org Library flag on + published — submit this demo for certification. */
+  onSubmitCert?: () => void
   onDelete: () => void
 }) {
   const published = d.status === 'published'
   const type = d.demo_type ?? 'standard'
+
+  const quickActions = (
+    <>
+      <QuickAction icon={I.share(15)} title={t('share.share')} onClick={onShare} disabled={!onShare} />
+      <QuickAction
+        icon={I.eye(15)}
+        title={t(onPreview ? 'library.preview' : 'library.previewDraftLocked')}
+        onClick={onPreview}
+        disabled={!onPreview}
+      />
+      <QuickAction
+        icon={I.views(15)}
+        title={t(onAnalytics ? 'library.analytics' : 'library.analyticsLocked')}
+        onClick={onAnalytics}
+        disabled={!onAnalytics}
+      />
+    </>
+  )
+
+  const kebab = (
+    <Menu
+      align="end"
+      trigger={
+        <button
+          className="grid place-items-center w-[34px] h-[34px] rounded-md flex-shrink-0"
+          style={{ border: '1px solid var(--border)', background: 'var(--panel)', color: 'var(--text-muted)' }}
+          aria-label={t('library.moreActions')}
+        >
+          {busy ? '…' : I.kebab()}
+        </button>
+      }
+      items={[
+        ...(onDuplicate ? [{ label: t('library.duplicate'), onSelect: onDuplicate }] : []),
+        ...(onSubmitCert ? [{ label: t('orgLibrary.submit.kebab'), onSelect: onSubmitCert }] : []),
+        { label: t('studio.delete'), onSelect: onDelete, danger: true },
+      ]}
+    />
+  )
 
   const typeBadge = (
     <span
@@ -841,13 +992,6 @@ function DemoCard({
     >
       <span className={`${list ? 'text-2xl' : 'text-4xl'} font-bold text-white/90`}>{(d.title?.trim()?.[0] ?? '?').toUpperCase()}</span>
     </div>
-  )
-
-  const trashIcon = (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="3 6 5 6 21 6" />
-      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-    </svg>
   )
 
   if (list) {
@@ -880,27 +1024,12 @@ function DemoCard({
             {t(published ? 'studio.published' : 'studio.draft')}
           </span>
           <div className="flex items-center gap-2 flex-shrink-0">
+            {onToggleStatus && <StatusToggle published={published} t={t} onToggle={onToggleStatus} />}
+            {quickActions}
             <Link href={`/studio/edit?id=${d.id}`} className="px-3 py-1.5 rounded-md text-xs font-semibold text-white" style={{ background: '#FA7A05' }}>
               {t('studio.edit')}
             </Link>
-            {onShare && (
-              <button
-                onClick={onShare}
-                className="px-3 py-1.5 rounded-md text-xs font-medium"
-                style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
-              >
-                {t('share.share')}
-              </button>
-            )}
-            <button
-              onClick={onDelete}
-              className="p-1.5 rounded-md opacity-60 hover:opacity-100 transition-opacity"
-              style={{ color: '#dc2626' }}
-              title={t('studio.delete')}
-              aria-label={t('studio.delete')}
-            >
-              {trashIcon}
-            </button>
+            {kebab}
           </div>
         </div>
       </div>
@@ -937,27 +1066,13 @@ function DemoCard({
         </div>
 
         <div className="flex items-center gap-2 mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+          {quickActions}
+          <div className="flex-1" />
+          {onToggleStatus && <StatusToggle published={published} t={t} onToggle={onToggleStatus} />}
           <Link href={`/studio/edit?id=${d.id}`} className="px-3 py-1.5 rounded-md text-xs font-semibold text-white" style={{ background: '#FA7A05' }}>
             {t('studio.edit')}
           </Link>
-          {onShare && (
-            <button
-              onClick={onShare}
-              className="px-3 py-1.5 rounded-md text-xs font-medium"
-              style={{ background: 'var(--bg)', color: '#FA7A05', border: '1px solid var(--border)' }}
-            >
-              {t('share.share')}
-            </button>
-          )}
-          <button
-            onClick={onDelete}
-            className="ml-auto p-1.5 rounded-md opacity-60 hover:opacity-100 transition-opacity"
-            style={{ color: '#dc2626' }}
-            title={t('studio.delete')}
-            aria-label={t('studio.delete')}
-          >
-            {trashIcon}
-          </button>
+          {kebab}
         </div>
       </div>
     </div>
