@@ -198,7 +198,13 @@ export async function getDemoByToken(
   return assembleDemo(data)
 }
 
-function assembleDemo(data: Record<string, unknown>): DemoWithSteps {
+/**
+ * Assemble a `demos` row (with joined `demo_steps`) into a DemoWithSteps. The
+ * single place raw step rows become DemoSteps — every fetch path (editor, /d
+ * player, /s share) must go through this so no step field (media_kind, clip,
+ * callouts, …) is silently dropped.
+ */
+export function assembleDemo(data: Record<string, unknown>): DemoWithSteps {
   const { demo_steps, ...demo } = data
   const steps = ((demo_steps as StepRow[] | undefined) ?? [])
     .map(mapStep)
