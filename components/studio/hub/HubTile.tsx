@@ -5,7 +5,7 @@ import type { Hub } from '@/lib/studio/hub-types'
 import { hubItemCount, hubLinkCount } from '@/lib/studio/hub-types'
 import type { HubEngagement } from '@/lib/studio/hub-service'
 import Menu, { type MenuItem } from '@/components/ui/Menu'
-import HubMiniMock from './HubMiniMock'
+import HubCoverPreview from './HubCoverPreview'
 import { HubIcons as I } from './hub-icons'
 import { avatarClass, initialsOf, timeAgo } from './hub-theme'
 
@@ -176,7 +176,7 @@ export default function HubTile(props: HubTileProps) {
         <TypeChip hub={hub} />
         {onBooth && <BoothBadge />}
         <StatusBadge hub={hub} sharedBadge={sharedBadge} />
-        <HubMiniMock layout={hub.layout} />
+        <HubCoverPreview hub={hub} />
       </div>
       <div className="cbody">
         <div className="cname">{hub.name}</div>
