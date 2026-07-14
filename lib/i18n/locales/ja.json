@@ -73,12 +73,52 @@
     "savedToLibrary": "ライブラリに保存しました"
   },
   "banner": {
+    "help": "ヘルプとドキュメント",
     "enterFullscreen": "全画面表示",
     "exitFullscreen": "全画面を終了",
     "admin": "管理",
     "studio": "スタジオ",
     "account": "アカウント",
     "menu": "メニュー"
+  },
+  "help": {
+    "badge": "ドキュメント",
+    "searchPlaceholder": "ドキュメントを検索…",
+    "breadcrumbRoot": "ドキュメント",
+    "onThisPage": "このページの内容",
+    "updated": "更新日: {{date}}",
+    "editOnGitHub": "GitHub で編集",
+    "previous": "前へ",
+    "next": "次へ",
+    "menu": "ドキュメント一覧",
+    "notFound": "記事が見つからなかったため、概要を表示しています。",
+    "sections": {
+      "gettingStarted": "はじめに",
+      "buildContent": "コンテンツ作成",
+      "present": "プレゼンテーション",
+      "measureManage": "計測と管理"
+    },
+    "roles": {
+      "creator": "クリエイター",
+      "presenter": "プレゼンター",
+      "certifier": "認定者",
+      "orgAdmin": "組織管理者"
+    },
+    "media": {
+      "placeholderImage": "スクリーンショットは準備中です",
+      "placeholderVideo": "動画は準備中です",
+      "placeholderBody": "{{path}} をリポジトリに追加するとここに表示されます。"
+    },
+    "search": {
+      "results_one": "{{count}} 件の結果",
+      "results_other": "{{count}} 件の結果",
+      "noResults": "「{{query}}」に一致する結果はありません",
+      "noResultsHint": "別のキーワードを試すか、左側のセクションからお探しください。"
+    },
+    "footer": {
+      "synced": "リリースと同期",
+      "github": "GitHub で見る"
+    }
   },
   "tabs": {
     "hub": "ブースビュー",

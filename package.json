@@ -4,13 +4,14 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "predev": "node scripts/copy-pdf-worker.mjs",
+    "predev": "node scripts/copy-pdf-worker.mjs && node scripts/build-help.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/copy-pdf-worker.mjs",
+    "prebuild": "node scripts/copy-pdf-worker.mjs && node scripts/build-help.mjs",
     "build": "next build",
     "start": "next start",
+    "build:help": "node scripts/build-help.mjs",
     "build:html": "node scripts/generate-html.js",
-    "build:usb": "next build && node scripts/generate-html.js && node scripts/package-usb.js",
+    "build:usb": "npm run build && node scripts/generate-html.js && node scripts/package-usb.js",
     "validate-replica": "node replica/validator/validator.js"
   },
   "repository": {

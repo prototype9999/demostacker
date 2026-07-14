@@ -1,0 +1,34 @@
+---
+slug: quick-start
+title: Quick start
+section: getting-started
+order: 2
+summary: From signing in to presenting your first stack in about ten minutes.
+updated: 2026-07-14
+---
+This walkthrough takes you from a fresh account to presenting your first Stack. You need a **Creator** or **Admin** role to author content; **Viewers** can skip to steps 5–6.
+
+:::steps
+### Sign in with your company code
+Create your account from the login page using your organization's company code — it places you directly into your company's workspace. Your role (Viewer, Creator or Admin) is assigned by your org admin.
+
+### Create your first demo {role=creator}
+In **Studio**, open the **New Demo** screen and pick a creation path: **Standard** (screenshot walkthrough), **Video Mix** (clips on a timeline) or **Sandbox** (a live, editable page clone). See [Create a Standard demo](/help/?article=create-standard-demo) for the full editor tour.
+
+### Add reusable assets to your Library {role=creator}
+Upload clips, images and slides in **Studio → Library**, or capture them straight from any web app with the [Chrome capture extension](/help/?article=capture-extension). Library assets flow directly into the editors.
+
+### Build a Stack {role=creator}
+In the **Content** area, group your content into Topics inside a Stack — for example *Customer Stories* and *Product Demos* for one engagement. Drag to reorder, and set a loop video for the idle screen.
+
+### Present from the Demo Hub {role=presenter}
+Open **Hub**, pick your Stack, and present. Pause any content and draw on top of it with [live annotation](/help/?article=live-annotation). For a trade-show booth, publish the Stack with **Booth Mode**.
+
+### Share and measure
+Share demos or whole Stacks with colleagues, Teams, or externally via secure links with optional expiry and email gating — then track opens and engagement in [Analytics](/help/?article=analytics-engagement).
+:::
+
+![The New Demo screen with the three creation paths](/docs/quick-start/new-demo.png)
+
+> [!WARN]
+> Presenting somewhere without reliable Wi-Fi? Generate the offline **USB bundle** beforehand — see [Present in the Demo Hub](/help/?article=present-demo-hub).
