@@ -1,0 +1,62 @@
+<!doctype html>
+<!--
+  Source for public/og-image.png — the social-preview (Open Graph) card shown
+  when a DemoStacker link is pasted into Teams, Slack, LinkedIn, etc.
+
+  The page lays out at 1200x630 CSS px (the standard OG card size) and uses
+  zoom: 2 for a crisp 2x raster. Regenerate with headless Chromium from this
+  directory (relative logo path must resolve):
+
+    chromium --headless --disable-gpu --hide-scrollbars \
+      --window-size=2400,1260 \
+      --screenshot=../public/og-image.png \
+      "file://$PWD/og-card.html"
+
+  Note: don't use - -force-device-scale-factor for the 2x pass; some headless
+  builds drop child-element paint with it. The gradient lives on .wrap rather
+  than body for the same reason (zoomed body backgrounds mis-size).
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    zoom: 2;
+  }
+  .wrap {
+    flex: 1;
+    background: linear-gradient(180deg, #ffffff 0%, #fdf9f3 72%, #f7f1e8 100%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 44px;
+  }
+  .logo { width: 780px; height: auto; display: block; }
+  .tagline {
+    font-size: 37px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: #162447;
+  }
+  /* stacked-layers brand motif along the bottom, echoing the app icon */
+  .bar { flex-shrink: 0; }
+  .bar.coral  { background: #F0705F; height: 10px; }
+  .bar.orange { background: #F47B20; height: 10px; }
+  .bar.navy   { background: #162447; height: 14px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <img class="logo" src="../public/demostacker_logo.png" alt="">
+    <div class="tagline">The all-in-one demo hub for sales teams</div>
+  </div>
+  <div class="bar coral"></div>
+  <div class="bar orange"></div>
+  <div class="bar navy"></div>
+</body>
+</html>
