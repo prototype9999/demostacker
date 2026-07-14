@@ -2,12 +2,38 @@ import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/react'
 import './globals.css'
 
+const TITLE = 'DemoStacker'
+const DESCRIPTION = 'The all-in-one demo hub for sales teams'
+// 2x-resolution card rendered from scripts/og-card.html (see comment there).
+const OG_IMAGE = {
+  url: '/og-image.png',
+  width: 2400,
+  height: 1260,
+  alt: 'DemoStacker — The all-in-one demo hub for sales teams',
+}
+
 export const metadata: Metadata = {
-  title: 'DemoStacker',
-  description: 'The all-in-one demo hub for sales teams',
+  // Link scrapers (Teams, Slack, LinkedIn…) need absolute URLs in og: tags.
+  metadataBase: new URL('https://www.demostacker.com'),
+  title: TITLE,
+  description: DESCRIPTION,
   icons: {
     icon: '/favicon.png',
     apple: '/favicon.png',
+  },
+  openGraph: {
+    type: 'website',
+    siteName: 'DemoStacker',
+    title: TITLE,
+    description: DESCRIPTION,
+    url: '/',
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [OG_IMAGE.url],
   },
 }
 
