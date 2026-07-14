@@ -27,6 +27,7 @@ A **Stack** groups content for one engagement — a customer meeting, a campaign
 
 ## Stacks at a glance
 
+- Hub cards on the Content Hub list show a **live cover preview** of what's inside as soon as the hub has saved content — collections show their branded hero section, stacks their topic rail and first item.
 - Toggle a Stack **online/offline** with auto-save; changes publish instantly.
 - **Drag-and-drop** topic cards to reorder; duplicate a whole Stack to reuse its structure.
 - Preview in **Guided** mode (what a viewer clicking through sees) or **Booth** mode (the kiosk loop) before sharing.
