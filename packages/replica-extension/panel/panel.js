@@ -349,13 +349,17 @@ function viewVideoIngest(s) {
     // A retriable failure keeps the recording alive in the offscreen document;
     // discarding is the explicit way out (it also frees the recorder).
     const canRetry = !!s.videoSession
+    // A revoked session (e.g. signing out of the web app kills the extension's
+    // tokens too) can only be fixed by reconnecting — lead with that button.
+    const needsReconnect = /reconnect/i.test(ing.error || '')
     return `<div class="psec">
       <div class="banner" style="background:var(--coral-soft);border:1px solid rgba(225,29,72,0.3);">
         <span style="color:var(--rose);flex-shrink:0;display:grid;place-items:center;">${icoAlert}</span>
         <div class="grow"><div class="bt">Couldn't save the recording</div><div class="bs">${escapeHtml(ing.error || 'Something went wrong')}</div></div>
       </div>
       ${canRetry
-        ? `<button class="capbtn" data-act="video-retry">Try again</button>
+        ? `${needsReconnect ? `<button class="capbtn" data-act="connect">${icoLogin}Reconnect DemoStacker</button>` : ''}
+           <button class="${needsReconnect ? 'ghostbtn' : 'capbtn'}" data-act="video-retry">Try again</button>
            <div class="hint">${icoInfo}Your recording is kept until it uploads — retrying won't lose it.</div>
            <button class="linky" data-act="video-discard" style="align-self:center;">Discard this recording</button>`
         : `<button class="ghostbtn" data-act="video-dismiss">Back to capture</button>`}
