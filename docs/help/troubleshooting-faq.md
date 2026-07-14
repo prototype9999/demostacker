@@ -14,6 +14,7 @@ updated: 2026-07-14
 ## Capture extension
 
 - **The panel says it can't create a demo (401).** Open the panel and choose **Connect DemoStacker** again — the authorization handshake issues a fresh token. Recent extension versions refresh the session automatically, so also check you are on the latest version in `chrome://extensions`.
+- **"Couldn't save the recording" / "Storage error: 400".** Signing out of the DemoStacker web app also signs the extension out, so the upload is rejected. Your recording is **not lost** — don't press Discard. Choose **Reconnect DemoStacker** (or **Connect DemoStacker**), sign in, then press **Try again** and the upload completes.
 - **My recording shows the capture bar.** Update the extension: in video mode the on-page bar no longer mounts and the side panel is the only recording UI, so it can never appear inside your clips.
 
 ## Presenting and embeds
