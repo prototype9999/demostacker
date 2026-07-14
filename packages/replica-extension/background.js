@@ -42,12 +42,20 @@ function refreshAccessToken() {
     const c = await getConnection()
     if (!c.refreshToken || !c.supabaseUrl) throw new Error('SESSION_EXPIRED')
     const base = c.supabaseUrl.replace(/\/$/, '')
-    const r = await fetch(`${base}/auth/v1/token?grant_type=refresh_token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: c.anonKey || '' },
-      body: JSON.stringify({ refresh_token: c.refreshToken }),
-    })
-    if (!r.ok) throw new Error('SESSION_EXPIRED')
+    let r
+    try {
+      r = await fetch(`${base}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: c.anonKey || '' },
+        body: JSON.stringify({ refresh_token: c.refreshToken }),
+      })
+    } catch {
+      throw new Error('AUTH_UNREACHABLE') // network blip — the current token may still be fine
+    }
+    // 4xx is a definitive rejection — e.g. "Refresh Token Not Found" after the
+    // user signed out of the web app, which revokes every session including the
+    // one handed to this extension. 5xx is the auth service having a moment.
+    if (!r.ok) throw new Error(r.status >= 500 ? 'AUTH_UNREACHABLE' : 'SESSION_EXPIRED')
     const j = await r.json()
     if (!j.access_token) throw new Error('SESSION_EXPIRED')
     const expiresAt = j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600)
@@ -61,17 +69,42 @@ function refreshAccessToken() {
   return refreshInFlight
 }
 
+const RECONNECT_MSG = 'Session expired — reconnect to DemoStacker, then try again'
+
+// expires_at is epoch SECONDS, so compare against Date.now()/1000.
+function tokenExpired(conn) {
+  return !!conn.expiresAt && conn.expiresAt - Date.now() / 1000 <= 0
+}
+
+// Whether a response means "your credentials were rejected". GoTrue/PostgREST
+// use 401, but Supabase Storage reports a bad or expired JWT as 400 — status
+// alone can't tell that apart from a genuinely bad request, so peek at the body.
+async function isAuthRejection(res) {
+  if (res.status === 401) return true
+  if (res.status !== 400 && res.status !== 403) return false
+  try {
+    return /jwt|token/i.test(await res.clone().text())
+  } catch {
+    return false
+  }
+}
+
 // fetch() against Supabase (REST + Storage) with the user's JWT, transparently
 // refreshing on expiry. Injects Authorization + apikey so callers pass only their
 // own headers (Content-Type, Prefer, x-upsert…). Refreshes proactively when the
-// token is within 60s of expiry, and reactively once on a 401. expires_at is epoch
-// SECONDS, so compare against Date.now()/1000.
+// token is within 60s of expiry, and reactively once on an auth rejection.
 async function authedFetch(url, opts = {}) {
   const conn = await getConnection()
   if (!conn.accessToken || !conn.supabaseUrl) throw new Error('Not connected to DemoStacker')
   let token = conn.accessToken
   if (conn.refreshToken && conn.expiresAt && conn.expiresAt - Date.now() / 1000 < 60) {
-    try { token = await refreshAccessToken() } catch { /* try the stale token, may still work */ }
+    try {
+      token = await refreshAccessToken()
+    } catch (e) {
+      // A token that hasn't lapsed yet may still work; a lapsed one can't, and
+      // sending it anyway just comes back as an opaque storage 400.
+      if (e.message === 'SESSION_EXPIRED' && tokenExpired(conn)) throw new Error(RECONNECT_MSG)
+    }
   }
   const run = (tok) =>
     fetch(url, {
@@ -79,9 +112,9 @@ async function authedFetch(url, opts = {}) {
       headers: { ...(opts.headers || {}), Authorization: `Bearer ${tok}`, apikey: conn.anonKey || '' },
     })
   let res = await run(token)
-  if (res.status === 401 && conn.refreshToken) {
+  if (conn.refreshToken && (await isAuthRejection(res))) {
     let fresh
-    try { fresh = await refreshAccessToken() } catch { throw new Error('Session expired — reconnect to DemoStacker') }
+    try { fresh = await refreshAccessToken() } catch { throw new Error(RECONNECT_MSG) }
     res = await run(fresh)
   }
   return res
@@ -902,8 +935,18 @@ async function getFreshAuth(demoId) {
   const conn = await getConnection()
   if (!conn.accessToken || !conn.supabaseUrl) throw new Error('Not connected to DemoStacker')
   let token = conn.accessToken
+  let expiresAt = conn.expiresAt || null
   if (conn.refreshToken && conn.expiresAt && conn.expiresAt - Date.now() / 1000 < 300) {
-    try { token = await refreshAccessToken() } catch { /* stale token may still work */ }
+    try {
+      token = await refreshAccessToken()
+      expiresAt = (await getConnection()).expiresAt || null
+    } catch (e) {
+      // Refresh rejected + token already lapsed = the upload cannot succeed.
+      // Surface the fix (reconnect, then retry — the recording is retained)
+      // instead of letting Storage answer with an opaque 400.
+      if (e.message === 'SESSION_EXPIRED' && tokenExpired(conn)) throw new Error(RECONNECT_MSG)
+      /* not lapsed yet — the stale token may still work */
+    }
   }
   const userId = conn.user?.id || userIdFromToken(token)
   if (!userId) throw new Error('Could not resolve account — reconnect to DemoStacker')
@@ -913,6 +956,7 @@ async function getFreshAuth(demoId) {
     anonKey: conn.anonKey || '',
     userId,
     demoId,
+    expiresAt,
   }
 }
 
@@ -956,21 +1000,31 @@ chrome.runtime.onMessageExternal.addListener((msg, sender, respond) => {
     // reconnecting (see refreshAccessToken). Demo choice now happens in the panel,
     // so the handshake no longer carries a demoId — but keep it optional so an
     // older app build that still sends one keeps working.
-    chrome.storage.local.set(
-      {
+    ;(async () => {
+      const prev = await getConnection()
+      const sameUser = !!msg.user?.id && prev.user?.id === msg.user.id
+      const patch = {
         accessToken: msg.accessToken,
         refreshToken: msg.refreshToken || null,
         expiresAt: msg.expiresAt || null,
         supabaseUrl: msg.supabaseUrl,
         anonKey: msg.anonKey || '',
-        activeDemoId: msg.demoId || null,
-        activeDemoType: msg.demoType || null,
         appUrl: msg.appUrl || (sender.origin ?? ''),
-        user: msg.user || null,
-        sessionScreens: [],
-      },
-      () => respond({ ok: true }),
-    )
+        // Merge on a same-account reconnect: the handshake user is only
+        // {id, email}, and demoTitle lives alongside it.
+        user: sameUser ? { ...(prev.user || {}), ...msg.user } : msg.user || null,
+      }
+      // Reconnecting as the same account (e.g. to recover from a revoked session
+      // mid-save) keeps the active demo and this session's screens; a different
+      // account — or an old app build that pins a demoId — starts clean.
+      if (!sameUser || msg.demoId) {
+        patch.activeDemoId = msg.demoId || null
+        patch.activeDemoType = msg.demoType || null
+        patch.sessionScreens = []
+      }
+      await chrome.storage.local.set(patch)
+      respond({ ok: true })
+    })()
     return true
   }
   return undefined

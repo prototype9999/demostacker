@@ -184,6 +184,14 @@ async function stopAndUpload(auth, clipPlan) {
   }
   if (!state.assetId) state.assetId = crypto.randomUUID()
 
+  // The background refreshes the token before handing it over, but when the
+  // session itself was revoked (e.g. the user signed out of the web app) the
+  // token can arrive already lapsed — and Storage reports a bad JWT as an
+  // opaque 400. Fail with the actual fix; the blob is retained for the retry.
+  if (auth.expiresAt && auth.expiresAt - Date.now() / 1000 <= 0) {
+    throw new Error('Session expired — reconnect to DemoStacker, then try again')
+  }
+
   const base = auth.supabaseUrl.replace(/\/$/, '')
   const headers = {
     Authorization: `Bearer ${auth.token}`,
@@ -209,7 +217,7 @@ async function stopAndUpload(auth, clipPlan) {
       VIDEO_UPLOAD_TIMEOUT_MS,
     )
     if (up.status === 413) throw new Error('Recording too large to upload')
-    if (!up.ok) throw new Error(`Storage error: ${up.status}`)
+    if (!up.ok) throw new Error(storageError(up))
 
     // One poster per planned clip, grabbed at each clip's in-point. The editor
     // uses these for rail tiles and the player poster; it can regenerate them,
@@ -334,6 +342,15 @@ function onceEvent(el, name) {
   })
 }
 
+// Storage reports a bad or expired JWT as 400 with a jwt-flavoured body, not
+// 401 — surface the actual fix (reconnect, then retry) instead of an opaque
+// "Storage error: 400".
+function storageError(up) {
+  const authish =
+    up.status === 401 || ((up.status === 400 || up.status === 403) && /jwt|token/i.test(up.body || ''))
+  return authish ? 'Session expired — reconnect to DemoStacker, then try again' : `Storage error: ${up.status}`
+}
+
 // XHR instead of fetch: fetch has no upload-progress events, and a multi-minute
 // video upload with a frozen progress bar reads as a hang.
 function uploadWithProgress(url, blob, headers, onPct, timeoutMs) {
@@ -347,7 +364,8 @@ function uploadWithProgress(url, blob, headers, onPct, timeoutMs) {
         if (e.lengthComputable && e.total) onPct(e.loaded / e.total)
       }
     }
-    xhr.onload = () => resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status })
+    xhr.onload = () =>
+      resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, body: xhr.responseText || '' })
     xhr.onerror = () => reject(new Error('Network error during upload'))
     xhr.ontimeout = () => reject(new Error('Upload timed out'))
     xhr.send(blob)
