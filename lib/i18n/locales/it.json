@@ -73,12 +73,52 @@
     "savedToLibrary": "Salvata nella tua libreria"
   },
   "banner": {
+    "help": "Guida e documentazione",
     "enterFullscreen": "Schermo intero",
     "exitFullscreen": "Esci da schermo intero",
     "admin": "Admin",
     "studio": "Studio",
     "account": "Account",
     "menu": "Menu"
+  },
+  "help": {
+    "badge": "Docs",
+    "searchPlaceholder": "Cerca nella documentazione…",
+    "breadcrumbRoot": "Documentazione",
+    "onThisPage": "In questa pagina",
+    "updated": "Aggiornato il {{date}}",
+    "editOnGitHub": "Modifica su GitHub",
+    "previous": "Precedente",
+    "next": "Successivo",
+    "menu": "Sfoglia la documentazione",
+    "notFound": "Articolo non trovato: viene mostrata la panoramica.",
+    "sections": {
+      "gettingStarted": "Per iniziare",
+      "buildContent": "Creare contenuti",
+      "present": "Presentare",
+      "measureManage": "Misurare e gestire"
+    },
+    "roles": {
+      "creator": "Creatore",
+      "presenter": "Presentatore",
+      "certifier": "Certificatore",
+      "orgAdmin": "Admin organizzazione"
+    },
+    "media": {
+      "placeholderImage": "Screenshot in arrivo",
+      "placeholderVideo": "Video in arrivo",
+      "placeholderBody": "Aggiungi {{path}} al repository per riempire questo spazio."
+    },
+    "search": {
+      "results_one": "{{count}} risultato",
+      "results_other": "{{count}} risultati",
+      "noResults": "Nessun risultato per “{{query}}”",
+      "noResultsHint": "Prova con altre parole chiave o sfoglia le sezioni a sinistra."
+    },
+    "footer": {
+      "synced": "Sincronizzato con la release",
+      "github": "Vedi su GitHub"
+    }
   },
   "tabs": {
     "hub": "Vista stand",

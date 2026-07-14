@@ -73,12 +73,52 @@
     "savedToLibrary": "Guardado en tu biblioteca"
   },
   "banner": {
+    "help": "Ayuda y documentación",
     "enterFullscreen": "Pantalla completa",
     "exitFullscreen": "Salir de pantalla completa",
     "admin": "Admin",
     "studio": "Studio",
     "account": "Cuenta",
     "menu": "Menú"
+  },
+  "help": {
+    "badge": "Docs",
+    "searchPlaceholder": "Buscar documentación…",
+    "breadcrumbRoot": "Documentación",
+    "onThisPage": "En esta página",
+    "updated": "Actualizado el {{date}}",
+    "editOnGitHub": "Editar en GitHub",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "menu": "Explorar documentación",
+    "notFound": "No se encontró ese artículo; se muestra la vista general.",
+    "sections": {
+      "gettingStarted": "Primeros pasos",
+      "buildContent": "Crear contenido",
+      "present": "Presentar",
+      "measureManage": "Medir y gestionar"
+    },
+    "roles": {
+      "creator": "Creador",
+      "presenter": "Presentador",
+      "certifier": "Certificador",
+      "orgAdmin": "Admin de organización"
+    },
+    "media": {
+      "placeholderImage": "Captura de pantalla próximamente",
+      "placeholderVideo": "Vídeo próximamente",
+      "placeholderBody": "Añade {{path}} al repositorio para completar este espacio."
+    },
+    "search": {
+      "results_one": "{{count}} resultado",
+      "results_other": "{{count}} resultados",
+      "noResults": "Sin resultados para «{{query}}»",
+      "noResultsHint": "Prueba con otras palabras clave o navega por las secciones de la izquierda."
+    },
+    "footer": {
+      "synced": "Sincronizado con la versión",
+      "github": "Ver en GitHub"
+    }
   },
   "tabs": {
     "hub": "Vista stand",

@@ -28,6 +28,31 @@ Style with CSS tokens, not hardcoded hex: `var(--panel)` for solid/floating surf
 control tracks/hovers. Wrap studio pages in `.cs-app` to inherit the `.btn`/`.card`/`.input`
 system. Default theme is light.
 
+## Help Center docs (`docs/help/`)
+
+The public in-app Help Center (`/help`, "?" icon in the top bar) is compiled from
+markdown in `docs/help/` by `scripts/build-help.mjs` (runs on `predev`/`prebuild`;
+lint standalone with `npm run build:help`). The parser is **strict** — unknown
+syntax fails the build with a `file:line` message. Docs ship with the feature:
+**when a PR changes user-facing behavior, update the matching article in the same
+PR** and bump its `updated:` frontmatter date.
+
+Authoring rules:
+- Frontmatter: `slug, title, section (see sections.json), order, summary,
+  updated (YYYY-MM-DD), roles?` (comma list of `creator, presenter, certifier, org-admin`).
+- Body dialect: `## h2` only at article level; `- item` lists; `> [!NOTE]` / `> [!WARN]`
+  callouts; `:::steps` … `:::` containers with `### Step title {role=creator}` steps;
+  media slots `![Caption](/docs/<slug>/x.png)`, `!video[…](…)`, `!embed[…](https://…)`;
+  inline `**bold**`, `*italic*`, `` `code` ``, `[text](url)`. Cross-link articles with
+  `[text](/help/?article=<slug>)`.
+- Missing local media renders as a styled placeholder automatically — drop the file
+  under `public/docs/<slug>/` (screenshots can be captured with
+  `scripts/capture-help-shots.mjs`) and rebuild to fill the slot.
+- **Article bodies are English-only by design** (same policy as `lib/changelog.ts` /
+  What's New). Help Center *chrome* strings live in the `help.*` i18n namespace and
+  DO follow the six-locale rule above.
+- `lib/help/content.generated.json` is a gitignored build artifact — never edit or commit it.
+
 ## Build / verify
 - `npm run build` — Next.js static export; this is the type-check + lint + JSON-validation gate.
 - `npm run dev` — local dev; use the in-app language selector to verify translations render

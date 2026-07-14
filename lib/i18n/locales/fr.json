@@ -73,12 +73,52 @@
     "savedToLibrary": "Enregistré dans votre bibliothèque"
   },
   "banner": {
+    "help": "Aide et documentation",
     "enterFullscreen": "Plein écran",
     "exitFullscreen": "Quitter le plein écran",
     "admin": "Admin",
     "studio": "Studio",
     "account": "Compte",
     "menu": "Menu"
+  },
+  "help": {
+    "badge": "Docs",
+    "searchPlaceholder": "Rechercher dans la doc…",
+    "breadcrumbRoot": "Documentation",
+    "onThisPage": "Sur cette page",
+    "updated": "Mis à jour le {{date}}",
+    "editOnGitHub": "Modifier sur GitHub",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "menu": "Parcourir la documentation",
+    "notFound": "Article introuvable — retour à la vue d'ensemble.",
+    "sections": {
+      "gettingStarted": "Premiers pas",
+      "buildContent": "Créer du contenu",
+      "present": "Présenter",
+      "measureManage": "Mesurer et gérer"
+    },
+    "roles": {
+      "creator": "Créateur",
+      "presenter": "Présentateur",
+      "certifier": "Certificateur",
+      "orgAdmin": "Admin d'organisation"
+    },
+    "media": {
+      "placeholderImage": "Capture d'écran à venir",
+      "placeholderVideo": "Vidéo à venir",
+      "placeholderBody": "Ajoutez {{path}} au dépôt pour remplir cet emplacement."
+    },
+    "search": {
+      "results_one": "{{count}} résultat",
+      "results_other": "{{count}} résultats",
+      "noResults": "Aucun résultat pour « {{query}} »",
+      "noResultsHint": "Essayez d'autres mots-clés ou parcourez les sections à gauche."
+    },
+    "footer": {
+      "synced": "Synchronisé avec la version",
+      "github": "Voir sur GitHub"
+    }
   },
   "tabs": {
     "hub": "Vue stand",

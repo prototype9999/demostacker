@@ -73,12 +73,52 @@
     "savedToLibrary": "Saved to your library"
   },
   "banner": {
+    "help": "Help & documentation",
     "enterFullscreen": "Enter fullscreen",
     "exitFullscreen": "Exit fullscreen",
     "admin": "Admin",
     "studio": "Studio",
     "account": "Account",
     "menu": "Menu"
+  },
+  "help": {
+    "badge": "Docs",
+    "searchPlaceholder": "Search docs…",
+    "breadcrumbRoot": "Docs",
+    "onThisPage": "On this page",
+    "updated": "Updated {{date}}",
+    "editOnGitHub": "Edit on GitHub",
+    "previous": "Previous",
+    "next": "Next",
+    "menu": "Browse docs",
+    "notFound": "That article wasn't found — showing the overview instead.",
+    "sections": {
+      "gettingStarted": "Getting started",
+      "buildContent": "Build content",
+      "present": "Present",
+      "measureManage": "Measure & manage"
+    },
+    "roles": {
+      "creator": "Creator",
+      "presenter": "Presenter",
+      "certifier": "Certifier",
+      "orgAdmin": "Org admin"
+    },
+    "media": {
+      "placeholderImage": "Screenshot coming soon",
+      "placeholderVideo": "Video coming soon",
+      "placeholderBody": "Add {{path}} to the repo to fill this slot."
+    },
+    "search": {
+      "results_one": "{{count}} result",
+      "results_other": "{{count}} results",
+      "noResults": "No matches for “{{query}}”",
+      "noResultsHint": "Try different keywords, or browse the sections on the left."
+    },
+    "footer": {
+      "synced": "Synced with release",
+      "github": "View on GitHub"
+    }
   },
   "tabs": {
     "hub": "Booth View",
