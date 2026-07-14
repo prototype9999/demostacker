@@ -1,6 +1,7 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import type { DemoEvent } from '@/lib/types'
 import type { DemoWithSteps } from './types'
+import { assembleDemo } from './demo-service'
 import type { HubSnapshot } from './hub-types'
 import { type BrandProfile, toBrandSnapshot } from './brand-types'
 import {
@@ -341,7 +342,13 @@ export async function resolveShare(
   return share ? { share, recipient: null } : null
 }
 
-/** Fetch a PUBLISHED demo by id for a demo share (anon, via public-read RLS). */
+/**
+ * Fetch a PUBLISHED demo by id for a demo share (anon, via public-read RLS).
+ * Assembled by demo-service's shared mapper so the /s player receives the exact
+ * same step shape as the editor preview and the /d player — a previous local
+ * mapping here dropped `media_kind`/`clip`, silencing Video Mix clips into
+ * static stills on shared links.
+ */
 export async function getPublishedDemoById(
   client: SupabaseClient,
   demoId: string,
@@ -353,27 +360,7 @@ export async function getPublishedDemoById(
     .eq('status', 'published')
     .single()
   if (error || !data) return null
-  const { demo_steps, ...demo } = data as Record<string, unknown>
-  const rawSteps = (demo_steps as Record<string, unknown>[] | undefined) ?? []
-  const steps = rawSteps
-    .map((s) => ({
-      id: s.id as string,
-      position: (s.position as number) ?? 0,
-      image_url: s.image_url as string,
-      image_width: (s.image_width as number) ?? undefined,
-      image_height: (s.image_height as number) ?? undefined,
-      title: (s.title as string) ?? undefined,
-      caption: (s.caption as string) ?? undefined,
-      hotspots: Array.isArray(s.hotspots) ? (s.hotspots as DemoWithSteps['steps'][number]['hotspots']) : [],
-      section_id: (s.section_id as string) ?? undefined,
-      zoom: (s.zoom as DemoWithSteps['steps'][number]['zoom']) ?? undefined,
-      ai_meta: (s.ai_meta as Record<string, unknown> | null) ?? null,
-    }))
-    .sort((a, b) => a.position - b.position)
-  const sections = Array.isArray((demo as Record<string, unknown>).sections)
-    ? ((demo as Record<string, unknown>).sections as DemoWithSteps['sections'])
-    : []
-  return { ...(demo as unknown as DemoWithSteps), sections, steps }
+  return assembleDemo(data as Record<string, unknown>)
 }
 
 /** Insert a tracking event (anon-allowed). Best-effort; never throws to the UI. */
