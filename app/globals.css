@@ -587,18 +587,15 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .mgtop i{height:5px;border-radius:99px;background:rgba(255,255,255,.3)}
 .hub-app .mgbody{flex:1;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:8px}
 .hub-app .mgbody span{background:#fff;border-radius:5px;box-shadow:0 1px 3px rgba(20,33,61,.1)}
-/* content cover — miniature of the real inside once the hub has saved items.
+/* content cover — the real inside once the hub has saved items.
    Fixed-light like the buyer-facing surfaces; --acc/--acc-soft come inline. */
 .hub-app .mcover{position:relative}
 .hub-app .mcover .icover{--icover-base:#f4f6fa} /* covers stay light regardless of app theme */
-.hub-app .mccoll{background:#eef0f3;flex-direction:column}
-.hub-app .mchd{height:24px;flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 9px;background:rgba(255,255,255,.92);border-bottom:1px solid #e7eaf0}
-.hub-app .mcmark{width:14px;height:14px;flex-shrink:0;border-radius:4px;overflow:hidden;background:var(--acc);color:#fff;font-size:8px;font-weight:800;display:grid;place-items:center}
-.hub-app .mcmark img{width:100%;height:100%;object-fit:cover}
-.hub-app .mcbrand{min-width:0;max-width:45%;font-size:8.5px;font-weight:800;letter-spacing:-.01em;color:#1c2333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hub-app .mcgrid{flex:1;min-height:0;padding:10px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:7px}
-.hub-app .mctile{position:relative;overflow:hidden;border-radius:5px;background:#fff;box-shadow:0 1px 3px rgba(20,33,61,.1)}
-.hub-app .mctile.ghost{background:#fff}
+/* collection cover: the live CollectionPage scaled down, cropped to the hero.
+   The 24px white strip on top keeps the hero clear of the overlaid chips. */
+.hub-app .mcshot{display:block;background:#fff}
+.hub-app .mcshot-crop{position:absolute;left:0;right:0;top:24px;bottom:0;overflow:hidden}
+.hub-app .mcshot-page{transform-origin:0 0;pointer-events:none;user-select:none}
 .hub-app .mcstk{background:#f4f6fa}
 .hub-app .mcrail{width:38%;flex-shrink:0;background:#14213D;padding:26px 8px 8px;display:flex;flex-direction:column;gap:5px;overflow:hidden} /* top padding clears the overlaid type chip */
 .hub-app .mcrow{font-size:8.5px;font-weight:700;line-height:1.2;padding:4px 7px;border-radius:6px;color:rgba(255,255,255,.72);background:rgba(255,255,255,.08);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
