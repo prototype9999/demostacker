@@ -76,6 +76,12 @@ function escapeHtml(s) {
 }
 const escapeAttr = escapeHtml
 
+// Keycap badge rendered inside capture buttons so the shortcut is
+// discoverable right where the click would happen.
+function kbd(keys) {
+  return `<span class="kbd">${keys}</span>`
+}
+
 function demoTypeLabel(t) {
   return t === 'video' ? 'Video Mix' : t === 'sandbox' ? 'Sandbox' : t === 'replica' ? 'Clone' : 'Standard'
 }
@@ -263,7 +269,7 @@ function viewRecording(s) {
       <span class="pulse"></span>
       <div class="grow"><div class="bt">Recording your session</div><div class="bs">Capture screens from this panel — or press Shift+C on the page</div></div>
     </div>
-    <button class="capbtn" data-act="session-shot" ${cap.inFlight ? 'disabled' : ''}>${icoCamera}Capture screen</button>
+    <button class="capbtn" data-act="session-shot" ${cap.inFlight ? 'disabled' : ''}>${icoCamera}Capture screen${kbd('Shift+C')}</button>
     <div id="cap-status" class="status ${cap.error ? 'error' : cap.warn ? 'warn' : ''}" title="${escapeAttr(cap.title)}">${escapeHtml(cap.msg)}</div>
     <div class="vprog" id="cap-progress" ${cap.inFlight ? '' : 'style="display:none;"'}><span style="width:${pct}%"></span></div>
     <div class="row"><span class="eyebrow">This session</span><span class="count">${screens.length}</span></div>
@@ -325,8 +331,8 @@ function viewVideoRecording(s) {
       </div>
     </div>
     <button class="capbtn" data-act="video-clip">${icoClip}Capture clip</button>
-    <button class="ghostbtn" data-act="video-shot">${icoCamera}Capture screenshot</button>
-    <div class="hint">${icoInfo}Shift+C on the page also grabs a screenshot — without moving the mouse.</div>
+    <button class="ghostbtn" data-act="video-shot">${icoCamera}Capture screenshot${kbd('Shift+C')}</button>
+    <div class="hint">${icoInfo}Shift+C works on the page too — hover states stay put because the mouse never moves.</div>
     <div id="cap-status" class="status ${ui.error ? 'error' : ''}">${escapeHtml(ui.error)}</div>
     <div class="row"><span class="eyebrow">This session</span><span class="count">${items.length + 1}</span></div>
   </div>

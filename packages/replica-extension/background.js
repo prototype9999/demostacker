@@ -747,6 +747,28 @@ async function videoSnapshot(label, frame) {
   }
 }
 
+// Browser-wide capture shortcut (default Alt+Shift+C, remappable at
+// chrome://extensions/shortcuts). Mirrors the in-page Shift+C hotkey: it only
+// does anything mid-session and routes by demo type. Standard/sandbox captures
+// still run inside the page's content script, so tabs that can't host one
+// (chrome://, Web Store) stay silent — same as the hotkey.
+chrome.commands?.onCommand.addListener(async (command) => {
+  if (command !== 'capture-screen') return
+  const { recording, activeDemoType } = await chrome.storage.local.get(['recording', 'activeDemoType'])
+  if (!recording) return
+  if (activeDemoType === 'video') {
+    videoSnapshot('').catch(() => {}) // busy/ended-session snapshots are non-fatal here
+    return
+  }
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (!tab?.id) return
+    chrome.tabs.sendMessage(tab.id, { type: 'CAPTURE_SCREEN', label: '' }, () => void chrome.runtime.lastError)
+  } catch {
+    /* no capturable tab in focus */
+  }
+})
+
 // Ask the panel for a frame from its relay <video>. The panel is guaranteed
 // open while relaying (the lifeline port finalises the session when it closes),
 // but a close-race must resolve cleanly rather than hang the snapshot.

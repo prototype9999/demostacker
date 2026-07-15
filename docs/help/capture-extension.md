@@ -28,9 +28,10 @@ In the panel, pick the demo type (**Standard / Video / Sandbox**) and either sta
 
 For Standard and Sandbox demos, the side panel is the whole recording UI — nothing is drawn on the page itself, so no control can ever appear inside a capture. Start a session, click through your app, and grab each screen with the **Capture screen** button; the panel shows live capture and upload progress, any capture notes, and the growing list of screens. **Stop & review** ends the session.
 
-- **Shift+C** captures a screenshot from the keyboard — press it while a session is recording, on the page or with the panel focused.
+- **Shift+C** captures a screenshot from the keyboard — press it while a session is recording, on the page or with the panel focused. The capture buttons in the panel carry the keycap as a reminder.
 - Use it for hover states: open the tooltip, menu, or cursor-dependent label you want in the shot, then press **Shift+C** *without moving the mouse* — moving to a button would dismiss exactly the state you are trying to capture.
-- The shortcut is ignored while you type in a form field, and does nothing outside a recording session.
+- Prefer a different key? A browser-wide capture shortcut (default **Alt+Shift+C**) triggers the same capture and can be remapped to any combination at `chrome://extensions/shortcuts`.
+- Both shortcuts are ignored while you type in a form field, and do nothing outside a recording session.
 
 > [!NOTE]
 > Long pages are captured by scrolling and stitching, so a hover state survives best when the element is in the first visible screenful.

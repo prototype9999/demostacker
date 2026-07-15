@@ -20,7 +20,12 @@ release, and add an entry here.
   cursor-dependent label) and press Shift+C without moving the mouse; moving to
   a capture button used to dismiss exactly the state you were trying to shoot.
   The shortcut only works while a session is recording, is ignored while typing
-  in a field, and works both on the page and with the panel focused.
+  in a field, and works both on the page and with the panel focused. The
+  panel's capture buttons carry a **Shift+C keycap** so the shortcut is
+  discoverable where the click would happen.
+- **A remappable browser-wide capture shortcut** (default **Alt+Shift+C**, via
+  Chrome's extension commands) triggers the same capture — change it to any
+  combination you like at `chrome://extensions/shortcuts`.
 - Full-page screenshot captures now report per-band stitching progress in the
   panel (previously only Sandbox captures showed progress).
 
