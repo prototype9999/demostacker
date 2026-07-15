@@ -733,9 +733,18 @@ async function videoSnapshot(label, frame) {
         : await sendToOffscreen({ type: 'OFFSCREEN_GRAB_FRAME' })
     if (!grab?.ok) throw new Error(grab?.error || 'Could not grab a frame')
 
+    // Label with the recorded tab's title *as of now* — the session-start
+    // title (videoSession.tabTitle) goes stale as the user navigates, which
+    // left every shot in a session sharing one name. Repeats get numbered.
+    let base = (label || '').trim()
+    if (!base) {
+      const tab = videoSession.tabId ? await chrome.tabs.get(videoSession.tabId).catch(() => null) : null
+      base = tab?.title || videoSession.tabTitle || 'Screenshot'
+    }
+    const shotLabels = (videoSession.markers || []).filter((m) => m.kind === 'shot').map((m) => m.label)
     const meta = {
       id: crypto.randomUUID(),
-      label: (label || '').trim() || videoSession.tabTitle || 'Screenshot',
+      label: dedupeLabel(base, shotLabels),
       width: grab.width,
       height: grab.height,
       capturedAt: new Date().toISOString(),
@@ -768,6 +777,15 @@ chrome.commands?.onCommand.addListener(async (command) => {
     /* no capturable tab in focus */
   }
 })
+
+// Many apps keep one <title> across every route, so a session's screenshots
+// would all share a name. Number the repeats: "Dashboard", "Dashboard · 2", …
+// (Same helper as the content script's — the two contexts can't share modules.)
+function dedupeLabel(base, existing) {
+  const stem = base.replace(/ · \d+$/, '')
+  const taken = existing.filter((l) => (l || '').replace(/ · \d+$/, '') === stem).length
+  return taken ? `${stem} · ${taken + 1}` : base
+}
 
 // Ask the panel for a frame from its relay <video>. The panel is guaranteed
 // open while relaying (the lifeline port finalises the session when it closes),

@@ -4,6 +4,14 @@ Versioning follows the `manifest.json` `version` field (the number the Chrome We
 Store ships). Bump it in **both** `manifest.json` and `package.json` with every
 release, and add an entry here.
 
+## 2.2.1
+
+- **Session screenshots get distinct names.** Labels now come from the page or
+  recorded tab's title *at the moment of capture* — Video Mix used the title
+  frozen at session start, so every shot in a session shared one name — and
+  repeats within a session are numbered: "DemoStacker", "DemoStacker · 2",
+  "DemoStacker · 3". Step titles remain editable in the editor.
+
 ## 2.2.0
 
 - **Session capture moved into the side panel — the on-page bar is gone.** The

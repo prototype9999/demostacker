@@ -65,7 +65,9 @@ async function runSessionCapture(label) {
   captureBusy = true
   emitStatus({ phase: 'capturing', pct: 0 })
   try {
-    const effectiveLabel = (label || '').trim() || document.title || location.hostname || 'Screen'
+    const base = (label || '').trim() || document.title || location.hostname || 'Screen'
+    const { sessionScreens = [] } = await chrome.storage.local.get('sessionScreens')
+    const effectiveLabel = dedupeLabel(base, sessionScreens.map((s) => s.label))
     // Screenshot demos take a full-page image; sandbox demos serialise the DOM
     // into a self-contained HTML clone. captureActiveStep picks by demo type;
     // both report progress (bands stitched / assets inlined) as they go.
@@ -119,6 +121,14 @@ window.addEventListener(
   },
   true,
 )
+
+// Many apps keep one <title> across every route, so a session's captures would
+// all share a name. Number the repeats: "Dashboard", "Dashboard · 2", …
+function dedupeLabel(base, existing) {
+  const stem = base.replace(/ · \d+$/, '')
+  const taken = existing.filter((l) => (l || '').replace(/ · \d+$/, '') === stem).length
+  return taken ? `${stem} · ${taken + 1}` : base
+}
 
 // composedPath resolves the real target inside shadow DOM, where e.target is
 // retargeted to the host and would hide that the user is typing in a field.

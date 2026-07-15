@@ -798,10 +798,11 @@ async function videoSnapshot() {
   const btn = document.querySelector('[data-act="video-shot"]')
   if (btn) btn.disabled = true
   setStatus('Capturing…', false)
-  const { videoSession } = await getState()
   // Relay mode: the live <video> is right here — grab the frame locally.
+  // The label stays empty so background resolves the recorded tab's *current*
+  // title (the session-start title goes stale as the user navigates).
   const frame = relay ? grabRelayFrame() : undefined
-  chrome.runtime.sendMessage({ type: 'VIDEO_SNAPSHOT', label: videoSession?.tabTitle || '', frame }, (resp) => {
+  chrome.runtime.sendMessage({ type: 'VIDEO_SNAPSHOT', label: '', frame }, (resp) => {
     if (btn) btn.disabled = false
     if (chrome.runtime.lastError || !resp?.ok) setStatus(resp?.error || 'Screenshot failed', true)
     else setStatus('Captured ✓', false)

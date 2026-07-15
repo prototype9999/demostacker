@@ -612,7 +612,9 @@
       captureBusy = true;
       emitStatus({ phase: "capturing", pct: 0 });
       try {
-        const effectiveLabel = (label || "").trim() || document.title || location.hostname || "Screen";
+        const base = (label || "").trim() || document.title || location.hostname || "Screen";
+        const { sessionScreens = [] } = await chrome.storage.local.get("sessionScreens");
+        const effectiveLabel = dedupeLabel(base, sessionScreens.map((s) => s.label));
         const step = await captureActiveStep(effectiveLabel, (done, total) => emitStatus({ phase: "capturing", pct: total ? done / total : 0 }));
         emitStatus({ phase: "uploading", pct: 0 });
         const res = await uploadStep(step, (sent, total) => emitStatus({ phase: "uploading", pct: total ? sent / total : 1 }));
@@ -651,6 +653,11 @@
       },
       true
     );
+    function dedupeLabel(base, existing) {
+      const stem = base.replace(/ · \d+$/, "");
+      const taken = existing.filter((l) => (l || "").replace(/ · \d+$/, "") === stem).length;
+      return taken ? `${stem} \xB7 ${taken + 1}` : base;
+    }
     function isTypingTarget(t) {
       if (!t || !t.tagName) return false;
       return t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable;
