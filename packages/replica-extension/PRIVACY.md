@@ -1,15 +1,17 @@
 # DemoStacker — Privacy Policy
 
-_Last updated: 2026-06-26_
+_Last updated: 2026-07-15_
 
 The DemoStacker extension lets you capture web pages as self-contained HTML
 screens and upload them to your own DemoStacker account.
 
 ## What the extension accesses
-- **The DOM content of pages you explicitly capture.** When you click "Capture
-  Screen" (in the popup or the on-page capture bar), the extension reads the
-  current page's HTML, styles, fonts, and images so it can build a self-contained
-  copy. It does not read or capture any page until you click capture.
+- **The DOM content of pages you explicitly capture.** When you trigger a
+  capture — clicking "Capture screen" in the side panel, or pressing the
+  Shift+C shortcut during a recording session you started — the extension reads
+  the current page's HTML, styles, fonts, and images so it can build a
+  self-contained copy. It does not read or capture any page until you take one
+  of those explicit actions.
 
 ## What the extension does NOT do
 - No background or automatic data collection. Nothing is read or sent unless you

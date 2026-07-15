@@ -35,7 +35,9 @@ any web application the user navigates to, including third-party SaaS products
 they do not own or control. This is the sole purpose of the extension. No page
 content is transmitted to any server without explicit user action. All DOM
 processing happens locally in the browser. Captured data is uploaded only to the
-user's own DemoStacker account when they explicitly click "Capture Screen."
+user's own DemoStacker account when they explicitly trigger a capture — the
+side panel's "Capture screen" button, or the Shift+C shortcut during a
+recording session they started.
 
 **activeTab** — Used to inject the capture script into the currently active tab
 when the user clicks the extension toolbar button.
@@ -57,8 +59,8 @@ Host `PRIVACY.md` (below) at a stable public URL — e.g. `https://demostacker.c
 `<all_urls>`.
 
 ## Screenshots (1280×800 or 640×400)
-- [ ] Popup connected, about to capture a screen
-- [ ] On-page capture bar mid-session with the screen counter
+- [ ] Side panel connected, about to capture a screen
+- [ ] Side panel mid-session: Capture screen button, status line, screen counter
 - [ ] The captured screen open in the DemoStacker Replica editor
 - [ ] The Personalize panel swapping a value across screens
 

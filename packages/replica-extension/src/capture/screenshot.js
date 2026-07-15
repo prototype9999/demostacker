@@ -14,7 +14,7 @@ const MAX_BANDS = 20
 // Sanity cap so a giant HiDPI page can't produce an un-uploadable image.
 const MAX_IMAGE_BYTES = 40 * 1024 * 1024
 
-export async function captureScreenshotStep(label) {
+export async function captureScreenshotStep(label, onProgress) {
   const dpr = window.devicePixelRatio || 1
   const viewportH = window.innerHeight
   const viewportW = window.innerWidth
@@ -44,6 +44,7 @@ export async function captureScreenshotStep(label) {
     // band overwrites cleanly.
     ctx.drawImage(bmp, 0, Math.round(docEl.scrollTop * dpr))
     captured++
+    if (onProgress) onProgress(captured, bandCount)
   }
 
   docEl.scrollTop = startY

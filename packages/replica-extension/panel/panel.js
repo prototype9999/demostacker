@@ -4,14 +4,17 @@
 //   connect  — not connected: offer the auth handshake
 //   picker   — connected, choosing a target: New demo (type pill) or Add to existing
 //   ready    — connected with a target: start a session or grab a single screen
-//   recording— a session is live: watch the list grow, stop & review
+//   recording— a session is live: capture screens from here (button or Shift+C
+//              on the page), watch the list grow, stop & review
 //   videorec — a Video Mix session is live: elapsed timer, capture clip /
 //              screenshot buttons, and the growing clip+screenshot sequence.
 //              The tab is recorded as real video (offscreen doc, driven by
-//              background.js) — there is no on-page bar in this mode.
+//              background.js).
 //   videoingest — the recording is being saved: upload/steps progress, retry
 //   review   — session stopped: success summary, add one more, open in DemoStacker
-// State lives in chrome.storage.local (shared with background + the on-page bar);
+// The panel is the only capture UI — nothing is drawn on the page itself, so no
+// control can ever leak into a screenshot, clone, or recording.
+// State lives in chrome.storage.local (shared with background + content scripts);
 // storage.onChanged drives re-renders so the panel tracks captures in real time.
 
 const DEFAULT_APP_URL = 'https://app.demostacker.com'
@@ -30,6 +33,14 @@ const ui = {
   singleLabel: '',
   error: '',
   video: null, // cache for the live-recording ticker: { startedAt, tabId, openIn }
+  // Live per-capture feedback for the recording view (fed by CAPTURE_STATUS
+  // broadcasts from the content script). Kept here — not in storage — so any
+  // storage-driven re-render mid-capture repaints the same status.
+  capture: idleCapture(),
+}
+
+function idleCapture() {
+  return { inFlight: false, pct: 0, msg: '', warn: false, error: false, title: '' }
 }
 
 async function getState() {
@@ -158,7 +169,7 @@ function viewReady(s) {
   const isVideo = s.activeDemoType === 'video'
   const sessionHint = isVideo
     ? 'Records this tab as video — mark clips and grab screenshots from this panel as you go.'
-    : 'Capture each screen as you click through the app — grab them from the bar that appears on the page.'
+    : 'Capture each screen as you click through the app — from this panel, or by pressing Shift+C on the page.'
   const primary =
     mode === 'session'
       ? `<button class="capbtn" data-act="start-session"><span style="width:11px;height:11px;border-radius:999px;background:#fff;"></span>Start recording</button>
@@ -238,24 +249,32 @@ function pickerExisting() {
   return `<div class="scroll">${list}</div>`
 }
 
+// Like viewVideoRecording, the panel is the whole capture UI: the primary
+// button (or Shift+C on the page) grabs a screen, and the status/progress line
+// mirrors what the content script reports over CAPTURE_STATUS. Rendering the
+// status from ui.capture (not transient DOM writes) keeps mid-capture feedback
+// intact when a storage change re-renders the view.
 function viewRecording(s) {
   const screens = s.sessionScreens || []
+  const cap = ui.capture
+  const pct = Math.round(Math.min(1, Math.max(0, cap.pct)) * 100)
   return `<div class="psec" style="padding-bottom:6px;">
     <div class="banner banner-rec">
       <span class="pulse"></span>
-      <div class="grow"><div class="bt">Recording your session</div><div class="bs">Capture each screen from the bar on the page</div></div>
+      <div class="grow"><div class="bt">Recording your session</div><div class="bs">Capture screens from this panel — or press Shift+C on the page</div></div>
     </div>
+    <button class="capbtn" data-act="session-shot" ${cap.inFlight ? 'disabled' : ''}>${icoCamera}Capture screen</button>
+    <div id="cap-status" class="status ${cap.error ? 'error' : cap.warn ? 'warn' : ''}" title="${escapeAttr(cap.title)}">${escapeHtml(cap.msg)}</div>
+    <div class="vprog" id="cap-progress" ${cap.inFlight ? '' : 'style="display:none;"'}><span style="width:${pct}%"></span></div>
     <div class="row"><span class="eyebrow">This session</span><span class="count">${screens.length}</span></div>
   </div>
   <div class="scroll">${screenList(screens, { reverse: true })}</div>
   <div class="foot">
     <button class="navbtn" data-act="stop">${icoStop}Stop &amp; review</button>
-    <button class="ghostbtn" data-act="capture-single">${icoCamera}Capture a single screen</button>
   </div>`
 }
 
 /* ---- Video Mix session (live) ---- */
-// The panel is the whole recording UI in video mode — there is no on-page bar.
 // The mm:ss timer and the open clip's "…and counting" row tick locally (from
 // videoSession.startedAt); markers re-render through storage.onChanged like
 // every other view.
@@ -307,6 +326,7 @@ function viewVideoRecording(s) {
     </div>
     <button class="capbtn" data-act="video-clip">${icoClip}Capture clip</button>
     <button class="ghostbtn" data-act="video-shot">${icoCamera}Capture screenshot</button>
+    <div class="hint">${icoInfo}Shift+C on the page also grabs a screenshot — without moving the mouse.</div>
     <div id="cap-status" class="status ${ui.error ? 'error' : ''}">${escapeHtml(ui.error)}</div>
     <div class="row"><span class="eyebrow">This session</span><span class="count">${items.length + 1}</span></div>
   </div>
@@ -413,6 +433,11 @@ function viewReview(s) {
 }
 
 /* ---------------- render ---------------- */
+// Which view is currently on screen — CAPTURE_STATUS broadcasts only concern
+// the recording view (viewReady/viewReview single captures keep their own
+// response-driven status), so the handler checks this before touching state.
+let currentView = null
+
 async function render() {
   const s = await getState()
   const connected = !!(s.accessToken && s.supabaseUrl)
@@ -436,6 +461,7 @@ async function render() {
   else body = viewReady(s)
 
   app.innerHTML = header(view, s) + body
+  currentView = view
   ensureVideoTimer(view === 'videorec')
 }
 
@@ -499,7 +525,7 @@ async function injectContentScript() {
     if (!tab?.id) return
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] })
   } catch {
-    /* restricted page (chrome://, Web Store, PDF) — capture bar can't mount there */
+    /* restricted page (chrome://, Web Store, PDF) — captures can't run there */
   }
 }
 
@@ -527,7 +553,7 @@ function createDemo() {
     ui.error = ''
     ui.screen = null
     if (ui.pickerType === 'video') {
-      // Video Mix records the tab as video from the panel — no on-page bar.
+      // Video Mix records the tab as video, driven from the panel.
       await startVideoSession()
       return
     }
@@ -575,6 +601,9 @@ async function startVideoSession() {
   setStatus('Starting the recording…', false)
   try {
     await applyResize()
+    // The Shift+C hotkey lives in the content script — make sure the recorded
+    // tab has it even if it was open before the extension loaded.
+    await injectContentScript()
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
     if (!tab?.id) throw new Error('No active tab to record')
     let resp = await sendStartVideo({ tabId: tab.id, tabTitle: tab.title || '' })
@@ -719,7 +748,14 @@ function blobToB64(blob) {
   })
 }
 
-// Background asks us to stop the relay recorder before it assembles the blob.
+// Messages addressed to the panel:
+//  - RELAY_STOP: background asks us to stop the relay recorder before it
+//    assembles the blob.
+//  - GRAB_RELAY_FRAME: a Shift+C snapshot arrived frameless (from a content
+//    script) during a relay session — the live <video> is here, so background
+//    asks us for the frame.
+//  - CAPTURE_STATUS: live progress from a content-script capture (standard/
+//    sandbox sessions), whether triggered by our button or the page hotkey.
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (msg?.target !== 'panel') return undefined
   if (msg.type === 'RELAY_STOP') {
@@ -727,6 +763,17 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       .then(() => respond({ ok: true }))
       .catch(() => respond({ ok: true })) // never hold up the stop over cleanup
     return true
+  }
+  if (msg.type === 'GRAB_RELAY_FRAME') {
+    const frame = grabRelayFrame()
+    respond(frame ? { ok: true, ...frame } : { ok: false, error: 'No live relay stream' })
+    return undefined // responded synchronously
+  }
+  if (msg.type === 'CAPTURE_STATUS') {
+    // Only the recording view renders from ui.capture; single-screen captures
+    // in ready/review keep their own response-driven status line.
+    if (currentView === 'recording') applyCaptureStatus(msg)
+    return undefined
   }
   return undefined
 })
@@ -819,6 +866,99 @@ async function captureSingle() {
   }
 }
 
+/* ---- session capture (recording view) ---- */
+// The primary capture path during a standard/sandbox session. The content
+// script owns the actual capture + upload; live progress arrives back as
+// CAPTURE_STATUS broadcasts, and the direct response is the backstop that
+// settles the button if a broadcast was missed (e.g. the panel re-opened
+// mid-capture).
+async function sessionCapture() {
+  if (ui.capture.inFlight) return
+  applyCaptureStatus({ phase: 'capturing', pct: 0 })
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (!tab?.id) throw new Error('No active tab')
+    await injectContentScript()
+    chrome.tabs.sendMessage(tab.id, { type: 'CAPTURE_SCREEN', label: '' }, (result) => {
+      if (chrome.runtime.lastError) {
+        applyCaptureStatus({ phase: 'error', error: "This page can't be captured — try reloading it." })
+        return
+      }
+      if (result?.ok) applyCaptureStatus({ phase: 'done', warnings: result.warnings || [], stats: result.stats || null })
+      else applyCaptureStatus({ phase: 'error', error: result?.error || 'Capture failed' })
+    })
+  } catch (e) {
+    applyCaptureStatus({ phase: 'error', error: e.message })
+  }
+}
+
+// Fold a CAPTURE_STATUS-shaped update into ui.capture and repaint. Terminal
+// phases re-render (cheap, and the sessionScreens change re-renders anyway);
+// progress ticks patch the DOM directly like the video timer does, so a busy
+// capture doesn't churn full renders. Idempotent — the broadcast and the
+// direct sendMessage response can both report the same terminal state.
+function applyCaptureStatus(m) {
+  if (m.phase === 'capturing' || m.phase === 'uploading') {
+    const wasInFlight = ui.capture.inFlight
+    ui.capture = { inFlight: true, pct: m.pct || 0, msg: m.phase === 'capturing' ? 'Capturing…' : 'Uploading…', warn: false, error: false, title: '' }
+    if (wasInFlight) patchCaptureDom()
+    else render() // button just disabled / progress bar just appeared
+    return
+  }
+  if (m.phase === 'done') {
+    const warnings = m.warnings || []
+    if (warnings.length) {
+      // Captured, but it may not look right (canvas charts, cross-origin
+      // frames, blocked styling): amber note with the first warning; the full
+      // list goes to the tooltip and console.
+      const first = warnings[0]
+      ui.capture = {
+        inFlight: false,
+        pct: 1,
+        msg: 'Captured ✓ · ⚠ ' + (first.length > 80 ? first.slice(0, 79) + '…' : first),
+        warn: true,
+        error: false,
+        title: warnings.join('\n\n'),
+      }
+      console.warn('[DemoStacker] Capture notes:\n- ' + warnings.join('\n- '))
+    } else {
+      const st = m.stats
+      ui.capture = {
+        inFlight: false,
+        pct: 1,
+        msg: st ? `Captured ✓ (${st.inlined} assets${st.skippedLarge ? `, ${st.skippedLarge} skipped` : ''})` : 'Captured ✓',
+        warn: false,
+        error: false,
+        title: '',
+      }
+    }
+    render()
+    return
+  }
+  if (m.phase === 'error') {
+    ui.capture = { inFlight: false, pct: 0, msg: m.error || 'Capture failed', warn: false, error: true, title: '' }
+    render()
+  }
+}
+
+function patchCaptureDom() {
+  const cap = ui.capture
+  const el = document.getElementById('cap-status')
+  if (el) {
+    el.textContent = cap.msg
+    el.title = cap.title
+    el.className = `status ${cap.error ? 'error' : cap.warn ? 'warn' : ''}`
+  }
+  const prog = document.getElementById('cap-progress')
+  if (prog) {
+    prog.style.display = cap.inFlight ? '' : 'none'
+    const fill = prog.querySelector('span')
+    if (fill) fill.style.width = `${Math.round(Math.min(1, Math.max(0, cap.pct)) * 100)}%`
+  }
+  const btn = document.querySelector('[data-act="session-shot"]')
+  if (btn) btn.disabled = cap.inFlight
+}
+
 async function stopSession() {
   await chrome.storage.local.set({ recording: false })
   ui.screen = 'review'
@@ -874,6 +1014,7 @@ app.addEventListener('click', (e) => {
     case 'mode-session': ui.captureMode = 'session'; ui.error = ''; return render()
     case 'mode-single': ui.captureMode = 'single'; ui.error = ''; return render()
     case 'start-session': return startSession()
+    case 'session-shot': return sessionCapture()
     case 'capture-single': return captureSingle()
     case 'video-clip': return videoMarkClip()
     case 'video-shot': return videoSnapshot()
@@ -898,16 +1039,32 @@ app.addEventListener('change', (e) => {
   if (e.target.id === 'resize-preset') chrome.storage.local.set({ resizePreset: e.target.value })
 })
 
+// Shift+C works when the panel itself has focus too (the page listener only
+// hears keys while the page is focused). Same guards as the content script;
+// video sessions reuse the button handler, which grabs the relay frame locally
+// when this panel owns the stream.
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'KeyC' || !e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return
+  if (e.repeat || e.isComposing) return
+  const t = e.target
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+  getState().then((s) => {
+    if (!s.recording) return
+    if (s.activeDemoType === 'video' && s.videoSession) videoSnapshot()
+    else sessionCapture()
+  })
+})
+
 // Re-render on any shared-state change (token stored by the handshake, a screen
-// uploaded by the on-page bar, the recording flag flipping). Transition to the
-// review view when a recording ends — including a stop triggered from the on-page
-// bar rather than the panel.
+// captured via Shift+C on the page, the recording flag flipping). Transition to
+// the review view when a recording ends.
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return
   if (changes.recording) {
     const { oldValue, newValue } = changes.recording
     if (oldValue && !newValue) ui.screen = 'review'
     else if (!oldValue && newValue) ui.screen = null
+    ui.capture = idleCapture() // stale per-capture status must not leak across sessions
   }
   render()
 })
