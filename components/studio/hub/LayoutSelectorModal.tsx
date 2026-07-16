@@ -9,8 +9,8 @@ import { HubIcons as I } from './hub-icons'
 /**
  * The create-hub layout picker: Stack View (guided playlist, with an embedded
  * Booth-mode toggle) vs Collection View (branded landing page). Continue hands
- * the choice back to the page shell, which creates the hub and routes straight
- * to the matching preview (per the design's flow).
+ * the choice back to the page shell, which creates the hub and opens it
+ * straight in the editor.
  */
 export default function LayoutSelectorModal({
   onClose,
