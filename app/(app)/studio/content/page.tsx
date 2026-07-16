@@ -380,14 +380,14 @@ function ContentHubInner() {
         })
         setOwnHubs((hubs) => [hub, ...hubs])
         setCreateOpen(false)
-        gotoPreview(hub)
+        goto({ hub: hub.id, screen: 'editor' })
       } catch {
         toast(t('contentHub.list.actionError'))
       } finally {
         setCreateBusy(false)
       }
     },
-    [user, organization?.id, t, gotoPreview, toast],
+    [user, organization?.id, t, goto, toast],
   )
 
   // ── Render ──────────────────────────────────────────────────────────────────
