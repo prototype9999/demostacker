@@ -4,6 +4,47 @@ Versioning follows the `manifest.json` `version` field (the number the Chrome We
 Store ships). Bump it in **both** `manifest.json` and `package.json` with every
 release, and add an entry here.
 
+## 2.2.1
+
+- **Session screenshots get distinct names.** Labels now come from the page or
+  recorded tab's title *at the moment of capture* — Video Mix used the title
+  frozen at session start, so every shot in a session shared one name — and
+  repeats within a session are numbered: "DemoStacker", "DemoStacker · 2",
+  "DemoStacker · 3". Step titles remain editable in the editor.
+
+## 2.2.0
+
+- **Session capture moved into the side panel — the on-page bar is gone.** The
+  floating "Capture screen" bar could sneak into full-page screenshots and
+  Sandbox clones. Standard and Sandbox sessions now work like Video Mix ones:
+  the panel is the whole capture UI, with a primary **Capture screen** button,
+  a live status line (capturing/uploading progress, capture warnings) and the
+  running screen count. Nothing is drawn on the page anymore, so no control can
+  ever appear inside a capture. One side effect: stopping a session from the
+  panel lands on the review view instead of auto-opening the editor tab (open
+  it from there with one click).
+- **Shift+C captures a screenshot from the keyboard** — in Standard, Sandbox
+  *and* Video Mix sessions. Hover the element you want (a tooltip, a menu, a
+  cursor-dependent label) and press Shift+C without moving the mouse; moving to
+  a capture button used to dismiss exactly the state you were trying to shoot.
+  The shortcut only works while a session is recording, is ignored while typing
+  in a field, and works both on the page and with the panel focused. The
+  panel's capture buttons carry a **Shift+C keycap** so the shortcut is
+  discoverable where the click would happen.
+- **A remappable browser-wide capture shortcut** (default **Alt+Shift+C**, via
+  Chrome's extension commands) triggers the same capture — change it to any
+  combination you like at `chrome://extensions/shortcuts`.
+- Full-page screenshot captures now report per-band stitching progress in the
+  panel (previously only Sandbox captures showed progress).
+
+## 2.1.3
+
+- **Recovers clearly when the DemoStacker session is revoked mid-save.** If the
+  auth token dies while a Video Mix recording uploads (e.g. you signed out of
+  the web app), the panel now says so and leads with a **Reconnect DemoStacker**
+  button instead of retrying into the same error; the recording is kept until
+  it stores successfully.
+
 ## 2.1.2
 
 - **Fixes "Error starting tab capture" after picking a tab in the share

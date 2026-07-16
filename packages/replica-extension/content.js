@@ -4,7 +4,7 @@
   var BAND_DELAY_MS = 350;
   var MAX_BANDS = 20;
   var MAX_IMAGE_BYTES = 40 * 1024 * 1024;
-  async function captureScreenshotStep(label) {
+  async function captureScreenshotStep(label, onProgress) {
     const dpr = window.devicePixelRatio || 1;
     const viewportH = window.innerHeight;
     const viewportW = window.innerWidth;
@@ -27,6 +27,7 @@
       const bmp = await loadImage(dataUrl2);
       ctx.drawImage(bmp, 0, Math.round(docEl.scrollTop * dpr));
       captured++;
+      if (onProgress) onProgress(captured, bandCount);
     }
     docEl.scrollTop = startY;
     if (!captured) throw new Error("Screenshot capture failed");
@@ -525,7 +526,7 @@
   async function captureActiveStep(label, onProgress) {
     const { activeDemoType } = await chrome.storage.local.get(["activeDemoType"]);
     if (activeDemoType === "sandbox") return captureSandboxStep(label, onProgress);
-    return captureScreenshotStep(label);
+    return captureScreenshotStep(label, onProgress);
   }
 
   // src/upload.js
@@ -576,152 +577,8 @@
     });
   }
 
-  // src/recorder-bar.js
-  var HOST_ID = "replica-recorder-bar-host";
-  var host = null;
-  function initRecorderBar() {
-    const reconcile = () => {
-      chrome.storage.local.get(["recording", "activeDemoType"], (d) => {
-        if (d.recording && d.activeDemoType !== "video") mountBar();
-        else unmountBar();
-      });
-    };
-    reconcile();
-    chrome.storage.onChanged.addListener((changes) => {
-      if (changes.recording || changes.activeDemoType) reconcile();
-      if (changes.sessionScreens && host) refreshCount();
-    });
-  }
-  function unmountBar() {
-    if (host) {
-      host.remove();
-      host = null;
-    }
-  }
-  function mountBar() {
-    if (host) return;
-    const existing = document.getElementById(HOST_ID);
-    if (existing) {
-      host = existing;
-      refreshCount();
-      return;
-    }
-    host = document.createElement("div");
-    host.id = HOST_ID;
-    host.style.cssText = "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483647;";
-    const shadow = host.attachShadow({ mode: "open" });
-    shadow.innerHTML = `
-    <style>
-      .bar { display:flex; align-items:center; gap:12px; font-family:system-ui,sans-serif;
-             background:#141B29; color:#fff; padding:9px 12px 9px 14px; border-radius:999px;
-             box-shadow:0 18px 44px -14px rgba(0,0,0,.6); font-size:13px; }
-      .rec { display:flex; align-items:center; gap:7px; font-weight:700; }
-      .dot { width:9px; height:9px; border-radius:999px; background:#FA7A05; animation:pulse 1.4s infinite; }
-      @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
-      .count { background:rgba(255,255,255,.14); border-radius:999px; padding:2px 9px; font-weight:700; font-variant-numeric:tabular-nums; }
-      .sep { width:1px; height:20px; background:rgba(255,255,255,.18); }
-      button { font-family:inherit; font-size:13px; font-weight:700; border:none; border-radius:999px;
-               padding:8px 14px; cursor:pointer; }
-      .cap { background:#FA7A05; color:#fff; }
-      .cap:disabled { opacity:.6; cursor:default; }
-      .stop { background:rgba(255,255,255,.12); color:#fff; }
-      .status { font-size:11px; color:rgba(255,255,255,.7); min-width:64px; }
-      .progress { width:72px; height:4px; border-radius:999px; background:rgba(255,255,255,.18); overflow:hidden; display:none; }
-      .progress.on { display:inline-block; }
-      .progress .fill { height:100%; width:0%; background:#FA7A05; border-radius:999px; transition:width .15s ease; }
-      .pct { font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; color:#FFB066; min-width:30px; display:none; }
-      .pct.on { display:inline-block; }
-    </style>
-    <div class="bar">
-      <span class="rec"><span class="dot"></span>REC</span>
-      <span class="count" id="count">0</span>
-      <span class="status" id="status"></span>
-      <span class="progress" id="progress"><span class="fill" id="progress-fill"></span></span>
-      <span class="pct" id="pct"></span>
-      <span class="sep"></span>
-      <button class="cap" id="cap">Capture screen</button>
-      <button class="stop" id="stop">Stop &amp; review</button>
-    </div>`;
-    document.documentElement.appendChild(host);
-    const $ = (id) => shadow.getElementById(id);
-    const setStatus = (s) => {
-      const el = $("status");
-      el.textContent = s;
-      el.style.color = "";
-      el.title = "";
-    };
-    const setWarnStatus = (warnings) => {
-      const el = $("status");
-      const first = warnings[0] || "";
-      el.textContent = "Captured \u2713 \xB7 \u26A0 " + (first.length > 80 ? first.slice(0, 79) + "\u2026" : first);
-      el.style.color = "#FFC061";
-      el.title = warnings.join("\n\n");
-      console.warn("[DemoStacker] Sandbox capture notes:\n- " + warnings.join("\n- "));
-    };
-    const showProgress = (on) => {
-      $("progress").classList.toggle("on", on);
-      $("pct").classList.toggle("on", on);
-      if (!on) {
-        $("progress-fill").style.width = "0%";
-        $("pct").textContent = "";
-      }
-    };
-    const setProgress = (frac) => {
-      const clamped = Math.max(0, Math.min(1, frac));
-      $("progress-fill").style.width = `${clamped * 100}%`;
-      $("pct").textContent = `${Math.round(clamped * 100)}%`;
-    };
-    $("cap").addEventListener("click", async () => {
-      $("cap").disabled = true;
-      setStatus("Capturing\u2026");
-      showProgress(true);
-      try {
-        const step = await captureActiveStep(
-          document.title || location.hostname || "Screen",
-          (done, total) => setProgress(total ? done / total : 0)
-        );
-        setStatus("Uploading\u2026");
-        setProgress(0);
-        const res = await uploadStep(step, (sent, total) => setProgress(total ? sent / total : 1));
-        $("cap").disabled = false;
-        showProgress(false);
-        if (res.ok) {
-          if (step.warnings && step.warnings.length) {
-            setWarnStatus(step.warnings);
-          } else {
-            const s = step.stats;
-            setStatus(s ? `Captured \u2713 (${s.inlined} assets${s.skippedLarge ? `, ${s.skippedLarge} skipped` : ""})` : "Captured \u2713");
-          }
-          refreshCount();
-        } else setStatus(res.error || "Failed");
-      } catch (e) {
-        $("cap").disabled = false;
-        showProgress(false);
-        setStatus(e.message);
-      }
-    });
-    $("stop").addEventListener("click", () => {
-      chrome.storage.local.set({ recording: false });
-      chrome.storage.local.get(["appUrl", "activeDemoId"], (d) => {
-        if (d.appUrl && d.activeDemoId) {
-          window.open(`${d.appUrl.replace(/\/$/, "")}/studio/edit/?id=${d.activeDemoId}`, "_blank");
-        }
-      });
-    });
-    refreshCount();
-  }
-  function refreshCount() {
-    if (!host) return;
-    chrome.storage.local.get(["sessionScreens"], (d) => {
-      const el = host.shadowRoot && host.shadowRoot.getElementById("count");
-      if (el) el.textContent = String((d.sessionScreens || []).length);
-    });
-  }
-
   // src/content-entry.js
-  if (window.__demostackerContentLoaded) {
-    initRecorderBar();
-  } else {
+  if (!window.__demostackerContentLoaded) {
     window.__demostackerContentLoaded = true;
     initContentScript();
   }
@@ -733,13 +590,77 @@
       if (e.source === window && e.data?.source === "demostacker-app" && e.data.type === "EXT_WHO") announceExtId();
     });
     announceExtId();
-    initRecorderBar();
+    const session = { recording: false, activeDemoType: "" };
+    chrome.storage.local.get(["recording", "activeDemoType"], (d) => {
+      session.recording = !!d.recording;
+      session.activeDemoType = d.activeDemoType || "";
+    });
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== "local") return;
+      if (changes.recording) session.recording = !!changes.recording.newValue;
+      if (changes.activeDemoType) session.activeDemoType = changes.activeDemoType.newValue || "";
+    });
+    function emitStatus(fields) {
+      try {
+        chrome.runtime.sendMessage({ target: "panel", type: "CAPTURE_STATUS", ...fields }, () => void chrome.runtime.lastError);
+      } catch {
+      }
+    }
+    let captureBusy = false;
+    async function runSessionCapture(label) {
+      if (captureBusy) return { ok: false, error: "A capture is already in progress" };
+      captureBusy = true;
+      emitStatus({ phase: "capturing", pct: 0 });
+      try {
+        const base = (label || "").trim() || document.title || location.hostname || "Screen";
+        const { sessionScreens = [] } = await chrome.storage.local.get("sessionScreens");
+        const effectiveLabel = dedupeLabel(base, sessionScreens.map((s) => s.label));
+        const step = await captureActiveStep(effectiveLabel, (done, total) => emitStatus({ phase: "capturing", pct: total ? done / total : 0 }));
+        emitStatus({ phase: "uploading", pct: 0 });
+        const res = await uploadStep(step, (sent, total) => emitStatus({ phase: "uploading", pct: total ? sent / total : 1 }));
+        if (res.ok) emitStatus({ phase: "done", warnings: step.warnings || [], stats: step.stats || null });
+        else emitStatus({ phase: "error", error: res.error || "Upload failed" });
+        return { ...res, warnings: step.warnings || [], stats: step.stats || null };
+      } catch (e) {
+        emitStatus({ phase: "error", error: e.message });
+        return { ok: false, error: e.message };
+      } finally {
+        captureBusy = false;
+      }
+    }
     chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       if (msg.type === "CAPTURE_SCREEN") {
-        captureActiveStep(msg.label).then((step) => uploadStep(step).then((result) => respond({ ...result, warnings: step.warnings || [] }))).catch((e) => respond({ ok: false, error: e.message }));
+        runSessionCapture(msg.label).then(respond);
         return true;
       }
       return void 0;
     });
+    window.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.code !== "KeyC" || !e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+        if (e.repeat || e.isComposing) return;
+        if (!session.recording) return;
+        const target = e.composedPath ? e.composedPath()[0] : e.target;
+        if (isTypingTarget(target)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (session.activeDemoType === "video") {
+          chrome.runtime.sendMessage({ type: "VIDEO_SNAPSHOT", label: "" }, () => void chrome.runtime.lastError);
+        } else if (!captureBusy) {
+          runSessionCapture("");
+        }
+      },
+      true
+    );
+    function dedupeLabel(base, existing) {
+      const stem = base.replace(/ · \d+$/, "");
+      const taken = existing.filter((l) => (l || "").replace(/ · \d+$/, "") === stem).length;
+      return taken ? `${stem} \xB7 ${taken + 1}` : base;
+    }
+    function isTypingTarget(t) {
+      if (!t || !t.tagName) return false;
+      return t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable;
+    }
   }
 })();

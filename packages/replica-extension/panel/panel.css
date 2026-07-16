@@ -151,6 +151,10 @@ select.fld { appearance: none; background-image: url("data:image/svg+xml;utf8,<s
 .hero p { margin: 0 0 24px; font-size: 13.5px; color: var(--text-muted); line-height: 1.55; max-width: 280px; }
 .hero .capbtn { max-width: 260px; margin-bottom: 14px; }
 .hero .foothint { font-size: 11.5px; color: var(--text-dim); display: inline-flex; align-items: center; gap: 6px; }
+/* Keycap badge inside capture buttons — currentColor keeps it legible on both
+   the filled primary button and the neutral ghost button. */
+.kbd { font-size: 10px; font-weight: 800; letter-spacing: 0.02em; line-height: 1; padding: 3px 6px; border-radius: 5px; border: 1px solid currentColor; opacity: 0.75; }
+
 .status { font-size: 11.5px; color: var(--text-muted); }
 .status.error { color: var(--rose); }
 .status.warn { color: var(--primary); }

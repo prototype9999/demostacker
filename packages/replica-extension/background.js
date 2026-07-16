@@ -266,7 +266,7 @@ async function storeStep(meta, dataUrl) {
   const path = `${userId}/demos/${conn.activeDemoId}/${meta.id}.png`
 
   // 1. Upload the PNG to Storage. Bounded so a stalled/oversized request always
-  //    settles rather than hanging the recorder bar.
+  //    settles rather than hanging the panel's capture status.
   const ctrl = new AbortController()
   const timeout = setTimeout(() => ctrl.abort(), 120000)
   try {
@@ -550,6 +550,7 @@ const MIN_CLIP_SECONDS = 0.5
 
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (msg?.target === 'offscreen') return undefined // background→offscreen broadcast echo
+  if (msg?.target === 'panel') return undefined // content/background→panel broadcasts (CAPTURE_STATUS, GRAB_RELAY_FRAME)
 
   if (msg.type === 'START_VIDEO_RECORDING') {
     startVideoRecording(msg)
@@ -711,26 +712,93 @@ function appendVideoMarker(build) {
 // tab from the live stream (never scroll-and-stitch — that would be visible in
 // the recording), store it through the normal still pipeline, then remember
 // where in the timeline it belongs. In relay mode the live <video> lives in
-// the panel, which grabs the frame itself and sends it along.
+// the panel: its own button grabs the frame and sends it along, but the
+// Shift+C hotkey arrives frameless from a content script, so we fetch the
+// frame from the panel ourselves. Single-flight because the hotkey can fire
+// faster than a grab+upload completes — the marker chain below serialises
+// markers, but nothing else stops a duplicate storeStep.
+let snapshotBusy = false
 async function videoSnapshot(label, frame) {
-  const { videoSession, recording } = await chrome.storage.local.get(['videoSession', 'recording'])
-  if (!videoSession || !recording) throw new Error('No video recording in progress')
-  const at = Math.max(0, (Date.now() - videoSession.startedAt) / 1000)
+  if (snapshotBusy) throw new Error('A screenshot is already being captured')
+  snapshotBusy = true
+  try {
+    const { videoSession, recording } = await chrome.storage.local.get(['videoSession', 'recording'])
+    if (!videoSession || !recording) throw new Error('No video recording in progress')
+    const at = Math.max(0, (Date.now() - videoSession.startedAt) / 1000)
 
-  const grab = frame?.dataUrl
-    ? { ok: true, dataUrl: frame.dataUrl, width: frame.width, height: frame.height }
-    : await sendToOffscreen({ type: 'OFFSCREEN_GRAB_FRAME' })
-  if (!grab?.ok) throw new Error(grab?.error || 'Could not grab a frame')
+    const grab = frame?.dataUrl
+      ? { ok: true, dataUrl: frame.dataUrl, width: frame.width, height: frame.height }
+      : videoSession.mode === 'relay'
+        ? await requestPanelFrame()
+        : await sendToOffscreen({ type: 'OFFSCREEN_GRAB_FRAME' })
+    if (!grab?.ok) throw new Error(grab?.error || 'Could not grab a frame')
 
-  const meta = {
-    id: crypto.randomUUID(),
-    label: (label || '').trim() || videoSession.tabTitle || 'Screenshot',
-    width: grab.width,
-    height: grab.height,
-    capturedAt: new Date().toISOString(),
+    // Label with the recorded tab's title *as of now* — the session-start
+    // title (videoSession.tabTitle) goes stale as the user navigates, which
+    // left every shot in a session sharing one name. Repeats get numbered.
+    let base = (label || '').trim()
+    if (!base) {
+      const tab = videoSession.tabId ? await chrome.tabs.get(videoSession.tabId).catch(() => null) : null
+      base = tab?.title || videoSession.tabTitle || 'Screenshot'
+    }
+    const shotLabels = (videoSession.markers || []).filter((m) => m.kind === 'shot').map((m) => m.label)
+    const meta = {
+      id: crypto.randomUUID(),
+      label: dedupeLabel(base, shotLabels),
+      width: grab.width,
+      height: grab.height,
+      capturedAt: new Date().toISOString(),
+    }
+    await storeStep(meta, grab.dataUrl)
+    await appendVideoMarker(() => ({ kind: 'shot', at, id: meta.id, label: meta.label }))
+  } finally {
+    snapshotBusy = false
   }
-  await storeStep(meta, grab.dataUrl)
-  await appendVideoMarker(() => ({ kind: 'shot', at, id: meta.id, label: meta.label }))
+}
+
+// Browser-wide capture shortcut (default Alt+Shift+C, remappable at
+// chrome://extensions/shortcuts). Mirrors the in-page Shift+C hotkey: it only
+// does anything mid-session and routes by demo type. Standard/sandbox captures
+// still run inside the page's content script, so tabs that can't host one
+// (chrome://, Web Store) stay silent — same as the hotkey.
+chrome.commands?.onCommand.addListener(async (command) => {
+  if (command !== 'capture-screen') return
+  const { recording, activeDemoType } = await chrome.storage.local.get(['recording', 'activeDemoType'])
+  if (!recording) return
+  if (activeDemoType === 'video') {
+    videoSnapshot('').catch(() => {}) // busy/ended-session snapshots are non-fatal here
+    return
+  }
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (!tab?.id) return
+    chrome.tabs.sendMessage(tab.id, { type: 'CAPTURE_SCREEN', label: '' }, () => void chrome.runtime.lastError)
+  } catch {
+    /* no capturable tab in focus */
+  }
+})
+
+// Many apps keep one <title> across every route, so a session's screenshots
+// would all share a name. Number the repeats: "Dashboard", "Dashboard · 2", …
+// (Same helper as the content script's — the two contexts can't share modules.)
+function dedupeLabel(base, existing) {
+  const stem = base.replace(/ · \d+$/, '')
+  const taken = existing.filter((l) => (l || '').replace(/ · \d+$/, '') === stem).length
+  return taken ? `${stem} · ${taken + 1}` : base
+}
+
+// Ask the panel for a frame from its relay <video>. The panel is guaranteed
+// open while relaying (the lifeline port finalises the session when it closes),
+// but a close-race must resolve cleanly rather than hang the snapshot.
+function requestPanelFrame() {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve({ ok: false, error: 'The recording panel is not responding' }), 3000)
+    chrome.runtime.sendMessage({ target: 'panel', type: 'GRAB_RELAY_FRAME' }, (resp) => {
+      clearTimeout(timer)
+      if (chrome.runtime.lastError || !resp) resolve({ ok: false, error: chrome.runtime.lastError?.message || 'The recording panel is not responding' })
+      else resolve(resp)
+    })
+  })
 }
 
 // Stop (or retry a failed stop): freeze the clip plan, hand the upload to the
