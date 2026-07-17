@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, useCallback } from 'react'
+import { useRef, useState, useCallback, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DemoStep, StepElement, ElementCard, ZoomRegion } from '@/lib/studio/types'
@@ -80,6 +80,11 @@ export default function StepCanvas({
 }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
+  // Measured canvas height (content box — excludes the p-4 padding). Sizing the
+  // frame from its real container makes it fit whatever hosts it (Video Mix vs
+  // Standard editor), where viewport math cannot. Mirrors DemoPlayer's stage.
+  const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null)
+  const [stageH, setStageH] = useState<number | null>(null)
   const [draft, setDraft] = useState<Rect | null>(null)
   const [live, setLive] = useState<{ id: string; rect: Rect } | null>(null)
   const [zoomLive, setZoomLive] = useState<Rect | null>(null)
@@ -274,6 +279,16 @@ export default function StepCanvas({
     onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: false }), enabled: false } })
   }, [step, onChange])
 
+  useEffect(() => {
+    if (!stageEl) return
+    const ro = new ResizeObserver((entries) => {
+      const h = entries[0]?.contentRect.height
+      if (h) setStageH(h)
+    })
+    ro.observe(stageEl)
+    return () => ro.disconnect()
+  }, [stageEl])
+
   // While a clip plays, hide out-of-window elements — but never the selected one.
   const shown = (el: StepElement) => el.id === selectedElementId || !hideElement?.(el)
   const regionEls = step.hotspots.filter((el) => isRegionElement(el) && shown(el))
@@ -282,10 +297,13 @@ export default function StepCanvas({
   const zoomPct = Math.round(zoomScaleFromRegion(zoomRect) * 100)
 
   return (
-    <div className="flex items-center justify-center h-full p-4 overflow-auto" style={{ background: 'var(--bg)' }}>
+    <div ref={setStageEl} className="flex h-full p-4 overflow-auto" style={{ background: 'var(--bg)' }}>
+      {/* Auto margins center the frame when it fits but collapse when it does
+          not, keeping the top reachable (flex centering would push it above
+          the scroll origin). */}
       <div
         ref={ref}
-        className="relative select-none"
+        className="relative select-none m-auto"
         style={{ cursor: drawMode ? 'crosshair' : 'default', maxWidth: '100%' }}
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}
@@ -297,8 +315,8 @@ export default function StepCanvas({
           src={step.image_url}
           alt={step.title || 'Step'}
           draggable={false}
-          className="block max-w-full max-h-[calc(100vh-200px)] rounded-lg"
-          style={{ boxShadow: '0 4px 24px rgba(0,0,0,0.2)', opacity: underlay ? 0 : 1 }}
+          className="block max-w-full rounded-lg"
+          style={{ maxHeight: stageH ?? 'calc(100vh - 200px)', boxShadow: '0 4px 24px rgba(0,0,0,0.2)', opacity: underlay ? 0 : 1 }}
         />
 
         {/* Media underlay (e.g. a clip's <video>) sized to the poster box. Non-

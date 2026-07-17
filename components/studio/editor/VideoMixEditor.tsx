@@ -1018,7 +1018,10 @@ export default function VideoMixEditor() {
             <PagePreview mode={pageMode} demo={demo} editable onUpdateIntro={updateIntro} onUpdateOutro={updateOutro} />
           ) : (
           <>
-          <main ref={wheelRef} className="flex-1 min-h-0 relative flex items-center justify-center" style={{ padding: '30px 34px', overflow: scale === null ? 'hidden' : 'auto' }}>
+          {/* Children center via auto margins, not flex alignment: auto margins
+              collapse when content overflows so the top stays scrollable
+              instead of being clipped above the viewport. */}
+          <main ref={wheelRef} className="flex-1 min-h-0 relative flex" style={{ padding: '30px 34px', overflow: 'auto' }}>
             {/* Editor-only display zoom */}
             {(showSource || activeStep) && (
               <div className="absolute z-30" style={{ top: 12, right: 16 }}>
@@ -1028,7 +1031,7 @@ export default function VideoMixEditor() {
 
             {showSource && activeAsset ? (
               // Source capture view — play the recording, mark a range, cut steps.
-              <div className="w-full flex justify-center" style={{ transform: scale === null ? undefined : `scale(${scale})`, transformOrigin: 'top center' }}>
+              <div className="w-full m-auto flex justify-center" style={{ transform: scale === null ? undefined : `scale(${scale})`, transformOrigin: 'top center' }}>
                 <SourceCapturePanel
                   asset={activeAsset}
                   steps={steps}
@@ -1047,7 +1050,7 @@ export default function VideoMixEditor() {
                 />
               </div>
             ) : !activeStep ? (
-              <div className="text-center">
+              <div className="text-center m-auto">
                 <div className="text-sm" style={{ color: 'var(--text-muted)' }}>
                   {assets.length === 0 ? t('studio.vmNoSourcesBody') : t('studio.noSteps')}
                 </div>
