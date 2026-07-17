@@ -60,6 +60,7 @@ export default function StepCanvas({
   cardOverlay,
   underlay,
   hideElement,
+  zoomOverride,
 }: {
   step: DemoStep
   tool: EditorTool
@@ -77,6 +78,10 @@ export default function StepCanvas({
    *  <video>). The poster `image_url` still sizes the canvas so element geometry
    *  stays correct; the underlay fills the same box behind the overlays. */
   underlay?: ReactNode
+  /** Video Mix: when provided, the zoom box edits this region (a timeline
+   *  segment's zoom) instead of `step.zoom`. `region: null` means the target
+   *  exists but has no zoom yet (box hidden); removing routes `onChange(null)`. */
+  zoomOverride?: { region: ZoomRegion | null; onChange: (r: ZoomRegion | null) => void }
 }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
@@ -90,7 +95,8 @@ export default function StepCanvas({
   const [zoomLive, setZoomLive] = useState<Rect | null>(null)
   const interaction = useRef<Interaction | null>(null)
   const drawMode = tool === 'hotspot' || tool === 'tooltip'
-  const zoomOn = step.zoom?.enabled ?? false
+  const zoomOn = zoomOverride ? zoomOverride.region != null : (step.zoom?.enabled ?? false)
+  const zoomRegion = (zoomOverride ? zoomOverride.region : step.zoom?.region) ?? undefined
 
   const toNorm = useCallback((e: React.MouseEvent) => {
     const rect = ref.current!.getBoundingClientRect()
@@ -146,7 +152,7 @@ export default function StepCanvas({
 
       // Zoom-area handle / body (only when zoom is on and not drawing elements)
       if (zoomOn && !drawMode) {
-        const region = step.zoom?.region ?? defaultZoomRegion()
+        const region = zoomRegion ?? defaultZoomRegion()
         const zHandle = target.dataset.zoomHandle as Corner | undefined
         if (zHandle) {
           e.stopPropagation()
@@ -169,7 +175,7 @@ export default function StepCanvas({
         onSelectElement(null)
       }
     },
-    [toNorm, drawMode, zoomOn, step.hotspots, step.zoom?.region, selectedElementId, onSelectElement],
+    [toNorm, drawMode, zoomOn, zoomRegion, step.hotspots, selectedElementId, onSelectElement],
   )
 
   const onMouseMove = useCallback(
@@ -245,12 +251,13 @@ export default function StepCanvas({
         })
       }
     } else if (it && (it.mode === 'zoomMoving' || it.mode === 'zoomResizing') && zoomLive) {
-      onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: true }), enabled: true, region: zoomLive } })
+      if (zoomOverride) zoomOverride.onChange(zoomLive)
+      else onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: true }), enabled: true, region: zoomLive } })
     }
     setDraft(null)
     setLive(null)
     setZoomLive(null)
-  }, [draft, live, zoomLive, step, tool, onChange, onSelectElement])
+  }, [draft, live, zoomLive, step, tool, onChange, onSelectElement, zoomOverride])
 
   // Inline-edit the selected beacon's callout text from the on-canvas preview.
   const updateCard = useCallback(
@@ -266,18 +273,21 @@ export default function StepCanvas({
   // Floating slider: set magnification (keeps the zoom box centered on its center).
   const setZoomScale = useCallback(
     (scale: number) => {
-      const cur = step.zoom?.region ?? defaultZoomRegion()
+      const cur = zoomRegion ?? defaultZoomRegion()
       const w = clamp(1 / scale, ZOOM_MIN_W, ZOOM_MAX_W)
       const x = clamp(cur.x + cur.w / 2 - w / 2, 0, 1 - w)
       const y = clamp(cur.y + cur.h / 2 - w / 2, 0, 1 - w)
-      onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: true }), enabled: true, region: { x, y, w, h: w } } })
+      const region = { x, y, w, h: w }
+      if (zoomOverride) zoomOverride.onChange(region)
+      else onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: true }), enabled: true, region } })
     },
-    [step, onChange],
+    [step, onChange, zoomRegion, zoomOverride],
   )
 
   const disableZoom = useCallback(() => {
-    onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: false }), enabled: false } })
-  }, [step, onChange])
+    if (zoomOverride) zoomOverride.onChange(null)
+    else onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: false }), enabled: false } })
+  }, [step, onChange, zoomOverride])
 
   useEffect(() => {
     if (!stageEl) return
@@ -293,7 +303,7 @@ export default function StepCanvas({
   const shown = (el: StepElement) => el.id === selectedElementId || !hideElement?.(el)
   const regionEls = step.hotspots.filter((el) => isRegionElement(el) && shown(el))
   const modalEl = step.hotspots.find((el) => !isRegionElement(el) && shown(el))
-  const zoomRect: ZoomRegion = zoomLive ?? step.zoom?.region ?? defaultZoomRegion()
+  const zoomRect: ZoomRegion = zoomLive ?? zoomRegion ?? defaultZoomRegion()
   const zoomPct = Math.round(zoomScaleFromRegion(zoomRect) * 100)
 
   return (

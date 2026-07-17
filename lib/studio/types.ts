@@ -203,17 +203,40 @@ export function zoomScaleFromRegion(r: ZoomRegion): number {
 /** Whether a Video Mix step plays as a moving clip or a frozen still frame. */
 export type MediaKind = 'clip' | 'still'
 
+/** A sub-range of a clip step with its own playback treatment (Screen-Studio-
+ *  style "part"). Segments are sorted and non-overlapping; a gap between two
+ *  segments is deleted material that playback seeks over. Invariants (kept by
+ *  every op in `clip-ops.ts`): each segment is at least `MIN_CLIP_LEN` long,
+ *  boundaries are rounded to 0.1s, `segments[0].start === clip.in` and
+ *  `segments[last].end === clip.out`. */
+export interface ClipSegment {
+  id: string
+  /** Range in ABSOLUTE SOURCE SECONDS (same domain as `clip.in`/`clip.out`). */
+  start: number
+  end: number
+  /** Playback speed for this window; falls back to `clip.speed ?? 1`. */
+  speed?: number
+  /** Per-segment zoom region (normalized, square). Present ⇒ zoom on for this
+   *  window, overriding `step.zoom` while the playhead is inside. */
+  zoom?: ZoomRegion
+}
+
 /** Clip trim / speed / audio metadata for a Video Mix `clip` step. Times in seconds. */
 export interface ClipMeta {
   /** Source video URL (a trimmed range of it is shown for this step). */
   src?: string
   in?: number // trim start
   out?: number // trim end
-  /** Playback speed multiplier applied to the trimmed range. Defaults to 1. */
+  /** Playback speed multiplier applied to the trimmed range. Defaults to 1.
+   *  Per-segment `speed` overrides this within a segment's window. */
   speed?: number
   muted?: boolean
   /** For `still` steps: how long the frozen frame is held, in seconds. */
   hold?: number
+  /** Sub-clip parts with per-part speed/zoom. Absent/empty ⇒ the clip is one
+   *  implicit segment `[in, out]` (legacy shape; edits that reduce to it write
+   *  the clip WITHOUT this key so old demos never change shape incidentally). */
+  segments?: ClipSegment[]
 }
 
 /** A time-bound annotation layered over a Video Mix clip. */

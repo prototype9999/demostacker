@@ -9,9 +9,24 @@ import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { deleteDemo, getDemo, listDemos, replaceSteps, updateDemo, errorMessage } from '@/lib/studio/demo-service'
 import { framesToSteps, uploadElementMedia, uploadScreenshot } from '@/lib/studio/storage'
 import { autoSampleFrames, extractFrameAt } from '@/lib/studio/frame-extraction'
-import { SPEEDS, clipLen, fmt, parse, trimClipIn, trimClipOut } from '@/lib/studio/clip-ops'
+import {
+  SPEEDS,
+  clearSegments,
+  clipLen,
+  fmt,
+  parse,
+  playedToSource,
+  segmentAtPlayed,
+  segmentSpeed,
+  segmentsOf,
+  setSegmentZoom,
+  sourceToPlayed,
+  trimClipIn,
+  trimClipOut,
+  wallLen,
+} from '@/lib/studio/clip-ops'
 import { useDocHistory } from '@/lib/studio/use-doc-history'
-import type { Demo, DemoStep, DemoAsset, DemoListItem, MediaKind, StepElement, IntroCard, ExitCard, SectionMeta } from '@/lib/studio/types'
+import type { Demo, DemoStep, DemoAsset, DemoListItem, MediaKind, StepElement, IntroCard, ExitCard, SectionMeta, ZoomRegion } from '@/lib/studio/types'
 import { defaultZoomRegion, elementVisibleAt } from '@/lib/studio/types'
 import { groupSteps, reflowSteps } from '@/lib/studio/sections'
 import VideoMixTimeline from '@/components/studio/editor/VideoMixTimeline'
@@ -101,10 +116,20 @@ export default function VideoMixEditor() {
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set())
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [playing, setPlaying] = useState(false)
-  const [current, setCurrent] = useState(0) // playhead, seconds from clip start
+  const [current, setCurrent] = useState(0) // playhead, PLAYED seconds within the step (gaps excluded)
   // Duration reported by the clip <video> itself — fallback for the timeline's
   // source-context rendering when the asset was stored without one.
   const [stepVideoDur, setStepVideoDur] = useState(0)
+  // Selected timeline segment ("part") — targeted by the speed/zoom/delete
+  // actions and by the canvas zoom box. Validity is re-derived every render so
+  // undo/redo can never leave a dangling id.
+  const [selectedSegmentId, setSelectedSegmentId] = useState<string | null>(null)
+  // Set when playback should keep running into the step we're about to select
+  // (end-of-step continuation while the demo's autoplay option is on).
+  const continuePlaybackRef = useRef(false)
+  // Active segment id during playback — playbackRate is only touched when the
+  // playhead crosses into a different segment (setting it every tick stutters).
+  const activeSegIdRef = useRef<string | null>(null)
 
   // Whole-document undo/redo ({demo, steps}), shared with the Standard editor.
   // The hook's time-window coalescer keeps live trim drags (a steps update per
@@ -162,65 +187,123 @@ export default function VideoMixEditor() {
     return Number.isFinite(stepVideoDur) && stepVideoDur > 0 ? stepVideoDur : null
   }, [activeStep?.clip?.src, assets, stepVideoDur])
 
+  // End-of-step continuation: advance to the next step and keep playing, but
+  // only while the demo's autoplay option is on (mirrors the published player).
+  const continueToNextStep = useCallback(() => {
+    if (!(demo?.autoplay ?? true)) return
+    if (activeIndex >= steps.length - 1) return
+    continuePlaybackRef.current = true
+    setActiveIndex(activeIndex + 1)
+    setCanvasView('step')
+    setSelectedElementId(null)
+  }, [demo?.autoplay, activeIndex, steps.length])
+
   // Reset/sync the <video> when the active clip step changes.
   useEffect(() => {
     setPlaying(false)
     setCurrent(0)
+    setSelectedSegmentId(null)
+    activeSegIdRef.current = null
+    const cont = continuePlaybackRef.current
+    continuePlaybackRef.current = false
     const v = videoRef.current
     if (v && isClip && activeStep?.clip) {
-      v.playbackRate = activeStep.clip.speed ?? 1
+      const seg0 = segmentsOf(activeStep)[0]
+      v.playbackRate = segmentSpeed(activeStep, seg0)
       v.muted = !!activeStep.clip.muted
-      const at = activeStep.clip.in ?? 0
-      const seek = () => { try { v.currentTime = at } catch { /* not ready */ } }
+      const seek = () => {
+        try { v.currentTime = seg0.start } catch { /* not ready */ }
+        if (cont) v.play().catch(() => { /* autoplay blocked — user resumes manually */ })
+      }
       if (v.readyState >= 1) seek()
       else v.addEventListener('loadedmetadata', seek, { once: true })
+    } else if (cont && activeStep?.media_kind === 'still') {
+      // Continuation across a still: hold it like the player would, then move on.
+      const timer = setTimeout(() => continueToNextStep(), Math.max(0.5, activeStep.clip?.hold ?? 3) * 1000)
+      return () => clearTimeout(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeStep?.id])
 
-  // Keep playbackRate / mute live with the clip controls.
+  // Keep playbackRate / mute live with the clip controls and segment edits.
   useEffect(() => {
     const v = videoRef.current
     if (v && isClip && activeStep?.clip) {
-      v.playbackRate = activeStep.clip.speed ?? 1
+      const seg = segmentAtPlayed(activeStep, sourceToPlayed(activeStep, v.currentTime)) ?? segmentsOf(activeStep)[0]
+      activeSegIdRef.current = seg.id
+      v.playbackRate = segmentSpeed(activeStep, seg)
       v.muted = !!activeStep.clip.muted
     }
-  }, [activeStep?.clip?.speed, activeStep?.clip?.muted, isClip])
+  }, [activeStep, activeStep?.clip, isClip])
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current
     if (!v) return
-    if (v.paused) { v.play(); setPlaying(true) } else { v.pause(); setPlaying(false) }
-  }, [])
+    if (v.paused) {
+      // Play from the end restarts the step.
+      if (isClip && activeStep?.clip) {
+        const segs = segmentsOf(activeStep)
+        if (v.currentTime >= segs[segs.length - 1].end - 0.05) {
+          try { v.currentTime = segs[0].start } catch { /* not ready */ }
+          setCurrent(0)
+        }
+      }
+      v.play()
+      setPlaying(true)
+    } else {
+      v.pause()
+      setPlaying(false)
+    }
+  }, [isClip, activeStep])
 
-  // Loop within the trimmed [in, out] range and surface the relative playhead.
+  // Segment walk: skip over gaps, switch playbackRate at segment boundaries,
+  // surface the PLAYED playhead, and stop (or continue to the next step) at the
+  // end of the last segment.
   const onTimeUpdate = useCallback(() => {
     const v = videoRef.current
-    if (!v || !activeStep?.clip) return
-    const inT = activeStep.clip.in ?? 0
-    const outT = activeStep.clip.out ?? v.duration
-    if (v.currentTime >= outT) { v.currentTime = inT }
-    setCurrent(Math.max(0, v.currentTime - inT))
-  }, [activeStep?.clip])
+    if (!v || !activeStep?.clip || activeStep.media_kind !== 'clip') return
+    const segs = segmentsOf(activeStep)
+    const t = v.currentTime
+    if (t >= segs[segs.length - 1].end - 0.03) {
+      const wasPlaying = !v.paused
+      v.pause()
+      setPlaying(false)
+      setCurrent(clipLen(activeStep))
+      if (wasPlaying) continueToNextStep()
+      return
+    }
+    const seg = segs.find((s) => t >= s.start - 1e-6 && t < s.end) ?? null
+    if (!seg) {
+      const next = segs.find((s) => t < s.start)
+      if (next) { try { v.currentTime = next.start } catch { /* not ready */ } }
+      return
+    }
+    if (activeSegIdRef.current !== seg.id) {
+      activeSegIdRef.current = seg.id
+      v.playbackRate = segmentSpeed(activeStep, seg)
+    }
+    setCurrent(sourceToPlayed(activeStep, t))
+  }, [activeStep, continueToNextStep])
 
   const seekToFraction = useCallback((frac: number) => {
     const v = videoRef.current
     if (!v || !activeStep?.clip) return
-    const inT = activeStep.clip.in ?? 0
     const len = clipLen(activeStep)
-    v.currentTime = inT + Math.max(0, Math.min(1, frac)) * len
-    setCurrent(Math.max(0, v.currentTime - inT))
+    const played = Math.max(0, Math.min(1, frac)) * len
+    const target = Math.min(played, Math.max(0, len - 0.05))
+    v.currentTime = playedToSource(activeStep, target)
+    setCurrent(target)
   }, [activeStep])
 
-  // Timeline seek in clip-relative seconds. Stops just short of the out point —
-  // landing exactly on it would make `onTimeUpdate` loop back to the start.
-  const seekToClipT = useCallback((clipT: number) => {
+  // Timeline seek in PLAYED seconds. Stops just short of the end — landing
+  // exactly on it would read as "step finished" in `onTimeUpdate`.
+  const seekToClipT = useCallback((playedT: number) => {
     const v = videoRef.current
     if (!v || !activeStep?.clip) return
-    const inT = activeStep.clip.in ?? 0
     const len = clipLen(activeStep)
-    v.currentTime = inT + Math.max(0, Math.min(Math.max(0, len - 0.05), clipT))
-    setCurrent(Math.max(0, v.currentTime - inT))
+    const target = Math.max(0, Math.min(Math.max(0, len - 0.05), playedT))
+    v.currentTime = playedToSource(activeStep, target)
+    setCurrent(target)
   }, [activeStep])
 
   const updateStep = useCallback(
@@ -322,13 +405,45 @@ export default function VideoMixEditor() {
     [insertModal],
   )
 
+  // Selected segment, re-derived so undo/redo can never leave a dangling id.
+  const selectedSegment = useMemo(() => {
+    if (!activeStep || !isClip || !selectedSegmentId) return null
+    return segmentsOf(activeStep).find((s) => s.id === selectedSegmentId) ?? null
+  }, [activeStep, isClip, selectedSegmentId])
+
+  // Segment under the playhead — the zoom box shows a segment's region only
+  // while the playhead is inside its window.
+  const playheadSegment = useMemo(
+    () => (activeStep && isClip ? segmentAtPlayed(activeStep, current) : null),
+    [activeStep, isClip, current],
+  )
+
+  // Zoom toggle target: the selected segment when there is one, else the
+  // legacy whole-step zoom.
   const toggleZoom = useCallback(() => {
     if (!activeStep) return
+    if (isClip && selectedSegment) {
+      replaceActiveStep(setSegmentZoom(activeStep, selectedSegment.id, selectedSegment.zoom ? undefined : defaultZoomRegion()))
+      return
+    }
     const prev = activeStep.zoom ?? { enabled: false }
     const enabled = !(prev.enabled ?? false)
     const region = enabled && !prev.region ? defaultZoomRegion() : prev.region
     replaceActiveStep({ ...activeStep, zoom: { ...prev, enabled, region } })
-  }, [activeStep, replaceActiveStep])
+  }, [activeStep, isClip, selectedSegment, replaceActiveStep])
+
+  // Canvas zoom-box target: selected segment first, else the segment under the
+  // playhead when it has a zoom of its own, else legacy step.zoom (undefined).
+  const zoomOverride = useMemo(() => {
+    if (!activeStep || !isClip) return undefined
+    const target = selectedSegment ?? (playheadSegment?.zoom ? playheadSegment : null)
+    if (!target) return undefined
+    const targetId = target.id
+    return {
+      region: target.zoom ?? null,
+      onChange: (r: ZoomRegion | null) => replaceActiveStep(setSegmentZoom(activeStep, targetId, r ?? undefined)),
+    }
+  }, [activeStep, isClip, selectedSegment, playheadSegment, replaceActiveStep])
 
   const deleteElementById = useCallback(
     (elId: string) => {
@@ -354,52 +469,52 @@ export default function VideoMixEditor() {
     (next: DemoStep, side: 'in' | 'out') => {
       replaceActiveStep(next)
       const v = videoRef.current
-      const c = next.clip
-      if (v && c && next.media_kind === 'clip') {
-        const inT = c.in ?? 0
-        // Seek just short of the out point — landing on it would loop back to `in`.
-        const target = side === 'in' ? inT : Math.max(inT, (c.out ?? inT + 1) - 0.05)
+      if (v && next.clip && next.media_kind === 'clip') {
+        const segs = segmentsOf(next)
+        // Seek just short of the end — landing on it would read as "finished".
+        const target = side === 'in' ? segs[0].start : Math.max(segs[0].start, segs[segs.length - 1].end - 0.05)
         try { v.currentTime = target } catch { /* not ready */ }
-        setCurrent(Math.max(0, target - inT))
+        setCurrent(sourceToPlayed(next, target))
       }
     },
     [replaceActiveStep],
   )
 
-  // Apply a split / cut / trim-to-selection: replace the active step with the
-  // resulting piece(s) and select the one at `selectOffset`. Fresh pieces keep the
-  // original poster until their real thumbnail is extracted + uploaded (async,
-  // matched by id so a concurrent reorder can't mis-target the patch).
-  const applyClipEdit = useCallback(
-    (replacement: DemoStep[], selectOffset: number) => {
-      if (replacement.length === 0) return
-      const prevIds = new Set(steps.map((s) => s.id))
-      const next = [...steps.slice(0, activeIndex), ...replacement, ...steps.slice(activeIndex + 1)]
-      const newIndex = Math.min(activeIndex + selectOffset, next.length - 1)
-      setSteps(next)
-      setActiveIndex(newIndex)
-      setSelectedElementId(null)
-      setDirty(true)
-      const sel = next[newIndex]
-      const v = videoRef.current
-      if (v && sel?.media_kind === 'clip' && sel.clip) {
-        try { v.currentTime = sel.clip.in ?? 0 } catch { /* not ready */ }
-        setCurrent(0)
-      }
-      for (const s of replacement) {
-        if (prevIds.has(s.id) || !s.clip?.src || !supabase || !user || !demo) continue
-        const stepId = s.id
-        extractFrameAt(s.clip.src, s.clip.in ?? 0)
-          .then((frame) => uploadScreenshot(supabase!, user, demo.id, stepId, frame.blob))
-          .then((url) => {
-            skipNext() // background poster upload isn't a user edit
-            setSteps((prev) => prev.map((p) => (p.id === stepId ? { ...p, image_url: url } : p)))
-            setDirty(true)
-          })
-          .catch(() => { /* keep the inherited poster */ })
-      }
+  // Regenerate the step's poster from its (new) first frame. Async and matched
+  // by id so a concurrent reorder can't mis-target the patch; not an undo entry.
+  const refreshPoster = useCallback(
+    (s: DemoStep) => {
+      if (!s.clip?.src || !supabase || !user || !demo) return
+      const stepId = s.id
+      extractFrameAt(s.clip.src, s.clip.in ?? 0)
+        .then((frame) => uploadScreenshot(supabase!, user, demo.id, stepId, frame.blob))
+        .then((url) => {
+          skipNext() // background poster upload isn't a user edit
+          setSteps((prev) => prev.map((p) => (p.id === stepId ? { ...p, image_url: url } : p)))
+          setDirty(true)
+        })
+        .catch(() => { /* keep the previous poster */ })
     },
-    [steps, activeIndex, user, demo, skipNext],
+    [user, demo, skipNext],
+  )
+
+  // Timeline segment edit (split / delete range / per-part speed & zoom): the
+  // step is replaced in place; the playhead stays on the same footage when it
+  // survived the edit, and the poster refreshes when the first frame moved.
+  const onEditStep = useCallback(
+    (next: DemoStep) => {
+      const prev = activeStep
+      replaceActiveStep(next)
+      const v = videoRef.current
+      if (v && next.media_kind === 'clip' && next.clip) {
+        const len = clipLen(next)
+        const played = Math.min(sourceToPlayed(next, v.currentTime), Math.max(0, len - 0.05))
+        try { v.currentTime = playedToSource(next, played) } catch { /* not ready */ }
+        setCurrent(played)
+      }
+      if (prev && Math.abs((next.clip?.in ?? 0) - (prev.clip?.in ?? 0)) > 0.5) refreshPoster(next)
+    },
+    [activeStep, replaceActiveStep, refreshPoster],
   )
 
   const setClipSpeed = useCallback((sp: number) => { patchClip({ speed: sp }) }, [patchClip])
@@ -420,10 +535,12 @@ export default function VideoMixEditor() {
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         if (!v || !activeStep?.clip) return
         e.preventDefault()
-        const inT = activeStep.clip.in ?? 0
-        const outT = activeStep.clip.out ?? v.duration
-        v.currentTime = Math.max(inT, Math.min(outT, v.currentTime + (e.key === 'ArrowRight' ? 1 : -1)))
-        setCurrent(Math.max(0, v.currentTime - inT))
+        // Scrub in the played domain so ±1s hops over deleted gaps.
+        const len = clipLen(activeStep)
+        const played = sourceToPlayed(activeStep, v.currentTime)
+        const target = Math.max(0, Math.min(Math.max(0, len - 0.05), played + (e.key === 'ArrowRight' ? 1 : -1)))
+        v.currentTime = playedToSource(activeStep, target)
+        setCurrent(target)
       } else if (key === 'm') {
         e.preventDefault()
         patchClip({ muted: !activeStep?.clip?.muted })
@@ -484,11 +601,6 @@ export default function VideoMixEditor() {
     setDirty(true)
   }, [])
 
-  // Timeline trash button: delete the active step.
-  const deleteActiveStep = useCallback(() => {
-    deleteStep(activeIndex)
-  }, [deleteStep, activeIndex])
-
   const duplicateStep = useCallback((i: number) => {
     setSteps((prev) => {
       const src = prev[i]
@@ -497,6 +609,9 @@ export default function VideoMixEditor() {
         ...src,
         id: crypto.randomUUID(),
         hotspots: src.hotspots.map((h) => ({ ...h, id: crypto.randomUUID() })),
+        clip: src.clip
+          ? { ...src.clip, ...(src.clip.segments ? { segments: src.clip.segments.map((sg) => ({ ...sg, id: crypto.randomUUID() })) } : {}) }
+          : src.clip,
       }
       return [...prev.slice(0, i + 1), copy, ...prev.slice(i + 1)]
     })
@@ -746,7 +861,8 @@ export default function VideoMixEditor() {
     }
   }, [demo, activeAsset, steps, user, insertNewSteps])
 
-  const totalDuration = useMemo(() => steps.reduce((sum, s) => sum + clipLen(s), 0), [steps])
+  // Wall-clock total as the viewer experiences it (speed- and gap-aware).
+  const totalDuration = useMemo(() => steps.reduce((sum, s) => sum + wallLen(s), 0), [steps])
 
   // Add-step menu contents; `at` is the insertion index (null = append). Shared
   // by the bottom button and the insert zones between cards.
@@ -803,7 +919,7 @@ export default function VideoMixEditor() {
         onBack={() => router.push('/studio/demos')}
         onOpenSettings={() => setSettingsOpen(true)}
         onAddElement={(k) => pickTool(k)}
-        zoomEnabled={!!activeStep?.zoom?.enabled}
+        zoomEnabled={selectedSegment ? !!selectedSegment.zoom : !!activeStep?.zoom?.enabled}
         zoomAvailable={!pageMode && !showSource && !!activeStep}
         onToggleZoom={toggleZoom}
         guides={guides}
@@ -938,7 +1054,7 @@ export default function VideoMixEditor() {
                           className="absolute z-10 flex items-center gap-1 font-mono"
                           style={{ top: 7, right: 7, fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 6, color: still ? 'var(--text)' : '#fff', background: still ? 'var(--panel)' : 'rgba(20,33,61,0.82)', border: still ? '1px solid var(--border)' : 'none' }}
                         >
-                          {still ? t('studio.vmStill') : fmt(clipLen(s))}
+                          {still ? t('studio.vmStill') : fmt(wallLen(s))}
                         </span>
                         <div className="relative" style={{ aspectRatio: '16/10', background: 'var(--surface)' }}>
                           {s.image_url ? (
@@ -1000,7 +1116,7 @@ export default function VideoMixEditor() {
             <EditorToolbar
               tool={tool}
               onTool={pickTool}
-              zoomEnabled={activeStep.zoom?.enabled ?? false}
+              zoomEnabled={selectedSegment ? !!selectedSegment.zoom : (activeStep.zoom?.enabled ?? false)}
               onToggleZoom={toggleZoom}
               canDelete={!!selectedElementId}
               onDelete={deleteSelectedEl}
@@ -1072,6 +1188,7 @@ export default function VideoMixEditor() {
                   onDeleteElement={deleteElementById}
                   onEditElement={(elId) => setSelectedElementId(elId)}
                   hideElement={hideElement}
+                  zoomOverride={zoomOverride}
                   underlay={isClip ? (
                     <>
                       {
@@ -1101,7 +1218,7 @@ export default function VideoMixEditor() {
                           </button>
                           <span className="font-mono" style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)' }}>{fmt(current)} / {fmt(clipLen(activeStep))}</span>
                           <div className="flex-1" />
-                          <span className="font-mono" style={{ fontSize: 11, fontWeight: 800, padding: '2px 8px', borderRadius: 6, background: 'rgba(255,255,255,0.16)' }}>{activeStep.clip?.speed ?? 1}×</span>
+                          <span className="font-mono" style={{ fontSize: 11, fontWeight: 800, padding: '2px 8px', borderRadius: 6, background: 'rgba(255,255,255,0.16)' }}>{segmentSpeed(activeStep, playheadSegment)}×</span>
                         </div>
                       </div>
                     </>
@@ -1132,13 +1249,14 @@ export default function VideoMixEditor() {
               current={current}
               title={activeStep.title || t('studio.stepN', { n: activeIndex + 1 })}
               selectedElementId={selectedElementId}
+              selectedSegmentId={selectedSegmentId}
               onSeek={seekToClipT}
               onSelectElement={setSelectedElementId}
+              onSelectSegment={setSelectedSegmentId}
               onPatchElement={patchElement}
               onTrim={handleTrim}
-              onApplyEdit={applyClipEdit}
-              onDeleteStep={deleteActiveStep}
-              onSetSpeed={setClipSpeed}
+              onEditStep={onEditStep}
+              onSetDefaultSpeed={setClipSpeed}
             />
           )}
           </>
@@ -1209,7 +1327,7 @@ export default function VideoMixEditor() {
                     </div>
                     <div>
                       <div className="flex justify-between" style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 8 }}>
-                        <span>{t('studio.vmSpeed')}</span><span className="font-mono" style={{ color: 'var(--text)' }}>{activeStep.clip?.speed ?? 1}×</span>
+                        <span>{t('studio.vmDefaultSpeed')}</span><span className="font-mono" style={{ color: 'var(--text)' }}>{activeStep.clip?.speed ?? 1}×</span>
                       </div>
                       <div className="flex gap-1.5 flex-wrap">
                         {SPEEDS.map((sp) => {
@@ -1219,7 +1337,26 @@ export default function VideoMixEditor() {
                           )
                         })}
                       </div>
+                      {segmentsOf(activeStep).some((sg) => sg.speed != null && sg.speed !== (activeStep.clip?.speed ?? 1)) && (
+                        <p style={{ margin: '8px 0 0', fontSize: 11.5, color: 'var(--text-dim)' }}>{t('studio.vmSpeedOverridesHint')}</p>
+                      )}
                     </div>
+                    {!!activeStep.clip?.segments?.length && (
+                      <div className="flex items-center gap-2.5">
+                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', flex: 1 }}>
+                          {t('studio.vmSegments')}
+                          <span className="font-mono" style={{ marginLeft: 8, color: 'var(--text)' }}>
+                            {t('studio.vmSegmentCount', { count: activeStep.clip.segments.length })}
+                          </span>
+                        </span>
+                        <button
+                          onClick={() => { setSelectedSegmentId(null); onEditStep(clearSegments(activeStep)) }}
+                          className="btn btn-ghost btn-sm"
+                        >
+                          {t('studio.vmClearSegments')}
+                        </button>
+                      </div>
+                    )}
                     <Toggle on={!!activeStep.clip?.muted} onClick={() => patchClip({ muted: !activeStep.clip?.muted })} label={t('studio.vmMute')} />
                   </div>
                 </Section>

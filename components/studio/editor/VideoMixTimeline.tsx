@@ -2,17 +2,28 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { DemoStep, StepElement } from '@/lib/studio/types'
+import { defaultZoomRegion, type ClipSegment, type DemoStep, type StepElement } from '@/lib/studio/types'
 import {
   MIN_CLIP_LEN,
+  MIN_EL_DUR,
   SPEEDS,
+  addSplitAt,
   clipLen,
-  cutClipRange,
+  deleteRange,
+  deleteSegment,
   fmt,
-  splitClipStep,
+  playedToSource,
+  segmentAtPlayed,
+  segmentAtSource,
+  segmentSpeed,
+  segmentsOf,
+  setRangeSpeed,
+  setRangeZoom,
+  setSegmentSpeed,
+  setSegmentZoom,
+  sourceToPlayed,
   trimClipIn,
   trimClipOut,
-  trimClipToRange,
 } from '@/lib/studio/clip-ops'
 import { startPointerDrag } from './trackDrag'
 
@@ -30,34 +41,36 @@ export interface VideoMixTimelineProps {
   /** Full source recording length (seconds) — lets the trim handles extend the
    *  clip beyond its current range. `null` → no outward expansion past `out`. */
   sourceDur: number | null
-  /** Playhead, seconds from the clip's trim-in. */
+  /** Playhead, PLAYED seconds within the step (gaps excluded). */
   current: number
   title: string
   selectedElementId: string | null
-  onSeek: (clipT: number) => void
+  /** Selected segment ("part") — owned by the editor so the canvas zoom box
+   *  and toolbars can target it too. */
+  selectedSegmentId: string | null
+  onSeek: (playedT: number) => void
   onSelectElement: (id: string | null) => void
+  onSelectSegment: (id: string | null) => void
   onPatchElement: (id: string, patch: Partial<StepElement>) => void
-  /** Optional: called once when a trim-handle drag starts. (History snapshots
-   *  are handled by the editor's doc-history coalescer, not this callback.) */
-  onTrimStart?: () => void
   /** Live-applied trim during a handle drag; `side` lets the editor scrub-preview
    *  the moving edge. */
   onTrim: (next: DemoStep, side: 'in' | 'out') => void
-  /** Replace the active step with `replacement` (split/cut/trim-to-selection);
-   *  `selectOffset` picks which of them becomes active. */
-  onApplyEdit: (replacement: DemoStep[], selectOffset: number) => void
-  onDeleteStep: () => void
-  onSetSpeed: (speed: number) => void
+  /** Replace the active step in place (split / delete range / per-part speed & zoom). */
+  onEditStep: (next: DemoStep) => void
+  /** Whole-clip default speed (kept in `clip.speed`; parts may override it). */
+  onSetDefaultSpeed: (speed: number) => void
 }
 
 /**
- * The Video Mix timeline dock: a toolbar (split / trim / speed / delete / zoom),
- * a ruler, the clip track and the element-timing track.
+ * The Video Mix timeline dock: a toolbar (split mode / speed / zoom / delete /
+ * ruler zoom), a ruler, the segmented clip track and the element-timing track.
  *
  * Coordinate model: for clip steps the horizontal domain is **source time**
- * `[0, sourceDur]` — the trimmed range renders as the striped region and the
- * rest of the recording shows dimmed on either side, so the edge handles can
- * both shorten and extend the clip. Stills use `[0, hold]` with no editing.
+ * `[0, sourceDur]` — each segment ("part") renders as a striped block, deleted
+ * ranges show as dimmed gaps, and the rest of the recording stays dimmed on
+ * either side so the edge handles can shorten or extend the clip. The playhead
+ * and element windows live in PLAYED time and are projected into source time
+ * via `playedToSource`. Stills use `[0, hold]` with no editing.
  */
 export default function VideoMixTimeline({
   step,
@@ -66,14 +79,14 @@ export default function VideoMixTimeline({
   current,
   title,
   selectedElementId,
+  selectedSegmentId,
   onSeek,
   onSelectElement,
+  onSelectSegment,
   onPatchElement,
-  onTrimStart,
   onTrim,
-  onApplyEdit,
-  onDeleteStep,
-  onSetSpeed,
+  onEditStep,
+  onSetDefaultSpeed,
 }: VideoMixTimelineProps) {
   const { t } = useTranslation()
   const scrollerRef = useRef<HTMLDivElement | null>(null)
@@ -81,17 +94,22 @@ export default function VideoMixTimeline({
   // zoom 1 = the whole source fits the dock; >1 stretches the track horizontally.
   const [zoom, setZoom] = useState(1)
   const [baseW, setBaseW] = useState(800)
-  // Drag-selected range on the clip track, seconds relative to trim-in.
-  const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
+  // Drag-selected range on the clip track, ABSOLUTE SOURCE seconds.
+  const [selection, setSelection] = useState<{ a: number; b: number } | null>(null)
   const [speedOpen, setSpeedOpen] = useState(false)
+  // Scissors mode: clicks add cut points instead of seeking.
+  const [splitMode, setSplitMode] = useState(false)
+  const [hoverT, setHoverT] = useState<number | null>(null)
   const pendingScroll = useRef<{ frac: number; viewportX: number | null } | null>(null)
 
-  const len = clipLen(step)
-  const inT = isClip ? (step.clip?.in ?? 0) : 0
-  const out = isClip ? (step.clip?.out ?? 30) : len
+  const len = clipLen(step) // played seconds
+  const segs = segmentsOf(step)
+  const inT = isClip ? segs[0].start : 0
+  const out = isClip ? segs[segs.length - 1].end : len
   const dur = isClip ? Math.max(sourceDur ?? 0, out) : Math.max(len, 0.1)
-  const speed = step.clip?.speed ?? 1
-  const playT = inT + clamp(current, 0, len)
+  const defaultSpeed = step.clip?.speed ?? 1
+  const playT = isClip ? playedToSource(step, clamp(current, 0, len)) : 0
+  const selectedSeg = selectedSegmentId ? segs.find((s) => s.id === selectedSegmentId) ?? null : null
 
   useEffect(() => {
     const el = scrollerRef.current
@@ -120,6 +138,8 @@ export default function VideoMixTimeline({
   useEffect(() => {
     setSelection(null)
     setSpeedOpen(false)
+    setSplitMode(false)
+    setHoverT(null)
     if (!isClip) { setZoom(1); return }
     const span = Math.max(out - inT, MIN_CLIP_LEN)
     const z = clamp(dur / (span * 1.3), 1, MAX_ZOOM)
@@ -171,9 +191,9 @@ export default function VideoMixTimeline({
     e.stopPropagation()
     setSelection(null)
     const snap = step // trim is always derived from the drag-start snapshot
-    const snapIn = snap.clip?.in ?? 0
-    const snapOut = snap.clip?.out ?? 30
-    onTrimStart?.()
+    const snapSegs = segmentsOf(snap)
+    const snapIn = snapSegs[0].start
+    const snapOut = snapSegs[snapSegs.length - 1].end
     startPointerDrag(e, {
       onMove: (ev) => {
         const tSec = toSec(ev.clientX)
@@ -183,20 +203,27 @@ export default function VideoMixTimeline({
     })
   }
 
-  // Click = seek; drag ≥4px = select a range (consumed by Trim / the trash button).
+  // Split mode: click = add a cut point. Otherwise: click = seek + select the
+  // part under the pointer; drag ≥4px = select a range.
   const onTrackPointerDown = (e: React.PointerEvent) => {
     if (!isClip || e.button !== 0) return
+    if (splitMode) {
+      const next = addSplitAt(step, toSec(e.clientX))
+      if (next) onEditStep(next) // stay in split mode for multi-click
+      return
+    }
     const t0 = clamp(toSec(e.clientX), inT, out)
     startPointerDrag(e, {
       threshold: 4,
       onMove: (ev) => {
         const t1 = clamp(toSec(ev.clientX), inT, out)
-        setSelection({ start: r1(Math.min(t0, t1) - inT), end: r1(Math.max(t0, t1) - inT) })
+        setSelection({ a: r1(Math.min(t0, t1)), b: r1(Math.max(t0, t1)) })
       },
       onEnd: (_ev, moved) => {
         if (!moved) {
           setSelection(null)
-          onSeek(clamp(t0 - inT, 0, len))
+          onSelectSegment(segmentAtSource(step, t0)?.id ?? null)
+          onSeek(clamp(sourceToPlayed(step, t0), 0, len))
         }
       },
     })
@@ -207,67 +234,119 @@ export default function VideoMixTimeline({
     e.preventDefault()
     e.stopPropagation()
     onSelectElement(el.id)
-    const startX = e.clientX
     const startAt = el.at ?? 0
     const startDur = el.duration ?? Math.max(0.5, len - startAt)
+    const grabOffset = sourceToPlayed(step, toSec(e.clientX)) - startAt
     startPointerDrag(e, {
       onMove: (ev) => {
-        const rect = innerRef.current?.getBoundingClientRect()
-        if (!rect) return
-        const dSec = ((ev.clientX - startX) / (rect.width || 1)) * dur
+        const p = sourceToPlayed(step, toSec(ev.clientX))
         if (mode === 'move') {
-          onPatchElement(el.id, { at: r1(clamp(startAt + dSec, 0, Math.max(0, len - startDur))), duration: r1(startDur) })
+          onPatchElement(el.id, { at: r1(clamp(p - grabOffset, 0, Math.max(0, len - startDur))), duration: r1(startDur) })
         } else {
-          onPatchElement(el.id, { at: r1(startAt), duration: r1(clamp(startDur + dSec, 0.3, len - startAt)) })
+          onPatchElement(el.id, { at: r1(startAt), duration: r1(clamp(p - startAt, MIN_EL_DUR, len - startAt)) })
         }
       },
     })
   }
 
+  // ── toolbar actions ────────────────────────────────────────────────────────
+  const selectAfterRangeEdit = (next: DemoStep, a: number, b: number) => {
+    onEditStep(next)
+    onSelectSegment(segmentAtSource(next, (clamp(a, inT, out) + clamp(b, inT, out)) / 2)?.id ?? null)
+    setSelection(null)
+  }
+
+  const badgeSpeed = selectedSeg ? segmentSpeed(step, selectedSeg) : segmentSpeed(step, segmentAtPlayed(step, current))
+  const speedTargetLabel = selection
+    ? t('studio.vmSpeedSelection')
+    : selectedSeg
+      ? t('studio.vmSpeedSegment')
+      : t('studio.vmSpeedClip')
+  const applySpeed = (sp: number) => {
+    setSpeedOpen(false)
+    if (selection) {
+      const next = setRangeSpeed(step, selection.a, selection.b, sp)
+      if (next) selectAfterRangeEdit(next, selection.a, selection.b)
+    } else if (selectedSeg) {
+      onEditStep(setSegmentSpeed(step, selectedSeg.id, sp))
+    } else {
+      onSetDefaultSpeed(sp)
+    }
+  }
+
+  const canZoom = isClip && (!!selection || !!selectedSeg)
+  const zoomOn = !!selectedSeg?.zoom
+  const zoomTitle = !canZoom ? t('studio.vmZoomNeedsSegment') : zoomOn ? t('studio.vmSegmentZoomOff') : t('studio.vmSegmentZoom')
+  const applyZoomToggle = () => {
+    if (selection) {
+      const next = setRangeZoom(step, selection.a, selection.b, defaultZoomRegion())
+      if (next) selectAfterRangeEdit(next, selection.a, selection.b)
+    } else if (selectedSeg) {
+      onEditStep(setSegmentZoom(step, selectedSeg.id, selectedSeg.zoom ? undefined : defaultZoomRegion()))
+    }
+  }
+
+  // Delete: range selection first, else the selected part. NEVER the step —
+  // that lives on the rail cards.
+  const deletion = (() => {
+    if (!isClip) return { disabled: true, title: t('studio.vmDeleteNeedsTarget'), run: () => {} }
+    if (selection) {
+      const next = deleteRange(step, selection.a, selection.b)
+      if (!next) return { disabled: true, title: t('studio.vmDeleteWholeHint'), run: () => {} }
+      return {
+        disabled: false,
+        title: t('studio.vmDeleteRange'),
+        run: () => {
+          onEditStep(next)
+          onSelectSegment(null)
+          setSelection(null)
+        },
+      }
+    }
+    if (selectedSeg) {
+      const next = deleteSegment(step, selectedSeg.id)
+      if (!next) return { disabled: true, title: t('studio.vmDeleteWholeHint'), run: () => {} }
+      return {
+        disabled: false,
+        title: t('studio.vmDeleteSegment'),
+        run: () => {
+          onEditStep(next)
+          onSelectSegment(null)
+        },
+      }
+    }
+    return { disabled: true, title: t('studio.vmDeleteNeedsTarget'), run: () => {} }
+  })()
+
+  // Esc: split mode → range selection → part selection. S: split at playhead.
+  // Delete/Backspace: same target as the trash button (element deletion is the
+  // editor's job while an element is selected).
   useEffect(() => {
-    if (!selection) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelection(null) }
+    const onKey = (e: KeyboardEvent) => {
+      const tgt = e.target as HTMLElement | null
+      if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA' || tgt.isContentEditable)) return
+      if (e.key === 'Escape') {
+        if (splitMode) setSplitMode(false)
+        else if (selection) setSelection(null)
+        else if (selectedSegmentId) onSelectSegment(null)
+      } else if ((e.key === 's' || e.key === 'S') && isClip && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const next = addSplitAt(step, playedToSource(step, clamp(current, 0, len)))
+        if (next) onEditStep(next)
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && isClip && !selectedElementId && !deletion.disabled) {
+        e.preventDefault()
+        deletion.run()
+      }
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [selection])
-
-  // ── toolbar actions ────────────────────────────────────────────────────────
-  const canSplit = isClip && current >= MIN_CLIP_LEN && len - current >= MIN_CLIP_LEN
-  const doSplit = () => {
-    const r = splitClipStep(step, inT + current)
-    if (!r) return
-    setSelection(null)
-    onApplyEdit([r.left, r.right], 1)
-  }
-
-  const canTrimSel = isClip && !!selection && selection.end - selection.start >= MIN_CLIP_LEN
-  const doTrimSel = () => {
-    if (!selection) return
-    const r = trimClipToRange(step, inT + selection.start, inT + selection.end)
-    if (!r) return
-    setSelection(null)
-    onApplyEdit([r], 0)
-  }
-
-  // Selection spanning (almost) the whole clip = the user means "delete the step".
-  const selWhole = !!selection && selection.start <= 0.1 && selection.end >= len - 0.1
-  const doDelete = () => {
-    if (isClip && selection && !selWhole) {
-      const r = cutClipRange(step, inT + selection.start, inT + selection.end)
-      setSelection(null)
-      if (r) onApplyEdit(r, r.length > 1 ? 1 : 0)
-      return
-    }
-    setSelection(null)
-    onDeleteStep()
-  }
+  })
 
   const tickStep = TICK_STEPS.find((s) => (s / dur) * (baseW * zoom) >= 64) ?? TICK_STEPS[TICK_STEPS.length - 1]
   const ticks: number[] = []
   for (let tt = 0; tt <= dur - tickStep * 0.35; tt += tickStep) ticks.push(r1(tt))
   ticks.push(r1(dur))
 
-  const cutSelection = isClip && !!selection && !selWhole
+  const hoverSplittable = splitMode && hoverT != null && addSplitAt(step, hoverT) != null
 
   return (
     <div className="shrink-0 flex flex-col" style={{ height: 176, background: 'var(--panel)', borderTop: '1px solid var(--border)' }}>
@@ -277,41 +356,51 @@ export default function VideoMixTimeline({
           {t('studio.vmTimeline')} · {title}
         </span>
         <span className="shrink-0 mx-1.5" style={{ width: 1, height: 22, background: 'var(--border)' }} />
-        <TlBtn onClick={doSplit} disabled={!canSplit} title={canSplit ? t('studio.vmSplit') : t('studio.vmSplitEdgeHint')}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M8 4v16M3 8l5 4-5 4M21 8l-5 4 5 4" /></svg>
-        </TlBtn>
-        <TlBtn onClick={doTrimSel} disabled={!canTrimSel} title={canTrimSel ? t('studio.vmTrimToSelection') : t('studio.vmTrimNeedsSelection')}>
+        <TlBtn
+          onClick={() => setSplitMode((m) => !m)}
+          disabled={!isClip}
+          active={splitMode}
+          title={splitMode ? t('studio.vmSplitModeOn') : t('studio.vmSplitMode')}
+        >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20" /></svg>
         </TlBtn>
         <span className="relative shrink-0">
           <TlBtn onClick={() => setSpeedOpen((o) => !o)} disabled={!isClip} title={t('studio.vmSpeed')} wide>
-            <span className="font-mono" style={{ fontSize: 12, fontWeight: 700 }}>{speed}×</span>
+            <span className="font-mono" style={{ fontSize: 12, fontWeight: 700 }}>{badgeSpeed}×</span>
           </TlBtn>
           {speedOpen && (
             <>
               <div className="fixed inset-0" style={{ zIndex: 50 }} onClick={() => setSpeedOpen(false)} />
               <div
-                className="absolute left-0 flex gap-1.5 p-1.5 rounded-xl"
+                className="absolute left-0 p-1.5 rounded-xl"
                 style={{ top: 'calc(100% + 6px)', zIndex: 60, background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-lg)' }}
               >
-                {SPEEDS.map((sp) => {
-                  const on = speed === sp
-                  return (
-                    <button
-                      key={sp}
-                      onClick={() => { onSetSpeed(sp); setSpeedOpen(false) }}
-                      className="font-mono"
-                      style={{ fontSize: 12, fontWeight: 700, padding: '6px 11px', borderRadius: 8, border: `1.5px solid ${on ? 'var(--primary)' : 'var(--border)'}`, background: on ? 'var(--primary-softer)' : 'transparent', color: on ? 'var(--primary-ink)' : 'var(--text-muted)', whiteSpace: 'nowrap' }}
-                    >
-                      {sp}×
-                    </button>
-                  )
-                })}
+                <div className="px-1 pb-1 whitespace-nowrap" style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-dim)' }}>
+                  {speedTargetLabel}
+                </div>
+                <div className="flex gap-1.5">
+                  {SPEEDS.map((sp) => {
+                    const on = badgeSpeed === sp
+                    return (
+                      <button
+                        key={sp}
+                        onClick={() => applySpeed(sp)}
+                        className="font-mono"
+                        style={{ fontSize: 12, fontWeight: 700, padding: '6px 11px', borderRadius: 8, border: `1.5px solid ${on ? 'var(--primary)' : 'var(--border)'}`, background: on ? 'var(--primary-softer)' : 'transparent', color: on ? 'var(--primary-ink)' : 'var(--text-muted)', whiteSpace: 'nowrap' }}
+                      >
+                        {sp}×
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             </>
           )}
         </span>
-        <TlBtn onClick={doDelete} title={cutSelection ? t('studio.vmCutRange') : t('studio.vmDeleteStep')}>
+        <TlBtn onClick={applyZoomToggle} disabled={!canZoom} active={zoomOn} title={zoomTitle}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3M8 11h6M11 8v6" /></svg>
+        </TlBtn>
+        <TlBtn onClick={deletion.run} disabled={deletion.disabled} title={deletion.title}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
         </TlBtn>
         <div className="flex-1" />
@@ -356,22 +445,51 @@ export default function VideoMixTimeline({
           <div
             className="relative mt-1.5"
             onPointerDown={onTrackPointerDown}
-            title={isClip ? t('studio.vmSelectHint') : undefined}
-            style={{ height: 42, borderRadius: 9, background: 'var(--surface)', border: '1px solid var(--border)', cursor: isClip ? 'pointer' : 'default', touchAction: 'none' }}
+            onPointerMove={splitMode ? (e) => setHoverT(toSec(e.clientX)) : undefined}
+            onPointerLeave={splitMode ? () => setHoverT(null) : undefined}
+            title={isClip && !splitMode ? t('studio.vmSelectHint') : undefined}
+            style={{ height: 42, borderRadius: 9, background: 'var(--surface)', border: '1px solid var(--border)', cursor: !isClip ? 'default' : splitMode ? 'crosshair' : 'pointer', touchAction: 'none' }}
           >
-            {/* trimmed clip region (striped); the rest of the source stays dimmed */}
-            <div
-              className="absolute"
-              style={{
-                top: 0,
-                bottom: 0,
-                left: `${(inT / dur) * 100}%`,
-                width: `${(Math.max(out - inT, 0.01) / dur) * 100}%`,
-                borderRadius: 6,
-                background: 'repeating-linear-gradient(90deg, var(--surface-hover) 0 10px, transparent 10px 13px)',
-                boxShadow: isClip ? 'inset 0 0 0 1px var(--border)' : 'none',
-              }}
-            />
+            {/* Segment blocks; ranges of [in,out] not covered by one are deleted
+                material and keep the dimmed base background. */}
+            {(isClip ? segs : [{ id: 'still', start: 0, end: len } as ClipSegment]).map((seg, i) => {
+              const selectedBlock = isClip && seg.id === selectedSegmentId
+              const blockPx = ((seg.end - seg.start) / dur) * baseW * zoom
+              const segSpeed = segmentSpeed(step, seg)
+              const showSpeed = isClip && seg.speed != null && seg.speed !== defaultSpeed
+              const showZoom = isClip && !!seg.zoom
+              return (
+                <div
+                  key={seg.id}
+                  role={isClip ? 'button' : undefined}
+                  aria-label={isClip ? t('studio.vmSegmentN', { n: i + 1 }) : undefined}
+                  className="absolute pointer-events-none"
+                  style={{
+                    top: 0,
+                    bottom: 0,
+                    left: `${(seg.start / dur) * 100}%`,
+                    width: `${(Math.max(seg.end - seg.start, 0.01) / dur) * 100}%`,
+                    borderRadius: 6,
+                    background: selectedBlock
+                      ? 'linear-gradient(var(--primary-soft), var(--primary-soft)), repeating-linear-gradient(90deg, var(--surface-hover) 0 10px, transparent 10px 13px)'
+                      : 'repeating-linear-gradient(90deg, var(--surface-hover) 0 10px, transparent 10px 13px)',
+                    boxShadow: !isClip ? 'none' : selectedBlock ? 'inset 0 0 0 1.5px var(--primary)' : 'inset 0 0 0 1px var(--border)',
+                  }}
+                >
+                  {(showSpeed || showZoom) && blockPx >= 34 && (
+                    <span
+                      className="absolute flex items-center gap-1 font-mono select-none"
+                      style={{ top: 3, right: 5, fontSize: 9.5, fontWeight: 700, padding: '1px 5px', borderRadius: 5, background: 'var(--panel)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
+                    >
+                      {showZoom && (
+                        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
+                      )}
+                      {showSpeed && <span>{segSpeed}×</span>}
+                    </span>
+                  )}
+                </div>
+              )
+            })}
             {/* selection */}
             {isClip && selection && (
               <div
@@ -379,11 +497,27 @@ export default function VideoMixTimeline({
                 style={{
                   top: 0,
                   bottom: 0,
-                  left: `${((inT + selection.start) / dur) * 100}%`,
-                  width: `${(Math.max(selection.end - selection.start, 0.01) / dur) * 100}%`,
+                  left: `${(selection.a / dur) * 100}%`,
+                  width: `${(Math.max(selection.b - selection.a, 0.01) / dur) * 100}%`,
                   background: 'var(--primary-soft)',
                   borderLeft: '1.5px solid var(--primary)',
                   borderRight: '1.5px solid var(--primary)',
+                }}
+              />
+            )}
+            {/* split-mode hover indicator */}
+            {isClip && splitMode && hoverT != null && (
+              <div
+                className="absolute pointer-events-none"
+                style={{
+                  top: -3,
+                  bottom: -3,
+                  left: `${(hoverT / dur) * 100}%`,
+                  width: 2,
+                  marginLeft: -1,
+                  background: hoverSplittable ? 'var(--primary)' : 'var(--text-dim)',
+                  opacity: hoverSplittable ? 1 : 0.45,
+                  zIndex: 12,
                 }}
               />
             )}
@@ -412,6 +546,8 @@ export default function VideoMixTimeline({
               const sel = el.id === selectedElementId
               const at = el.at ?? 0
               const durEl = el.duration ?? Math.max(0.5, len - at)
+              const left = playedToSource(step, at)
+              const right = playedToSource(step, at + durEl)
               return (
                 <div
                   key={el.id}
@@ -419,8 +555,8 @@ export default function VideoMixTimeline({
                   title={t('studio.vmTimingDragHint')}
                   className="absolute top-0 bottom-0 flex items-center pl-2 pr-3 overflow-hidden whitespace-nowrap select-none"
                   style={{
-                    left: `${Math.min(99, ((inT + at) / dur) * 100)}%`,
-                    width: `${Math.max(0.8, (durEl / dur) * 100)}%`,
+                    left: `${Math.min(99, (left / dur) * 100)}%`,
+                    width: `${Math.max(0.8, ((right - left) / dur) * 100)}%`,
                     borderRadius: 7,
                     fontSize: 10.5,
                     fontWeight: 700,
@@ -460,16 +596,22 @@ export default function VideoMixTimeline({
   )
 }
 
-function TlBtn({ onClick, title, disabled, wide, children }: { onClick: () => void; title: string; disabled?: boolean; wide?: boolean; children: ReactNode }) {
+function TlBtn({ onClick, title, disabled, wide, active, children }: { onClick: () => void; title: string; disabled?: boolean; wide?: boolean; active?: boolean; children: ReactNode }) {
+  const rest = {
+    background: active ? 'var(--primary-softer)' : 'var(--panel)',
+    color: active ? 'var(--primary-ink)' : 'var(--text-muted)',
+    border: `1px solid ${active ? 'var(--primary)' : 'var(--border)'}`,
+  }
   return (
     <button
       onClick={onClick}
       title={title}
+      aria-label={title}
       disabled={disabled}
       className="grid place-items-center shrink-0 disabled:opacity-45"
-      style={{ minWidth: 34, height: 34, padding: wide ? '0 9px' : 0, borderRadius: 9, border: '1px solid var(--border)', background: 'var(--panel)', color: 'var(--text-muted)' }}
-      onMouseEnter={(e) => { if (!disabled) { e.currentTarget.style.background = 'var(--surface-hover)'; e.currentTarget.style.color = 'var(--text)' } }}
-      onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--panel)'; e.currentTarget.style.color = 'var(--text-muted)' }}
+      style={{ minWidth: 34, height: 34, padding: wide ? '0 9px' : 0, borderRadius: 9, ...rest }}
+      onMouseEnter={(e) => { if (!disabled && !active) { e.currentTarget.style.background = 'var(--surface-hover)'; e.currentTarget.style.color = 'var(--text)' } }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = rest.background; e.currentTarget.style.color = rest.color }}
     >
       {children}
     </button>

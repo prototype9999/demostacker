@@ -4,7 +4,7 @@ title: Create a Video Mix demo
 section: build-content
 order: 2
 summary: Combine recorded clips and still frames on a timeline with timed callouts.
-updated: 2026-07-14
+updated: 2026-07-17
 roles: creator
 ---
 A **Video Mix** demo blends real screen-recording clips with still frames on a single timeline. It plays like a produced video, but every moment can carry timed callouts — and you can re-cut it at any time without re-recording.
@@ -18,11 +18,17 @@ The **source capture panel** in the editor lets you mark exact in/out points on 
 ## Edit on the timeline
 
 :::steps
-### Cut clips precisely
-Use **Split at playhead** to divide a clip, **Trim to selection** to keep only a dragged range, or delete a selected range outright. Clip edges have drag handles to shorten or extend against the source recording, which shows the trimmed range against the dimmed remainder.
+### Split a clip into parts
+Toggle the **scissors** and click anywhere on the clip track to add cut points — click as many times as you like, then press Esc to exit (pressing `S` splits at the playhead without entering the mode). The clip stays one step; the cuts divide it into **parts** you can click to select. Clip edges keep their drag handles to shorten or extend against the source recording, which shows the clip against the dimmed remainder.
 
-### Control pacing
-Give any clip its own **playback speed** from the per-clip speed popover. Zoom the timeline in and out; it auto-fits when you switch steps and scrolls anchored to the playhead.
+### Delete a range
+Drag across the clip track to select a range, then press the **trash** button (or Delete). The range becomes a dimmed gap that playback skips over — nothing else moves, and timed elements after the cut stay glued to their footage. With a part selected instead of a range, the trash removes that part. Deleting a whole step lives on its card in the steps rail, not on the timeline.
+
+### Control pacing per part
+Select a part — or just drag a range — and pick a **playback speed**: a dragged range is split out into its own part automatically. Parts that override the clip's default speed show a speed badge on their block; the default speed lives in the right-hand panel. Zoom the timeline in and out; it auto-fits when you switch steps and scrolls anchored to the playhead.
+
+### Zoom into a part
+With a part selected (or a range dragged), press the timeline's **magnifier** button: the part gets its own zoom region, shown as the blue box on the canvas — drag and resize it there. The published player glides into the region while that part plays and back out after. Parts with zoom show a magnifier badge on their block.
 
 ### Add timed callouts
 Callouts and other elements can be pinned to a moment in a clip — they appear and disappear in sync with playback, staying glued to their source moment even after you trim or split.
@@ -34,4 +40,6 @@ Video Mix demos get the same editable Intro/Outro pages as Standard demos; the s
 ![The Video Mix timeline with split and trim controls](/docs/video-mix/timeline.png)
 
 > [!NOTE]
-> Trim, split, cut, delete and speed changes all sit on the editor's undo stack — Ctrl/Cmd+Z walks them back one at a time.
+> Trim, split, range deletes and per-part speed or zoom changes all sit on the editor's undo stack — Ctrl/Cmd+Z walks them back one at a time.
+
+Preview playback runs continuously through a clip's parts. When the demo's **Autoplay** option (Demo settings) is on, reaching the end of a step carries the preview straight into the next step — exactly what viewers get in the published player.

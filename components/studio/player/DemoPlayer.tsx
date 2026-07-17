@@ -2,23 +2,25 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { DemoStep, StepElement, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
+import type { ClipSegment, DemoStep, StepElement, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
 import { elementKind, zoomScaleFromRegion, elementVisibleAt } from '@/lib/studio/types'
+import { clipLen, segmentSpeed, segmentsOf, sourceToPlayed, wallLen } from '@/lib/studio/clip-ops'
 import { groupSteps } from '@/lib/studio/sections'
 import { Beacon, ElementCardView, ModalView, IntroOverlay, ExitOverlay } from './ElementOverlay'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 
 /**
- * Zoom transform for a step. When the author has defined a `region`, the player
- * zooms into that exact rectangle (scale = 1/region.w, centered on the region).
- * Otherwise it falls back to the legacy gentle auto-zoom centered on the step's
- * primary element. Either way the image still fully covers the frame (no empty
- * borders) thanks to the [1-scale, 0] translation clamp.
+ * Zoom transform for a step. While the playhead is inside a segment that has
+ * its own zoom region, that region wins. Otherwise, when the author has defined
+ * a step-level `region`, the player zooms into that exact rectangle (scale =
+ * 1/region.w, centered on the region); else it falls back to the legacy gentle
+ * auto-zoom centered on the step's primary element. Either way the image still
+ * fully covers the frame (no empty borders) thanks to the [1-scale, 0]
+ * translation clamp.
  */
-function computeZoom(step: DemoStep): { scale: number; tx: number; ty: number } {
-  if (!step.zoom?.enabled) return { scale: 1, tx: 0, ty: 0 }
-  const region = step.zoom.region
+function computeZoom(step: DemoStep, seg: ClipSegment | null): { scale: number; tx: number; ty: number } {
+  const region = seg?.zoom ?? (step.zoom?.enabled ? step.zoom.region : undefined)
   let scale: number
   let cx: number
   let cy: number
@@ -27,6 +29,7 @@ function computeZoom(step: DemoStep): { scale: number; tx: number; ty: number } 
     cx = region.x + region.w / 2
     cy = region.y + region.h / 2
   } else {
+    if (!step.zoom?.enabled) return { scale: 1, tx: 0, ty: 0 }
     const el = step.hotspots[0]
     if (!el) return { scale: 1, tx: 0, ty: 0 }
     scale = step.zoom.scale ?? 1.12
@@ -134,7 +137,15 @@ export default function DemoPlayer({
     return () => window.removeEventListener('keydown', onKey)
   }, [advance, back])
 
-  const zoom = useMemo(() => (step ? computeZoom(step) : { scale: 1, tx: 0, ty: 0 }), [step])
+  // Active segment during clip playback — drives per-segment zoom; the existing
+  // 600ms transform transition animates the zoom whenever the segment changes.
+  const [activeSegId, setActiveSegId] = useState<string | null>(null)
+  const activeSegRef = useRef<string | null>(null)
+  const zoom = useMemo(() => {
+    if (!step) return { scale: 1, tx: 0, ty: 0 }
+    const seg = activeSegId ? segmentsOf(step).find((s) => s.id === activeSegId) ?? null : null
+    return computeZoom(step, seg)
+  }, [step, activeSegId])
 
   useEffect(() => {
     if (!stageEl) return
@@ -160,43 +171,63 @@ export default function DemoPlayer({
   const [clipT, setClipT] = useState(0)
   const advanced = useRef(false)
 
-  // Seek a clip step to its trim-in and auto-play it (when not gated by the intro).
-  // A fallback timer guarantees auto-advance even if the browser blocks autoplay
-  // (so the playthrough never stalls on a clip that wouldn't start).
+  // Seek a clip step to its first segment and auto-play it (when not gated by
+  // the intro). A fallback timer guarantees auto-advance even if the browser
+  // blocks autoplay (so the playthrough never stalls on a clip that wouldn't
+  // start).
   useEffect(() => {
     advanced.current = false
     setClipT(0)
+    activeSegRef.current = null
+    setActiveSegId(null)
     const v = videoRef.current
     if (!v || !isClip || !step?.clip || introVisible || ended) return
-    const speed = step.clip.speed ?? 1
-    v.playbackRate = speed
+    const first = segmentsOf(step)[0]
+    activeSegRef.current = first.id
+    setActiveSegId(first.id)
+    v.playbackRate = segmentSpeed(step, first)
     v.muted = step.clip.muted ?? false
-    const inT = step.clip.in ?? 0
-    const outT = step.clip.out
     const start = () => {
-      try { v.currentTime = inT } catch { /* not ready yet */ }
+      try { v.currentTime = first.start } catch { /* not ready yet */ }
       v.play().catch(() => { /* autoplay may be blocked — fallback timer covers it */ })
     }
     if (v.readyState >= 1) start()
     else v.addEventListener('loadedmetadata', start, { once: true })
     // Autoplay off → no fallback auto-advance; the viewer moves on manually.
-    const fallbackMs = autoplay && outT != null ? ((outT - inT) / speed) * 1000 + 500 : null
+    // Wall-clock length is speed- and gap-aware, so per-segment speeds hold up.
+    const fallbackMs = autoplay && step.clip.out != null ? wallLen(step) * 1000 + 500 : null
     const fb = fallbackMs != null ? setTimeout(() => { if (!advanced.current) { advanced.current = true; advance() } }, fallbackMs) : null
     return () => { if (fb) clearTimeout(fb) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, isClip, introVisible, ended, autoplay])
 
-  // Surface the clip playhead (relative to trim-in) and auto-advance at trim-out.
+  // Segment walk: surface the PLAYED playhead, seek over deleted gaps, switch
+  // playbackRate/zoom at segment boundaries, auto-advance at the end.
   const onClipTime = useCallback(() => {
     const v = videoRef.current
     if (!v || !step?.clip) return
-    const inT = step.clip.in ?? 0
-    const outT = step.clip.out ?? v.duration
-    setClipT(Math.max(0, v.currentTime - inT))
-    if (!advanced.current && v.currentTime >= outT - 0.05) {
-      advanced.current = true
-      v.pause()
-      if (autoplay) advance()
+    const segs = segmentsOf(step)
+    const t = v.currentTime
+    setClipT(clamp(sourceToPlayed(step, t), 0, clipLen(step)))
+    if (t >= segs[segs.length - 1].end - 0.05) {
+      if (!advanced.current) {
+        advanced.current = true
+        v.pause()
+        if (autoplay) advance()
+      }
+      return
+    }
+    const seg = segs.find((s) => t >= s.start - 1e-6 && t < s.end) ?? null
+    if (!seg) {
+      // Deleted range → jump to the next part.
+      const next = segs.find((s) => t < s.start)
+      if (next) { try { v.currentTime = next.start } catch { /* not ready */ } }
+      return
+    }
+    if (activeSegRef.current !== seg.id) {
+      activeSegRef.current = seg.id
+      setActiveSegId(seg.id)
+      v.playbackRate = segmentSpeed(step, seg)
     }
   }, [step, advance, autoplay])
 
