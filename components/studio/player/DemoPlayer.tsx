@@ -131,14 +131,20 @@ export default function DemoPlayer({
     if (i >= 0) { setEnded(false); setStarted(true); setIndex(i) }
   }, [steps])
 
+  // Welcome card gate: while visible, it owns the stage — the only way forward
+  // is its action button (setStarted).
+  const introVisible = !!intro?.enabled && !started && index === 0
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The intro is its own gate: only its action button starts the demo.
+      if (introVisible) return
       if (e.key === 'ArrowRight') advance()
       if (e.key === 'ArrowLeft') back()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [advance, back])
+  }, [advance, back, introVisible])
 
   // Active segment during clip playback — drives per-segment zoom; the existing
   // 600ms transform transition animates the zoom whenever the segment changes.
@@ -162,7 +168,6 @@ export default function DemoPlayer({
 
   // Video Mix: a clip step plays its trimmed source range as video.
   const isClip = !!(step && step.media_kind === 'clip' && step.clip?.src)
-  const introVisible = !!intro?.enabled && !started && index === 0
   // A centered modal element (media / text) takes over the step until dismissed.
   const modalEl = step?.hotspots.find((el) => {
     const k = elementKind(el)
@@ -184,7 +189,15 @@ export default function DemoPlayer({
     activeSegRef.current = null
     setActiveSegId(null)
     const v = videoRef.current
-    if (!v || !isClip || !step?.clip || introVisible || ended) return
+    if (!v || !isClip || !step?.clip) return
+    if (introVisible || ended) {
+      // The intro/exit card owns the stage: actively stop any clip that was
+      // already running (e.g. navigating back to the first step, or opening
+      // the exit card mid-clip) — an early return alone would let it keep
+      // playing behind the overlay.
+      v.pause()
+      return
+    }
     const first = segmentsOf(step)[0]
     activeSegRef.current = first.id
     setActiveSegId(first.id)
@@ -401,7 +414,7 @@ export default function DemoPlayer({
       <div className="flex items-center justify-center gap-4 py-3 px-6" style={{ borderTop: '1px solid var(--border)' }}>
         <button
           onClick={back}
-          disabled={index === 0 && !ended}
+          disabled={introVisible || (index === 0 && !ended)}
           className="px-4 py-1.5 rounded-md text-sm font-medium disabled:opacity-40"
           style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)' }}
         >
@@ -412,6 +425,7 @@ export default function DemoPlayer({
           {steps.map((s, i) => (
             <button
               key={s.id}
+              disabled={introVisible}
               onClick={() => { setEnded(false); if (i === index) setReplayNonce((n) => n + 1); else setIndex(i) }}
               aria-label={`Go to step ${i + 1}`}
               className="w-2 h-2 rounded-full transition-all"
@@ -426,7 +440,7 @@ export default function DemoPlayer({
 
         <button
           onClick={advance}
-          disabled={ended || (index === total - 1 && !exitEnabled)}
+          disabled={introVisible || ended || (index === total - 1 && !exitEnabled)}
           className="px-4 py-1.5 rounded-md text-sm font-semibold text-white disabled:opacity-40"
           style={{ background: '#FA7A05' }}
         >
