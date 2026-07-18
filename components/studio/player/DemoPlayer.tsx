@@ -19,7 +19,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), h
  * fully covers the frame (no empty borders) thanks to the [1-scale, 0]
  * translation clamp.
  */
-function computeZoom(step: DemoStep, seg: ClipSegment | null): { scale: number; tx: number; ty: number } {
+export function computeZoom(step: DemoStep, seg: ClipSegment | null): { scale: number; tx: number; ty: number } {
   const region = seg?.zoom ?? (step.zoom?.enabled ? step.zoom.region : undefined)
   let scale: number
   let cx: number
@@ -78,6 +78,9 @@ export default function DemoPlayer({
 }) {
   const { t } = useTranslation()
   const [index, setIndex] = useState(() => Math.min(Math.max(0, initialIndex), Math.max(0, steps.length - 1)))
+  // Bumped to replay the CURRENT step (progress-dot click on the active index) —
+  // setIndex(same) alone would never re-trigger the clip start effect.
+  const [replayNonce, setReplayNonce] = useState(0)
   const [started, setStarted] = useState(false)
   const [ended, setEnded] = useState(false)
   const [tourOpen, setTourOpen] = useState(false)
@@ -199,7 +202,7 @@ export default function DemoPlayer({
     const fb = fallbackMs != null ? setTimeout(() => { if (!advanced.current) { advanced.current = true; advance() } }, fallbackMs) : null
     return () => { if (fb) clearTimeout(fb) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, isClip, introVisible, ended, autoplay])
+  }, [index, replayNonce, isClip, introVisible, ended, autoplay])
 
   // Segment walk: surface the PLAYED playhead, seek over deleted gaps, switch
   // playbackRate/zoom at segment boundaries, auto-advance at the end.
@@ -409,7 +412,7 @@ export default function DemoPlayer({
           {steps.map((s, i) => (
             <button
               key={s.id}
-              onClick={() => { setEnded(false); setIndex(i) }}
+              onClick={() => { setEnded(false); if (i === index) setReplayNonce((n) => n + 1); else setIndex(i) }}
               aria-label={`Go to step ${i + 1}`}
               className="w-2 h-2 rounded-full transition-all"
               style={{ background: i === index && !ended ? '#FA7A05' : 'var(--border)', transform: i === index && !ended ? 'scale(1.4)' : 'none' }}

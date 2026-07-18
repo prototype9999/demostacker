@@ -252,10 +252,18 @@ function patchRange(
     const split = addSplitAt(cur, t) // null near edges/gaps = snap, no split
     if (split) cur = split
   }
+  let patched = 0
   const next = segmentsOf(cur).map((s) => {
     const mid = (s.start + s.end) / 2
-    return mid >= a && mid <= b ? { ...s, ...patch } : s
+    if (mid >= a && mid <= b) {
+      patched++
+      return { ...s, ...patch }
+    }
+    return s
   })
+  // A narrow range straddling a boundary can snap both edge-splits away and
+  // cover no segment midpoint — report failure instead of a silent no-op.
+  if (patched === 0) return null
   return withSegments(cur, next)
 }
 

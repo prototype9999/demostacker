@@ -61,6 +61,7 @@ export default function StepCanvas({
   underlay,
   hideElement,
   zoomOverride,
+  playbackZoomActive,
 }: {
   step: DemoStep
   tool: EditorTool
@@ -82,6 +83,11 @@ export default function StepCanvas({
    *  segment's zoom) instead of `step.zoom`. `region: null` means the target
    *  exists but has no zoom yet (box hidden); removing routes `onChange(null)`. */
   zoomOverride?: { region: ZoomRegion | null; onChange: (r: ZoomRegion | null) => void }
+  /** Video Mix playback preview: true while the clip is playing with a zoom
+   *  transform applied to its underlay (the editor supplies the transform on the
+   *  video itself). Hides the zoom authoring chrome, which would misalign over
+   *  the transformed video. */
+  playbackZoomActive?: boolean
 }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
@@ -95,7 +101,7 @@ export default function StepCanvas({
   const [zoomLive, setZoomLive] = useState<Rect | null>(null)
   const interaction = useRef<Interaction | null>(null)
   const drawMode = tool === 'hotspot' || tool === 'tooltip'
-  const zoomOn = zoomOverride ? zoomOverride.region != null : (step.zoom?.enabled ?? false)
+  const zoomOn = !playbackZoomActive && (zoomOverride ? zoomOverride.region != null : (step.zoom?.enabled ?? false))
   const zoomRegion = (zoomOverride ? zoomOverride.region : step.zoom?.region) ?? undefined
 
   const toNorm = useCallback((e: React.MouseEvent) => {

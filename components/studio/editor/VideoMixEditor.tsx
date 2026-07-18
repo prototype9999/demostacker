@@ -17,6 +17,7 @@ import {
   parse,
   playedToSource,
   segmentAtPlayed,
+  segmentAtSource,
   segmentSpeed,
   segmentsOf,
   setSegmentZoom,
@@ -30,7 +31,7 @@ import type { Demo, DemoStep, DemoAsset, DemoListItem, MediaKind, StepElement, I
 import { defaultZoomRegion, elementVisibleAt } from '@/lib/studio/types'
 import { groupSteps, reflowSteps } from '@/lib/studio/sections'
 import VideoMixTimeline from '@/components/studio/editor/VideoMixTimeline'
-import DemoPlayer from '@/components/studio/player/DemoPlayer'
+import DemoPlayer, { computeZoom } from '@/components/studio/player/DemoPlayer'
 import DemoPublishBar from '@/components/studio/editor/DemoPublishBar'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
@@ -236,17 +237,27 @@ export default function VideoMixEditor() {
     }
   }, [activeStep, activeStep?.clip, isClip])
 
+  // Sync playbackRate (and the boundary-switch cache) to the segment at an
+  // absolute source time — called from every playback entry point so a replay
+  // or a seek never starts on a stale rate.
+  const applyRateAt = useCallback((v: HTMLVideoElement, step: DemoStep, absT: number) => {
+    const seg = segmentAtSource(step, absT) ?? segmentsOf(step)[0]
+    activeSegIdRef.current = seg.id
+    v.playbackRate = segmentSpeed(step, seg)
+  }, [])
+
   const togglePlay = useCallback(() => {
     const v = videoRef.current
     if (!v) return
     if (v.paused) {
-      // Play from the end restarts the step.
       if (isClip && activeStep?.clip) {
         const segs = segmentsOf(activeStep)
+        // Play from the end restarts the step.
         if (v.currentTime >= segs[segs.length - 1].end - 0.05) {
           try { v.currentTime = segs[0].start } catch { /* not ready */ }
           setCurrent(0)
         }
+        applyRateAt(v, activeStep, v.currentTime)
       }
       v.play()
       setPlaying(true)
@@ -254,7 +265,7 @@ export default function VideoMixEditor() {
       v.pause()
       setPlaying(false)
     }
-  }, [isClip, activeStep])
+  }, [isClip, activeStep, applyRateAt])
 
   // Segment walk: skip over gaps, switch playbackRate at segment boundaries,
   // surface the PLAYED playhead, and stop (or continue to the next step) at the
@@ -292,8 +303,9 @@ export default function VideoMixEditor() {
     const played = Math.max(0, Math.min(1, frac)) * len
     const target = Math.min(played, Math.max(0, len - 0.05))
     v.currentTime = playedToSource(activeStep, target)
+    applyRateAt(v, activeStep, v.currentTime)
     setCurrent(target)
-  }, [activeStep])
+  }, [activeStep, applyRateAt])
 
   // Timeline seek in PLAYED seconds. Stops just short of the end — landing
   // exactly on it would read as "step finished" in `onTimeUpdate`.
@@ -303,8 +315,9 @@ export default function VideoMixEditor() {
     const len = clipLen(activeStep)
     const target = Math.max(0, Math.min(Math.max(0, len - 0.05), playedT))
     v.currentTime = playedToSource(activeStep, target)
+    applyRateAt(v, activeStep, v.currentTime)
     setCurrent(target)
-  }, [activeStep])
+  }, [activeStep, applyRateAt])
 
   const updateStep = useCallback(
     (patch: Partial<DemoStep>) => {
@@ -432,6 +445,15 @@ export default function VideoMixEditor() {
     replaceActiveStep({ ...activeStep, zoom: { ...prev, enabled, region } })
   }, [activeStep, isClip, selectedSegment, replaceActiveStep])
 
+  // Playback zoom preview: while the clip plays, the canvas video carries the
+  // same transform the published player would apply for the playhead's segment
+  // (per-part zoom, falling back to legacy step zoom). Paused → null, so the
+  // canvas stays the untransformed authoring surface.
+  const playbackZoom = useMemo(
+    () => (playing && isClip && activeStep ? computeZoom(activeStep, playheadSegment) : null),
+    [playing, isClip, activeStep, playheadSegment],
+  )
+
   // Canvas zoom-box target: selected segment first, else the segment under the
   // playhead when it has a zoom of its own, else legacy step.zoom (undefined).
   const zoomOverride = useMemo(() => {
@@ -540,6 +562,7 @@ export default function VideoMixEditor() {
         const played = sourceToPlayed(activeStep, v.currentTime)
         const target = Math.max(0, Math.min(Math.max(0, len - 0.05), played + (e.key === 'ArrowRight' ? 1 : -1)))
         v.currentTime = playedToSource(activeStep, target)
+        applyRateAt(v, activeStep, v.currentTime)
         setCurrent(target)
       } else if (key === 'm') {
         e.preventDefault()
@@ -548,7 +571,7 @@ export default function VideoMixEditor() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [preview, pageMode, isClip, activeStep, togglePlay, patchClip])
+  }, [preview, pageMode, isClip, activeStep, togglePlay, patchClip, applyRateAt])
 
   // Intro / Outro pages (shared model + page editor with the Standard editor).
   const updateIntro = useCallback((patch: Partial<IntroCard>) => {
@@ -1189,21 +1212,34 @@ export default function VideoMixEditor() {
                   onEditElement={(elId) => setSelectedElementId(elId)}
                   hideElement={hideElement}
                   zoomOverride={zoomOverride}
+                  playbackZoomActive={!!playbackZoom}
                   underlay={isClip ? (
                     <>
-                      {
-                        // eslint-disable-next-line jsx-a11y/media-has-caption
-                        <video
-                          ref={videoRef}
-                          src={activeStep.clip!.src}
-                          poster={activeStep.image_url || undefined}
-                          onTimeUpdate={onTimeUpdate}
-                          onLoadedMetadata={(e) => { const d = e.currentTarget.duration; setStepVideoDur(Number.isFinite(d) && d > 0 ? d : 0) }}
-                          onPlay={() => setPlaying(true)}
-                          onPause={() => setPlaying(false)}
-                          className="w-full h-full object-contain"
-                        />
-                      }
+                      {/* Zoom layer: while playing, carries the same transform the
+                          published player applies for the playhead's part. */}
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          transformOrigin: '0 0',
+                          transform: playbackZoom ? `translate(${playbackZoom.tx}%, ${playbackZoom.ty}%) scale(${playbackZoom.scale})` : undefined,
+                          transition: 'transform 600ms cubic-bezier(.4,0,.2,1)',
+                          willChange: 'transform',
+                        }}
+                      >
+                        {
+                          // eslint-disable-next-line jsx-a11y/media-has-caption
+                          <video
+                            ref={videoRef}
+                            src={activeStep.clip!.src}
+                            poster={activeStep.image_url || undefined}
+                            onTimeUpdate={onTimeUpdate}
+                            onLoadedMetadata={(e) => { const d = e.currentTarget.duration; setStepVideoDur(Number.isFinite(d) && d > 0 ? d : 0) }}
+                            onPlay={() => setPlaying(true)}
+                            onPause={() => setPlaying(false)}
+                            className="w-full h-full object-contain"
+                          />
+                        }
+                      </div>
                       {/* Control bar re-enables pointer events over the non-interactive underlay. */}
                       <div className="absolute left-0 right-0 bottom-0" style={{ padding: '12px 16px', background: 'linear-gradient(transparent, rgba(0,0,0,0.55))', pointerEvents: 'auto' }}>
                         <div
