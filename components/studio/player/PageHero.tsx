@@ -15,6 +15,10 @@ export interface PageHeroData {
   background?: string
   logoUrl?: string
   imageUrl?: string
+  align?: 'left' | 'center' | 'right' | 'justify'
+  cardW?: number
+  cardH?: number
+  textShare?: number
 }
 
 /** Decide readable text colour from a solid background; gradients → dark (light text). */
@@ -36,6 +40,7 @@ export default function PageHero({
   titlePlaceholder,
   bodyPlaceholder,
   button,
+  accent,
   editable,
   onTitleChange,
   onBodyChange,
@@ -45,6 +50,8 @@ export default function PageHero({
   titlePlaceholder: string
   bodyPlaceholder: string
   button: ReactNode
+  /** Demo-level style colour for the eyebrow/logo/play accents (defaults to brand). */
+  accent?: string
   /** Editor preview only: render title/body as inline WYSIWYG inputs. */
   editable?: boolean
   onTitleChange?: (value: string) => void
@@ -57,29 +64,32 @@ export default function PageHero({
   const title = page.title?.trim() || titlePlaceholder
   const body = page.body?.trim() || bodyPlaceholder
   const centered = layout === 'centered'
+  const align = page.align ?? (centered ? 'center' : 'left')
+  // Justified paragraphs still stack items from the left edge.
+  const items = align === 'center' ? 'items-center' : align === 'right' ? 'items-end' : 'items-start'
 
   const titleColor = light ? '#14213D' : '#fff'
   const bodyColor = light ? 'rgba(20,33,61,0.72)' : 'rgba(255,255,255,0.74)'
 
   const text = (
     <div
-      className={`flex flex-col justify-center gap-3.5 ${centered ? 'items-center text-center px-12' : 'items-start text-left px-10'}`}
-      style={{ background: bg, height: '100%', width: '100%' }}
+      className={`flex flex-col justify-center gap-3.5 py-8 ${items} ${centered ? 'px-12' : 'px-10'}`}
+      style={{ background: bg, minHeight: '100%', width: '100%', textAlign: align }}
     >
       {page.logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={page.logoUrl} alt="" className="w-11 h-11 rounded-xl object-cover" />
       ) : (
-        <span className="w-10 h-10 rounded-xl" style={{ background: 'var(--primary)' }} />
+        <span className="w-10 h-10 rounded-xl" style={{ background: accent || 'var(--primary)' }} />
       )}
       {eyebrow && (
-        <span className="text-[12px] font-bold uppercase tracking-[0.12em]" style={{ color: 'var(--primary-ink)' }}>
+        <span className="text-[12px] font-bold uppercase tracking-[0.12em]" style={{ color: accent || 'var(--primary-ink)' }}>
           {eyebrow}
         </span>
       )}
       {editable ? (
         <span className="w-full text-[30px] font-extrabold leading-tight" style={{ color: titleColor }}>
-          <EditableText value={page.title ?? ''} onChange={(v) => onTitleChange?.(v)} placeholder={titlePlaceholder} className="text-[30px] font-extrabold leading-tight" />
+          <EditableText value={page.title ?? ''} onChange={(v) => onTitleChange?.(v)} placeholder={titlePlaceholder} multiline className="text-[30px] font-extrabold leading-tight" />
         </span>
       ) : (
         <span className="text-[30px] font-extrabold leading-tight" style={{ color: titleColor }}>{title}</span>
@@ -95,12 +105,26 @@ export default function PageHero({
     </div>
   )
 
+  // Corner-dragged size wins over the default 760×(aspect). Height stays
+  // "auto grows with content" unless explicitly dragged, so a long title
+  // extends the card instead of clipping.
+  const width = `min(${Math.round(page.cardW ?? 760)}px, 92vw)`
+  const share = Math.min(0.7, Math.max(0.3, page.textShare ?? (layout === 'stacked' ? 0.58 : 0.48)))
+
   return (
     <div
+      data-page-hero
       className="overflow-hidden"
       style={{
-        width: 'min(760px, 92vw)',
-        aspectRatio: '760 / 460',
+        width,
+        // minHeight (not a fixed aspect) lets long text extend the card
+        // downward instead of clipping; stacked needs a definite height for its
+        // percentage panels. A corner-dragged height always wins.
+        ...(page.cardH
+          ? { height: `min(${Math.round(page.cardH)}px, 78vh)` }
+          : layout === 'stacked'
+            ? { height: `min(${Math.round((page.cardW ?? 760) * 0.605)}px, 78vh)` }
+            : { minHeight: `min(${Math.round((page.cardW ?? 760) * 0.605)}px, 78vh)` }),
         maxHeight: '78vh',
         borderRadius: 'var(--r-lg)',
         boxShadow: 'var(--sh-lg)',
@@ -112,21 +136,22 @@ export default function PageHero({
         text
       ) : layout === 'stacked' ? (
         <div className="flex flex-col h-full">
-          <div className="h-[58%]">{text}</div>
-          <div className="flex-1"><Visual imageUrl={page.imageUrl} /></div>
+          <div className="overflow-hidden" style={{ height: `${share * 100}%` }}>{text}</div>
+          <div className="flex-1 min-h-0"><Visual imageUrl={page.imageUrl} light={light} accent={accent} /></div>
         </div>
       ) : (
-        <div className={`flex h-full ${layout === 'split-right' ? 'flex-row-reverse' : ''}`}>
-          <div className="w-[48%] h-full">{text}</div>
-          <div className="flex-1 h-full"><Visual imageUrl={page.imageUrl} /></div>
+        <div className={`flex min-h-full ${layout === 'split-right' ? 'flex-row-reverse' : ''}`}>
+          <div style={{ width: `${share * 100}%` }}>{text}</div>
+          <div className="flex-1 self-stretch"><Visual imageUrl={page.imageUrl} light={light} accent={accent} /></div>
         </div>
       )}
     </div>
   )
 }
 
-/** Visual panel: the uploaded hero image, or a neutral play-button mockup. */
-function Visual({ imageUrl }: { imageUrl?: string }) {
+/** Visual panel: the uploaded hero image, or the two-tone play-button mockup —
+ *  a contrasting panel colour so split/stacked cards read as two tones. */
+function Visual({ imageUrl, light, accent }: { imageUrl?: string; light?: boolean; accent?: string }) {
   const { t } = useTranslation()
   if (imageUrl) {
     // Fit the whole screen-capture within its region (no crop); gaps reveal the
@@ -135,8 +160,8 @@ function Visual({ imageUrl }: { imageUrl?: string }) {
     return <img src={imageUrl} alt={t('studio.pageImage')} className="w-full h-full object-contain" />
   }
   return (
-    <div className="grid place-items-center w-full h-full">
-      <span className="w-16 h-16 rounded-full grid place-items-center" style={{ background: '#fff', boxShadow: 'var(--sh-lg)', color: 'var(--primary)' }}>
+    <div className="grid place-items-center w-full h-full" style={{ background: light ? 'rgba(20,33,61,0.10)' : '#DFE3EB' }}>
+      <span className="w-16 h-16 rounded-full grid place-items-center" style={{ background: '#fff', boxShadow: 'var(--sh-lg)', color: accent || 'var(--primary)' }}>
         <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
       </span>
     </div>

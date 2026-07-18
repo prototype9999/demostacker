@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next'
 import type { Demo, DemoStep, StepElement, ElementCard, ElementType } from '@/lib/studio/types'
 import { elementKind } from '@/lib/studio/types'
 
-const COLORS = ['#FA7A05', '#14213D', '#0d9488', '#e11d48', '#7c3aed']
-const STYLES: NonNullable<StepElement['beaconStyle']>[] = ['pulse', 'solid', 'outline']
+export const COLORS = ['#FA7A05', '#14213D', '#0d9488', '#e11d48', '#7c3aed']
+export const STYLES: NonNullable<StepElement['beaconStyle']>[] = ['pulse', 'solid', 'outline']
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 
 // Maps the 4 Type-toggle labels to concrete element `type` values.
@@ -107,10 +107,10 @@ export default function PropertiesPanel({
             {isRegion && (
               <>
                 <Field label={t('studio.beaconStyle')}>
-                  <StylePicker value={element.beaconStyle ?? 'pulse'} accent={element.color ?? '#FA7A05'} onChange={(v) => updateElement({ beaconStyle: v })} />
+                  <StylePicker value={element.beaconStyle ?? demo.style?.beaconStyle ?? 'pulse'} accent={element.color ?? demo.style?.color ?? '#FA7A05'} onChange={(v) => updateElement({ beaconStyle: v })} />
                 </Field>
                 <Field label={t('studio.beaconColor')}>
-                  <Swatches value={element.color ?? '#FA7A05'} onChange={(c) => updateElement({ color: c })} />
+                  <Swatches value={element.color ?? demo.style?.color ?? '#FA7A05'} onChange={(c) => updateElement({ color: c })} />
                 </Field>
                 <Field label={t('studio.beaconSize')}>
                   <Slider
@@ -135,7 +135,7 @@ export default function PropertiesPanel({
 
             {isModal && (
               <Field label={t('studio.beaconColor')}>
-                <Swatches value={element.color ?? '#FA7A05'} onChange={(c) => updateElement({ color: c })} />
+                <Swatches value={element.color ?? demo.style?.color ?? '#FA7A05'} onChange={(c) => updateElement({ color: c })} />
               </Field>
             )}
 
@@ -381,7 +381,7 @@ function Segmented({ value, options, onChange }: { value: string; options: { val
 }
 
 // Pulse / Solid / Outline picker with little dot icons.
-function StylePicker({ value, accent, onChange }: { value: 'pulse' | 'solid' | 'outline'; accent: string; onChange: (v: 'pulse' | 'solid' | 'outline') => void }) {
+export function StylePicker({ value, accent, onChange }: { value: 'pulse' | 'solid' | 'outline'; accent: string; onChange: (v: 'pulse' | 'solid' | 'outline') => void }) {
   const { t } = useTranslation()
   const labels: Record<typeof STYLES[number], string> = { pulse: t('studio.styPulse'), solid: t('studio.stySolid'), outline: t('studio.styOutline') }
   return (
@@ -413,7 +413,7 @@ function StylePicker({ value, accent, onChange }: { value: 'pulse' | 'solid' | '
   )
 }
 
-function Swatches({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+export function Swatches({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
     <div className="flex items-center gap-2">
       {COLORS.map((c) => {

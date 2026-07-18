@@ -8,21 +8,24 @@ import { deleteDemo, getDemo, getDemoType, listDemos, replaceSteps, updateDemo }
 import VideoMixEditor from '@/components/studio/editor/VideoMixEditor'
 import SandboxEditor from '@/components/studio/editor/SandboxEditor'
 import EditorCaptureOverlay from '@/components/studio/capture/EditorCaptureOverlay'
-import { uploadElementMedia } from '@/lib/studio/storage'
+import { uploadElementMedia, framesToSteps } from '@/lib/studio/storage'
+import { extractFrameAt, autoSampleFrames } from '@/lib/studio/frame-extraction'
 import { detectTextRegions, regionsToHotspots } from '@/lib/studio/ocr'
 import { reflowSteps } from '@/lib/studio/sections'
 import { useDocHistory } from '@/lib/studio/use-doc-history'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard, StepElement, DemoType, LibraryAsset } from '@/lib/studio/types'
+import type { Demo, DemoStep, DemoAsset, DemoListItem, SectionMeta, IntroCard, ExitCard, StepElement, DemoType, LibraryAsset } from '@/lib/studio/types'
 import { defaultZoomRegion } from '@/lib/studio/types'
 import SectionedStepList, { type PageMode, type AddStepKind, type AddStepAt } from '@/components/studio/editor/SectionedStepList'
+import SourceCapturePanel from '@/components/studio/editor/SourceCapturePanel'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
 import ViewportZoomControl, { useViewportZoom } from '@/components/studio/editor/ViewportZoomControl'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
 import EditorTopBar, { type AddElementKind } from '@/components/studio/editor/EditorTopBar'
 import PropertiesPanel from '@/components/studio/editor/PropertiesPanel'
 import DemoSettingsDialog from '@/components/studio/editor/DemoSettingsDialog'
+import StepAutoplayDialog, { applyAutoplayPatch, type StepAutoplayPatch } from '@/components/studio/editor/StepAutoplayDialog'
 import ShareDialog from '@/components/share/ShareDialog'
 import { PagePreview, PageSettings } from '@/components/studio/editor/PageEditor'
 import LibraryImagePicker from '@/components/studio/editor/LibraryImagePicker'
@@ -51,6 +54,16 @@ function StandardEditor() {
   const [tool, setTool] = useState<EditorTool>('select')
   const [toolbarOpen, setToolbarOpen] = useState(true)
   const [pageMode, setPageMode] = useState<PageMode>(null)
+  // Source-based flow (same model as Video Mix): the demo's recordings live in
+  // `demo.assets`; the source view captures frames from them as steps.
+  const [assets, setAssets] = useState<DemoAsset[]>([])
+  const [activeAssetId, setActiveAssetId] = useState<string | null>(null)
+  const [canvasView, setCanvasView] = useState<'step' | 'source'>('step')
+  const [detecting, setDetecting] = useState(false)
+  const [capturing, setCapturing] = useState(false)
+  const sourceVideoRef = useRef<HTMLVideoElement | null>(null)
+  const [sourceTime, setSourceTime] = useState(0)
+  const [sourceDur, setSourceDur] = useState(0)
   const [guides, setGuides] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -63,6 +76,8 @@ function StandardEditor() {
   const [captureOpen, setCaptureOpen] = useState(() => params.get('capture') === '1')
   // Top-bar gear dialog + sharing modal ("saved" = a dirty doc was saved on open).
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // Per-step autoplay dialog (opened from a step card's "⋯" menu).
+  const [autoplayIdx, setAutoplayIdx] = useState<number | null>(null)
   const [shareOpen, setShareOpen] = useState<{ savedNote: boolean } | null>(null)
   // Editor-only canvas zoom (Fit / percent, pinch via wheelRef on the canvas host).
   const { zoom, setZoom, zoomIn, zoomOut, scale, wheelRef } = useViewportZoom()
@@ -90,6 +105,11 @@ function StandardEditor() {
           const { steps, ...meta } = d
           setDemo(meta)
           setSteps(steps)
+          const a = meta.assets ?? []
+          setAssets(a)
+          setActiveAssetId(a[0]?.id ?? null)
+          // A demo with a source but no steps opens on the source view.
+          setCanvasView(steps.length === 0 && a.length > 0 ? 'source' : 'step')
         }
       })
       .finally(() => setLoading(false))
@@ -102,11 +122,21 @@ function StandardEditor() {
   }, [user])
 
   const activeStep = steps[activeIndex]
+  const activeAsset = assets.find((a) => a.id === activeAssetId) ?? assets[0] ?? null
+  const showSource = !pageMode && canvasView === 'source' && !!activeAsset
 
   const selectStep = useCallback((i: number) => {
     setActiveIndex(i)
     setSelectedElementId(null)
     setPageMode(null)
+    setCanvasView('step')
+  }, [])
+
+  const selectAsset = useCallback((aid: string) => {
+    setActiveAssetId(aid)
+    setCanvasView('source')
+    setPageMode(null)
+    setSelectedElementId(null)
   }, [])
 
   const updateStep = useCallback(
@@ -135,6 +165,30 @@ function StandardEditor() {
     setDirty(true)
   }, [])
 
+  // Clone a step (new step + hotspot ids) right after the original, select the copy.
+  const duplicateStep = useCallback((index: number) => {
+    setSteps((prev) => {
+      const src = prev[index]
+      if (!src) return prev
+      const copy: DemoStep = {
+        ...src,
+        id: crypto.randomUUID(),
+        hotspots: src.hotspots.map((h) => ({ ...h, id: crypto.randomUUID() })),
+      }
+      return [...prev.slice(0, index + 1), copy, ...prev.slice(index + 1)]
+    })
+    setActiveIndex(index + 1)
+    setSelectedElementId(null)
+    setPageMode(null)
+    setDirty(true)
+  }, [])
+
+  // Per-step autoplay override from the "⋯" menu dialog (one undo entry).
+  const applyStepAutoplay = useCallback((index: number, patch: StepAutoplayPatch, applyAll: boolean) => {
+    setSteps((prev) => prev.map((s, i) => (applyAll || i === index ? applyAutoplayPatch(s, patch) : s)))
+    setDirty(true)
+  }, [])
+
   // Reassign a step to a section, then reflow so array order matches grouping.
   const assignStep = useCallback(
     (index: number, sectionId: string | undefined) => {
@@ -154,6 +208,16 @@ function StandardEditor() {
     setDemo((prev) => (prev ? { ...prev, ...patch } : prev))
     setDirty(true)
   }, [])
+
+  // Demo settings → Style: clear per-element overrides so every element
+  // follows the demo-level style (undo-able via doc history).
+  const applyStyleToAllElements = useCallback(() => {
+    setSteps((prev) =>
+      prev.map((s) => ({ ...s, hotspots: s.hotspots.map((h) => ({ ...h, color: undefined, beaconStyle: undefined })) })),
+    )
+    setDirty(true)
+  }, [])
+
 
   // Inline edits from the on-canvas welcome/exit previews + the Page settings panel.
   const updateIntro = useCallback((patch: Partial<IntroCard>) => {
@@ -211,6 +275,27 @@ function StandardEditor() {
     updateStep({ ...activeStep, hotspots: activeStep.hotspots.filter((h) => h.id !== selectedElementId) })
     setSelectedElementId(null)
   }, [activeStep, selectedElementId, updateStep])
+
+  // Delete/Backspace: selected element first, else the active step. Skipped
+  // while typing, previewing, on an intro/outro page, or with a dialog open.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      if (preview || pageMode || showSource || settingsOpen || shareOpen || libraryOpen || captureOpen || autoplayIdx != null) return
+      const el = e.target as HTMLElement | null
+      const tag = el?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return
+      if (selectedElementId) {
+        e.preventDefault()
+        deleteSelected()
+      } else if (activeStep) {
+        e.preventDefault()
+        deleteStep(activeIndex)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [preview, pageMode, showSource, settingsOpen, shareOpen, libraryOpen, captureOpen, autoplayIdx, selectedElementId, activeStep, activeIndex, deleteSelected, deleteStep])
 
   // Clone Mode: OCR the screenshot and pre-place hotspots over detected text
   // (likely buttons/links) so the author wires navigation instead of drawing
@@ -372,18 +457,68 @@ function StandardEditor() {
     [demo, steps, clearCaptureFlag, skipNext],
   )
 
+  // A recorded/uploaded video becomes a persistent demo source (same flow as
+  // Video Mix); frames are captured from it in the editor's source view.
+  const onAssetCaptured = useCallback(
+    async (asset: DemoAsset) => {
+      if (!supabase || !demo) return
+      const named = { ...asset, name: asset.name ?? t('studio.vmSourceN', { n: assets.length + 1 }) }
+      const next = [...assets, named]
+      setAssets(next)
+      setActiveAssetId(named.id)
+      setCanvasView('source')
+      setPageMode(null)
+      await updateDemo(supabase, demo.id, { assets: next })
+      setCaptureOpen(false)
+      clearCaptureFlag()
+    },
+    [assets, demo, t, clearCaptureFlag],
+  )
+
+  // Source view: grab the frame under the playhead as a new still step.
+  const captureFrameAsStep = useCallback(async () => {
+    if (!supabase || !user || !demo || !activeAsset || capturing) return
+    setCapturing(true)
+    try {
+      const frame = await extractFrameAt(activeAsset.url, sourceVideoRef.current?.currentTime ?? 0)
+      const newSteps = await framesToSteps(supabase, user, demo.id, [frame], { mode: 'standard', startPosition: steps.length })
+      await onCaptured(newSteps)
+    } catch {
+      // capture is best-effort; the editor stays untouched on failure
+    } finally {
+      setCapturing(false)
+    }
+  }, [user, demo, activeAsset, capturing, steps.length, onCaptured])
+
+  // Source view: scene-detect distinct screens across the source → steps.
+  const autoDetectSteps = useCallback(async () => {
+    if (!supabase || !user || !demo || !activeAsset || detecting) return
+    setDetecting(true)
+    try {
+      const frames = await autoSampleFrames(activeAsset.url)
+      if (frames.length > 0) {
+        const newSteps = await framesToSteps(supabase, user, demo.id, frames, { mode: 'standard', startPosition: steps.length })
+        await onCaptured(newSteps)
+      }
+    } catch {
+      // detection is best-effort
+    } finally {
+      setDetecting(false)
+    }
+  }, [user, demo, activeAsset, detecting, steps.length, onCaptured])
+
   // Back from the capture overlay: a still-empty demo is an abandoned draft, so
   // delete it and return to the New Demo page; otherwise just close the overlay.
   const onAbandonCapture = useCallback(async () => {
     pendingInsertRef.current = null
-    if (steps.length === 0 && supabase && demo) {
+    if (steps.length === 0 && assets.length === 0 && supabase && demo) {
       await deleteDemo(supabase, demo.id)
       router.push('/studio/record')
       return
     }
     setCaptureOpen(false)
     clearCaptureFlag()
-  }, [steps.length, demo, router, clearCaptureFlag])
+  }, [steps.length, assets.length, demo, router, clearCaptureFlag])
 
   const save = useCallback(async () => {
     if (!supabase || !demo) return
@@ -400,6 +535,7 @@ function StandardEditor() {
         tour: demo.tour ?? null,
         tags: demo.tags ?? [],
         autoplay: demo.autoplay ?? true,
+        style: demo.style ?? null,
       })
       await replaceSteps(supabase, demo.id, ordered)
       skipNext() // the save reflow isn't a user edit
@@ -446,7 +582,7 @@ function StandardEditor() {
           </button>
         </div>
         <div className="flex-1 min-h-0">
-          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} freeRoam={demo.demo_type === 'replica'} autoplay={demo.autoplay ?? true} initialIndex={activeIndex} />
+          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} freeRoam={demo.demo_type === 'replica'} autoplay={demo.autoplay ?? true} initialIndex={activeIndex} demoStyle={demo.style} />
         </div>
       </div>
     )
@@ -495,17 +631,24 @@ function StandardEditor() {
             onToggleIntro={() => updateIntro({ enabled: !demo.intro?.enabled })}
             onToggleOutro={() => updateOutro({ enabled: !demo.outro?.enabled })}
             onReorder={reorder}
+            onDuplicate={duplicateStep}
+            onAutoplay={setAutoplayIdx}
             onDelete={deleteStep}
             onAddSection={addSection}
             onRenameSection={renameSection}
             onDeleteSection={deleteSection}
             onAssignStep={assignStep}
             onAddStep={addStep}
+            assets={assets}
+            activeAssetId={activeAsset?.id ?? null}
+            sourceViewActive={showSource}
+            onSelectAsset={selectAsset}
+            onAddSource={() => setCaptureOpen(true)}
           />
         </div>
 
         {/* Tool column — its own space so the palette never covers the canvas. */}
-        {!pageMode && activeStep && toolbarOpen && (
+        {!pageMode && !showSource && activeStep && toolbarOpen && (
           <div className="shrink-0 flex flex-col items-center justify-center" style={{ width: 56, borderRight: '1px solid var(--border)', background: 'var(--panel)' }}>
             <EditorToolbar
               tool={tool}
@@ -522,6 +665,27 @@ function StandardEditor() {
         <div ref={wheelRef} className="flex-1 min-w-0 h-full relative" style={{ overflow: scale === null ? undefined : 'auto' }}>
           {pageMode ? (
             <PagePreview mode={pageMode} demo={demo} editable onUpdateIntro={updateIntro} onUpdateOutro={updateOutro} />
+          ) : showSource && activeAsset ? (
+            /* Source view: scrub the recording, capture frames as steps. */
+            <div className="h-full w-full flex items-center justify-center p-6 overflow-auto" style={{ background: 'var(--bg)' }}>
+              <SourceCapturePanel
+                mode="frames"
+                asset={activeAsset}
+                steps={steps}
+                detecting={detecting}
+                capturing={capturing}
+                videoRef={sourceVideoRef}
+                sourceTime={sourceTime}
+                sourceDur={sourceDur}
+                range={null}
+                onRangeChange={() => {}}
+                onTimeUpdate={setSourceTime}
+                onLoadedMetadata={setSourceDur}
+                onAutoDetect={autoDetectSteps}
+                onCapture={captureFrameAsStep}
+                onSelectStep={selectStep}
+              />
+            </div>
           ) : activeStep ? (
             <>
               {/* Only the canvas scales; the zoom pill, guides and OCR button
@@ -535,6 +699,7 @@ function StandardEditor() {
                   onChange={updateStep}
                   onDeleteElement={deleteElementById}
                   onEditElement={editElement}
+                  demoStyle={demo.style}
                   cardOverlay={
                     <>
                       {demo.tour?.enabled && demo.sections.length > 0 && (
@@ -544,6 +709,7 @@ function StandardEditor() {
                           title={demo.title}
                           activeIndex={activeIndex}
                           onJump={selectStep}
+                          accent={demo.style?.color ?? undefined}
                         />
                       )}
                     </>
@@ -596,7 +762,7 @@ function StandardEditor() {
                 onUpdateOutro={updateOutro}
                 onUploadMedia={uploadMedia}
               />
-            ) : (
+            ) : showSource ? null : (
               <PropertiesPanel
                 demo={demo}
                 step={activeStep}
@@ -620,6 +786,7 @@ function StandardEditor() {
           user={user}
           startPosition={steps.length}
           onCaptured={onCaptured}
+          onAssetCaptured={onAssetCaptured}
           onAbandon={onAbandonCapture}
         />
       )}
@@ -628,7 +795,15 @@ function StandardEditor() {
         <LibraryImagePicker user={user} onPick={addStepFromLibrary} onClose={() => { pendingInsertRef.current = null; setLibraryOpen(false) }} />
       )}
 
-      <DemoSettingsDialog demo={demo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onPatchMeta={patchMeta} />
+      <DemoSettingsDialog demo={demo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onPatchMeta={patchMeta} onApplyStyleToAll={applyStyleToAllElements} />
+
+      {autoplayIdx != null && steps[autoplayIdx] && (
+        <StepAutoplayDialog
+          step={steps[autoplayIdx]}
+          onClose={() => setAutoplayIdx(null)}
+          onSave={(patch, applyAll) => applyStepAutoplay(autoplayIdx, patch, applyAll)}
+        />
+      )}
 
       {shareOpen && user && (
         <ShareDialog

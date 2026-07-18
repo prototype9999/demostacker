@@ -33,14 +33,14 @@ export default function SectionHeaderRow({
               defaultValue={section.name}
               onBlur={(e) => { onRename(e.target.value || section.name); setRenaming(false) }}
               onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
-              className="flex-1 px-1 py-0.5 rounded text-[11px]"
+              className="flex-1 px-1 py-0.5 rounded text-[13px] font-bold"
               style={{ background: 'var(--input-bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
             />
           ) : (
             <button
               onClick={() => setRenaming(true)}
-              className="flex-1 text-left text-[11px] font-bold uppercase tracking-wide truncate"
-              style={{ color: 'var(--text-muted)' }}
+              className="flex-1 text-left text-[13px] font-bold uppercase tracking-wide truncate"
+              style={{ color: 'var(--text)' }}
               title={t('studio.renameSection')}
             >
               {section.name}
@@ -51,7 +51,7 @@ export default function SectionHeaderRow({
         </>
       ) : (
         <div className="flex items-center justify-between w-full">
-          <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>{t('studio.ungrouped')}</span>
+          <span className="text-[13px] font-bold uppercase tracking-wide" style={{ color: 'var(--text)' }}>{t('studio.ungrouped')}</span>
           <span className="text-[10px] font-semibold" style={{ color: 'var(--text-dim)' }}>{count}</span>
         </div>
       )}

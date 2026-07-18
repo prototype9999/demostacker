@@ -60,6 +60,15 @@ function mapElement(raw: unknown): StepElement | null {
       label: typeof o.label === 'string' ? o.label : undefined,
       card,
       clickAdvance: o.clickAdvance === true,
+      // Modern optional fields must survive the legacy upgrade — dropping them
+      // here silently stripped clip timing (at/duration), styling and Clone
+      // Mode targets from stored hotspots on every load.
+      target: typeof o.target === 'string' ? o.target : undefined,
+      color: typeof o.color === 'string' ? o.color : undefined,
+      beaconStyle:
+        o.beaconStyle === 'pulse' || o.beaconStyle === 'solid' || o.beaconStyle === 'outline' ? o.beaconStyle : undefined,
+      at: typeof o.at === 'number' ? o.at : undefined,
+      duration: typeof o.duration === 'number' ? o.duration : undefined,
     }
   }
   return raw as StepElement
@@ -242,7 +251,7 @@ export async function createDemo(
 export async function updateDemo(
   client: SupabaseClient,
   id: string,
-  patch: Partial<Pick<Demo, 'title' | 'description' | 'status' | 'sections' | 'intro' | 'outro' | 'tour' | 'tags' | 'autoplay' | 'assets'>>,
+  patch: Partial<Pick<Demo, 'title' | 'description' | 'status' | 'sections' | 'intro' | 'outro' | 'tour' | 'tags' | 'autoplay' | 'assets' | 'style'>>,
 ): Promise<void> {
   const { error } = await client
     .from('demos')
@@ -287,6 +296,7 @@ export async function duplicateDemo(
     tour: source.tour,
     tags: source.tags,
     autoplay: source.autoplay,
+    style: source.style,
     assets: source.assets,
   })
   const steps = source.steps.map((s) => ({ ...s, id: crypto.randomUUID() }))

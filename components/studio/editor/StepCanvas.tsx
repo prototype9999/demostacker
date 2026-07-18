@@ -1,9 +1,9 @@
 'use client'
 
-import { useRef, useState, useCallback } from 'react'
+import { useRef, useState, useCallback, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { DemoStep, StepElement, ElementCard, ZoomRegion } from '@/lib/studio/types'
+import type { DemoStep, DemoStyle, StepElement, ElementCard, ZoomRegion } from '@/lib/studio/types'
 import { elementKind, isRegionElement, defaultZoomRegion, zoomScaleFromRegion } from '@/lib/studio/types'
 import type { EditorTool } from './EditorToolbar'
 import { ElementCardView, ModalView, rgba } from '@/components/studio/player/ElementOverlay'
@@ -60,6 +60,9 @@ export default function StepCanvas({
   cardOverlay,
   underlay,
   hideElement,
+  zoomOverride,
+  playbackZoomActive,
+  demoStyle,
 }: {
   step: DemoStep
   tool: EditorTool
@@ -77,15 +80,33 @@ export default function StepCanvas({
    *  <video>). The poster `image_url` still sizes the canvas so element geometry
    *  stays correct; the underlay fills the same box behind the overlays. */
   underlay?: ReactNode
+  /** Video Mix: when provided, the zoom box edits this region (a timeline
+   *  segment's zoom) instead of `step.zoom`. `region: null` means the target
+   *  exists but has no zoom yet (box hidden); removing routes `onChange(null)`. */
+  zoomOverride?: { region: ZoomRegion | null; onChange: (r: ZoomRegion | null) => void }
+  /** Video Mix playback preview: true while the clip is playing with a zoom
+   *  transform applied to its underlay (the editor supplies the transform on the
+   *  video itself). Hides the zoom authoring chrome, which would misalign over
+   *  the transformed video. */
+  playbackZoomActive?: boolean
+  /** Demo-wide default element style; elements without their own color/beacon
+   *  style inherit it (see Demo settings → Style). */
+  demoStyle?: DemoStyle | null
 }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
+  // Measured canvas height (content box — excludes the p-4 padding). Sizing the
+  // frame from its real container makes it fit whatever hosts it (Video Mix vs
+  // Standard editor), where viewport math cannot. Mirrors DemoPlayer's stage.
+  const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null)
+  const [stageH, setStageH] = useState<number | null>(null)
   const [draft, setDraft] = useState<Rect | null>(null)
   const [live, setLive] = useState<{ id: string; rect: Rect } | null>(null)
   const [zoomLive, setZoomLive] = useState<Rect | null>(null)
   const interaction = useRef<Interaction | null>(null)
   const drawMode = tool === 'hotspot' || tool === 'tooltip'
-  const zoomOn = step.zoom?.enabled ?? false
+  const zoomOn = !playbackZoomActive && (zoomOverride ? zoomOverride.region != null : (step.zoom?.enabled ?? false))
+  const zoomRegion = (zoomOverride ? zoomOverride.region : step.zoom?.region) ?? undefined
 
   const toNorm = useCallback((e: React.MouseEvent) => {
     const rect = ref.current!.getBoundingClientRect()
@@ -141,7 +162,7 @@ export default function StepCanvas({
 
       // Zoom-area handle / body (only when zoom is on and not drawing elements)
       if (zoomOn && !drawMode) {
-        const region = step.zoom?.region ?? defaultZoomRegion()
+        const region = zoomRegion ?? defaultZoomRegion()
         const zHandle = target.dataset.zoomHandle as Corner | undefined
         if (zHandle) {
           e.stopPropagation()
@@ -164,7 +185,7 @@ export default function StepCanvas({
         onSelectElement(null)
       }
     },
-    [toNorm, drawMode, zoomOn, step.hotspots, step.zoom?.region, selectedElementId, onSelectElement],
+    [toNorm, drawMode, zoomOn, zoomRegion, step.hotspots, selectedElementId, onSelectElement],
   )
 
   const onMouseMove = useCallback(
@@ -218,14 +239,14 @@ export default function StepCanvas({
 
     if (it?.mode === 'drawing' && draft && draft.w > 0.01 && draft.h > 0.01) {
       const isTooltip = tool === 'tooltip'
+      // No color/beaconStyle stamp: new elements inherit the demo-level style
+      // until the user customizes them in the inspector.
       const el: StepElement = {
         type: isTooltip ? 'tooltip' : 'hotspot',
         id: crypto.randomUUID(),
         ...draft,
         label: '',
         clickAdvance: false,
-        color: '#FA7A05',
-        beaconStyle: 'pulse',
         ...(isTooltip ? { card: { showNext: false, title: '', body: '' } } : {}),
       }
       onChange({ ...step, hotspots: [...step.hotspots, el] })
@@ -240,12 +261,13 @@ export default function StepCanvas({
         })
       }
     } else if (it && (it.mode === 'zoomMoving' || it.mode === 'zoomResizing') && zoomLive) {
-      onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: true }), enabled: true, region: zoomLive } })
+      if (zoomOverride) zoomOverride.onChange(zoomLive)
+      else onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: true }), enabled: true, region: zoomLive } })
     }
     setDraft(null)
     setLive(null)
     setZoomLive(null)
-  }, [draft, live, zoomLive, step, tool, onChange, onSelectElement])
+  }, [draft, live, zoomLive, step, tool, onChange, onSelectElement, zoomOverride])
 
   // Inline-edit the selected beacon's callout text from the on-canvas preview.
   const updateCard = useCallback(
@@ -261,31 +283,47 @@ export default function StepCanvas({
   // Floating slider: set magnification (keeps the zoom box centered on its center).
   const setZoomScale = useCallback(
     (scale: number) => {
-      const cur = step.zoom?.region ?? defaultZoomRegion()
+      const cur = zoomRegion ?? defaultZoomRegion()
       const w = clamp(1 / scale, ZOOM_MIN_W, ZOOM_MAX_W)
       const x = clamp(cur.x + cur.w / 2 - w / 2, 0, 1 - w)
       const y = clamp(cur.y + cur.h / 2 - w / 2, 0, 1 - w)
-      onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: true }), enabled: true, region: { x, y, w, h: w } } })
+      const region = { x, y, w, h: w }
+      if (zoomOverride) zoomOverride.onChange(region)
+      else onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: true }), enabled: true, region } })
     },
-    [step, onChange],
+    [step, onChange, zoomRegion, zoomOverride],
   )
 
   const disableZoom = useCallback(() => {
-    onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: false }), enabled: false } })
-  }, [step, onChange])
+    if (zoomOverride) zoomOverride.onChange(null)
+    else onChange({ ...step, zoom: { ...(step.zoom ?? { enabled: false }), enabled: false } })
+  }, [step, onChange, zoomOverride])
+
+  useEffect(() => {
+    if (!stageEl) return
+    const ro = new ResizeObserver((entries) => {
+      const h = entries[0]?.contentRect.height
+      if (h) setStageH(h)
+    })
+    ro.observe(stageEl)
+    return () => ro.disconnect()
+  }, [stageEl])
 
   // While a clip plays, hide out-of-window elements — but never the selected one.
   const shown = (el: StepElement) => el.id === selectedElementId || !hideElement?.(el)
   const regionEls = step.hotspots.filter((el) => isRegionElement(el) && shown(el))
   const modalEl = step.hotspots.find((el) => !isRegionElement(el) && shown(el))
-  const zoomRect: ZoomRegion = zoomLive ?? step.zoom?.region ?? defaultZoomRegion()
+  const zoomRect: ZoomRegion = zoomLive ?? zoomRegion ?? defaultZoomRegion()
   const zoomPct = Math.round(zoomScaleFromRegion(zoomRect) * 100)
 
   return (
-    <div className="flex items-center justify-center h-full p-4 overflow-auto" style={{ background: 'var(--bg)' }}>
+    <div ref={setStageEl} className="flex h-full p-4 overflow-auto" style={{ background: 'var(--bg)' }}>
+      {/* Auto margins center the frame when it fits but collapse when it does
+          not, keeping the top reachable (flex centering would push it above
+          the scroll origin). */}
       <div
         ref={ref}
-        className="relative select-none"
+        className="relative select-none m-auto"
         style={{ cursor: drawMode ? 'crosshair' : 'default', maxWidth: '100%' }}
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}
@@ -297,8 +335,8 @@ export default function StepCanvas({
           src={step.image_url}
           alt={step.title || 'Step'}
           draggable={false}
-          className="block max-w-full max-h-[calc(100vh-200px)] rounded-lg"
-          style={{ boxShadow: '0 4px 24px rgba(0,0,0,0.2)', opacity: underlay ? 0 : 1 }}
+          className="block max-w-full rounded-lg"
+          style={{ maxHeight: stageH ?? 'calc(100vh - 200px)', boxShadow: '0 4px 24px rgba(0,0,0,0.2)', opacity: underlay ? 0 : 1 }}
         />
 
         {/* Media underlay (e.g. a clip's <video>) sized to the poster box. Non-
@@ -312,8 +350,8 @@ export default function StepCanvas({
         {regionEls.map((el) => {
           const r = rectOf(el)
           const selected = el.id === selectedElementId
-          const accent = el.color || '#FA7A05'
-          const style = el.beaconStyle ?? 'pulse'
+          const accent = el.color || demoStyle?.color || '#FA7A05'
+          const style = el.beaconStyle ?? demoStyle?.beaconStyle ?? 'pulse'
           return (
             <div
               key={el.id}
@@ -455,6 +493,7 @@ export default function StepCanvas({
               onAdvance={() => {}}
               editable
               onChange={(patch) => updateCard(sel.id, patch)}
+              defaultAccent={demoStyle?.color ?? undefined}
             />
           )
         })()}
@@ -465,6 +504,7 @@ export default function StepCanvas({
             element={modalEl}
             onAdvance={() => {}}
             editable
+            defaultAccent={demoStyle?.color ?? undefined}
             editor={{
               selected: modalEl.id === selectedElementId,
               onSelect: () => onSelectElement(modalEl.id),

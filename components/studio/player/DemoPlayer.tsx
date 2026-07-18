@@ -2,23 +2,25 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { DemoStep, StepElement, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
+import type { ClipSegment, DemoStep, DemoStyle, StepElement, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
 import { elementKind, zoomScaleFromRegion, elementVisibleAt } from '@/lib/studio/types'
+import { clipLen, segmentSpeed, segmentsOf, sourceToPlayed, wallLen } from '@/lib/studio/clip-ops'
 import { groupSteps } from '@/lib/studio/sections'
 import { Beacon, ElementCardView, ModalView, IntroOverlay, ExitOverlay } from './ElementOverlay'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 
 /**
- * Zoom transform for a step. When the author has defined a `region`, the player
- * zooms into that exact rectangle (scale = 1/region.w, centered on the region).
- * Otherwise it falls back to the legacy gentle auto-zoom centered on the step's
- * primary element. Either way the image still fully covers the frame (no empty
- * borders) thanks to the [1-scale, 0] translation clamp.
+ * Zoom transform for a step. While the playhead is inside a segment that has
+ * its own zoom region, that region wins. Otherwise, when the author has defined
+ * a step-level `region`, the player zooms into that exact rectangle (scale =
+ * 1/region.w, centered on the region); else it falls back to the legacy gentle
+ * auto-zoom centered on the step's primary element. Either way the image still
+ * fully covers the frame (no empty borders) thanks to the [1-scale, 0]
+ * translation clamp.
  */
-function computeZoom(step: DemoStep): { scale: number; tx: number; ty: number } {
-  if (!step.zoom?.enabled) return { scale: 1, tx: 0, ty: 0 }
-  const region = step.zoom.region
+export function computeZoom(step: DemoStep, seg: ClipSegment | null): { scale: number; tx: number; ty: number } {
+  const region = seg?.zoom ?? (step.zoom?.enabled ? step.zoom.region : undefined)
   let scale: number
   let cx: number
   let cy: number
@@ -27,6 +29,7 @@ function computeZoom(step: DemoStep): { scale: number; tx: number; ty: number } 
     cx = region.x + region.w / 2
     cy = region.y + region.h / 2
   } else {
+    if (!step.zoom?.enabled) return { scale: 1, tx: 0, ty: 0 }
     const el = step.hotspots[0]
     if (!el) return { scale: 1, tx: 0, ty: 0 }
     scale = step.zoom.scale ?? 1.12
@@ -50,6 +53,7 @@ export default function DemoPlayer({
   freeRoam,
   autoplay = true,
   initialIndex = 0,
+  demoStyle,
   onStepChange,
   onComplete,
 }: {
@@ -68,6 +72,9 @@ export default function DemoPlayer({
   autoplay?: boolean
   /** Open on this step (e.g. the editor preview starts on the step being edited). */
   initialIndex?: number
+  /** Demo-wide default look: elements without their own color/beacon style
+   *  inherit it, and it tints the player chrome (dots, Next, CTAs, tour). */
+  demoStyle?: DemoStyle | null
   /** Fired with the current step index whenever it changes (for share tracking). */
   onStepChange?: (index: number) => void
   /** Fired once the viewer reaches the end of the demo (for share tracking). */
@@ -75,6 +82,9 @@ export default function DemoPlayer({
 }) {
   const { t } = useTranslation()
   const [index, setIndex] = useState(() => Math.min(Math.max(0, initialIndex), Math.max(0, steps.length - 1)))
+  // Bumped to replay the CURRENT step (progress-dot click on the active index) —
+  // setIndex(same) alone would never re-trigger the clip start effect.
+  const [replayNonce, setReplayNonce] = useState(0)
   const [started, setStarted] = useState(false)
   const [ended, setEnded] = useState(false)
   const [tourOpen, setTourOpen] = useState(false)
@@ -86,6 +96,9 @@ export default function DemoPlayer({
   const total = steps.length
   const step = steps[index]
   const exitEnabled = !!outro?.enabled
+  // Player chrome accent (dots, Next, tour badges, intro/exit CTAs) follows the
+  // demo style, falling back to brand orange.
+  const chrome = demoStyle?.color || '#FA7A05'
 
   // Report progress to optional observers (the share-page tracker).
   useEffect(() => { onStepChange?.(index) }, [index, onStepChange])
@@ -125,16 +138,30 @@ export default function DemoPlayer({
     if (i >= 0) { setEnded(false); setStarted(true); setIndex(i) }
   }, [steps])
 
+  // Welcome card gate: while visible, it owns the stage — the only way forward
+  // is its action button (setStarted).
+  const introVisible = !!intro?.enabled && !started && index === 0
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The intro is its own gate: only its action button starts the demo.
+      if (introVisible) return
       if (e.key === 'ArrowRight') advance()
       if (e.key === 'ArrowLeft') back()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [advance, back])
+  }, [advance, back, introVisible])
 
-  const zoom = useMemo(() => (step ? computeZoom(step) : { scale: 1, tx: 0, ty: 0 }), [step])
+  // Active segment during clip playback — drives per-segment zoom; the existing
+  // 600ms transform transition animates the zoom whenever the segment changes.
+  const [activeSegId, setActiveSegId] = useState<string | null>(null)
+  const activeSegRef = useRef<string | null>(null)
+  const zoom = useMemo(() => {
+    if (!step) return { scale: 1, tx: 0, ty: 0 }
+    const seg = activeSegId ? segmentsOf(step).find((s) => s.id === activeSegId) ?? null : null
+    return computeZoom(step, seg)
+  }, [step, activeSegId])
 
   useEffect(() => {
     if (!stageEl) return
@@ -148,7 +175,6 @@ export default function DemoPlayer({
 
   // Video Mix: a clip step plays its trimmed source range as video.
   const isClip = !!(step && step.media_kind === 'clip' && step.clip?.src)
-  const introVisible = !!intro?.enabled && !started && index === 0
   // A centered modal element (media / text) takes over the step until dismissed.
   const modalEl = step?.hotspots.find((el) => {
     const k = elementKind(el)
@@ -159,50 +185,92 @@ export default function DemoPlayer({
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [clipT, setClipT] = useState(0)
   const advanced = useRef(false)
+  // Pending post-roll advance (a clip's custom delay after its end).
+  const postRoll = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // Seek a clip step to its trim-in and auto-play it (when not gated by the intro).
-  // A fallback timer guarantees auto-advance even if the browser blocks autoplay
-  // (so the playthrough never stalls on a clip that wouldn't start).
+  // Seek a clip step to its first segment and auto-play it (when not gated by
+  // the intro). A fallback timer guarantees auto-advance even if the browser
+  // blocks autoplay (so the playthrough never stalls on a clip that wouldn't
+  // start).
   useEffect(() => {
     advanced.current = false
     setClipT(0)
+    activeSegRef.current = null
+    setActiveSegId(null)
+    if (postRoll.current) { clearTimeout(postRoll.current); postRoll.current = null }
     const v = videoRef.current
-    if (!v || !isClip || !step?.clip || introVisible || ended) return
-    const speed = step.clip.speed ?? 1
-    v.playbackRate = speed
+    if (!v || !isClip || !step?.clip) return
+    if (introVisible || ended) {
+      // The intro/exit card owns the stage: actively stop any clip that was
+      // already running (e.g. navigating back to the first step, or opening
+      // the exit card mid-clip) — an early return alone would let it keep
+      // playing behind the overlay.
+      v.pause()
+      return
+    }
+    const first = segmentsOf(step)[0]
+    activeSegRef.current = first.id
+    setActiveSegId(first.id)
+    v.playbackRate = segmentSpeed(step, first)
     v.muted = step.clip.muted ?? false
-    const inT = step.clip.in ?? 0
-    const outT = step.clip.out
     const start = () => {
-      try { v.currentTime = inT } catch { /* not ready yet */ }
+      try { v.currentTime = first.start } catch { /* not ready yet */ }
       v.play().catch(() => { /* autoplay may be blocked — fallback timer covers it */ })
     }
     if (v.readyState >= 1) start()
     else v.addEventListener('loadedmetadata', start, { once: true })
-    // Autoplay off → no fallback auto-advance; the viewer moves on manually.
-    const fallbackMs = autoplay && outT != null ? ((outT - inT) / speed) * 1000 + 500 : null
+    // Effective autoplay = per-step override, else the demo-level setting.
+    // Off → no fallback auto-advance; the viewer moves on manually. Wall-clock
+    // length is speed- and gap-aware; a clip's `hold` adds a post-roll pause.
+    const stepAuto = step.clip.autoplay ?? autoplay
+    const fallbackMs = stepAuto && step.clip.out != null ? (wallLen(step) + (step.clip.hold ?? 0)) * 1000 + 500 : null
     const fb = fallbackMs != null ? setTimeout(() => { if (!advanced.current) { advanced.current = true; advance() } }, fallbackMs) : null
-    return () => { if (fb) clearTimeout(fb) }
+    return () => {
+      if (fb) clearTimeout(fb)
+      if (postRoll.current) { clearTimeout(postRoll.current); postRoll.current = null }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, isClip, introVisible, ended, autoplay])
+  }, [index, replayNonce, isClip, introVisible, ended, autoplay])
 
-  // Surface the clip playhead (relative to trim-in) and auto-advance at trim-out.
+  // Segment walk: surface the PLAYED playhead, seek over deleted gaps, switch
+  // playbackRate/zoom at segment boundaries, auto-advance at the end.
   const onClipTime = useCallback(() => {
     const v = videoRef.current
     if (!v || !step?.clip) return
-    const inT = step.clip.in ?? 0
-    const outT = step.clip.out ?? v.duration
-    setClipT(Math.max(0, v.currentTime - inT))
-    if (!advanced.current && v.currentTime >= outT - 0.05) {
-      advanced.current = true
-      v.pause()
-      if (autoplay) advance()
+    const segs = segmentsOf(step)
+    const t = v.currentTime
+    setClipT(clamp(sourceToPlayed(step, t), 0, clipLen(step)))
+    if (t >= segs[segs.length - 1].end - 0.05) {
+      if (!advanced.current) {
+        advanced.current = true
+        v.pause()
+        if (step.clip.autoplay ?? autoplay) {
+          // Custom delay = post-roll pause after the clip's end.
+          const post = (step.clip.hold ?? 0) * 1000
+          if (post > 0) postRoll.current = setTimeout(() => { postRoll.current = null; advance() }, post)
+          else advance()
+        }
+      }
+      return
+    }
+    const seg = segs.find((s) => t >= s.start - 1e-6 && t < s.end) ?? null
+    if (!seg) {
+      // Deleted range → jump to the next part.
+      const next = segs.find((s) => t < s.start)
+      if (next) { try { v.currentTime = next.start } catch { /* not ready */ } }
+      return
+    }
+    if (activeSegRef.current !== seg.id) {
+      activeSegRef.current = seg.id
+      setActiveSegId(seg.id)
+      v.playbackRate = segmentSpeed(step, seg)
     }
   }, [step, advance, autoplay])
 
-  // Still steps hold for clip.hold seconds, then auto-advance (continuous playback).
+  // Still steps hold for clip.hold seconds, then auto-advance (continuous
+  // playback). Per-step override wins over the demo-level autoplay setting.
   useEffect(() => {
-    if (!autoplay || isClip || introVisible || ended || blocking) return
+    if (!(step?.clip?.autoplay ?? autoplay) || isClip || introVisible || ended || blocking) return
     const holdMs = Math.max(0.5, step?.clip?.hold ?? 3) * 1000
     const id = setTimeout(() => advance(), holdMs)
     return () => clearTimeout(id)
@@ -264,7 +332,7 @@ export default function DemoPlayer({
                 <img src={step.image_url} alt={step.title || `Step ${index + 1}`} className="block w-full h-full" />
               )}
               {step.hotspots.filter(elementVisible).map((el) => (
-                <Beacon key={el.id} element={el} onAdvance={advance} onNavigate={freeRoam ? navigateTo : undefined} />
+                <Beacon key={el.id} element={el} onAdvance={advance} onNavigate={freeRoam ? navigateTo : undefined} defaultAccent={demoStyle?.color ?? undefined} defaultBeaconStyle={demoStyle?.beaconStyle ?? undefined} />
               ))}
             </div>
           </div>
@@ -280,19 +348,19 @@ export default function DemoPlayer({
                 const ay = manual
                   ? clamp(el.card!.y! * zoom.scale + zoom.ty / 100, 0, 1)
                   : clamp((el.y + el.h / 2) * zoom.scale + zoom.ty / 100, 0, 1)
-                return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} manual={manual} onAdvance={advance} />
+                return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} manual={manual} onAdvance={advance} defaultAccent={demoStyle?.color ?? undefined} />
               })}
           </div>
 
           {/* Media / text modal — centered over the step */}
-          {modalEl && !introVisible && !ended && <ModalView element={modalEl} onAdvance={advance} />}
+          {modalEl && !introVisible && !ended && <ModalView element={modalEl} onAdvance={advance} defaultAccent={demoStyle?.color ?? undefined} />}
 
           {/* Welcome card */}
-          {introVisible && intro && <IntroOverlay intro={intro} onStart={() => setStarted(true)} fallbackEyebrow={title} />}
+          {introVisible && intro && <IntroOverlay intro={intro} onStart={() => setStarted(true)} fallbackEyebrow={title} accent={chrome} />}
 
           {/* Exit card */}
           {ended && outro && (
-            <ExitOverlay outro={outro} onReplay={() => { setEnded(false); setIndex(0) }} fallbackEyebrow={title} />
+            <ExitOverlay outro={outro} onReplay={() => { setEnded(false); setIndex(0) }} fallbackEyebrow={title} accent={chrome} />
           )}
 
           {/* Guided tour — Chapters button */}
@@ -304,7 +372,7 @@ export default function DemoPlayer({
             >
               <span>☰ {t('studio.chapters')}</span>
               {activeChapter >= 0 && (
-                <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px]" style={{ background: '#FA7A05' }}>
+                <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px]" style={{ background: chrome }}>
                   {activeChapter + 1}
                 </span>
               )}
@@ -338,7 +406,7 @@ export default function DemoPlayer({
                     >
                       <span
                         className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                        style={{ background: i === activeChapter ? '#FA7A05' : 'rgba(255,255,255,0.12)' }}
+                        style={{ background: i === activeChapter ? chrome : 'rgba(255,255,255,0.12)' }}
                       >
                         {i + 1}
                       </span>
@@ -367,7 +435,7 @@ export default function DemoPlayer({
       <div className="flex items-center justify-center gap-4 py-3 px-6" style={{ borderTop: '1px solid var(--border)' }}>
         <button
           onClick={back}
-          disabled={index === 0 && !ended}
+          disabled={introVisible || (index === 0 && !ended)}
           className="px-4 py-1.5 rounded-md text-sm font-medium disabled:opacity-40"
           style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)' }}
         >
@@ -378,10 +446,11 @@ export default function DemoPlayer({
           {steps.map((s, i) => (
             <button
               key={s.id}
-              onClick={() => { setEnded(false); setIndex(i) }}
+              disabled={introVisible}
+              onClick={() => { setEnded(false); if (i === index) setReplayNonce((n) => n + 1); else setIndex(i) }}
               aria-label={`Go to step ${i + 1}`}
               className="w-2 h-2 rounded-full transition-all"
-              style={{ background: i === index && !ended ? '#FA7A05' : 'var(--border)', transform: i === index && !ended ? 'scale(1.4)' : 'none' }}
+              style={{ background: i === index && !ended ? chrome : 'var(--border)', transform: i === index && !ended ? 'scale(1.4)' : 'none' }}
             />
           ))}
         </div>
@@ -392,9 +461,9 @@ export default function DemoPlayer({
 
         <button
           onClick={advance}
-          disabled={ended || (index === total - 1 && !exitEnabled)}
+          disabled={introVisible || ended || (index === total - 1 && !exitEnabled)}
           className="px-4 py-1.5 rounded-md text-sm font-semibold text-white disabled:opacity-40"
-          style={{ background: '#FA7A05' }}
+          style={{ background: chrome }}
         >
           Next ›
         </button>

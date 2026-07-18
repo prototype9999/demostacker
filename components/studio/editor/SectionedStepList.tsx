@@ -2,12 +2,15 @@
 
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { DemoStep, SectionMeta } from '@/lib/studio/types'
+import type { DemoAsset, DemoStep, SectionMeta } from '@/lib/studio/types'
 import { groupSteps } from '@/lib/studio/sections'
 import AddStepMenu, { type AddStepMenuSection } from './AddStepMenu'
 import InsertStepZone from './InsertStepZone'
 import PageCard from './PageCard'
 import SectionHeaderRow from './SectionHeaderRow'
+import { RailStepControls } from './RailCtrlBtn'
+import { autoplaySummary } from './StepAutoplayDialog'
+import SourcesList from './SourcesList'
 
 export type PageMode = 'intro' | 'outro' | null
 export type AddStepKind = 'page' | 'library' | 'upload' | 'import'
@@ -31,12 +34,19 @@ export default function SectionedStepList({
   onToggleIntro,
   onToggleOutro,
   onReorder,
+  onDuplicate,
+  onAutoplay,
   onDelete,
   onAddSection,
   onRenameSection,
   onDeleteSection,
   onAssignStep,
   onAddStep,
+  assets,
+  activeAssetId,
+  sourceViewActive,
+  onSelectAsset,
+  onAddSource,
 }: {
   steps: DemoStep[]
   sections: SectionMeta[]
@@ -49,6 +59,8 @@ export default function SectionedStepList({
   onToggleIntro: () => void
   onToggleOutro: () => void
   onReorder: (index: number, delta: number) => void
+  onDuplicate: (index: number) => void
+  onAutoplay: (index: number) => void
   onDelete: (index: number) => void
   onAddSection: () => void
   onRenameSection: (id: string, name: string) => void
@@ -56,6 +68,12 @@ export default function SectionedStepList({
   onAssignStep: (index: number, sectionId: string | undefined) => void
   /** `at` omitted = append (bottom button); set = insert at that position. */
   onAddStep: (kind: AddStepKind, at?: AddStepAt) => void
+  /** Optional SOURCES block (source-based Standard flow) — rendered when passed. */
+  assets?: DemoAsset[]
+  activeAssetId?: string | null
+  sourceViewActive?: boolean
+  onSelectAsset?: (id: string) => void
+  onAddSource?: () => void
 }) {
   const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
@@ -94,11 +112,33 @@ export default function SectionedStepList({
       return next
     })
 
-  const stepActive = (i: number) => pageMode === null && i === activeIndex
+  const stepActive = (i: number) => pageMode === null && !sourceViewActive && i === activeIndex
 
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--panel)', borderRight: '1px solid var(--border)' }}>
+      {/* Sources — same block as the Video Mix rail */}
+      {assets && onSelectAsset && onAddSource && (
+        <SourcesList
+          assets={assets}
+          activeAssetId={activeAssetId ?? null}
+          active={!!sourceViewActive}
+          onSelect={onSelectAsset}
+          onAdd={onAddSource}
+        />
+      )}
       <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3.5">
+        {/* + Section — top of the rail, matching the Video Mix editor. */}
+        <button
+          onClick={onAddSection}
+          className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-[12px] font-semibold transition-colors shrink-0"
+          style={{ color: 'var(--text-muted)', border: '1px dashed var(--border)' }}
+          onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text)'; e.currentTarget.style.borderColor = 'var(--text-dim)' }}
+          onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.borderColor = 'var(--border)' }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5v14" /></svg>
+          {t('studio.section')}
+        </button>
+
         {/* Intro page card */}
         <PageCard
           title={t('studio.introPage')}
@@ -144,6 +184,8 @@ export default function SectionedStepList({
                         canDown={posInGroup < group.items.length - 1}
                         onSelect={() => onSelect(index)}
                         onReorder={onReorder}
+                        onDuplicate={() => onDuplicate(index)}
+                        onAutoplay={() => onAutoplay(index)}
                         onDelete={() => onDelete(index)}
                         onAssign={(sid) => onAssignStep(index, sid)}
                       />
@@ -163,18 +205,6 @@ export default function SectionedStepList({
             )}
           </InsertStepZone>
         )}
-
-        {/* + Section */}
-        <button
-          onClick={onAddSection}
-          className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-[12px] font-semibold transition-colors"
-          style={{ color: 'var(--text-muted)', border: '1px dashed var(--border)' }}
-          onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text)'; e.currentTarget.style.borderColor = 'var(--text-dim)' }}
-          onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.borderColor = 'var(--border)' }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5v14" /></svg>
-          {t('studio.section')}
-        </button>
 
         {/* Outro page card */}
         <PageCard
@@ -205,7 +235,7 @@ export default function SectionedStepList({
 }
 
 function StepThumb({
-  step, index, active, sections, sectionId, canUp, canDown, onSelect, onReorder, onDelete, onAssign,
+  step, index, active, sections, sectionId, canUp, canDown, onSelect, onReorder, onDuplicate, onAutoplay, onDelete, onAssign,
 }: {
   step: DemoStep
   index: number
@@ -216,6 +246,8 @@ function StepThumb({
   canDown: boolean
   onSelect: () => void
   onReorder: (index: number, delta: number) => void
+  onDuplicate: () => void
+  onAutoplay: () => void
   onDelete: () => void
   onAssign: (sectionId: string | undefined) => void
 }) {
@@ -240,25 +272,21 @@ function StepThumb({
         {/* number badge */}
         <span className="absolute top-1.5 left-1.5 w-5 h-5 grid place-items-center rounded-md text-[11px] font-bold" style={{ background: 'rgba(255,255,255,0.92)', color: '#14213D', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }}>{index + 1}</span>
 
-        {/* hover controls */}
-        <span className="absolute right-1.5 top-1.5 flex items-center gap-0.5 opacity-0 group-hover/thumb:opacity-100 transition-opacity">
-          <CtrlBtn disabled={!canUp} onClick={(e) => { e.stopPropagation(); onReorder(index, -1) }} title={t('studio.moveLeft')}>↑</CtrlBtn>
-          <CtrlBtn disabled={!canDown} onClick={(e) => { e.stopPropagation(); onReorder(index, 1) }} title={t('studio.moveRight')}>↓</CtrlBtn>
-          {sections.length > 0 && (
-            <select
-              value={sectionId ?? ''}
-              onClick={(e) => e.stopPropagation()}
-              onChange={(e) => onAssign(e.target.value || undefined)}
-              className="text-[10px] rounded px-0.5 py-0.5 max-w-[64px]"
-              style={{ background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--border)' }}
-              title={t('studio.addStepHere')}
-            >
-              <option value="">{t('studio.ungrouped')}</option>
-              {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          )}
-          <CtrlBtn onClick={(e) => { e.stopPropagation(); onDelete() }} title={t('studio.delete')} danger>✕</CtrlBtn>
-        </span>
+        {/* hover controls — shared with the Video Mix rail */}
+        <RailStepControls
+          hoverClass="group-hover/thumb:opacity-100"
+          canUp={canUp}
+          canDown={canDown}
+          onMoveUp={() => onReorder(index, -1)}
+          onMoveDown={() => onReorder(index, 1)}
+          sections={sections}
+          sectionId={sectionId}
+          onAssign={onAssign}
+          onDuplicate={onDuplicate}
+          onAutoplay={onAutoplay}
+          autoplaySub={autoplaySummary(step, t)}
+          onDelete={onDelete}
+        />
       </div>
 
       {/* title + element count */}
@@ -272,28 +300,6 @@ function StepThumb({
         </span>
       </div>
     </div>
-  )
-}
-
-function CtrlBtn({
-  children, onClick, disabled, danger, title,
-}: {
-  children: React.ReactNode
-  onClick: (e: React.MouseEvent) => void
-  disabled?: boolean
-  danger?: boolean
-  title: string
-}) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-      className="w-5 h-5 rounded grid place-items-center text-[11px] disabled:opacity-30"
-      style={{ background: 'var(--panel)', border: '1px solid var(--border)', color: danger ? '#dc2626' : 'var(--text)' }}
-    >
-      {children}
-    </button>
   )
 }
 

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Modal from '@/components/ui/Modal'
 import type { Demo } from '@/lib/studio/types'
+import { StylePicker, Swatches } from '@/components/studio/editor/PropertiesPanel'
 
 const FIELD_LABEL = { color: 'var(--text-dim)' } as const
 const FIELD_STYLE = {
@@ -11,23 +12,29 @@ const FIELD_STYLE = {
 } as const
 
 /**
- * Demo settings popup (gear icon in the editor top bar): title, description,
- * tags, and behaviour toggles (guided tour / autoplay). Fields live-patch the
- * editor's demo state via `onPatchMeta`, so edits flow through the one
- * dirty→Save path and participate in undo — there is no second write path.
+ * Demo settings popup (gear icon in the editor top bar). Two tabs: General
+ * (title, description, tags, behaviour toggles) and Style (demo-wide default
+ * element accent + beacon style; elements without their own styling inherit
+ * it). Fields live-patch the editor's demo state via `onPatchMeta`, so edits
+ * flow through the one dirty→Save path and participate in undo — there is no
+ * second write path.
  */
 export default function DemoSettingsDialog({
   demo,
   open,
   onClose,
   onPatchMeta,
+  onApplyStyleToAll,
 }: {
   demo: Demo
   open: boolean
   onClose: () => void
-  onPatchMeta: (patch: Partial<Pick<Demo, 'title' | 'description' | 'tags' | 'tour' | 'autoplay'>>) => void
+  onPatchMeta: (patch: Partial<Pick<Demo, 'title' | 'description' | 'tags' | 'tour' | 'autoplay' | 'style'>>) => void
+  /** Clears per-element color/beacon overrides so every element follows the demo style. */
+  onApplyStyleToAll?: () => void
 }) {
   const { t } = useTranslation()
+  const [tab, setTab] = useState<'general' | 'style'>('general')
   // Only the tag being typed is local state; committed chips patch immediately.
   const [tagInput, setTagInput] = useState('')
   const tags = demo.tags ?? []
@@ -53,6 +60,74 @@ export default function DemoSettingsDialog({
   return (
     <Modal open onClose={onClose} maxWidth={520} title={t('studio.demoSettings')} subtitle={t('studio.demoSettingsSub')}>
       <div className="flex flex-col gap-4">
+        {/* Tabs */}
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-lg" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+          {(['general', 'style'] as const).map((tb) => (
+            <button
+              key={tb}
+              onClick={() => setTab(tb)}
+              className="py-1.5 rounded-md text-[12.5px] font-bold"
+              style={{
+                background: tab === tb ? 'var(--panel)' : 'transparent',
+                color: tab === tb ? 'var(--text)' : 'var(--text-muted)',
+                boxShadow: tab === tb ? 'var(--sh-sm)' : 'none',
+              }}
+            >
+              {tb === 'general' ? t('studio.settingsTabGeneral') : t('studio.settingsTabStyle')}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'style' && (
+          <>
+            <p className="text-[12px] -mt-1" style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>
+              {t('studio.styleDefaultsHint')}
+            </p>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.08em]" style={FIELD_LABEL}>{t('studio.beaconColor')}</span>
+              <div className="px-3 py-2.5 rounded-lg" style={FIELD_STYLE}>
+                <Swatches
+                  value={demo.style?.color ?? '#FA7A05'}
+                  onChange={(color) => onPatchMeta({ style: { ...demo.style, color } })}
+                />
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.08em]" style={FIELD_LABEL}>{t('studio.beaconStyle')}</span>
+              <StylePicker
+                value={demo.style?.beaconStyle ?? 'pulse'}
+                accent={demo.style?.color ?? '#FA7A05'}
+                onChange={(beaconStyle) => onPatchMeta({ style: { ...demo.style, beaconStyle } })}
+              />
+            </div>
+            {onApplyStyleToAll && (
+              <button
+                type="button"
+                onClick={onApplyStyleToAll}
+                className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-left"
+                style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}
+              >
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-semibold" style={{ color: 'var(--text)' }}>{t('studio.styleApplyAll')}</span>
+                  <span className="block text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{t('studio.styleApplyAllSub')}</span>
+                </span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-muted)' }}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </button>
+            )}
+            <div className="flex justify-end mt-1">
+              <button
+                onClick={onClose}
+                className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
+                style={{ background: 'var(--primary)', boxShadow: 'var(--sh-primary)' }}
+              >
+                {t('studio.done')}
+              </button>
+            </div>
+          </>
+        )}
+
+        {tab === 'general' && (
+        <>
         <label className="flex flex-col gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em]" style={FIELD_LABEL}>
           {t('studio.demoTitle')}
           <input
@@ -128,6 +203,8 @@ export default function DemoSettingsDialog({
             {t('studio.done')}
           </button>
         </div>
+        </>
+        )}
       </div>
     </Modal>
   )

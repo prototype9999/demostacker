@@ -4,7 +4,7 @@ title: Create a Standard demo
 section: build-content
 order: 1
 summary: Turn screenshots or a screen recording into a clickable, annotated walkthrough.
-updated: 2026-07-14
+updated: 2026-07-18
 roles: creator
 ---
 A **Standard** demo is a step-by-step walkthrough built from screenshots or frames of a screen recording. Each step is a full-size screen you enrich with interactive elements; viewers click through the story at their own pace.
@@ -15,10 +15,16 @@ A **Standard** demo is a step-by-step walkthrough built from screenshots or fram
 
 :::steps
 ### Pick Standard on the New Demo screen {role=creator}
-In **Studio**, choose **New Demo → Standard**. You can record your screen with the built-in recorder (a 3-2-1 countdown and a live preview show exactly what is captured, with 16:9 guidance), upload images, or pull stills from your [Library](/help/?article=library-shared-assets).
+In **Studio**, choose **New Demo → Standard**. Record your screen with the built-in recorder (a 3-2-1 countdown and a live preview show exactly what is captured, with 16:9 guidance) or upload a video — it becomes a **source** that stays with the demo in the **Sources** rail, just like a Video Mix demo, so you can come back for more frames any time. You can also upload plain images or pull stills from your [Library](/help/?article=library-shared-assets); each image becomes a step directly.
+
+### Capture steps from your source
+Click a source in the **Sources** rail to open it on the canvas. Scrub to any moment and press **Capture this frame** to add that screen as a step, or press **Auto-detect steps** to find the distinct screens in the recording for you. Capture as many or as few as you need — the source keeps the parts you skipped.
 
 ### Add and arrange steps
-Each capture becomes a step in the left rail. Drag to reorder, insert a step between two existing ones, or add steps later **From library**. The title at the top is edited inline.
+Each capture becomes a step in the left rail. Hover a step card and open its **step menu** (the "…" button next to the number badge) for every step action — move it earlier or later, move it to a section, duplicate, per-step autoplay and delete; duplicate and delete also stay as quick buttons in the corner of the thumbnail. Insert a step between two existing ones, or add steps later **From library**. The title at the top is edited inline.
+
+### Control autoplay per step
+**Autoplay** in the step menu overrides the demo-level Autoplay setting for that step: set it On with an Auto or Custom delay (how long the step stays on screen), or Off so viewers must click to continue — useful when most steps should flow automatically but a few need the viewer to act. **Apply to all steps in this demo** stamps the same setting everywhere.
 
 ### Enrich steps with elements
 Select a step and add elements from the toolbar. Four element modes are available: **hotspot** (click target that advances the flow), **tooltip** (anchored explanation), **media** (image or clip on top of the screen) and **text**. Pulsing **beacons** draw the eye, call-out cards carry longer copy, and **zoom areas** magnify a region with an adjustable magnification slider.
@@ -27,12 +33,13 @@ Select a step and add elements from the toolbar. Four element modes are availabl
 Add **Intro and Outro pages** — title, body, hero image (uploadable or from the Library) and an editable button label — so the demo opens and closes on your message, not a raw screenshot.
 
 ### Save, preview and share
-The top bar keeps **Save**, undo/redo and **Share** in one place, along with a Demo settings dialog for tags and autoplay. Preview at any zoom level (presets or pinch-to-zoom) before sharing.
+The top bar keeps **Save**, undo/redo and **Share** in one place, along with a Demo settings dialog for tags and autoplay. Its **Style** tab sets the demo-wide default color and beacon style — elements without their own styling follow it (and the player's buttons match), while individually styled elements keep their look; **Apply to all elements** resets everything to the demo style. Preview at any zoom level (presets or pinch-to-zoom) before sharing.
 :::
 
 ## Editing tips
 
 - A global **Undo / Redo** (Ctrl/Cmd+Z) spans everything you do in the editor.
+- **Delete** (or Backspace) removes the selected element — or the current step when nothing is selected.
 - The Elements toolbar column can be hidden from the top bar when you want a bigger canvas.
 - Give demos **tags** in Demo settings — the Library's search and filter chips use them.
 

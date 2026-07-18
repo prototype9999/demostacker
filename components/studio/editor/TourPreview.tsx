@@ -18,12 +18,15 @@ export default function TourPreview({
   title,
   activeIndex,
   onJump,
+  accent = '#FA7A05',
 }: {
   steps: DemoStep[]
   sections: SectionMeta[]
   title?: string
   activeIndex: number
   onJump: (index: number) => void
+  /** Demo-level accent for the chapter badges (defaults to brand orange). */
+  accent?: string
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -42,7 +45,7 @@ export default function TourPreview({
         >
           <span>☰ {t('studio.chapters')}</span>
           {activeChapter >= 0 && (
-            <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px]" style={{ background: '#FA7A05' }}>
+            <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px]" style={{ background: accent }}>
               {activeChapter + 1}
             </span>
           )}
@@ -75,7 +78,7 @@ export default function TourPreview({
                 >
                   <span
                     className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                    style={{ background: i === activeChapter ? '#FA7A05' : 'rgba(255,255,255,0.12)' }}
+                    style={{ background: i === activeChapter ? accent : 'rgba(255,255,255,0.12)' }}
                   >
                     {i + 1}
                   </span>

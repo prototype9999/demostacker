@@ -27,13 +27,18 @@ export interface SourceCapturePanelProps {
   onAutoDetect: () => void
   onCapture: () => void
   onSelectStep: (index: number) => void
+  /** 'clip' (Video Mix, default): mark a range → clip step. 'frames'
+   *  (Standard): scrub → capture the current frame as a still step. */
+  mode?: 'clip' | 'frames'
 }
 
 /**
- * The source view: play the original recording, mark an exact in/out range on
- * the scrubber strip (drag the handles or stamp Set start / Set end at the
- * playhead), preview it, then capture it as a clip step. Steps already cut from
- * this source show as slim bars on the strip for context.
+ * The source view: play the original recording and turn it into steps. In
+ * 'clip' mode (Video Mix) mark an exact in/out range on the scrubber strip
+ * (drag the handles or stamp Set start / Set end at the playhead), preview it,
+ * then capture it as a clip step — steps already cut from this source show as
+ * slim bars for context. In 'frames' mode (Standard) scrub to any moment and
+ * capture that frame as a still step; auto-detect works in both.
  */
 export default function SourceCapturePanel({
   asset,
@@ -50,6 +55,7 @@ export default function SourceCapturePanel({
   onAutoDetect,
   onCapture,
   onSelectStep,
+  mode = 'clip',
 }: SourceCapturePanelProps) {
   const { t } = useTranslation()
   const stripRef = useRef<HTMLDivElement | null>(null)
@@ -179,18 +185,31 @@ export default function SourceCapturePanel({
             ? <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
             : <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg>}
         </CtrlBtn>
-        <button onClick={previewRange} disabled={!range} className="btn btn-ghost btn-sm disabled:opacity-50">{t('studio.vmPreviewRange')}</button>
+        {mode === 'clip' && (
+          <button onClick={previewRange} disabled={!range} className="btn btn-ghost btn-sm disabled:opacity-50">{t('studio.vmPreviewRange')}</button>
+        )}
         <span className="font-mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>{fmt(sourceTime)} / {fmt(dur)}</span>
         <div className="flex-1" />
-        <button onClick={setStart} disabled={dur <= 0} className="btn btn-ghost btn-sm">{t('studio.vmSetStart')}</button>
-        <button onClick={setEnd} disabled={dur <= 0} className="btn btn-ghost btn-sm">{t('studio.vmSetEnd')}</button>
-        {range && (
-          <span className="font-mono shrink-0" style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 7, color: 'var(--primary-ink)', background: 'var(--primary-soft)' }}>
-            {t('studio.vmRangeDuration', { dur: fmtT(range.out - range.in) })}
-          </span>
+        {mode === 'frames' && (
+          <span style={{ fontSize: 12, color: 'var(--text-dim)' }}>{t('studio.ndHintStandard')}</span>
         )}
-        <button onClick={onCapture} disabled={!range || capturing} className="btn btn-primary btn-sm">
-          {capturing ? t('studio.vmCapturing') : t('studio.vmCaptureAsStep')}
+        {mode === 'clip' && (
+          <>
+            <button onClick={setStart} disabled={dur <= 0} className="btn btn-ghost btn-sm">{t('studio.vmSetStart')}</button>
+            <button onClick={setEnd} disabled={dur <= 0} className="btn btn-ghost btn-sm">{t('studio.vmSetEnd')}</button>
+            {range && (
+              <span className="font-mono shrink-0" style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 7, color: 'var(--primary-ink)', background: 'var(--primary-soft)' }}>
+                {t('studio.vmRangeDuration', { dur: fmtT(range.out - range.in) })}
+              </span>
+            )}
+          </>
+        )}
+        <button
+          onClick={onCapture}
+          disabled={(mode === 'clip' ? !range : dur <= 0) || capturing}
+          className="btn btn-primary btn-sm"
+        >
+          {capturing ? t('studio.vmCapturing') : mode === 'frames' ? t('studio.captureFrame') : t('studio.vmCaptureAsStep')}
         </button>
       </div>
 
@@ -198,11 +217,11 @@ export default function SourceCapturePanel({
       <div
         ref={stripRef}
         onPointerDown={onStripPointerDown}
-        title={t('studio.vmCaptureHelp')}
+        title={mode === 'frames' ? t('studio.sourceScrubHelp') : t('studio.vmCaptureHelp')}
         className="relative w-full mt-2"
-        style={{ height: 56, borderRadius: 10, background: 'var(--surface)', border: '1px solid var(--border)', cursor: dur > 0 ? 'pointer' : 'default', touchAction: 'none' }}
+        style={{ height: mode === 'frames' ? 40 : 56, borderRadius: 10, background: 'var(--surface)', border: '1px solid var(--border)', cursor: dur > 0 ? 'pointer' : 'default', touchAction: 'none' }}
       >
-        {stepBars.map(({ s, i }) => {
+        {mode === 'clip' && stepBars.map(({ s, i }) => {
           const sIn = s.clip?.in ?? 0
           const sOut = s.clip?.out ?? sIn
           return (
@@ -218,7 +237,7 @@ export default function SourceCapturePanel({
             />
           )
         })}
-        {range && (
+        {mode === 'clip' && range && (
           <>
             <div
               className="absolute pointer-events-none"
