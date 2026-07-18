@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { startPointerDrag } from '@/components/studio/editor/trackDrag'
 import type { User } from '@supabase/supabase-js'
 import { useTranslation } from 'react-i18next'
 import type { Demo, DemoListItem, IntroCard, ExitCard, ExitCardCta, PageLayout, LibraryAsset } from '@/lib/studio/types'
@@ -60,18 +61,61 @@ export function PagePreview({
     </span>
   )
 
+  const update = (patch: PagePatch) => (isIntro ? onUpdateIntro?.(patch) : onUpdateOutro?.(patch))
+  const wrapRef = useRef<HTMLDivElement>(null)
+
+  // Corner drag: resize the card (stored in px on the page so the player matches).
+  const startResize = (e: React.PointerEvent, cx: 1 | -1, cy: 1 | -1) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const hero = wrapRef.current?.querySelector('[data-page-hero]') as HTMLElement | null
+    if (!hero) return
+    const r = hero.getBoundingClientRect()
+    const startX = e.clientX
+    const startY = e.clientY
+    const clampN = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
+    startPointerDrag(e, {
+      onMove: (ev) => {
+        update({
+          cardW: Math.round(clampN(r.width + cx * (ev.clientX - startX) * 2, 420, 1400)),
+          cardH: Math.round(clampN(r.height + cy * (ev.clientY - startY) * 2, 300, 1000)),
+        })
+      },
+    })
+  }
+
+  const corners: Array<{ cx: 1 | -1; cy: 1 | -1; pos: React.CSSProperties; cursor: string }> = [
+    { cx: -1, cy: -1, pos: { top: -6, left: -6 }, cursor: 'nwse-resize' },
+    { cx: 1, cy: -1, pos: { top: -6, right: -6 }, cursor: 'nesw-resize' },
+    { cx: -1, cy: 1, pos: { bottom: -6, left: -6 }, cursor: 'nesw-resize' },
+    { cx: 1, cy: 1, pos: { bottom: -6, right: -6 }, cursor: 'nwse-resize' },
+  ]
+
   return (
-    <div className="flex items-center justify-center h-full w-full p-10" style={{ background: 'var(--bg)' }}>
-      <PageHero
-        page={page}
-        fallbackEyebrow={demo.title}
-        titlePlaceholder={isIntro ? t('studio.welcomeTitle') : t('studio.exitTitle')}
-        bodyPlaceholder={isIntro ? t('studio.welcomeBody') : t('studio.exitBody')}
-        editable={editable}
-        onTitleChange={(v) => (isIntro ? onUpdateIntro?.({ title: v }) : onUpdateOutro?.({ title: v }))}
-        onBodyChange={(v) => (isIntro ? onUpdateIntro?.({ body: v }) : onUpdateOutro?.({ body: v }))}
-        button={button}
-      />
+    <div className="flex items-center justify-center h-full w-full p-10 overflow-auto" style={{ background: 'var(--bg)' }}>
+      <div ref={wrapRef} className="relative m-auto">
+        <PageHero
+          page={page}
+          fallbackEyebrow={demo.title}
+          titlePlaceholder={isIntro ? t('studio.welcomeTitle') : t('studio.exitTitle')}
+          bodyPlaceholder={isIntro ? t('studio.welcomeBody') : t('studio.exitBody')}
+          editable={editable}
+          onTitleChange={(v) => (isIntro ? onUpdateIntro?.({ title: v }) : onUpdateOutro?.({ title: v }))}
+          onBodyChange={(v) => (isIntro ? onUpdateIntro?.({ body: v }) : onUpdateOutro?.({ body: v }))}
+          button={button}
+        />
+        {/* Corner resize handles (editor only) */}
+        {editable && corners.map((c, i) => (
+          <span
+            key={i}
+            data-resize-corner
+            onPointerDown={(e) => startResize(e, c.cx, c.cy)}
+            title={t('studio.pageResizeHint')}
+            className="absolute z-10 rounded-sm"
+            style={{ ...c.pos, width: 12, height: 12, background: '#fff', border: '2px solid var(--primary)', cursor: c.cursor, touchAction: 'none' }}
+          />
+        ))}
+      </div>
     </div>
   )
 }
@@ -141,6 +185,56 @@ export function PageSettings({
             })}
           </div>
         </Field>
+        <Field label={t('studio.pageAlign')}>
+          <div className="flex gap-1 p-1 rounded-md" style={{ background: 'var(--surface)' }}>
+            {(['left', 'center', 'right', 'justify'] as const).map((a) => {
+              const on = (page.align ?? (layout === 'centered' ? 'center' : 'left')) === a
+              const bars: Record<string, number[]> = { left: [100, 70, 85], center: [100, 70, 85], right: [100, 70, 85], justify: [100, 100, 100] }
+              const alignSelf = a === 'center' ? 'center' : a === 'right' ? 'flex-end' : 'flex-start'
+              return (
+                <button
+                  key={a}
+                  onClick={() => updatePage({ align: a })}
+                  aria-label={t(`studio.align_${a}`)}
+                  title={t(`studio.align_${a}`)}
+                  className="flex-1 py-1.5 rounded flex flex-col items-stretch gap-[3px] px-2"
+                  style={{ background: on ? 'var(--panel)' : 'transparent', boxShadow: on ? 'var(--sh-sm)' : 'none' }}
+                >
+                  {bars[a].map((w, i) => (
+                    <span key={i} style={{ height: 2, width: `${w}%`, alignSelf, borderRadius: 2, background: on ? 'var(--primary)' : 'var(--text-dim)' }} />
+                  ))}
+                </button>
+              )
+            })}
+          </div>
+        </Field>
+        {layout !== 'centered' && (
+          <Field label={t('studio.pageTextShare')}>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min={30}
+                max={70}
+                value={Math.round((page.textShare ?? (layout === 'stacked' ? 0.58 : 0.48)) * 100)}
+                onChange={(e) => updatePage({ textShare: Number(e.target.value) / 100 })}
+                className="flex-1"
+                style={{ accentColor: 'var(--primary)' }}
+              />
+              <span className="text-[12px] font-semibold w-10 text-right" style={{ color: 'var(--text-muted)' }}>
+                {Math.round((page.textShare ?? (layout === 'stacked' ? 0.58 : 0.48)) * 100)}%
+              </span>
+            </div>
+          </Field>
+        )}
+        {(page.cardW != null || page.cardH != null) && (
+          <button
+            onClick={() => updatePage({ cardW: undefined, cardH: undefined })}
+            className="self-start text-[12px] font-semibold"
+            style={{ color: 'var(--primary-ink)' }}
+          >
+            {t('studio.pageResetSize')}
+          </button>
+        )}
         <Field label={t('studio.pageBackground')}>
           <div className="flex gap-2">
             {PAGE_BACKGROUNDS.map((c) => {

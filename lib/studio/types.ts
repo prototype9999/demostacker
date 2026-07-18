@@ -138,6 +138,13 @@ export interface IntroCard {
   logoUrl?: string
   /** Uploaded hero image shown in the visual panel. */
   imageUrl?: string
+  /** Text alignment for the text panel. Defaults to left (center layout: center). */
+  align?: 'left' | 'center' | 'right' | 'justify'
+  /** Card size in px, set by dragging the corners in the editor (default 760×auto). */
+  cardW?: number
+  cardH?: number
+  /** Text panel share for split/stacked layouts (0.3–0.7). */
+  textShare?: number
   /** Label for the primary "start" button; falls back to the localized default. */
   buttonLabel?: string
 }
@@ -161,6 +168,13 @@ export interface ExitCard {
   background?: string
   logoUrl?: string
   imageUrl?: string
+  /** Text alignment for the text panel. Defaults to left (center layout: center). */
+  align?: 'left' | 'center' | 'right' | 'justify'
+  /** Card size in px, set by dragging the corners in the editor (default 760×auto). */
+  cardW?: number
+  cardH?: number
+  /** Text panel share for split/stacked layouts (0.3–0.7). */
+  textShare?: number
 }
 
 /** Per-demo guided-tour setting (surfaces sections as navigable chapters). */
