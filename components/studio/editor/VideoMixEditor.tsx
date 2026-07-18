@@ -46,6 +46,7 @@ import InsertStepZone from '@/components/studio/editor/InsertStepZone'
 import PageCard from '@/components/studio/editor/PageCard'
 import SectionHeaderRow from '@/components/studio/editor/SectionHeaderRow'
 import { RailStepControls } from '@/components/studio/editor/RailCtrlBtn'
+import StepAutoplayDialog, { applyAutoplayPatch, autoplaySummary, type StepAutoplayPatch } from '@/components/studio/editor/StepAutoplayDialog'
 import ViewportZoomControl, { useViewportZoom } from '@/components/studio/editor/ViewportZoomControl'
 import LibrarySourcePicker from '@/components/studio/editor/LibrarySourcePicker'
 import SourceCapturePanel from '@/components/studio/editor/SourceCapturePanel'
@@ -99,6 +100,8 @@ export default function VideoMixEditor() {
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null)
   // Top-bar gear dialog + sharing modal ("saved" = a dirty doc was saved on open).
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // Per-step autoplay dialog (opened from a step card's "⋯" menu).
+  const [autoplayIdx, setAutoplayIdx] = useState<number | null>(null)
   const [shareOpen, setShareOpen] = useState<{ savedNote: boolean } | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -189,16 +192,24 @@ export default function VideoMixEditor() {
     return Number.isFinite(stepVideoDur) && stepVideoDur > 0 ? stepVideoDur : null
   }, [activeStep?.clip?.src, assets, stepVideoDur])
 
-  // End-of-step continuation: advance to the next step and keep playing, but
-  // only while the demo's autoplay option is on (mirrors the published player).
+  // End-of-step continuation: advance to the next step and keep playing. Gated
+  // on the finishing step's autoplay override, falling back to the demo-level
+  // option (mirrors the published player).
   const continueToNextStep = useCallback(() => {
-    if (!(demo?.autoplay ?? true)) return
+    if (!(steps[activeIndex]?.clip?.autoplay ?? demo?.autoplay ?? true)) return
     if (activeIndex >= steps.length - 1) return
     continuePlaybackRef.current = true
     setActiveIndex(activeIndex + 1)
     setCanvasView('step')
     setSelectedElementId(null)
-  }, [demo?.autoplay, activeIndex, steps.length])
+  }, [demo?.autoplay, activeIndex, steps])
+
+  // Pending post-roll continuation (a clip's custom delay after its end).
+  const postRollRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const clearPostRoll = useCallback(() => {
+    if (postRollRef.current) { clearTimeout(postRollRef.current); postRollRef.current = null }
+  }, [])
+  useEffect(() => () => clearPostRoll(), [clearPostRoll])
 
   // Reset/sync the <video> when the active clip step changes.
   useEffect(() => {
@@ -206,6 +217,7 @@ export default function VideoMixEditor() {
     setCurrent(0)
     setSelectedSegmentId(null)
     activeSegIdRef.current = null
+    clearPostRoll()
     const cont = continuePlaybackRef.current
     continuePlaybackRef.current = false
     const v = videoRef.current
@@ -281,9 +293,20 @@ export default function VideoMixEditor() {
       v.pause()
       setPlaying(false)
       setCurrent(clipLen(activeStep))
-      if (wasPlaying) continueToNextStep()
+      if (wasPlaying) {
+        // Custom delay = post-roll pause after the clip's end, then continue.
+        const post = (activeStep.clip?.hold ?? 0) * 1000
+        if (post > 0) {
+          clearPostRoll()
+          postRollRef.current = setTimeout(() => { postRollRef.current = null; continueToNextStep() }, post)
+        } else {
+          continueToNextStep()
+        }
+      }
       return
     }
+    // Playhead back inside the clip (seek/replay) cancels a pending post-roll.
+    if (postRollRef.current) clearPostRoll()
     const seg = segs.find((s) => t >= s.start - 1e-6 && t < s.end) ?? null
     if (!seg) {
       const next = segs.find((s) => t < s.start)
@@ -295,7 +318,7 @@ export default function VideoMixEditor() {
       v.playbackRate = segmentSpeed(activeStep, seg)
     }
     setCurrent(sourceToPlayed(activeStep, t))
-  }, [activeStep, continueToNextStep])
+  }, [activeStep, continueToNextStep, clearPostRoll])
 
   const seekToFraction = useCallback((frac: number) => {
     const v = videoRef.current
@@ -663,7 +686,7 @@ export default function VideoMixEditor() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Delete' && e.key !== 'Backspace') return
-      if (preview || pageMode || settingsOpen || shareOpen || libraryOpen) return
+      if (preview || pageMode || settingsOpen || shareOpen || libraryOpen || autoplayIdx != null) return
       const el = e.target as HTMLElement | null
       const tag = el?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return
@@ -677,7 +700,7 @@ export default function VideoMixEditor() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [preview, pageMode, settingsOpen, shareOpen, libraryOpen, isClip, activeStep, activeIndex, selectedElementId, deleteSelectedEl, deleteStep])
+  }, [preview, pageMode, settingsOpen, shareOpen, libraryOpen, autoplayIdx, isClip, activeStep, activeIndex, selectedElementId, deleteSelectedEl, deleteStep])
 
   // Drag-reorder. The dragged step adopts the drop target's section before the
   // reflow — without that, cross-section drops would snap straight back.
@@ -724,6 +747,12 @@ export default function VideoMixEditor() {
     if (newActive >= 0) setActiveIndex(newActive)
     setDirty(true)
   }, [demo, steps, activeIndex])
+
+  // Per-step autoplay override from the "⋯" menu dialog (one undo entry).
+  const applyStepAutoplay = useCallback((index: number, patch: StepAutoplayPatch, applyAll: boolean) => {
+    setSteps((prev) => prev.map((s, i) => (applyAll || i === index ? applyAutoplayPatch(s, patch) : s)))
+    setDirty(true)
+  }, [])
 
   // Reassign a step to a section from the card's dropdown (same as the Standard
   // editor), then reflow so array order matches grouping.
@@ -1122,9 +1151,8 @@ export default function VideoMixEditor() {
                         className="group/step relative shrink-0 text-left rounded-xl overflow-hidden cursor-pointer"
                         style={{ background: 'var(--panel)', border: `1.5px solid ${isDropTarget ? 'var(--primary)' : sel ? 'var(--primary)' : 'var(--border)'}`, boxShadow: sel ? 'var(--sh-md)' : 'var(--sh-sm)', opacity: dragIndex === i ? 0.4 : 1 }}
                       >
-                        {/* Time / Still badge yields to the hover controls that share its corner. */}
                         <span
-                          className="absolute z-10 flex items-center gap-1 font-mono transition-opacity group-hover/step:opacity-0"
+                          className="absolute z-10 flex items-center gap-1 font-mono"
                           style={{ top: 7, right: 7, fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 6, color: still ? 'var(--text)' : '#fff', background: still ? 'var(--panel)' : 'rgba(20,33,61,0.82)', border: still ? '1px solid var(--border)' : 'none' }}
                         >
                           {still ? t('studio.vmStill') : fmt(wallLen(s))}
@@ -1146,6 +1174,8 @@ export default function VideoMixEditor() {
                             sectionId={s.section_id}
                             onAssign={(sid) => assignStep(i, sid)}
                             onDuplicate={() => duplicateStep(i)}
+                            onAutoplay={() => setAutoplayIdx(i)}
+                            autoplaySub={autoplaySummary(s, t)}
                             onDelete={() => deleteStep(i)}
                           />
                         </div>
@@ -1508,6 +1538,14 @@ export default function VideoMixEditor() {
       )}
 
       <DemoSettingsDialog demo={demo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onPatchMeta={patchMeta} onApplyStyleToAll={applyStyleToAllElements} />
+
+      {autoplayIdx != null && steps[autoplayIdx] && (
+        <StepAutoplayDialog
+          step={steps[autoplayIdx]}
+          onClose={() => setAutoplayIdx(null)}
+          onSave={(patch, applyAll) => applyStepAutoplay(autoplayIdx, patch, applyAll)}
+        />
+      )}
 
       {shareOpen && user && (
         <ShareDialog

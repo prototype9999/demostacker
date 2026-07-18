@@ -245,8 +245,13 @@ export interface ClipMeta {
    *  Per-segment `speed` overrides this within a segment's window. */
   speed?: number
   muted?: boolean
-  /** For `still` steps: how long the frozen frame is held, in seconds. */
+  /** For `still` steps: how long the frozen frame is held, in seconds.
+   *  For `clip` steps: post-roll — how long to wait after the clip's end
+   *  before auto-advancing (unset ⇒ advance immediately). */
   hold?: number
+  /** Per-step autoplay override; `undefined` inherits the demo-level setting.
+   *  Also used by Standard image steps (they hold a src-less ClipMeta). */
+  autoplay?: boolean
   /** Sub-clip parts with per-part speed/zoom. Absent/empty ⇒ the clip is one
    *  implicit segment `[in, out]` (legacy shape; edits that reduce to it write
    *  the clip WITHOUT this key so old demos never change shape incidentally). */

@@ -23,6 +23,7 @@ import EditorToolbar, { type EditorTool } from '@/components/studio/editor/Edito
 import EditorTopBar, { type AddElementKind } from '@/components/studio/editor/EditorTopBar'
 import PropertiesPanel from '@/components/studio/editor/PropertiesPanel'
 import DemoSettingsDialog from '@/components/studio/editor/DemoSettingsDialog'
+import StepAutoplayDialog, { applyAutoplayPatch, type StepAutoplayPatch } from '@/components/studio/editor/StepAutoplayDialog'
 import ShareDialog from '@/components/share/ShareDialog'
 import { PagePreview, PageSettings } from '@/components/studio/editor/PageEditor'
 import LibraryImagePicker from '@/components/studio/editor/LibraryImagePicker'
@@ -63,6 +64,8 @@ function StandardEditor() {
   const [captureOpen, setCaptureOpen] = useState(() => params.get('capture') === '1')
   // Top-bar gear dialog + sharing modal ("saved" = a dirty doc was saved on open).
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // Per-step autoplay dialog (opened from a step card's "⋯" menu).
+  const [autoplayIdx, setAutoplayIdx] = useState<number | null>(null)
   const [shareOpen, setShareOpen] = useState<{ savedNote: boolean } | null>(null)
   // Editor-only canvas zoom (Fit / percent, pinch via wheelRef on the canvas host).
   const { zoom, setZoom, zoomIn, zoomOut, scale, wheelRef } = useViewportZoom()
@@ -150,6 +153,12 @@ function StandardEditor() {
     setActiveIndex(index + 1)
     setSelectedElementId(null)
     setPageMode(null)
+    setDirty(true)
+  }, [])
+
+  // Per-step autoplay override from the "⋯" menu dialog (one undo entry).
+  const applyStepAutoplay = useCallback((index: number, patch: StepAutoplayPatch, applyAll: boolean) => {
+    setSteps((prev) => prev.map((s, i) => (applyAll || i === index ? applyAutoplayPatch(s, patch) : s)))
     setDirty(true)
   }, [])
 
@@ -245,7 +254,7 @@ function StandardEditor() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Delete' && e.key !== 'Backspace') return
-      if (preview || pageMode || settingsOpen || shareOpen || libraryOpen || captureOpen) return
+      if (preview || pageMode || settingsOpen || shareOpen || libraryOpen || captureOpen || autoplayIdx != null) return
       const el = e.target as HTMLElement | null
       const tag = el?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return
@@ -259,7 +268,7 @@ function StandardEditor() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [preview, pageMode, settingsOpen, shareOpen, libraryOpen, captureOpen, selectedElementId, activeStep, activeIndex, deleteSelected, deleteStep])
+  }, [preview, pageMode, settingsOpen, shareOpen, libraryOpen, captureOpen, autoplayIdx, selectedElementId, activeStep, activeIndex, deleteSelected, deleteStep])
 
   // Clone Mode: OCR the screenshot and pre-place hotspots over detected text
   // (likely buttons/links) so the author wires navigation instead of drawing
@@ -546,6 +555,7 @@ function StandardEditor() {
             onToggleOutro={() => updateOutro({ enabled: !demo.outro?.enabled })}
             onReorder={reorder}
             onDuplicate={duplicateStep}
+            onAutoplay={setAutoplayIdx}
             onDelete={deleteStep}
             onAddSection={addSection}
             onRenameSection={renameSection}
@@ -682,6 +692,14 @@ function StandardEditor() {
       )}
 
       <DemoSettingsDialog demo={demo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onPatchMeta={patchMeta} onApplyStyleToAll={applyStyleToAllElements} />
+
+      {autoplayIdx != null && steps[autoplayIdx] && (
+        <StepAutoplayDialog
+          step={steps[autoplayIdx]}
+          onClose={() => setAutoplayIdx(null)}
+          onSave={(patch, applyAll) => applyStepAutoplay(autoplayIdx, patch, applyAll)}
+        />
+      )}
 
       {shareOpen && user && (
         <ShareDialog

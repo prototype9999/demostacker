@@ -185,6 +185,8 @@ export default function DemoPlayer({
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [clipT, setClipT] = useState(0)
   const advanced = useRef(false)
+  // Pending post-roll advance (a clip's custom delay after its end).
+  const postRoll = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Seek a clip step to its first segment and auto-play it (when not gated by
   // the intro). A fallback timer guarantees auto-advance even if the browser
@@ -195,6 +197,7 @@ export default function DemoPlayer({
     setClipT(0)
     activeSegRef.current = null
     setActiveSegId(null)
+    if (postRoll.current) { clearTimeout(postRoll.current); postRoll.current = null }
     const v = videoRef.current
     if (!v || !isClip || !step?.clip) return
     if (introVisible || ended) {
@@ -216,11 +219,16 @@ export default function DemoPlayer({
     }
     if (v.readyState >= 1) start()
     else v.addEventListener('loadedmetadata', start, { once: true })
-    // Autoplay off → no fallback auto-advance; the viewer moves on manually.
-    // Wall-clock length is speed- and gap-aware, so per-segment speeds hold up.
-    const fallbackMs = autoplay && step.clip.out != null ? wallLen(step) * 1000 + 500 : null
+    // Effective autoplay = per-step override, else the demo-level setting.
+    // Off → no fallback auto-advance; the viewer moves on manually. Wall-clock
+    // length is speed- and gap-aware; a clip's `hold` adds a post-roll pause.
+    const stepAuto = step.clip.autoplay ?? autoplay
+    const fallbackMs = stepAuto && step.clip.out != null ? (wallLen(step) + (step.clip.hold ?? 0)) * 1000 + 500 : null
     const fb = fallbackMs != null ? setTimeout(() => { if (!advanced.current) { advanced.current = true; advance() } }, fallbackMs) : null
-    return () => { if (fb) clearTimeout(fb) }
+    return () => {
+      if (fb) clearTimeout(fb)
+      if (postRoll.current) { clearTimeout(postRoll.current); postRoll.current = null }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, replayNonce, isClip, introVisible, ended, autoplay])
 
@@ -236,7 +244,12 @@ export default function DemoPlayer({
       if (!advanced.current) {
         advanced.current = true
         v.pause()
-        if (autoplay) advance()
+        if (step.clip.autoplay ?? autoplay) {
+          // Custom delay = post-roll pause after the clip's end.
+          const post = (step.clip.hold ?? 0) * 1000
+          if (post > 0) postRoll.current = setTimeout(() => { postRoll.current = null; advance() }, post)
+          else advance()
+        }
       }
       return
     }
@@ -254,9 +267,10 @@ export default function DemoPlayer({
     }
   }, [step, advance, autoplay])
 
-  // Still steps hold for clip.hold seconds, then auto-advance (continuous playback).
+  // Still steps hold for clip.hold seconds, then auto-advance (continuous
+  // playback). Per-step override wins over the demo-level autoplay setting.
   useEffect(() => {
-    if (!autoplay || isClip || introVisible || ended || blocking) return
+    if (!(step?.clip?.autoplay ?? autoplay) || isClip || introVisible || ended || blocking) return
     const holdMs = Math.max(0.5, step?.clip?.hold ?? 3) * 1000
     const id = setTimeout(() => advance(), holdMs)
     return () => clearTimeout(id)

@@ -18,7 +18,10 @@ A **Standard** demo is a step-by-step walkthrough built from screenshots or fram
 In **Studio**, choose **New Demo → Standard**. You can record your screen with the built-in recorder (a 3-2-1 countdown and a live preview show exactly what is captured, with 16:9 guidance), upload images, or pull stills from your [Library](/help/?article=library-shared-assets).
 
 ### Add and arrange steps
-Each capture becomes a step in the left rail. Hover a step card for its controls: move it up or down, assign it to a section, and **duplicate** or **delete** it from the buttons in the corner of the thumbnail. Insert a step between two existing ones, or add steps later **From library**. The title at the top is edited inline.
+Each capture becomes a step in the left rail. Hover a step card and open its **step menu** (the "…" button next to the number badge) for every step action — move it earlier or later, move it to a section, duplicate, per-step autoplay and delete; duplicate and delete also stay as quick buttons in the corner of the thumbnail. Insert a step between two existing ones, or add steps later **From library**. The title at the top is edited inline.
+
+### Control autoplay per step
+**Autoplay** in the step menu overrides the demo-level Autoplay setting for that step: set it On with an Auto or Custom delay (how long the step stays on screen), or Off so viewers must click to continue — useful when most steps should flow automatically but a few need the viewer to act. **Apply to all steps in this demo** stamps the same setting everywhere.
 
 ### Enrich steps with elements
 Select a step and add elements from the toolbar. Four element modes are available: **hotspot** (click target that advances the flow), **tooltip** (anchored explanation), **media** (image or clip on top of the screen) and **text**. Pulsing **beacons** draw the eye, call-out cards carry longer copy, and **zoom areas** magnify a region with an adjustable magnification slider.

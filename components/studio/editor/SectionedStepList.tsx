@@ -9,6 +9,7 @@ import InsertStepZone from './InsertStepZone'
 import PageCard from './PageCard'
 import SectionHeaderRow from './SectionHeaderRow'
 import { RailStepControls } from './RailCtrlBtn'
+import { autoplaySummary } from './StepAutoplayDialog'
 
 export type PageMode = 'intro' | 'outro' | null
 export type AddStepKind = 'page' | 'library' | 'upload' | 'import'
@@ -33,6 +34,7 @@ export default function SectionedStepList({
   onToggleOutro,
   onReorder,
   onDuplicate,
+  onAutoplay,
   onDelete,
   onAddSection,
   onRenameSection,
@@ -52,6 +54,7 @@ export default function SectionedStepList({
   onToggleOutro: () => void
   onReorder: (index: number, delta: number) => void
   onDuplicate: (index: number) => void
+  onAutoplay: (index: number) => void
   onDelete: (index: number) => void
   onAddSection: () => void
   onRenameSection: (id: string, name: string) => void
@@ -160,6 +163,7 @@ export default function SectionedStepList({
                         onSelect={() => onSelect(index)}
                         onReorder={onReorder}
                         onDuplicate={() => onDuplicate(index)}
+                        onAutoplay={() => onAutoplay(index)}
                         onDelete={() => onDelete(index)}
                         onAssign={(sid) => onAssignStep(index, sid)}
                       />
@@ -209,7 +213,7 @@ export default function SectionedStepList({
 }
 
 function StepThumb({
-  step, index, active, sections, sectionId, canUp, canDown, onSelect, onReorder, onDuplicate, onDelete, onAssign,
+  step, index, active, sections, sectionId, canUp, canDown, onSelect, onReorder, onDuplicate, onAutoplay, onDelete, onAssign,
 }: {
   step: DemoStep
   index: number
@@ -221,6 +225,7 @@ function StepThumb({
   onSelect: () => void
   onReorder: (index: number, delta: number) => void
   onDuplicate: () => void
+  onAutoplay: () => void
   onDelete: () => void
   onAssign: (sectionId: string | undefined) => void
 }) {
@@ -256,6 +261,8 @@ function StepThumb({
           sectionId={sectionId}
           onAssign={onAssign}
           onDuplicate={onDuplicate}
+          onAutoplay={onAutoplay}
+          autoplaySub={autoplaySummary(step, t)}
           onDelete={onDelete}
         />
       </div>
