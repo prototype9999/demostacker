@@ -456,7 +456,7 @@
     "vmPause": "Pausar",
     "vmFit": "Ajustar",
     "vmTimeOnClip": "Sincronizar con el clip",
-    "vmTimingDragHint": "Arrastra para mover · arrastra el borde derecho para cambiar la duración",
+    "vmTimingDragHint": "Clic para ir a su momento · arrastra para mover · arrastra el borde derecho para cambiar la duración",
     "vmNoTimedElements": "Añade un elemento a un clip para temporizarlo aquí",
     "vmSwitchToVideo": "Cambiar a videoclip",
     "vmSwitchToStill": "Cambiar a imagen fija",

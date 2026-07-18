@@ -456,7 +456,7 @@
     "vmPause": "Pausa",
     "vmFit": "Adatta",
     "vmTimeOnClip": "Temporizza sul clip",
-    "vmTimingDragHint": "Trascina per spostare · trascina il bordo destro per ridimensionare",
+    "vmTimingDragHint": "Clic per andare al suo momento · trascina per spostare · trascina il bordo destro per ridimensionare",
     "vmNoTimedElements": "Aggiungi un elemento a una clip per programmarlo qui",
     "vmSwitchToVideo": "Passa a videoclip",
     "vmSwitchToStill": "Passa a fotogramma fisso",

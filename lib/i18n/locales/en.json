@@ -456,7 +456,7 @@
     "vmPause": "Pause",
     "vmFit": "Fit",
     "vmTimeOnClip": "Time on clip",
-    "vmTimingDragHint": "Drag to move · drag the right edge to resize",
+    "vmTimingDragHint": "Click to jump to its moment · drag to move · drag the right edge to resize",
     "vmNoTimedElements": "Add an element to a clip to time it here",
     "vmSwitchToVideo": "Switch to video clip",
     "vmSwitchToStill": "Switch to still frame",

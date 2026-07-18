@@ -456,7 +456,7 @@
     "vmPause": "일시정지",
     "vmFit": "맞춤",
     "vmTimeOnClip": "클립에 시간 지정",
-    "vmTimingDragHint": "드래그하여 이동 · 오른쪽 가장자리를 드래그하여 길이 조절",
+    "vmTimingDragHint": "클릭하면 해당 시점으로 이동 · 드래그하여 이동 · 오른쪽 가장자리를 드래그하여 길이 조절",
     "vmNoTimedElements": "클립에 요소를 추가하면 여기에서 타이밍을 설정할 수 있습니다",
     "vmSwitchToVideo": "동영상 클립으로 전환",
     "vmSwitchToStill": "정지 프레임으로 전환",

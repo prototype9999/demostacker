@@ -456,7 +456,7 @@
     "vmPause": "Pause",
     "vmFit": "Ajuster",
     "vmTimeOnClip": "Caler sur le clip",
-    "vmTimingDragHint": "Glisser pour déplacer · glisser le bord droit pour redimensionner",
+    "vmTimingDragHint": "Cliquer pour aller à son moment · glisser pour déplacer · glisser le bord droit pour redimensionner",
     "vmNoTimedElements": "Ajoutez un élément à un clip pour le minuter ici",
     "vmSwitchToVideo": "Passer en clip vidéo",
     "vmSwitchToStill": "Passer en image fixe",

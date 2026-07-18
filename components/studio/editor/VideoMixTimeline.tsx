@@ -266,7 +266,9 @@ export default function VideoMixTimeline({
     })
   }
 
-  // Drag the timing pill: body → move (`at`), right edge → resize (`duration`).
+  // Timing pill: click → select + jump the playhead to the element's moment
+  // (the canvas only shows elements under the playhead); drag the body → move
+  // (`at`), drag the right edge → resize (`duration`).
   const startPillDrag = (e: React.PointerEvent, el: StepElement, mode: 'move' | 'resize') => {
     e.preventDefault()
     e.stopPropagation()
@@ -275,6 +277,7 @@ export default function VideoMixTimeline({
     const startDur = el.duration ?? Math.max(0.5, len - startAt)
     const grabOffset = sourceToPlayed(step, toSec(e.clientX)) - startAt
     startPointerDrag(e, {
+      threshold: 3,
       onMove: (ev) => {
         const p = sourceToPlayed(step, toSec(ev.clientX))
         if (mode === 'move') {
@@ -282,6 +285,9 @@ export default function VideoMixTimeline({
         } else {
           onPatchElement(el.id, { at: r1(startAt), duration: r1(clamp(p - startAt, MIN_EL_DUR, len - startAt)) })
         }
+      },
+      onEnd: (_ev, moved) => {
+        if (!moved) onSeek(clamp(startAt, 0, len))
       },
     })
   }

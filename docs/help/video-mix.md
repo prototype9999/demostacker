@@ -4,7 +4,7 @@ title: Create a Video Mix demo
 section: build-content
 order: 2
 summary: Combine recorded clips and still frames on a timeline with timed callouts.
-updated: 2026-07-17
+updated: 2026-07-18
 roles: creator
 ---
 A **Video Mix** demo blends real screen-recording clips with still frames on a single timeline. It plays like a produced video, but every moment can carry timed callouts — and you can re-cut it at any time without re-recording.
@@ -31,7 +31,7 @@ Select a part — or just drag a range — and pick a **playback speed**: a drag
 With a part selected (or a range dragged), press the timeline's **magnifier** button: the part gets its own zoom region, shown as the blue box on the canvas — drag and resize it there. The published player glides into the region while that part plays and back out after. Parts with zoom show a magnifier badge on their block.
 
 ### Add timed callouts
-Callouts and other elements can be pinned to a moment in a clip — they appear and disappear in sync with playback, staying glued to their source moment even after you trim or split.
+Callouts and other elements can be pinned to a moment in a clip — they appear and disappear in sync with playback, staying glued to their source moment even after you trim or split. The canvas shows only the elements whose window contains the playhead, so elements placed at similar spots for different moments never pile up; click an element's pill on the timing track to jump straight to its moment (the selected element stays visible wherever the playhead is).
 
 ### Frame it with Intro and Outro
 Video Mix demos get the same editable Intro/Outro pages as Standard demos; the steps rail shows them as distinct cards around your clip sections.

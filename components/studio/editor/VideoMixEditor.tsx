@@ -401,11 +401,14 @@ export default function VideoMixEditor() {
     [isClip, activeStep, defaultTiming, replaceActiveStep],
   )
 
-  // While a clip plays, hide elements outside their timing window on the canvas
-  // (the selected element stays visible via StepCanvas so it's still editable).
+  // Timed elements show only while the playhead is inside their window —
+  // paused, scrubbing or playing — so elements stacked at similar canvas spots
+  // for different moments don't fight for selection. Untimed elements are
+  // always on, and the selected element stays visible via StepCanvas so it's
+  // still editable from anywhere on the timeline.
   const hideElement = useCallback(
-    (el: StepElement) => isClip && playing && !elementVisibleAt(el, current, true),
-    [isClip, playing, current],
+    (el: StepElement) => isClip && !elementVisibleAt(el, current, true),
+    [isClip, current],
   )
 
   const pickTool = useCallback(

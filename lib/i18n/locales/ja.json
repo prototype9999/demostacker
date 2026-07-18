@@ -456,7 +456,7 @@
     "vmPause": "一時停止",
     "vmFit": "フィット",
     "vmTimeOnClip": "クリップに時間指定",
-    "vmTimingDragHint": "ドラッグで移動・右端をドラッグで長さ変更",
+    "vmTimingDragHint": "クリックでその時点へ移動・ドラッグで移動・右端をドラッグで長さ変更",
     "vmNoTimedElements": "クリップに要素を追加すると、ここでタイミングを設定できます",
     "vmSwitchToVideo": "動画クリップに切り替え",
     "vmSwitchToStill": "静止フレームに切り替え",
