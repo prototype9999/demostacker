@@ -368,6 +368,7 @@
     "behaviour": "Comportamento",
     "autoplay": "Riproduzione automatica",
     "autoplaySub": "Avanza automaticamente al termine di clip e fermi immagine",
+    "sourceScrubHelp": "Scorri fino al momento desiderato e cattura quel fotogramma come passaggio.",
     "stepMenuTitle": "Opzioni del passaggio",
     "stepAutoplay": "Riproduzione automatica",
     "stepAutoplayTitle": "Riproduzione automatica del passaggio",

@@ -47,6 +47,7 @@ import PageCard from '@/components/studio/editor/PageCard'
 import SectionHeaderRow from '@/components/studio/editor/SectionHeaderRow'
 import { RailStepControls } from '@/components/studio/editor/RailCtrlBtn'
 import StepAutoplayDialog, { applyAutoplayPatch, autoplaySummary, type StepAutoplayPatch } from '@/components/studio/editor/StepAutoplayDialog'
+import SourcesList from '@/components/studio/editor/SourcesList'
 import ViewportZoomControl, { useViewportZoom } from '@/components/studio/editor/ViewportZoomControl'
 import LibrarySourcePicker from '@/components/studio/editor/LibrarySourcePicker'
 import SourceCapturePanel from '@/components/studio/editor/SourceCapturePanel'
@@ -1041,41 +1042,14 @@ export default function VideoMixEditor() {
       <div className="flex flex-1 min-h-0">
         {/* Sources + Steps rail */}
         <aside className="shrink-0 flex flex-col" style={{ width: 274, background: 'var(--panel)', borderRight: '1px solid var(--border)' }}>
-          {/* Sources section */}
-          <div style={{ borderBottom: '1px solid var(--border)' }}>
-            <div className="flex items-center px-4 pt-4 pb-3">
-              <SecLabel>{t('studio.vmSources')}</SecLabel>
-              <div className="flex-1" />
-              <button onClick={() => setCaptureOpen(true)} className="text-xs font-bold" style={{ color: 'var(--primary)' }}>
-                + {t('studio.vmAddSource')}
-              </button>
-            </div>
-            <div className="px-3.5 pb-3.5 flex flex-col gap-2" style={{ maxHeight: 188, overflowY: 'auto' }}>
-              {assets.length === 0 ? (
-                <p className="text-xs px-1" style={{ color: 'var(--text-muted)' }}>{t('studio.vmNoSources')}</p>
-              ) : (
-                assets.map((a) => {
-                  const sel = showSource && a.id === activeAsset?.id
-                  return (
-                    <button
-                      key={a.id}
-                      onClick={() => selectAsset(a.id)}
-                      className="shrink-0 flex items-center gap-2.5 text-left rounded-xl px-2.5 py-2"
-                      style={{ background: 'var(--panel)', border: `1.5px solid ${sel ? 'var(--primary)' : 'var(--border)'}`, boxShadow: sel ? 'var(--sh-sm)' : 'none' }}
-                    >
-                      <span className="grid place-items-center shrink-0" style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--primary-soft)', color: 'var(--primary-ink)' }}>
-                        <FilmIcon />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-bold">{a.name || t('studio.vmSourceN', { n: 1 })}</span>
-                        <span className="block font-mono" style={{ fontSize: 10.5, color: 'var(--text-dim)' }}>{fmt(a.duration ?? 0)}</span>
-                      </span>
-                    </button>
-                  )
-                })
-              )}
-            </div>
-          </div>
+          {/* Sources section — shared with the Standard editor */}
+          <SourcesList
+            assets={assets}
+            activeAssetId={activeAsset?.id ?? null}
+            active={showSource}
+            onSelect={selectAsset}
+            onAdd={() => setCaptureOpen(true)}
+          />
 
           {/* Steps section */}
           <div className="flex items-center px-4 pt-4 pb-3">

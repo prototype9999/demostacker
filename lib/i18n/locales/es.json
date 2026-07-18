@@ -368,6 +368,7 @@
     "behaviour": "Comportamiento",
     "autoplay": "Reproducción automática",
     "autoplaySub": "Avanza automáticamente al terminar los clips y las imágenes fijas",
+    "sourceScrubHelp": "Desplázate hasta el momento que quieras y captura ese fotograma como un paso.",
     "stepMenuTitle": "Opciones del paso",
     "stepAutoplay": "Reproducción automática",
     "stepAutoplayTitle": "Reproducción automática del paso",

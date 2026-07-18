@@ -10,7 +10,6 @@ import { errorMessage } from '@/lib/studio/demo-service'
 import { Icons } from '@/components/studio/content/icons'
 import ScreenRecorder from './ScreenRecorder'
 import MediaUploader from './MediaUploader'
-import FrameExtractor from './FrameExtractor'
 import type { Demo, DemoStep, DemoAsset, DraftFrame } from '@/lib/studio/types'
 
 // Chrome Web Store listing for the DemoStacker capture extension.
@@ -23,7 +22,9 @@ const EXTENSION_STORE_URL =
  * page only picks a style and creates the demo), so this overlay sits on top of
  * the real, empty editor — its toolbar shows through behind the scrim — and hosts
  * the record / upload step per mode:
- *   - standard → screen-record or upload, extract frames, append as steps
+ *   - standard → upload screenshots as steps, or record/upload a video that
+ *                becomes a demo SOURCE — frame capture + auto-detect happen in
+ *                the editor's source panel (same model as Video Mix)
  *   - video    → record/upload a source recording; it becomes a demo asset and the
  *                editor cuts steps from it (detection lives in the editor now)
  *   - sandbox  → extension-only (the browser extension serialises pages)
@@ -224,15 +225,24 @@ export default function EditorCaptureOverlay({
                 </div>
               )}
 
+              {/* A video becomes a persistent SOURCE (same flow as Video Mix);
+                  frame capture + auto-detect live in the editor's source panel. */}
               {videoBlob && (
                 <div className="rounded-xl p-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold">{t('studio.extractStep')}</h3>
-                    <button onClick={() => setVideoBlob(null)} style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Icons.film size={16} />
+                    <span className="font-semibold" style={{ fontSize: 13.5 }}>{t('studio.vmSourceReady')}</span>
+                    <button onClick={() => setVideoBlob(null)} className="ml-auto" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                       {t('studio.useDifferentSource')}
                     </button>
                   </div>
-                  <FrameExtractor videoBlob={videoBlob} onFrames={addFrames} />
+                  <p style={{ margin: '0 0 14px', fontSize: 12.5, lineHeight: 1.5, color: 'var(--text-muted)' }}>{t('studio.vmSourceReadyHint')}</p>
+                  <div className="flex items-center gap-3">
+                    <button onClick={finishAsset} disabled={creating} className="btn btn-primary">
+                      {creating ? progress || t('common.loading') : t('studio.vmAddSourceCta')}
+                    </button>
+                    {error && <span style={{ fontSize: 12, color: 'var(--rose)' }}>{error}</span>}
+                  </div>
                 </div>
               )}
 

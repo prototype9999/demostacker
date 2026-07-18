@@ -15,7 +15,10 @@ A **Standard** demo is a step-by-step walkthrough built from screenshots or fram
 
 :::steps
 ### Pick Standard on the New Demo screen {role=creator}
-In **Studio**, choose **New Demo → Standard**. You can record your screen with the built-in recorder (a 3-2-1 countdown and a live preview show exactly what is captured, with 16:9 guidance), upload images, or pull stills from your [Library](/help/?article=library-shared-assets).
+In **Studio**, choose **New Demo → Standard**. Record your screen with the built-in recorder (a 3-2-1 countdown and a live preview show exactly what is captured, with 16:9 guidance) or upload a video — it becomes a **source** that stays with the demo in the **Sources** rail, just like a Video Mix demo, so you can come back for more frames any time. You can also upload plain images or pull stills from your [Library](/help/?article=library-shared-assets); each image becomes a step directly.
+
+### Capture steps from your source
+Click a source in the **Sources** rail to open it on the canvas. Scrub to any moment and press **Capture this frame** to add that screen as a step, or press **Auto-detect steps** to find the distinct screens in the recording for you. Capture as many or as few as you need — the source keeps the parts you skipped.
 
 ### Add and arrange steps
 Each capture becomes a step in the left rail. Hover a step card and open its **step menu** (the "…" button next to the number badge) for every step action — move it earlier or later, move it to a section, duplicate, per-step autoplay and delete; duplicate and delete also stay as quick buttons in the corner of the thumbnail. Insert a step between two existing ones, or add steps later **From library**. The title at the top is edited inline.

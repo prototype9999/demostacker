@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { DemoStep, SectionMeta } from '@/lib/studio/types'
+import type { DemoAsset, DemoStep, SectionMeta } from '@/lib/studio/types'
 import { groupSteps } from '@/lib/studio/sections'
 import AddStepMenu, { type AddStepMenuSection } from './AddStepMenu'
 import InsertStepZone from './InsertStepZone'
@@ -10,6 +10,7 @@ import PageCard from './PageCard'
 import SectionHeaderRow from './SectionHeaderRow'
 import { RailStepControls } from './RailCtrlBtn'
 import { autoplaySummary } from './StepAutoplayDialog'
+import SourcesList from './SourcesList'
 
 export type PageMode = 'intro' | 'outro' | null
 export type AddStepKind = 'page' | 'library' | 'upload' | 'import'
@@ -41,6 +42,11 @@ export default function SectionedStepList({
   onDeleteSection,
   onAssignStep,
   onAddStep,
+  assets,
+  activeAssetId,
+  sourceViewActive,
+  onSelectAsset,
+  onAddSource,
 }: {
   steps: DemoStep[]
   sections: SectionMeta[]
@@ -62,6 +68,12 @@ export default function SectionedStepList({
   onAssignStep: (index: number, sectionId: string | undefined) => void
   /** `at` omitted = append (bottom button); set = insert at that position. */
   onAddStep: (kind: AddStepKind, at?: AddStepAt) => void
+  /** Optional SOURCES block (source-based Standard flow) — rendered when passed. */
+  assets?: DemoAsset[]
+  activeAssetId?: string | null
+  sourceViewActive?: boolean
+  onSelectAsset?: (id: string) => void
+  onAddSource?: () => void
 }) {
   const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
@@ -100,10 +112,20 @@ export default function SectionedStepList({
       return next
     })
 
-  const stepActive = (i: number) => pageMode === null && i === activeIndex
+  const stepActive = (i: number) => pageMode === null && !sourceViewActive && i === activeIndex
 
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--panel)', borderRight: '1px solid var(--border)' }}>
+      {/* Sources — same block as the Video Mix rail */}
+      {assets && onSelectAsset && onAddSource && (
+        <SourcesList
+          assets={assets}
+          activeAssetId={activeAssetId ?? null}
+          active={!!sourceViewActive}
+          onSelect={onSelectAsset}
+          onAdd={onAddSource}
+        />
+      )}
       <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3.5">
         {/* + Section — top of the rail, matching the Video Mix editor. */}
         <button

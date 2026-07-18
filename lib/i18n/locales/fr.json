@@ -368,6 +368,7 @@
     "behaviour": "Comportement",
     "autoplay": "Lecture automatique",
     "autoplaySub": "Avance automatiquement à la fin des clips et des images fixes",
+    "sourceScrubHelp": "Placez-vous sur le moment voulu, puis capturez cette image comme étape.",
     "stepMenuTitle": "Options de l'étape",
     "stepAutoplay": "Lecture automatique",
     "stepAutoplayTitle": "Lecture automatique de l'étape",

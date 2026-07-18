@@ -368,6 +368,7 @@
     "behaviour": "動作",
     "autoplay": "自動再生",
     "autoplaySub": "クリップや静止画の終了後に自動で次へ進みます",
+    "sourceScrubHelp": "目的の場面までシークして、そのフレームをステップとして取り込みます。",
     "stepMenuTitle": "ステップのオプション",
     "stepAutoplay": "自動再生",
     "stepAutoplayTitle": "ステップの自動再生",

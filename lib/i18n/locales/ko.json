@@ -368,6 +368,7 @@
     "behaviour": "동작",
     "autoplay": "자동 재생",
     "autoplaySub": "클립과 스틸이 끝나면 자동으로 다음 단계로 이동합니다",
+    "sourceScrubHelp": "원하는 순간으로 이동한 뒤 해당 프레임을 단계로 캡처하세요.",
     "stepMenuTitle": "단계 옵션",
     "stepAutoplay": "자동 재생",
     "stepAutoplayTitle": "단계 자동 재생",

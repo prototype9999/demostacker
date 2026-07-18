@@ -368,6 +368,7 @@
     "behaviour": "Behaviour",
     "autoplay": "Autoplay",
     "autoplaySub": "Advance automatically when clips and stills finish",
+    "sourceScrubHelp": "Scrub to the moment you want, then capture that frame as a step.",
     "stepMenuTitle": "Step options",
     "stepAutoplay": "Autoplay",
     "stepAutoplayTitle": "Step autoplay",

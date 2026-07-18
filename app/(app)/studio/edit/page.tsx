@@ -8,15 +8,17 @@ import { deleteDemo, getDemo, getDemoType, listDemos, replaceSteps, updateDemo }
 import VideoMixEditor from '@/components/studio/editor/VideoMixEditor'
 import SandboxEditor from '@/components/studio/editor/SandboxEditor'
 import EditorCaptureOverlay from '@/components/studio/capture/EditorCaptureOverlay'
-import { uploadElementMedia } from '@/lib/studio/storage'
+import { uploadElementMedia, framesToSteps } from '@/lib/studio/storage'
+import { extractFrameAt, autoSampleFrames } from '@/lib/studio/frame-extraction'
 import { detectTextRegions, regionsToHotspots } from '@/lib/studio/ocr'
 import { reflowSteps } from '@/lib/studio/sections'
 import { useDocHistory } from '@/lib/studio/use-doc-history'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
-import type { Demo, DemoStep, DemoListItem, SectionMeta, IntroCard, ExitCard, StepElement, DemoType, LibraryAsset } from '@/lib/studio/types'
+import type { Demo, DemoStep, DemoAsset, DemoListItem, SectionMeta, IntroCard, ExitCard, StepElement, DemoType, LibraryAsset } from '@/lib/studio/types'
 import { defaultZoomRegion } from '@/lib/studio/types'
 import SectionedStepList, { type PageMode, type AddStepKind, type AddStepAt } from '@/components/studio/editor/SectionedStepList'
+import SourceCapturePanel from '@/components/studio/editor/SourceCapturePanel'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
 import ViewportZoomControl, { useViewportZoom } from '@/components/studio/editor/ViewportZoomControl'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
@@ -52,6 +54,16 @@ function StandardEditor() {
   const [tool, setTool] = useState<EditorTool>('select')
   const [toolbarOpen, setToolbarOpen] = useState(true)
   const [pageMode, setPageMode] = useState<PageMode>(null)
+  // Source-based flow (same model as Video Mix): the demo's recordings live in
+  // `demo.assets`; the source view captures frames from them as steps.
+  const [assets, setAssets] = useState<DemoAsset[]>([])
+  const [activeAssetId, setActiveAssetId] = useState<string | null>(null)
+  const [canvasView, setCanvasView] = useState<'step' | 'source'>('step')
+  const [detecting, setDetecting] = useState(false)
+  const [capturing, setCapturing] = useState(false)
+  const sourceVideoRef = useRef<HTMLVideoElement | null>(null)
+  const [sourceTime, setSourceTime] = useState(0)
+  const [sourceDur, setSourceDur] = useState(0)
   const [guides, setGuides] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -93,6 +105,11 @@ function StandardEditor() {
           const { steps, ...meta } = d
           setDemo(meta)
           setSteps(steps)
+          const a = meta.assets ?? []
+          setAssets(a)
+          setActiveAssetId(a[0]?.id ?? null)
+          // A demo with a source but no steps opens on the source view.
+          setCanvasView(steps.length === 0 && a.length > 0 ? 'source' : 'step')
         }
       })
       .finally(() => setLoading(false))
@@ -105,11 +122,21 @@ function StandardEditor() {
   }, [user])
 
   const activeStep = steps[activeIndex]
+  const activeAsset = assets.find((a) => a.id === activeAssetId) ?? assets[0] ?? null
+  const showSource = !pageMode && canvasView === 'source' && !!activeAsset
 
   const selectStep = useCallback((i: number) => {
     setActiveIndex(i)
     setSelectedElementId(null)
     setPageMode(null)
+    setCanvasView('step')
+  }, [])
+
+  const selectAsset = useCallback((aid: string) => {
+    setActiveAssetId(aid)
+    setCanvasView('source')
+    setPageMode(null)
+    setSelectedElementId(null)
   }, [])
 
   const updateStep = useCallback(
@@ -254,7 +281,7 @@ function StandardEditor() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Delete' && e.key !== 'Backspace') return
-      if (preview || pageMode || settingsOpen || shareOpen || libraryOpen || captureOpen || autoplayIdx != null) return
+      if (preview || pageMode || showSource || settingsOpen || shareOpen || libraryOpen || captureOpen || autoplayIdx != null) return
       const el = e.target as HTMLElement | null
       const tag = el?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return
@@ -268,7 +295,7 @@ function StandardEditor() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [preview, pageMode, settingsOpen, shareOpen, libraryOpen, captureOpen, autoplayIdx, selectedElementId, activeStep, activeIndex, deleteSelected, deleteStep])
+  }, [preview, pageMode, showSource, settingsOpen, shareOpen, libraryOpen, captureOpen, autoplayIdx, selectedElementId, activeStep, activeIndex, deleteSelected, deleteStep])
 
   // Clone Mode: OCR the screenshot and pre-place hotspots over detected text
   // (likely buttons/links) so the author wires navigation instead of drawing
@@ -430,18 +457,68 @@ function StandardEditor() {
     [demo, steps, clearCaptureFlag, skipNext],
   )
 
+  // A recorded/uploaded video becomes a persistent demo source (same flow as
+  // Video Mix); frames are captured from it in the editor's source view.
+  const onAssetCaptured = useCallback(
+    async (asset: DemoAsset) => {
+      if (!supabase || !demo) return
+      const named = { ...asset, name: asset.name ?? t('studio.vmSourceN', { n: assets.length + 1 }) }
+      const next = [...assets, named]
+      setAssets(next)
+      setActiveAssetId(named.id)
+      setCanvasView('source')
+      setPageMode(null)
+      await updateDemo(supabase, demo.id, { assets: next })
+      setCaptureOpen(false)
+      clearCaptureFlag()
+    },
+    [assets, demo, t, clearCaptureFlag],
+  )
+
+  // Source view: grab the frame under the playhead as a new still step.
+  const captureFrameAsStep = useCallback(async () => {
+    if (!supabase || !user || !demo || !activeAsset || capturing) return
+    setCapturing(true)
+    try {
+      const frame = await extractFrameAt(activeAsset.url, sourceVideoRef.current?.currentTime ?? 0)
+      const newSteps = await framesToSteps(supabase, user, demo.id, [frame], { mode: 'standard', startPosition: steps.length })
+      await onCaptured(newSteps)
+    } catch {
+      // capture is best-effort; the editor stays untouched on failure
+    } finally {
+      setCapturing(false)
+    }
+  }, [user, demo, activeAsset, capturing, steps.length, onCaptured])
+
+  // Source view: scene-detect distinct screens across the source → steps.
+  const autoDetectSteps = useCallback(async () => {
+    if (!supabase || !user || !demo || !activeAsset || detecting) return
+    setDetecting(true)
+    try {
+      const frames = await autoSampleFrames(activeAsset.url)
+      if (frames.length > 0) {
+        const newSteps = await framesToSteps(supabase, user, demo.id, frames, { mode: 'standard', startPosition: steps.length })
+        await onCaptured(newSteps)
+      }
+    } catch {
+      // detection is best-effort
+    } finally {
+      setDetecting(false)
+    }
+  }, [user, demo, activeAsset, detecting, steps.length, onCaptured])
+
   // Back from the capture overlay: a still-empty demo is an abandoned draft, so
   // delete it and return to the New Demo page; otherwise just close the overlay.
   const onAbandonCapture = useCallback(async () => {
     pendingInsertRef.current = null
-    if (steps.length === 0 && supabase && demo) {
+    if (steps.length === 0 && assets.length === 0 && supabase && demo) {
       await deleteDemo(supabase, demo.id)
       router.push('/studio/record')
       return
     }
     setCaptureOpen(false)
     clearCaptureFlag()
-  }, [steps.length, demo, router, clearCaptureFlag])
+  }, [steps.length, assets.length, demo, router, clearCaptureFlag])
 
   const save = useCallback(async () => {
     if (!supabase || !demo) return
@@ -562,11 +639,16 @@ function StandardEditor() {
             onDeleteSection={deleteSection}
             onAssignStep={assignStep}
             onAddStep={addStep}
+            assets={assets}
+            activeAssetId={activeAsset?.id ?? null}
+            sourceViewActive={showSource}
+            onSelectAsset={selectAsset}
+            onAddSource={() => setCaptureOpen(true)}
           />
         </div>
 
         {/* Tool column — its own space so the palette never covers the canvas. */}
-        {!pageMode && activeStep && toolbarOpen && (
+        {!pageMode && !showSource && activeStep && toolbarOpen && (
           <div className="shrink-0 flex flex-col items-center justify-center" style={{ width: 56, borderRight: '1px solid var(--border)', background: 'var(--panel)' }}>
             <EditorToolbar
               tool={tool}
@@ -583,6 +665,27 @@ function StandardEditor() {
         <div ref={wheelRef} className="flex-1 min-w-0 h-full relative" style={{ overflow: scale === null ? undefined : 'auto' }}>
           {pageMode ? (
             <PagePreview mode={pageMode} demo={demo} editable onUpdateIntro={updateIntro} onUpdateOutro={updateOutro} />
+          ) : showSource && activeAsset ? (
+            /* Source view: scrub the recording, capture frames as steps. */
+            <div className="h-full w-full flex items-center justify-center p-6 overflow-auto" style={{ background: 'var(--bg)' }}>
+              <SourceCapturePanel
+                mode="frames"
+                asset={activeAsset}
+                steps={steps}
+                detecting={detecting}
+                capturing={capturing}
+                videoRef={sourceVideoRef}
+                sourceTime={sourceTime}
+                sourceDur={sourceDur}
+                range={null}
+                onRangeChange={() => {}}
+                onTimeUpdate={setSourceTime}
+                onLoadedMetadata={setSourceDur}
+                onAutoDetect={autoDetectSteps}
+                onCapture={captureFrameAsStep}
+                onSelectStep={selectStep}
+              />
+            </div>
           ) : activeStep ? (
             <>
               {/* Only the canvas scales; the zoom pill, guides and OCR button
@@ -659,7 +762,7 @@ function StandardEditor() {
                 onUpdateOutro={updateOutro}
                 onUploadMedia={uploadMedia}
               />
-            ) : (
+            ) : showSource ? null : (
               <PropertiesPanel
                 demo={demo}
                 step={activeStep}
@@ -683,6 +786,7 @@ function StandardEditor() {
           user={user}
           startPosition={steps.length}
           onCaptured={onCaptured}
+          onAssetCaptured={onAssetCaptured}
           onAbandon={onAbandonCapture}
         />
       )}
