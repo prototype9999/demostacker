@@ -135,6 +135,24 @@ function StandardEditor() {
     setDirty(true)
   }, [])
 
+  // Clone a step (new step + hotspot ids) right after the original, select the copy.
+  const duplicateStep = useCallback((index: number) => {
+    setSteps((prev) => {
+      const src = prev[index]
+      if (!src) return prev
+      const copy: DemoStep = {
+        ...src,
+        id: crypto.randomUUID(),
+        hotspots: src.hotspots.map((h) => ({ ...h, id: crypto.randomUUID() })),
+      }
+      return [...prev.slice(0, index + 1), copy, ...prev.slice(index + 1)]
+    })
+    setActiveIndex(index + 1)
+    setSelectedElementId(null)
+    setPageMode(null)
+    setDirty(true)
+  }, [])
+
   // Reassign a step to a section, then reflow so array order matches grouping.
   const assignStep = useCallback(
     (index: number, sectionId: string | undefined) => {
@@ -221,6 +239,27 @@ function StandardEditor() {
     updateStep({ ...activeStep, hotspots: activeStep.hotspots.filter((h) => h.id !== selectedElementId) })
     setSelectedElementId(null)
   }, [activeStep, selectedElementId, updateStep])
+
+  // Delete/Backspace: selected element first, else the active step. Skipped
+  // while typing, previewing, on an intro/outro page, or with a dialog open.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      if (preview || pageMode || settingsOpen || shareOpen || libraryOpen || captureOpen) return
+      const el = e.target as HTMLElement | null
+      const tag = el?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return
+      if (selectedElementId) {
+        e.preventDefault()
+        deleteSelected()
+      } else if (activeStep) {
+        e.preventDefault()
+        deleteStep(activeIndex)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [preview, pageMode, settingsOpen, shareOpen, libraryOpen, captureOpen, selectedElementId, activeStep, activeIndex, deleteSelected, deleteStep])
 
   // Clone Mode: OCR the screenshot and pre-place hotspots over detected text
   // (likely buttons/links) so the author wires navigation instead of drawing
@@ -506,6 +545,7 @@ function StandardEditor() {
             onToggleIntro={() => updateIntro({ enabled: !demo.intro?.enabled })}
             onToggleOutro={() => updateOutro({ enabled: !demo.outro?.enabled })}
             onReorder={reorder}
+            onDuplicate={duplicateStep}
             onDelete={deleteStep}
             onAddSection={addSection}
             onRenameSection={renameSection}

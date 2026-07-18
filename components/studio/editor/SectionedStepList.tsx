@@ -8,6 +8,7 @@ import AddStepMenu, { type AddStepMenuSection } from './AddStepMenu'
 import InsertStepZone from './InsertStepZone'
 import PageCard from './PageCard'
 import SectionHeaderRow from './SectionHeaderRow'
+import RailCtrlBtn, { DuplicateIcon, TrashIcon } from './RailCtrlBtn'
 
 export type PageMode = 'intro' | 'outro' | null
 export type AddStepKind = 'page' | 'library' | 'upload' | 'import'
@@ -31,6 +32,7 @@ export default function SectionedStepList({
   onToggleIntro,
   onToggleOutro,
   onReorder,
+  onDuplicate,
   onDelete,
   onAddSection,
   onRenameSection,
@@ -49,6 +51,7 @@ export default function SectionedStepList({
   onToggleIntro: () => void
   onToggleOutro: () => void
   onReorder: (index: number, delta: number) => void
+  onDuplicate: (index: number) => void
   onDelete: (index: number) => void
   onAddSection: () => void
   onRenameSection: (id: string, name: string) => void
@@ -144,6 +147,7 @@ export default function SectionedStepList({
                         canDown={posInGroup < group.items.length - 1}
                         onSelect={() => onSelect(index)}
                         onReorder={onReorder}
+                        onDuplicate={() => onDuplicate(index)}
                         onDelete={() => onDelete(index)}
                         onAssign={(sid) => onAssignStep(index, sid)}
                       />
@@ -205,7 +209,7 @@ export default function SectionedStepList({
 }
 
 function StepThumb({
-  step, index, active, sections, sectionId, canUp, canDown, onSelect, onReorder, onDelete, onAssign,
+  step, index, active, sections, sectionId, canUp, canDown, onSelect, onReorder, onDuplicate, onDelete, onAssign,
 }: {
   step: DemoStep
   index: number
@@ -216,6 +220,7 @@ function StepThumb({
   canDown: boolean
   onSelect: () => void
   onReorder: (index: number, delta: number) => void
+  onDuplicate: () => void
   onDelete: () => void
   onAssign: (sectionId: string | undefined) => void
 }) {
@@ -240,24 +245,36 @@ function StepThumb({
         {/* number badge */}
         <span className="absolute top-1.5 left-1.5 w-5 h-5 grid place-items-center rounded-md text-[11px] font-bold" style={{ background: 'rgba(255,255,255,0.92)', color: '#14213D', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }}>{index + 1}</span>
 
-        {/* hover controls */}
-        <span className="absolute right-1.5 top-1.5 flex items-center gap-0.5 opacity-0 group-hover/thumb:opacity-100 transition-opacity">
-          <CtrlBtn disabled={!canUp} onClick={(e) => { e.stopPropagation(); onReorder(index, -1) }} title={t('studio.moveLeft')}>↑</CtrlBtn>
-          <CtrlBtn disabled={!canDown} onClick={(e) => { e.stopPropagation(); onReorder(index, 1) }} title={t('studio.moveRight')}>↓</CtrlBtn>
+        {/* hover controls: reorder + section at top-right */}
+        <span className="absolute right-1.5 top-1.5 flex items-center gap-1 opacity-0 group-hover/thumb:opacity-100 transition-opacity">
+          <RailCtrlBtn disabled={!canUp} onClick={(e) => { e.stopPropagation(); onReorder(index, -1) }} title={t('studio.moveLeft')}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+          </RailCtrlBtn>
+          <RailCtrlBtn disabled={!canDown} onClick={(e) => { e.stopPropagation(); onReorder(index, 1) }} title={t('studio.moveRight')}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12l7 7 7-7" /></svg>
+          </RailCtrlBtn>
           {sections.length > 0 && (
             <select
               value={sectionId ?? ''}
               onClick={(e) => e.stopPropagation()}
               onChange={(e) => onAssign(e.target.value || undefined)}
-              className="text-[10px] rounded px-0.5 py-0.5 max-w-[64px]"
-              style={{ background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--border)' }}
+              className="text-[10px] rounded px-0.5 max-w-[64px]"
+              style={{ background: 'rgba(255,255,255,0.94)', color: 'var(--text)', border: '1px solid var(--border)', height: 26 }}
               title={t('studio.addStepHere')}
             >
               <option value="">{t('studio.ungrouped')}</option>
               {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           )}
-          <CtrlBtn onClick={(e) => { e.stopPropagation(); onDelete() }} title={t('studio.delete')} danger>✕</CtrlBtn>
+        </span>
+        {/* hover controls: duplicate + delete at bottom-right (same design as Video Mix) */}
+        <span className="absolute right-1.5 bottom-1.5 flex items-center gap-1 opacity-0 group-hover/thumb:opacity-100 transition-opacity">
+          <RailCtrlBtn onClick={(e) => { e.stopPropagation(); onDuplicate() }} title={t('studio.duplicate')}>
+            <DuplicateIcon />
+          </RailCtrlBtn>
+          <RailCtrlBtn onClick={(e) => { e.stopPropagation(); onDelete() }} title={t('studio.delete')} danger>
+            <TrashIcon />
+          </RailCtrlBtn>
         </span>
       </div>
 
@@ -272,28 +289,6 @@ function StepThumb({
         </span>
       </div>
     </div>
-  )
-}
-
-function CtrlBtn({
-  children, onClick, disabled, danger, title,
-}: {
-  children: React.ReactNode
-  onClick: (e: React.MouseEvent) => void
-  disabled?: boolean
-  danger?: boolean
-  title: string
-}) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-      className="w-5 h-5 rounded grid place-items-center text-[11px] disabled:opacity-30"
-      style={{ background: 'var(--panel)', border: '1px solid var(--border)', color: danger ? '#dc2626' : 'var(--text)' }}
-    >
-      {children}
-    </button>
   )
 }
 

@@ -45,6 +45,7 @@ import AddStepMenu from '@/components/studio/editor/AddStepMenu'
 import InsertStepZone from '@/components/studio/editor/InsertStepZone'
 import PageCard from '@/components/studio/editor/PageCard'
 import SectionHeaderRow from '@/components/studio/editor/SectionHeaderRow'
+import RailCtrlBtn, { DuplicateIcon, TrashIcon } from '@/components/studio/editor/RailCtrlBtn'
 import ViewportZoomControl, { useViewportZoom } from '@/components/studio/editor/ViewportZoomControl'
 import LibrarySourcePicker from '@/components/studio/editor/LibrarySourcePicker'
 import SourceCapturePanel from '@/components/studio/editor/SourceCapturePanel'
@@ -656,6 +657,28 @@ export default function VideoMixEditor() {
     setDirty(true)
   }, [])
 
+  // Delete/Backspace: selected element first; on stills (no timeline) fall back
+  // to the whole step. Clip steps without an element selection are handled by
+  // the timeline (selected part/range → step), so we stay out of its way here.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      if (preview || pageMode || settingsOpen || shareOpen || libraryOpen) return
+      const el = e.target as HTMLElement | null
+      const tag = el?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return
+      if (selectedElementId) {
+        e.preventDefault()
+        deleteSelectedEl()
+      } else if (!isClip && activeStep) {
+        e.preventDefault()
+        deleteStep(activeIndex)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [preview, pageMode, settingsOpen, shareOpen, libraryOpen, isClip, activeStep, activeIndex, selectedElementId, deleteSelectedEl, deleteStep])
+
   // Drag-reorder. The dragged step adopts the drop target's section before the
   // reflow — without that, cross-section drops would snap straight back.
   const moveStep = useCallback((from: number, to: number) => {
@@ -1101,10 +1124,10 @@ export default function VideoMixEditor() {
                           {/* hover controls: duplicate + delete */}
                           <span className="absolute z-20 flex items-center gap-1 opacity-0 group-hover/step:opacity-100 transition-opacity" style={{ bottom: 6, right: 6 }}>
                             <RailCtrlBtn onClick={(e) => { e.stopPropagation(); duplicateStep(i) }} title={t('studio.duplicate')}>
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                              <DuplicateIcon />
                             </RailCtrlBtn>
                             <RailCtrlBtn onClick={(e) => { e.stopPropagation(); deleteStep(i) }} title={t('studio.delete')} danger>
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                              <TrashIcon />
                             </RailCtrlBtn>
                           </span>
                         </div>
@@ -1307,6 +1330,7 @@ export default function VideoMixEditor() {
               onTrim={handleTrim}
               onEditStep={onEditStep}
               onSetDefaultSpeed={setClipSpeed}
+              onDeleteStep={() => { if (!settingsOpen && !shareOpen && !libraryOpen) deleteStep(activeIndex) }}
             />
           )}
           </>
@@ -1490,19 +1514,6 @@ const RecordIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="n
 
 // ── small presentational helpers ─────────────────────────────────────────────
 function FilmIcon() { return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" /></svg> }
-// Small circular control button overlaid on step-rail thumbnails (duplicate / delete).
-function RailCtrlBtn({ onClick, title, danger, children }: { onClick: (e: React.MouseEvent) => void; title: string; danger?: boolean; children: ReactNode }) {
-  return (
-    <button
-      onClick={onClick}
-      title={title}
-      className="grid place-items-center rounded-md"
-      style={{ width: 22, height: 22, color: danger ? '#dc2626' : 'var(--text)', background: 'rgba(255,255,255,0.92)', border: '1px solid var(--border)', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }}
-    >
-      {children}
-    </button>
-  )
-}
 function PlayIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg> }
 function PauseIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg> }
 function SecLabel({ children }: { children: ReactNode }) {

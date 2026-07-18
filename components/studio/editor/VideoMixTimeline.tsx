@@ -82,6 +82,9 @@ export interface VideoMixTimelineProps {
   onEditStep: (next: DemoStep) => void
   /** Whole-clip default speed (kept in `clip.speed`; parts may override it). */
   onSetDefaultSpeed: (speed: number) => void
+  /** Delete/Backspace fallback when no part or range is selected: remove the
+   *  whole step (the trash button itself never does this). */
+  onDeleteStep?: () => void
 }
 
 /**
@@ -110,6 +113,7 @@ export default function VideoMixTimeline({
   onTrim,
   onEditStep,
   onSetDefaultSpeed,
+  onDeleteStep,
 }: VideoMixTimelineProps) {
   const { t } = useTranslation()
   const scrollerRef = useRef<HTMLDivElement | null>(null)
@@ -375,9 +379,17 @@ export default function VideoMixTimeline({
       } else if ((e.key === 's' || e.key === 'S') && isClip && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const next = addSplitAt(step, playedToSource(step, clamp(current, 0, len)))
         if (next) onEditStep(next)
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && isClip && !selectedElementId && !deletion.disabled) {
-        e.preventDefault()
-        deletion.run()
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && isClip && !selectedElementId) {
+        // Priority: selected range/part → whole step. The step fallback also
+        // covers a selected part/range spanning the entire clip (its deletion
+        // is refused, but removing everything IS removing the step).
+        if (!deletion.disabled) {
+          e.preventDefault()
+          deletion.run()
+        } else if (onDeleteStep) {
+          e.preventDefault()
+          onDeleteStep()
+        }
       }
     }
     window.addEventListener('keydown', onKey)

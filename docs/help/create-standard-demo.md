@@ -18,7 +18,7 @@ A **Standard** demo is a step-by-step walkthrough built from screenshots or fram
 In **Studio**, choose **New Demo → Standard**. You can record your screen with the built-in recorder (a 3-2-1 countdown and a live preview show exactly what is captured, with 16:9 guidance), upload images, or pull stills from your [Library](/help/?article=library-shared-assets).
 
 ### Add and arrange steps
-Each capture becomes a step in the left rail. Drag to reorder, insert a step between two existing ones, or add steps later **From library**. The title at the top is edited inline.
+Each capture becomes a step in the left rail. Hover a step card for its controls: move it up or down, assign it to a section, and **duplicate** or **delete** it from the buttons in the corner of the thumbnail. Insert a step between two existing ones, or add steps later **From library**. The title at the top is edited inline.
 
 ### Enrich steps with elements
 Select a step and add elements from the toolbar. Four element modes are available: **hotspot** (click target that advances the flow), **tooltip** (anchored explanation), **media** (image or clip on top of the screen) and **text**. Pulsing **beacons** draw the eye, call-out cards carry longer copy, and **zoom areas** magnify a region with an adjustable magnification slider.
@@ -33,6 +33,7 @@ The top bar keeps **Save**, undo/redo and **Share** in one place, along with a D
 ## Editing tips
 
 - A global **Undo / Redo** (Ctrl/Cmd+Z) spans everything you do in the editor.
+- **Delete** (or Backspace) removes the selected element — or the current step when nothing is selected.
 - The Elements toolbar column can be hidden from the top bar when you want a bigger canvas.
 - Give demos **tags** in Demo settings — the Library's search and filter chips use them.
 

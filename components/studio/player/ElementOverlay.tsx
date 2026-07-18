@@ -481,7 +481,7 @@ export function IntroOverlay({
   intro: IntroCard
   onStart: () => void
   fallbackEyebrow?: string
-  /** Demo-level accent for the CTA button (defaults to brand orange). */
+  /** Demo-level accent for the CTA button and card accents (defaults to brand orange). */
   accent?: string
 }) {
   const { t } = useTranslation()
@@ -495,6 +495,7 @@ export function IntroOverlay({
         fallbackEyebrow={fallbackEyebrow}
         titlePlaceholder={t('studio.welcomeTitle')}
         bodyPlaceholder={t('studio.welcomeBody')}
+        accent={accent}
         button={
           <button onClick={onStart} className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ background: accent || '#FA7A05' }}>
             {intro.buttonLabel?.trim() || t('studio.startTour')} →
@@ -515,7 +516,7 @@ export function ExitOverlay({
   outro: ExitCard
   onReplay: () => void
   fallbackEyebrow?: string
-  /** Demo-level accent for the CTA button (defaults to brand orange). */
+  /** Demo-level accent for the CTA button and card accents (defaults to brand orange). */
   accent?: string
 }) {
   const { t } = useTranslation()
@@ -539,6 +540,7 @@ export function ExitOverlay({
         fallbackEyebrow={fallbackEyebrow}
         titlePlaceholder={t('studio.exitTitle')}
         bodyPlaceholder={t('studio.exitBody')}
+        accent={accent}
         button={
           <span className="flex items-center gap-3 flex-wrap">
             {ctaHref && (

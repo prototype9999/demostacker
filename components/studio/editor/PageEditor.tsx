@@ -50,13 +50,15 @@ export function PagePreview({
       ? onUpdateIntro?.({ buttonLabel: v })
       : onUpdateOutro?.({ cta: { ...(demo.outro?.cta ?? {}), label: v } })
 
+  const accent = demo.style?.color || undefined
+
   const button = editable ? (
-    <span className="inline-flex items-center gap-1 px-4 py-2.5 rounded-lg text-[13px] font-bold text-white" style={{ background: 'var(--primary)', boxShadow: 'var(--sh-primary)' }}>
+    <span className="inline-flex items-center gap-1 px-4 py-2.5 rounded-lg text-[13px] font-bold text-white" style={{ background: accent || 'var(--primary)', boxShadow: 'var(--sh-primary)' }}>
       <EditableText value={buttonValue} onChange={onButtonLabelChange} placeholder={buttonPlaceholder} fullWidth={false} className="text-[13px] font-bold" />
       <span>→</span>
     </span>
   ) : (
-    <span className="inline-flex items-center px-4 py-2.5 rounded-lg text-[13px] font-bold text-white" style={{ background: 'var(--primary)', boxShadow: 'var(--sh-primary)' }}>
+    <span className="inline-flex items-center px-4 py-2.5 rounded-lg text-[13px] font-bold text-white" style={{ background: accent || 'var(--primary)', boxShadow: 'var(--sh-primary)' }}>
       {(isIntro ? introLabel : outroLabel)} →
     </span>
   )
@@ -103,6 +105,7 @@ export function PagePreview({
           onTitleChange={(v) => (isIntro ? onUpdateIntro?.({ title: v }) : onUpdateOutro?.({ title: v }))}
           onBodyChange={(v) => (isIntro ? onUpdateIntro?.({ body: v }) : onUpdateOutro?.({ body: v }))}
           button={button}
+          accent={accent}
         />
         {/* Corner resize handles (editor only) */}
         {editable && corners.map((c, i) => (

@@ -40,6 +40,7 @@ export default function PageHero({
   titlePlaceholder,
   bodyPlaceholder,
   button,
+  accent,
   editable,
   onTitleChange,
   onBodyChange,
@@ -49,6 +50,8 @@ export default function PageHero({
   titlePlaceholder: string
   bodyPlaceholder: string
   button: ReactNode
+  /** Demo-level style colour for the eyebrow/logo/play accents (defaults to brand). */
+  accent?: string
   /** Editor preview only: render title/body as inline WYSIWYG inputs. */
   editable?: boolean
   onTitleChange?: (value: string) => void
@@ -77,10 +80,10 @@ export default function PageHero({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={page.logoUrl} alt="" className="w-11 h-11 rounded-xl object-cover" />
       ) : (
-        <span className="w-10 h-10 rounded-xl" style={{ background: 'var(--primary)' }} />
+        <span className="w-10 h-10 rounded-xl" style={{ background: accent || 'var(--primary)' }} />
       )}
       {eyebrow && (
-        <span className="text-[12px] font-bold uppercase tracking-[0.12em]" style={{ color: 'var(--primary-ink)' }}>
+        <span className="text-[12px] font-bold uppercase tracking-[0.12em]" style={{ color: accent || 'var(--primary-ink)' }}>
           {eyebrow}
         </span>
       )}
@@ -134,12 +137,12 @@ export default function PageHero({
       ) : layout === 'stacked' ? (
         <div className="flex flex-col h-full">
           <div className="overflow-hidden" style={{ height: `${share * 100}%` }}>{text}</div>
-          <div className="flex-1 min-h-0"><Visual imageUrl={page.imageUrl} light={light} /></div>
+          <div className="flex-1 min-h-0"><Visual imageUrl={page.imageUrl} light={light} accent={accent} /></div>
         </div>
       ) : (
         <div className={`flex min-h-full ${layout === 'split-right' ? 'flex-row-reverse' : ''}`}>
           <div style={{ width: `${share * 100}%` }}>{text}</div>
-          <div className="flex-1 self-stretch"><Visual imageUrl={page.imageUrl} light={light} /></div>
+          <div className="flex-1 self-stretch"><Visual imageUrl={page.imageUrl} light={light} accent={accent} /></div>
         </div>
       )}
     </div>
@@ -148,7 +151,7 @@ export default function PageHero({
 
 /** Visual panel: the uploaded hero image, or the two-tone play-button mockup —
  *  a contrasting panel colour so split/stacked cards read as two tones. */
-function Visual({ imageUrl, light }: { imageUrl?: string; light?: boolean }) {
+function Visual({ imageUrl, light, accent }: { imageUrl?: string; light?: boolean; accent?: string }) {
   const { t } = useTranslation()
   if (imageUrl) {
     // Fit the whole screen-capture within its region (no crop); gaps reveal the
@@ -158,7 +161,7 @@ function Visual({ imageUrl, light }: { imageUrl?: string; light?: boolean }) {
   }
   return (
     <div className="grid place-items-center w-full h-full" style={{ background: light ? 'rgba(20,33,61,0.10)' : '#DFE3EB' }}>
-      <span className="w-16 h-16 rounded-full grid place-items-center" style={{ background: '#fff', boxShadow: 'var(--sh-lg)', color: 'var(--primary)' }}>
+      <span className="w-16 h-16 rounded-full grid place-items-center" style={{ background: '#fff', boxShadow: 'var(--sh-lg)', color: accent || 'var(--primary)' }}>
         <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
       </span>
     </div>
