@@ -22,7 +22,7 @@ The **source capture panel** in the editor lets you mark exact in/out points on 
 Toggle the **scissors** and click anywhere on the clip track to add cut points — click as many times as you like, then press Esc to exit (pressing `S` splits at the playhead without entering the mode). The clip stays one step; the cuts divide it into **parts** you can click to select. Clip edges keep their drag handles to shorten or extend against the source recording, which shows the clip against the dimmed remainder.
 
 ### Delete a range
-Drag across the clip track to select a range, then press the **trash** button (or Delete). The range becomes a dimmed gap that playback skips over — nothing else moves, and timed elements after the cut stay glued to their footage. With a part selected instead of a range, the trash removes that part. Deleting a whole step lives on its card in the steps rail, not on the timeline.
+Drag across the clip track to select a range, then press the **trash** button (or Delete). The timeline closes up around the cut — the remaining parts join automatically, with a slim seam marking where footage was removed — and playback skips straight over it. Timed elements after the cut stay glued to their footage. With a part selected instead of a range, the trash removes that part. Deleting a whole step lives on its card in the steps rail, not on the timeline.
 
 ### Control pacing per part
 Select a part — or just drag a range — and pick a **playback speed**: a dragged range is split out into its own part automatically. Parts that override the clip's default speed show a speed badge on their block; the default speed lives in the right-hand panel. Zoom the timeline in and out; it auto-fits when you switch steps and scrolls anchored to the playhead.

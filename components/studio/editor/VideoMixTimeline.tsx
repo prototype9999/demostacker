@@ -35,6 +35,29 @@ const r1 = (n: number) => Math.round(n * 10) / 10
 const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300]
 const MAX_ZOOM = 32
 
+/**
+ * Display-domain mapping for the track: source time with interior gaps
+ * (deleted ranges) collapsed, so remaining parts join seamlessly at each cut —
+ * `[0, in]` pre-source margin at true scale, then the segments back-to-back
+ * (played time), then `[out, dur]` post-source margin at true scale.
+ * `disp`/`undisp` convert source seconds ↔ display seconds; a pointer can
+ * never land inside a collapsed gap.
+ */
+function makeDispMap(step: DemoStep, isClip: boolean, dur: number) {
+  if (!isClip) {
+    return { dispLen: Math.max(dur, 0.1), disp: (t: number) => t, undisp: (d: number) => d }
+  }
+  const segs = segmentsOf(step)
+  const inT = segs[0].start
+  const out = segs[segs.length - 1].end
+  const len = clipLen(step) // played
+  const gapTotal = Math.max(0, out - inT - len)
+  const dispLen = Math.max(0.1, dur - gapTotal)
+  const disp = (t: number) => (t <= inT ? t : t >= out ? t - gapTotal : inT + sourceToPlayed(step, t))
+  const undisp = (d: number) => (d <= inT ? d : d >= out - gapTotal ? d + gapTotal : playedToSource(step, d - inT))
+  return { dispLen, disp, undisp }
+}
+
 export interface VideoMixTimelineProps {
   step: DemoStep
   isClip: boolean
@@ -108,8 +131,13 @@ export default function VideoMixTimeline({
   const out = isClip ? segs[segs.length - 1].end : len
   const dur = isClip ? Math.max(sourceDur ?? 0, out) : Math.max(len, 0.1)
   const defaultSpeed = step.clip?.speed ?? 1
-  const playT = isClip ? playedToSource(step, clamp(current, 0, len)) : 0
   const selectedSeg = selectedSegmentId ? segs.find((s) => s.id === selectedSegmentId) ?? null : null
+  // Deleted ranges collapse on screen: all geometry below works in display
+  // seconds (disp/undisp map source ↔ display).
+  const { dispLen, disp, undisp } = makeDispMap(step, isClip, dur)
+  // Playhead in display seconds — inside the clip the display domain IS
+  // in + played time.
+  const playD = isClip ? inT + clamp(current, 0, len) : 0
 
   useEffect(() => {
     const el = scrollerRef.current
@@ -141,9 +169,9 @@ export default function VideoMixTimeline({
     setSplitMode(false)
     setHoverT(null)
     if (!isClip) { setZoom(1); return }
-    const span = Math.max(out - inT, MIN_CLIP_LEN)
-    const z = clamp(dur / (span * 1.3), 1, MAX_ZOOM)
-    pendingScroll.current = { frac: (inT + span / 2) / dur, viewportX: null }
+    const span = Math.max(len, MIN_CLIP_LEN) // clip's display width = played time
+    const z = clamp(dispLen / (span * 1.3), 1, MAX_ZOOM)
+    pendingScroll.current = { frac: (inT + span / 2) / dispLen, viewportX: null }
     setZoom((prev) => {
       if (Math.abs(prev - z) < 0.001) {
         requestAnimationFrame(applyPendingScroll) // same zoom → no re-render pass
@@ -167,21 +195,22 @@ export default function VideoMixTimeline({
     if (scroller && inner) {
       const srect = scroller.getBoundingClientRect()
       const irect = inner.getBoundingClientRect()
-      const phX = irect.left - srect.left + (playT / dur) * irect.width
-      pendingScroll.current = { frac: playT / dur, viewportX: phX >= 0 && phX <= srect.width ? phX : null }
+      const phX = irect.left - srect.left + (playD / dispLen) * irect.width
+      pendingScroll.current = { frac: playD / dispLen, viewportX: phX >= 0 && phX <= srect.width ? phX : null }
     }
     setZoom(z)
   }
 
-  /** Absolute source seconds under a pointer position. */
+  /** Absolute source seconds under a pointer position (never inside a
+   *  collapsed gap — the display domain has none). */
   const toSec = useCallback(
     (clientX: number): number => {
       const inner = innerRef.current
       if (!inner) return 0
       const rect = inner.getBoundingClientRect()
-      return clamp(((clientX - rect.left) / (rect.width || 1)) * dur, 0, dur)
+      return undisp(clamp(((clientX - rect.left) / (rect.width || 1)) * dispLen, 0, dispLen))
     },
-    [dur],
+    [dispLen, undisp],
   )
 
   // ── interactions ───────────────────────────────────────────────────────────
@@ -194,9 +223,17 @@ export default function VideoMixTimeline({
     const snapSegs = segmentsOf(snap)
     const snapIn = snapSegs[0].start
     const snapOut = snapSegs[snapSegs.length - 1].end
+    // Freeze the display mapping too — an inward trim that consumes a whole
+    // part changes the compaction, which would shift the scale under the
+    // pointer mid-drag.
+    const snapMap = makeDispMap(snap, true, dur)
     startPointerDrag(e, {
       onMove: (ev) => {
-        const tSec = toSec(ev.clientX)
+        const inner = innerRef.current
+        if (!inner) return
+        const rect = inner.getBoundingClientRect()
+        const frac = clamp((ev.clientX - rect.left) / (rect.width || 1), 0, 1)
+        const tSec = snapMap.undisp(frac * snapMap.dispLen)
         if (side === 'in') onTrim(trimClipIn(snap, clamp(tSec, 0, snapOut - MIN_CLIP_LEN)), 'in')
         else onTrim(trimClipOut(snap, clamp(tSec, snapIn + MIN_CLIP_LEN, dur)), 'out')
       },
@@ -341,10 +378,12 @@ export default function VideoMixTimeline({
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const tickStep = TICK_STEPS.find((s) => (s / dur) * (baseW * zoom) >= 64) ?? TICK_STEPS[TICK_STEPS.length - 1]
+  // Ruler in display seconds — continuous across cuts (it measures the
+  // visible, compacted timeline).
+  const tickStep = TICK_STEPS.find((s) => (s / dispLen) * (baseW * zoom) >= 64) ?? TICK_STEPS[TICK_STEPS.length - 1]
   const ticks: number[] = []
-  for (let tt = 0; tt <= dur - tickStep * 0.35; tt += tickStep) ticks.push(r1(tt))
-  ticks.push(r1(dur))
+  for (let tt = 0; tt <= dispLen - tickStep * 0.35; tt += tickStep) ticks.push(r1(tt))
+  ticks.push(r1(dispLen))
 
   const hoverSplittable = splitMode && hoverT != null && addSplitAt(step, hoverT) != null
 
@@ -421,13 +460,13 @@ export default function VideoMixTimeline({
           {/* Ruler */}
           <div className="relative" style={{ height: 15 }}>
             {ticks.map((tt, i) => {
-              const inside = !isClip || (tt >= inT - 0.01 && tt <= out + 0.01)
+              const inside = !isClip || (tt >= inT - 0.01 && tt <= inT + len + 0.01)
               return (
                 <span
                   key={`${tt}-${i}`}
                   className="absolute font-mono select-none"
                   style={{
-                    left: `${(tt / dur) * 100}%`,
+                    left: `${(tt / dispLen) * 100}%`,
                     top: 0,
                     fontSize: 10,
                     color: 'var(--text-dim)',
@@ -454,7 +493,7 @@ export default function VideoMixTimeline({
                 material and keep the dimmed base background. */}
             {(isClip ? segs : [{ id: 'still', start: 0, end: len } as ClipSegment]).map((seg, i) => {
               const selectedBlock = isClip && seg.id === selectedSegmentId
-              const blockPx = ((seg.end - seg.start) / dur) * baseW * zoom
+              const blockPx = ((seg.end - seg.start) / dispLen) * baseW * zoom
               const segSpeed = segmentSpeed(step, seg)
               const showSpeed = isClip && seg.speed != null && seg.speed !== defaultSpeed
               const showZoom = isClip && !!seg.zoom
@@ -467,8 +506,8 @@ export default function VideoMixTimeline({
                   style={{
                     top: 0,
                     bottom: 0,
-                    left: `${(seg.start / dur) * 100}%`,
-                    width: `${(Math.max(seg.end - seg.start, 0.01) / dur) * 100}%`,
+                    left: `${(disp(seg.start) / dispLen) * 100}%`,
+                    width: `${(Math.max(seg.end - seg.start, 0.01) / dispLen) * 100}%`,
                     borderRadius: 6,
                     background: selectedBlock
                       ? 'linear-gradient(var(--primary-soft), var(--primary-soft)), repeating-linear-gradient(90deg, var(--surface-hover) 0 10px, transparent 10px 13px)'
@@ -490,6 +529,17 @@ export default function VideoMixTimeline({
                 </div>
               )
             })}
+            {/* cut junctions: a slim slit where footage was removed, so a join
+                reads differently from a plain split boundary */}
+            {isClip && segs.slice(0, -1).map((seg, i) =>
+              segs[i + 1].start - seg.end > 0.05 ? (
+                <span
+                  key={`cut-${seg.id}`}
+                  className="absolute pointer-events-none"
+                  style={{ top: -2, bottom: -2, left: `${(disp(seg.end) / dispLen) * 100}%`, width: 3, marginLeft: -1.5, background: 'var(--panel)', zIndex: 5 }}
+                />
+              ) : null,
+            )}
             {/* selection */}
             {isClip && selection && (
               <div
@@ -497,8 +547,8 @@ export default function VideoMixTimeline({
                 style={{
                   top: 0,
                   bottom: 0,
-                  left: `${(selection.a / dur) * 100}%`,
-                  width: `${(Math.max(selection.b - selection.a, 0.01) / dur) * 100}%`,
+                  left: `${(disp(selection.a) / dispLen) * 100}%`,
+                  width: `${(Math.max(disp(selection.b) - disp(selection.a), 0.01) / dispLen) * 100}%`,
                   background: 'var(--primary-soft)',
                   borderLeft: '1.5px solid var(--primary)',
                   borderRight: '1.5px solid var(--primary)',
@@ -512,7 +562,7 @@ export default function VideoMixTimeline({
                 style={{
                   top: -3,
                   bottom: -3,
-                  left: `${(hoverT / dur) * 100}%`,
+                  left: `${(disp(hoverT) / dispLen) * 100}%`,
                   width: 2,
                   marginLeft: -1,
                   background: hoverSplittable ? 'var(--primary)' : 'var(--text-dim)',
@@ -528,13 +578,13 @@ export default function VideoMixTimeline({
                   onPointerDown={(e) => startTrimDrag(e, 'in')}
                   title={t('studio.vmTrimHandleHint')}
                   className="absolute z-10"
-                  style={{ left: `${(inT / dur) * 100}%`, top: '50%', transform: 'translate(-50%, -50%)', width: 7, height: 26, borderRadius: 4, background: 'var(--primary)', cursor: 'ew-resize', touchAction: 'none' }}
+                  style={{ left: `${(inT / dispLen) * 100}%`, top: '50%', transform: 'translate(-50%, -50%)', width: 7, height: 26, borderRadius: 4, background: 'var(--primary)', cursor: 'ew-resize', touchAction: 'none' }}
                 />
                 <span
                   onPointerDown={(e) => startTrimDrag(e, 'out')}
                   title={t('studio.vmTrimHandleHint')}
                   className="absolute z-10"
-                  style={{ left: `${(out / dur) * 100}%`, top: '50%', transform: 'translate(-50%, -50%)', width: 7, height: 26, borderRadius: 4, background: 'var(--primary)', cursor: 'ew-resize', touchAction: 'none' }}
+                  style={{ left: `${((inT + len) / dispLen) * 100}%`, top: '50%', transform: 'translate(-50%, -50%)', width: 7, height: 26, borderRadius: 4, background: 'var(--primary)', cursor: 'ew-resize', touchAction: 'none' }}
                 />
               </>
             )}
@@ -546,8 +596,6 @@ export default function VideoMixTimeline({
               const sel = el.id === selectedElementId
               const at = el.at ?? 0
               const durEl = el.duration ?? Math.max(0.5, len - at)
-              const left = playedToSource(step, at)
-              const right = playedToSource(step, at + durEl)
               return (
                 <div
                   key={el.id}
@@ -555,8 +603,8 @@ export default function VideoMixTimeline({
                   title={t('studio.vmTimingDragHint')}
                   className="absolute top-0 bottom-0 flex items-center pl-2 pr-3 overflow-hidden whitespace-nowrap select-none"
                   style={{
-                    left: `${Math.min(99, (left / dur) * 100)}%`,
-                    width: `${Math.max(0.8, ((right - left) / dur) * 100)}%`,
+                    left: `${Math.min(99, ((inT + at) / dispLen) * 100)}%`,
+                    width: `${Math.max(0.8, (durEl / dispLen) * 100)}%`,
                     borderRadius: 7,
                     fontSize: 10.5,
                     fontWeight: 700,
@@ -586,7 +634,7 @@ export default function VideoMixTimeline({
 
           {/* Playhead */}
           {isClip && (
-            <div className="absolute pointer-events-none" style={{ left: `${(playT / dur) * 100}%`, top: 13, height: 48, width: 2, marginLeft: -1, background: 'var(--primary)', zIndex: 15 }}>
+            <div className="absolute pointer-events-none" style={{ left: `${(playD / dispLen) * 100}%`, top: 13, height: 48, width: 2, marginLeft: -1, background: 'var(--primary)', zIndex: 15 }}>
               <span className="absolute" style={{ top: -1, left: '50%', transform: 'translateX(-50%)', width: 9, height: 9, borderRadius: 3, background: 'var(--primary)' }} />
             </div>
           )}
