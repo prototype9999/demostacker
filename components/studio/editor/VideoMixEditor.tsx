@@ -45,7 +45,7 @@ import AddStepMenu from '@/components/studio/editor/AddStepMenu'
 import InsertStepZone from '@/components/studio/editor/InsertStepZone'
 import PageCard from '@/components/studio/editor/PageCard'
 import SectionHeaderRow from '@/components/studio/editor/SectionHeaderRow'
-import RailCtrlBtn, { DuplicateIcon, TrashIcon } from '@/components/studio/editor/RailCtrlBtn'
+import { RailStepControls } from '@/components/studio/editor/RailCtrlBtn'
 import ViewportZoomControl, { useViewportZoom } from '@/components/studio/editor/ViewportZoomControl'
 import LibrarySourcePicker from '@/components/studio/editor/LibrarySourcePicker'
 import SourceCapturePanel from '@/components/studio/editor/SourceCapturePanel'
@@ -725,6 +725,19 @@ export default function VideoMixEditor() {
     setDirty(true)
   }, [demo, steps, activeIndex])
 
+  // Reassign a step to a section from the card's dropdown (same as the Standard
+  // editor), then reflow so array order matches grouping.
+  const assignStep = useCallback((index: number, sectionId: string | undefined) => {
+    if (!demo) return
+    const activeId = steps[activeIndex]?.id
+    const updated = steps.map((s, i) => (i === index ? { ...s, section_id: sectionId } : s))
+    const reflowed = reflowSteps(updated, demo.sections)
+    setSteps(reflowed)
+    const newActive = reflowed.findIndex((s) => s.id === activeId)
+    if (newActive >= 0) setActiveIndex(newActive)
+    setDirty(true)
+  }, [demo, steps, activeIndex])
+
   // Dropping a dragged step card onto a section header assigns it to that
   // section (the only way into an empty section, since cards are the usual
   // drop targets).
@@ -1089,7 +1102,7 @@ export default function VideoMixEditor() {
                       />
                     </div>
                   )}
-                  {!isCollapsed && group.items.map(({ step: s, index: i }) => {
+                  {!isCollapsed && group.items.map(({ step: s, index: i }, posInGroup) => {
                     const still = s.media_kind === 'still'
                     const sel = canvasView === 'step' && i === activeIndex
                     const isDropTarget = dropIndex === i && dragIndex !== null && dragIndex !== i
@@ -1109,8 +1122,9 @@ export default function VideoMixEditor() {
                         className="group/step relative shrink-0 text-left rounded-xl overflow-hidden cursor-pointer"
                         style={{ background: 'var(--panel)', border: `1.5px solid ${isDropTarget ? 'var(--primary)' : sel ? 'var(--primary)' : 'var(--border)'}`, boxShadow: sel ? 'var(--sh-md)' : 'var(--sh-sm)', opacity: dragIndex === i ? 0.4 : 1 }}
                       >
+                        {/* Time / Still badge yields to the hover controls that share its corner. */}
                         <span
-                          className="absolute z-10 flex items-center gap-1 font-mono"
+                          className="absolute z-10 flex items-center gap-1 font-mono transition-opacity group-hover/step:opacity-0"
                           style={{ top: 7, right: 7, fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 6, color: still ? 'var(--text)' : '#fff', background: still ? 'var(--panel)' : 'rgba(20,33,61,0.82)', border: still ? '1px solid var(--border)' : 'none' }}
                         >
                           {still ? t('studio.vmStill') : fmt(wallLen(s))}
@@ -1121,15 +1135,19 @@ export default function VideoMixEditor() {
                             <img src={s.image_url} alt={s.title || `Step ${i + 1}`} className="w-full h-full object-cover" draggable={false} />
                           ) : null}
                           <span className="absolute z-10 grid place-items-center font-mono" style={{ top: 6, left: 6, width: 18, height: 18, borderRadius: 6, fontSize: 10, fontWeight: 800, color: '#fff', background: 'var(--primary)' }}>{i + 1}</span>
-                          {/* hover controls: duplicate + delete */}
-                          <span className="absolute z-20 flex items-center gap-1 opacity-0 group-hover/step:opacity-100 transition-opacity" style={{ bottom: 6, right: 6 }}>
-                            <RailCtrlBtn onClick={(e) => { e.stopPropagation(); duplicateStep(i) }} title={t('studio.duplicate')}>
-                              <DuplicateIcon />
-                            </RailCtrlBtn>
-                            <RailCtrlBtn onClick={(e) => { e.stopPropagation(); deleteStep(i) }} title={t('studio.delete')} danger>
-                              <TrashIcon />
-                            </RailCtrlBtn>
-                          </span>
+                          {/* hover controls — shared with the Standard rail */}
+                          <RailStepControls
+                            hoverClass="group-hover/step:opacity-100"
+                            canUp={posInGroup > 0}
+                            canDown={posInGroup < group.items.length - 1}
+                            onMoveUp={() => moveStep(i, i - 1)}
+                            onMoveDown={() => moveStep(i, i + 1)}
+                            sections={demo.sections}
+                            sectionId={s.section_id}
+                            onAssign={(sid) => assignStep(i, sid)}
+                            onDuplicate={() => duplicateStep(i)}
+                            onDelete={() => deleteStep(i)}
+                          />
                         </div>
                         <div className="px-2 pt-1.5 pb-1.5 text-xs font-bold truncate">{s.title || t('studio.stepN', { n: i + 1 })}</div>
                       </div>

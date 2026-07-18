@@ -8,7 +8,7 @@ import AddStepMenu, { type AddStepMenuSection } from './AddStepMenu'
 import InsertStepZone from './InsertStepZone'
 import PageCard from './PageCard'
 import SectionHeaderRow from './SectionHeaderRow'
-import RailCtrlBtn, { DuplicateIcon, TrashIcon } from './RailCtrlBtn'
+import { RailStepControls } from './RailCtrlBtn'
 
 export type PageMode = 'intro' | 'outro' | null
 export type AddStepKind = 'page' | 'library' | 'upload' | 'import'
@@ -102,6 +102,18 @@ export default function SectionedStepList({
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--panel)', borderRight: '1px solid var(--border)' }}>
       <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3.5">
+        {/* + Section — top of the rail, matching the Video Mix editor. */}
+        <button
+          onClick={onAddSection}
+          className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-[12px] font-semibold transition-colors shrink-0"
+          style={{ color: 'var(--text-muted)', border: '1px dashed var(--border)' }}
+          onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text)'; e.currentTarget.style.borderColor = 'var(--text-dim)' }}
+          onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.borderColor = 'var(--border)' }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5v14" /></svg>
+          {t('studio.section')}
+        </button>
+
         {/* Intro page card */}
         <PageCard
           title={t('studio.introPage')}
@@ -168,18 +180,6 @@ export default function SectionedStepList({
           </InsertStepZone>
         )}
 
-        {/* + Section */}
-        <button
-          onClick={onAddSection}
-          className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-[12px] font-semibold transition-colors"
-          style={{ color: 'var(--text-muted)', border: '1px dashed var(--border)' }}
-          onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text)'; e.currentTarget.style.borderColor = 'var(--text-dim)' }}
-          onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.borderColor = 'var(--border)' }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5v14" /></svg>
-          {t('studio.section')}
-        </button>
-
         {/* Outro page card */}
         <PageCard
           title={t('studio.outroPage')}
@@ -245,37 +245,19 @@ function StepThumb({
         {/* number badge */}
         <span className="absolute top-1.5 left-1.5 w-5 h-5 grid place-items-center rounded-md text-[11px] font-bold" style={{ background: 'rgba(255,255,255,0.92)', color: '#14213D', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }}>{index + 1}</span>
 
-        {/* hover controls: reorder + section at top-right */}
-        <span className="absolute right-1.5 top-1.5 flex items-center gap-1 opacity-0 group-hover/thumb:opacity-100 transition-opacity">
-          <RailCtrlBtn disabled={!canUp} onClick={(e) => { e.stopPropagation(); onReorder(index, -1) }} title={t('studio.moveLeft')}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
-          </RailCtrlBtn>
-          <RailCtrlBtn disabled={!canDown} onClick={(e) => { e.stopPropagation(); onReorder(index, 1) }} title={t('studio.moveRight')}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12l7 7 7-7" /></svg>
-          </RailCtrlBtn>
-          {sections.length > 0 && (
-            <select
-              value={sectionId ?? ''}
-              onClick={(e) => e.stopPropagation()}
-              onChange={(e) => onAssign(e.target.value || undefined)}
-              className="text-[10px] rounded px-0.5 max-w-[64px]"
-              style={{ background: 'rgba(255,255,255,0.94)', color: 'var(--text)', border: '1px solid var(--border)', height: 26 }}
-              title={t('studio.addStepHere')}
-            >
-              <option value="">{t('studio.ungrouped')}</option>
-              {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          )}
-        </span>
-        {/* hover controls: duplicate + delete at bottom-right (same design as Video Mix) */}
-        <span className="absolute right-1.5 bottom-1.5 flex items-center gap-1 opacity-0 group-hover/thumb:opacity-100 transition-opacity">
-          <RailCtrlBtn onClick={(e) => { e.stopPropagation(); onDuplicate() }} title={t('studio.duplicate')}>
-            <DuplicateIcon />
-          </RailCtrlBtn>
-          <RailCtrlBtn onClick={(e) => { e.stopPropagation(); onDelete() }} title={t('studio.delete')} danger>
-            <TrashIcon />
-          </RailCtrlBtn>
-        </span>
+        {/* hover controls — shared with the Video Mix rail */}
+        <RailStepControls
+          hoverClass="group-hover/thumb:opacity-100"
+          canUp={canUp}
+          canDown={canDown}
+          onMoveUp={() => onReorder(index, -1)}
+          onMoveDown={() => onReorder(index, 1)}
+          sections={sections}
+          sectionId={sectionId}
+          onAssign={onAssign}
+          onDuplicate={onDuplicate}
+          onDelete={onDelete}
+        />
       </div>
 
       {/* title + element count */}
