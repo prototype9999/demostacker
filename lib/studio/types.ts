@@ -273,6 +273,15 @@ export interface DemoStep {
   callouts?: VideoCallout[]
 }
 
+/** Demo-wide default look & feel, edited in Demo settings → Style. */
+export interface DemoStyle {
+  /** Default accent for elements (beacons/highlights/tooltips/modals) and the
+   *  player chrome (progress dots, Next, intro/exit CTAs, tour badges). */
+  color?: string
+  /** Default beacon dot treatment for region elements. */
+  beaconStyle?: 'pulse' | 'solid' | 'outline'
+}
+
 export interface Demo {
   id: string
   user_id: string
@@ -294,6 +303,9 @@ export interface Demo {
   tags?: string[]
   /** Player auto-advances clips/stills. `undefined` (pre-migration rows) means true. */
   autoplay?: boolean
+  /** Demo-wide default look for elements + player chrome. Elements without their
+   *  own `color`/`beaconStyle` inherit these; absent means the brand defaults. */
+  style?: DemoStyle | null
   /** Video Mix: uploaded source recordings. Steps reference these by URL. */
   assets?: DemoAsset[]
   created_at: string

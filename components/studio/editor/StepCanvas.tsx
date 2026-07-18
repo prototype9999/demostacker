@@ -3,7 +3,7 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { DemoStep, StepElement, ElementCard, ZoomRegion } from '@/lib/studio/types'
+import type { DemoStep, DemoStyle, StepElement, ElementCard, ZoomRegion } from '@/lib/studio/types'
 import { elementKind, isRegionElement, defaultZoomRegion, zoomScaleFromRegion } from '@/lib/studio/types'
 import type { EditorTool } from './EditorToolbar'
 import { ElementCardView, ModalView, rgba } from '@/components/studio/player/ElementOverlay'
@@ -62,6 +62,7 @@ export default function StepCanvas({
   hideElement,
   zoomOverride,
   playbackZoomActive,
+  demoStyle,
 }: {
   step: DemoStep
   tool: EditorTool
@@ -88,6 +89,9 @@ export default function StepCanvas({
    *  video itself). Hides the zoom authoring chrome, which would misalign over
    *  the transformed video. */
   playbackZoomActive?: boolean
+  /** Demo-wide default element style; elements without their own color/beacon
+   *  style inherit it (see Demo settings → Style). */
+  demoStyle?: DemoStyle | null
 }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
@@ -235,14 +239,14 @@ export default function StepCanvas({
 
     if (it?.mode === 'drawing' && draft && draft.w > 0.01 && draft.h > 0.01) {
       const isTooltip = tool === 'tooltip'
+      // No color/beaconStyle stamp: new elements inherit the demo-level style
+      // until the user customizes them in the inspector.
       const el: StepElement = {
         type: isTooltip ? 'tooltip' : 'hotspot',
         id: crypto.randomUUID(),
         ...draft,
         label: '',
         clickAdvance: false,
-        color: '#FA7A05',
-        beaconStyle: 'pulse',
         ...(isTooltip ? { card: { showNext: false, title: '', body: '' } } : {}),
       }
       onChange({ ...step, hotspots: [...step.hotspots, el] })
@@ -346,8 +350,8 @@ export default function StepCanvas({
         {regionEls.map((el) => {
           const r = rectOf(el)
           const selected = el.id === selectedElementId
-          const accent = el.color || '#FA7A05'
-          const style = el.beaconStyle ?? 'pulse'
+          const accent = el.color || demoStyle?.color || '#FA7A05'
+          const style = el.beaconStyle ?? demoStyle?.beaconStyle ?? 'pulse'
           return (
             <div
               key={el.id}
@@ -489,6 +493,7 @@ export default function StepCanvas({
               onAdvance={() => {}}
               editable
               onChange={(patch) => updateCard(sel.id, patch)}
+              defaultAccent={demoStyle?.color ?? undefined}
             />
           )
         })()}
@@ -499,6 +504,7 @@ export default function StepCanvas({
             element={modalEl}
             onAdvance={() => {}}
             editable
+            defaultAccent={demoStyle?.color ?? undefined}
             editor={{
               selected: modalEl.id === selectedElementId,
               onSelect: () => onSelectElement(modalEl.id),

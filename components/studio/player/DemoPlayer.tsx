@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ClipSegment, DemoStep, StepElement, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
+import type { ClipSegment, DemoStep, DemoStyle, StepElement, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
 import { elementKind, zoomScaleFromRegion, elementVisibleAt } from '@/lib/studio/types'
 import { clipLen, segmentSpeed, segmentsOf, sourceToPlayed, wallLen } from '@/lib/studio/clip-ops'
 import { groupSteps } from '@/lib/studio/sections'
@@ -53,6 +53,7 @@ export default function DemoPlayer({
   freeRoam,
   autoplay = true,
   initialIndex = 0,
+  demoStyle,
   onStepChange,
   onComplete,
 }: {
@@ -71,6 +72,9 @@ export default function DemoPlayer({
   autoplay?: boolean
   /** Open on this step (e.g. the editor preview starts on the step being edited). */
   initialIndex?: number
+  /** Demo-wide default look: elements without their own color/beacon style
+   *  inherit it, and it tints the player chrome (dots, Next, CTAs, tour). */
+  demoStyle?: DemoStyle | null
   /** Fired with the current step index whenever it changes (for share tracking). */
   onStepChange?: (index: number) => void
   /** Fired once the viewer reaches the end of the demo (for share tracking). */
@@ -92,6 +96,9 @@ export default function DemoPlayer({
   const total = steps.length
   const step = steps[index]
   const exitEnabled = !!outro?.enabled
+  // Player chrome accent (dots, Next, tour badges, intro/exit CTAs) follows the
+  // demo style, falling back to brand orange.
+  const chrome = demoStyle?.color || '#FA7A05'
 
   // Report progress to optional observers (the share-page tracker).
   useEffect(() => { onStepChange?.(index) }, [index, onStepChange])
@@ -311,7 +318,7 @@ export default function DemoPlayer({
                 <img src={step.image_url} alt={step.title || `Step ${index + 1}`} className="block w-full h-full" />
               )}
               {step.hotspots.filter(elementVisible).map((el) => (
-                <Beacon key={el.id} element={el} onAdvance={advance} onNavigate={freeRoam ? navigateTo : undefined} />
+                <Beacon key={el.id} element={el} onAdvance={advance} onNavigate={freeRoam ? navigateTo : undefined} defaultAccent={demoStyle?.color ?? undefined} defaultBeaconStyle={demoStyle?.beaconStyle ?? undefined} />
               ))}
             </div>
           </div>
@@ -327,19 +334,19 @@ export default function DemoPlayer({
                 const ay = manual
                   ? clamp(el.card!.y! * zoom.scale + zoom.ty / 100, 0, 1)
                   : clamp((el.y + el.h / 2) * zoom.scale + zoom.ty / 100, 0, 1)
-                return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} manual={manual} onAdvance={advance} />
+                return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} manual={manual} onAdvance={advance} defaultAccent={demoStyle?.color ?? undefined} />
               })}
           </div>
 
           {/* Media / text modal — centered over the step */}
-          {modalEl && !introVisible && !ended && <ModalView element={modalEl} onAdvance={advance} />}
+          {modalEl && !introVisible && !ended && <ModalView element={modalEl} onAdvance={advance} defaultAccent={demoStyle?.color ?? undefined} />}
 
           {/* Welcome card */}
-          {introVisible && intro && <IntroOverlay intro={intro} onStart={() => setStarted(true)} fallbackEyebrow={title} />}
+          {introVisible && intro && <IntroOverlay intro={intro} onStart={() => setStarted(true)} fallbackEyebrow={title} accent={chrome} />}
 
           {/* Exit card */}
           {ended && outro && (
-            <ExitOverlay outro={outro} onReplay={() => { setEnded(false); setIndex(0) }} fallbackEyebrow={title} />
+            <ExitOverlay outro={outro} onReplay={() => { setEnded(false); setIndex(0) }} fallbackEyebrow={title} accent={chrome} />
           )}
 
           {/* Guided tour — Chapters button */}
@@ -351,7 +358,7 @@ export default function DemoPlayer({
             >
               <span>☰ {t('studio.chapters')}</span>
               {activeChapter >= 0 && (
-                <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px]" style={{ background: '#FA7A05' }}>
+                <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px]" style={{ background: chrome }}>
                   {activeChapter + 1}
                 </span>
               )}
@@ -385,7 +392,7 @@ export default function DemoPlayer({
                     >
                       <span
                         className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                        style={{ background: i === activeChapter ? '#FA7A05' : 'rgba(255,255,255,0.12)' }}
+                        style={{ background: i === activeChapter ? chrome : 'rgba(255,255,255,0.12)' }}
                       >
                         {i + 1}
                       </span>
@@ -429,7 +436,7 @@ export default function DemoPlayer({
               onClick={() => { setEnded(false); if (i === index) setReplayNonce((n) => n + 1); else setIndex(i) }}
               aria-label={`Go to step ${i + 1}`}
               className="w-2 h-2 rounded-full transition-all"
-              style={{ background: i === index && !ended ? '#FA7A05' : 'var(--border)', transform: i === index && !ended ? 'scale(1.4)' : 'none' }}
+              style={{ background: i === index && !ended ? chrome : 'var(--border)', transform: i === index && !ended ? 'scale(1.4)' : 'none' }}
             />
           ))}
         </div>
@@ -442,7 +449,7 @@ export default function DemoPlayer({
           onClick={advance}
           disabled={introVisible || ended || (index === total - 1 && !exitEnabled)}
           className="px-4 py-1.5 rounded-md text-sm font-semibold text-white disabled:opacity-40"
-          style={{ background: '#FA7A05' }}
+          style={{ background: chrome }}
         >
           Next ›
         </button>

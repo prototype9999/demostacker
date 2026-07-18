@@ -251,7 +251,7 @@ export async function createDemo(
 export async function updateDemo(
   client: SupabaseClient,
   id: string,
-  patch: Partial<Pick<Demo, 'title' | 'description' | 'status' | 'sections' | 'intro' | 'outro' | 'tour' | 'tags' | 'autoplay' | 'assets'>>,
+  patch: Partial<Pick<Demo, 'title' | 'description' | 'status' | 'sections' | 'intro' | 'outro' | 'tour' | 'tags' | 'autoplay' | 'assets' | 'style'>>,
 ): Promise<void> {
   const { error } = await client
     .from('demos')
@@ -296,6 +296,7 @@ export async function duplicateDemo(
     tour: source.tour,
     tags: source.tags,
     autoplay: source.autoplay,
+    style: source.style,
     assets: source.assets,
   })
   const steps = source.steps.map((s) => ({ ...s, id: crypto.randomUUID() }))

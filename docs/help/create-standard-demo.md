@@ -4,7 +4,7 @@ title: Create a Standard demo
 section: build-content
 order: 1
 summary: Turn screenshots or a screen recording into a clickable, annotated walkthrough.
-updated: 2026-07-14
+updated: 2026-07-18
 roles: creator
 ---
 A **Standard** demo is a step-by-step walkthrough built from screenshots or frames of a screen recording. Each step is a full-size screen you enrich with interactive elements; viewers click through the story at their own pace.
@@ -27,7 +27,7 @@ Select a step and add elements from the toolbar. Four element modes are availabl
 Add **Intro and Outro pages** — title, body, hero image (uploadable or from the Library) and an editable button label — so the demo opens and closes on your message, not a raw screenshot.
 
 ### Save, preview and share
-The top bar keeps **Save**, undo/redo and **Share** in one place, along with a Demo settings dialog for tags and autoplay. Preview at any zoom level (presets or pinch-to-zoom) before sharing.
+The top bar keeps **Save**, undo/redo and **Share** in one place, along with a Demo settings dialog for tags and autoplay. Its **Style** tab sets the demo-wide default color and beacon style — elements without their own styling follow it (and the player's buttons match), while individually styled elements keep their look; **Apply to all elements** resets everything to the demo style. Preview at any zoom level (presets or pinch-to-zoom) before sharing.
 :::
 
 ## Editing tips

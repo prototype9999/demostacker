@@ -370,7 +370,6 @@ export default function VideoMixEditor() {
         type,
         id: crypto.randomUUID(),
         x: 0.2, y: 0.18, w: 0.6, h: 0.64,
-        color: '#FA7A05',
         modal: { title: '', body: '', button: t('studio.done') },
         ...(type === 'mediaModal' ? { media: { kind: 'image', fill: 100 } } : {}),
         // On a clip, bind the element to the current playhead so it appears in the
@@ -593,6 +592,16 @@ export default function VideoMixEditor() {
     setDemo((prev) => (prev ? { ...prev, ...patch } : prev))
     setDirty(true)
   }, [])
+
+  // Demo settings → Style: clear per-element overrides so every element
+  // follows the demo-level style (undo-able via doc history).
+  const applyStyleToAllElements = useCallback(() => {
+    setSteps((prev) =>
+      prev.map((s) => ({ ...s, hotspots: s.hotspots.map((h) => ({ ...h, color: undefined, beaconStyle: undefined })) })),
+    )
+    setDirty(true)
+  }, [])
+
   const uploadMedia = useCallback(
     async (file: File) => {
       if (!supabase || !user || !demo) throw new Error('Not ready')
@@ -733,6 +742,7 @@ export default function VideoMixEditor() {
         tour: demo.tour ?? null,
         tags: demo.tags ?? [],
         autoplay: demo.autoplay ?? true,
+        style: demo.style ?? null,
       })
       await replaceSteps(supabase, demo.id, steps)
       setDirty(false)
@@ -928,7 +938,7 @@ export default function VideoMixEditor() {
           </button>
         </div>
         <div className="flex-1 min-h-0">
-          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} autoplay={demo.autoplay ?? true} initialIndex={activeIndex} />
+          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} autoplay={demo.autoplay ?? true} initialIndex={activeIndex} demoStyle={demo.style} />
         </div>
       </div>
     )
@@ -1216,6 +1226,7 @@ export default function VideoMixEditor() {
                   hideElement={hideElement}
                   zoomOverride={zoomOverride}
                   playbackZoomActive={!!playbackZoom}
+                  demoStyle={demo.style}
                   underlay={isClip ? (
                     <>
                       {/* Zoom layer: while playing, carries the same transform the
@@ -1454,7 +1465,7 @@ export default function VideoMixEditor() {
         />
       )}
 
-      <DemoSettingsDialog demo={demo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onPatchMeta={patchMeta} />
+      <DemoSettingsDialog demo={demo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onPatchMeta={patchMeta} onApplyStyleToAll={applyStyleToAllElements} />
 
       {shareOpen && user && (
         <ShareDialog

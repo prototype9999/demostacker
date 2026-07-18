@@ -64,6 +64,7 @@ function SharedDemo() {
             tour={demo.tour}
             freeRoam={demo.demo_type === 'replica'}
             autoplay={demo.autoplay ?? true}
+            demoStyle={demo.style}
           />
         )}
       </div>

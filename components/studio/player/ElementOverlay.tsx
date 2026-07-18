@@ -62,14 +62,15 @@ export function BeaconDot({ accent, style }: { accent: string; style: 'pulse' | 
 // Region highlight (hotspot / tooltip): a softly-pulsing rounded frame that draws
 // the viewer's attention to an on-screen area, with a styled beacon dot at the
 // corner. Modal element types render via ModalView instead.
-export function Beacon({ element, onAdvance, onNavigate }: { element: StepElement; onAdvance: () => void; onNavigate?: (target: string) => void }) {
+export function Beacon({ element, onAdvance, onNavigate, defaultAccent, defaultBeaconStyle }: { element: StepElement; onAdvance: () => void; onNavigate?: (target: string) => void; defaultAccent?: string; defaultBeaconStyle?: 'pulse' | 'solid' | 'outline' }) {
   if (!isRegionElement(element)) return null
   // Free-roam (Clone Mode): a target jumps to that step; otherwise fall back to
   // the linear click-to-advance behaviour.
   const onClick = element.target && onNavigate ? () => onNavigate(element.target!) : element.clickAdvance ? onAdvance : undefined
   const clickable = !!onClick
-  const accent = element.color || '#FA7A05'
-  const style = element.beaconStyle ?? 'pulse'
+  // Per-element style wins; else the demo default; else brand orange.
+  const accent = element.color || defaultAccent || '#FA7A05'
+  const style = element.beaconStyle ?? defaultBeaconStyle ?? 'pulse'
   return (
     <div
       className="absolute"
@@ -160,6 +161,7 @@ export function ElementCardView({
   onChange,
   manual,
   containerRef,
+  defaultAccent,
 }: {
   element: StepElement
   ax: number
@@ -171,6 +173,8 @@ export function ElementCardView({
   manual?: boolean
   /** The frame element, used to convert pointer deltas into normalized coords. */
   containerRef?: { current: HTMLElement | null }
+  /** Demo-level accent inherited when the element has no color of its own. */
+  defaultAccent?: string
 }) {
   const { t } = useTranslation()
   const cardRef = useRef<HTMLDivElement>(null)
@@ -191,7 +195,8 @@ export function ElementCardView({
   // Tooltips render as a coloured bubble (driven by the element accent) with a
   // tail pointing back at the beacon; hotspot cards stay the neutral navy panel.
   const kind = elementKind(element)
-  const bubble = kind === 'tooltip' ? (element.color || '#FA7A05') : '#14213D'
+  const accent = element.color || defaultAccent || '#FA7A05'
+  const bubble = kind === 'tooltip' ? accent : '#14213D'
   // The tail sits on the card edge nearest the anchor (only for auto placement).
   const tailStyle: Record<CardSide, React.CSSProperties> = {
     bottom: { top: -6, left: '50%', marginLeft: -6 },
@@ -329,7 +334,7 @@ export function ElementCardView({
         <button
           onClick={editable ? undefined : onAdvance}
           className="mt-2.5 px-3 py-1.5 rounded-md text-xs font-semibold"
-          style={kind === 'tooltip' ? { background: '#fff', color: bubble } : { background: '#FA7A05', color: '#fff' }}
+          style={kind === 'tooltip' ? { background: '#fff', color: bubble } : { background: accent, color: '#fff' }}
         >
           {t('studio.next')} ›
         </button>
@@ -408,12 +413,12 @@ function MediaPlaceholder() {
  * Centered overlay for the modal element types (media modal / text modal).
  * Shown over the step; the action button advances. Region types use Beacon.
  */
-export function ModalView({ element, onAdvance, editable, editor }: { element: StepElement; onAdvance: () => void; editable?: boolean; editor?: ModalEditor }) {
+export function ModalView({ element, onAdvance, editable, editor, defaultAccent }: { element: StepElement; onAdvance: () => void; editable?: boolean; editor?: ModalEditor; defaultAccent?: string }) {
   const { t } = useTranslation()
   const kind = elementKind(element)
   if (kind !== 'mediaModal' && kind !== 'textModal') return null
   const modal = element.modal ?? {}
-  const accent = element.color || '#FA7A05'
+  const accent = element.color || defaultAccent || '#FA7A05'
   const title = modal.title?.trim() || t('studio.yourTitleHere')
   const body = modal.body?.trim() || t('studio.explainBenefit')
   const button = modal.button?.trim() || t('studio.done')
@@ -471,10 +476,13 @@ export function IntroOverlay({
   intro,
   onStart,
   fallbackEyebrow,
+  accent,
 }: {
   intro: IntroCard
   onStart: () => void
   fallbackEyebrow?: string
+  /** Demo-level accent for the CTA button (defaults to brand orange). */
+  accent?: string
 }) {
   const { t } = useTranslation()
   return (
@@ -488,7 +496,7 @@ export function IntroOverlay({
         titlePlaceholder={t('studio.welcomeTitle')}
         bodyPlaceholder={t('studio.welcomeBody')}
         button={
-          <button onClick={onStart} className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ background: '#FA7A05' }}>
+          <button onClick={onStart} className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ background: accent || '#FA7A05' }}>
             {intro.buttonLabel?.trim() || t('studio.startTour')} →
           </button>
         }
@@ -502,10 +510,13 @@ export function ExitOverlay({
   outro,
   onReplay,
   fallbackEyebrow,
+  accent,
 }: {
   outro: ExitCard
   onReplay: () => void
   fallbackEyebrow?: string
+  /** Demo-level accent for the CTA button (defaults to brand orange). */
+  accent?: string
 }) {
   const { t } = useTranslation()
   const cta = outro.cta
@@ -535,7 +546,7 @@ export function ExitOverlay({
                 href={ctaHref}
                 {...(ctaExternal ? { target: '_blank', rel: 'noreferrer' } : {})}
                 className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white inline-block"
-                style={{ background: '#FA7A05' }}
+                style={{ background: accent || '#FA7A05' }}
               >
                 {ctaLabel} →
               </a>

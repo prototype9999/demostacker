@@ -155,6 +155,16 @@ function StandardEditor() {
     setDirty(true)
   }, [])
 
+  // Demo settings → Style: clear per-element overrides so every element
+  // follows the demo-level style (undo-able via doc history).
+  const applyStyleToAllElements = useCallback(() => {
+    setSteps((prev) =>
+      prev.map((s) => ({ ...s, hotspots: s.hotspots.map((h) => ({ ...h, color: undefined, beaconStyle: undefined })) })),
+    )
+    setDirty(true)
+  }, [])
+
+
   // Inline edits from the on-canvas welcome/exit previews + the Page settings panel.
   const updateIntro = useCallback((patch: Partial<IntroCard>) => {
     setDemo((prev) => (prev ? { ...prev, intro: { enabled: prev.intro?.enabled ?? false, ...prev.intro, ...patch } } : prev))
@@ -400,6 +410,7 @@ function StandardEditor() {
         tour: demo.tour ?? null,
         tags: demo.tags ?? [],
         autoplay: demo.autoplay ?? true,
+        style: demo.style ?? null,
       })
       await replaceSteps(supabase, demo.id, ordered)
       skipNext() // the save reflow isn't a user edit
@@ -446,7 +457,7 @@ function StandardEditor() {
           </button>
         </div>
         <div className="flex-1 min-h-0">
-          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} freeRoam={demo.demo_type === 'replica'} autoplay={demo.autoplay ?? true} initialIndex={activeIndex} />
+          <DemoPlayer steps={steps} title={demo.title} intro={demo.intro} outro={demo.outro} sections={demo.sections} tour={demo.tour} freeRoam={demo.demo_type === 'replica'} autoplay={demo.autoplay ?? true} initialIndex={activeIndex} demoStyle={demo.style} />
         </div>
       </div>
     )
@@ -535,6 +546,7 @@ function StandardEditor() {
                   onChange={updateStep}
                   onDeleteElement={deleteElementById}
                   onEditElement={editElement}
+                  demoStyle={demo.style}
                   cardOverlay={
                     <>
                       {demo.tour?.enabled && demo.sections.length > 0 && (
@@ -544,6 +556,7 @@ function StandardEditor() {
                           title={demo.title}
                           activeIndex={activeIndex}
                           onJump={selectStep}
+                          accent={demo.style?.color ?? undefined}
                         />
                       )}
                     </>
@@ -628,7 +641,7 @@ function StandardEditor() {
         <LibraryImagePicker user={user} onPick={addStepFromLibrary} onClose={() => { pendingInsertRef.current = null; setLibraryOpen(false) }} />
       )}
 
-      <DemoSettingsDialog demo={demo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onPatchMeta={patchMeta} />
+      <DemoSettingsDialog demo={demo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onPatchMeta={patchMeta} onApplyStyleToAll={applyStyleToAllElements} />
 
       {shareOpen && user && (
         <ShareDialog
