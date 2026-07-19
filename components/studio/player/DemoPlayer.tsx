@@ -202,6 +202,9 @@ export default function DemoPlayer({
   // Autoplay-blocked fallback advance; a ref so the modal gate / CTA resume
   // can clear and re-arm it with the remaining wall time.
   const fallback = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Hovered progress-bar segment (progress Player view): index + center-x for
+  // the floating step-thumbnail preview.
+  const [navHover, setNavHover] = useState<{ i: number; cx: number } | null>(null)
   // Elements dismissed by a 'continue' CTA on the current step (a dismissed
   // modal unblocks playback; a dismissed card hides for the rest of the step).
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set())
@@ -627,7 +630,91 @@ export default function DemoPlayer({
         </div>
       )}
 
-      {/* Controls */}
+      {/* Controls — classic buttons+dots, or the slim segmented progress bar
+          ("Player view" in Demo settings). Same navigation semantics either
+          way; the bar adds live clip fill and hover step previews. */}
+      {demoStyle?.playerNav === 'progress' ? (
+        <div className="flex items-center gap-3 py-3 px-6" style={{ borderTop: '1px solid var(--border)' }}>
+          <div className="relative flex items-center gap-1.5 flex-1">
+            {steps.map((s, i) => {
+              // Finished steps are full; the current clip fills as it plays.
+              const stepClip = s.media_kind === 'clip' && !!s.clip?.src
+              const fill = ended || i < index
+                ? 100
+                : i > index
+                  ? 0
+                  : stepClip
+                    ? Math.min(100, (clipLen(s) > 0 ? (clipT / clipLen(s)) * 100 : 100))
+                    : 100
+              return (
+                <button
+                  key={s.id}
+                  disabled={introVisible}
+                  onClick={() => { setEnded(false); if (i === index) setReplayNonce((n) => n + 1); else setIndex(i) }}
+                  onMouseEnter={(e) => {
+                    const el = e.currentTarget
+                    setNavHover({ i, cx: el.offsetLeft + el.offsetWidth / 2 })
+                  }}
+                  onMouseLeave={() => setNavHover(null)}
+                  aria-label={`Go to step ${i + 1}`}
+                  className="flex-1 py-2 group"
+                >
+                  <span className="block h-1.5 rounded-full overflow-hidden transition-colors" style={{ background: 'var(--border)' }}>
+                    <span
+                      className="block h-full rounded-full"
+                      style={{ width: `${fill}%`, background: chrome, transition: 'width 250ms linear' }}
+                    />
+                  </span>
+                </button>
+              )
+            })}
+            {navHover && steps[navHover.i]?.image_url && (
+              <div
+                className="absolute bottom-full mb-2 w-40 rounded-lg overflow-hidden pointer-events-none"
+                style={{
+                  left: navHover.cx,
+                  transform: 'translateX(-50%)',
+                  background: 'var(--panel)',
+                  border: '1px solid var(--border)',
+                  boxShadow: 'var(--sh-md)',
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={steps[navHover.i].image_url} alt="" className="block w-full aspect-video object-cover" />
+                <span
+                  className="absolute top-1.5 left-1.5 w-5 h-5 rounded-md grid place-items-center text-[10px] font-bold text-white"
+                  style={{ background: chrome }}
+                >
+                  {navHover.i + 1}
+                </span>
+              </div>
+            )}
+          </div>
+          <span className="text-xs tabular-nums shrink-0" style={{ color: 'var(--text-muted)' }}>
+            {index + 1} / {total}
+          </span>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              onClick={back}
+              disabled={introVisible || (index === 0 && !ended)}
+              aria-label="Previous step"
+              className="w-7 h-7 rounded-md grid place-items-center text-sm font-semibold disabled:opacity-40"
+              style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)' }}
+            >
+              ‹
+            </button>
+            <button
+              onClick={advance}
+              disabled={introVisible || ended || (index === total - 1 && !exitEnabled)}
+              aria-label="Next step"
+              className="w-7 h-7 rounded-md grid place-items-center text-sm font-semibold text-white disabled:opacity-40"
+              style={{ background: chrome }}
+            >
+              ›
+            </button>
+          </div>
+        </div>
+      ) : (
       <div className="flex items-center justify-center gap-4 py-3 px-6" style={{ borderTop: '1px solid var(--border)' }}>
         <button
           onClick={back}
@@ -664,6 +751,7 @@ export default function DemoPlayer({
           Next ›
         </button>
       </div>
+      )}
 
       {title && <span className="sr-only">{title}</span>}
     </div>

@@ -138,6 +138,31 @@ export default function DemoSettingsDialog({
               onChange={(v) => onPatchMeta({ style: { ...demo.style, frame: v ? 'browser' : undefined } })}
             />
             <div className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.08em]" style={FIELD_LABEL}>{t('studio.playerView')}</span>
+              <div className="px-3 py-2.5 rounded-lg flex flex-col gap-2" style={FIELD_STYLE}>
+                <div className="flex gap-1 p-1 rounded-md" style={{ background: 'var(--surface)' }}>
+                  {([
+                    { v: 'buttons', label: t('studio.playerNavButtons') },
+                    { v: 'progress', label: t('studio.playerNavProgress') },
+                  ] as const).map(({ v, label }) => {
+                    const on = (demo.style?.playerNav ?? 'buttons') === v
+                    return (
+                      <button
+                        key={v}
+                        onClick={() => onPatchMeta({ style: { ...demo.style, playerNav: v === 'progress' ? 'progress' : undefined } })}
+                        aria-pressed={on}
+                        className="flex-1 py-1.5 rounded text-[12px] font-semibold"
+                        style={{ background: on ? 'var(--panel)' : 'transparent', color: on ? 'var(--text)' : 'var(--text-muted)', boxShadow: on ? 'var(--sh-sm)' : 'none' }}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+                <span className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{t('studio.playerViewSub')}</span>
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
               <span className="text-[11px] font-extrabold uppercase tracking-[0.08em]" style={FIELD_LABEL}>{t('studio.shareBg')}</span>
               <div className="px-3 py-2.5 rounded-lg flex flex-col gap-2" style={FIELD_STYLE}>
                 <div className="flex items-center gap-2 flex-wrap">

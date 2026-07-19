@@ -687,6 +687,10 @@
     "themeColorButtonText": "ボタンの文字",
     "browserFrame": "ブラウザフレーム",
     "browserFrameSub": "デモをタイトルバー付きのブラウザウィンドウで囲みます",
+    "playerView": "プレーヤー表示",
+    "playerViewSub": "ステップ間の移動方法",
+    "playerNavButtons": "ボタン",
+    "playerNavProgress": "プログレスバー",
     "shareBg": "共有ページの背景",
     "shareBgCustom": "カスタム Hex"
   },

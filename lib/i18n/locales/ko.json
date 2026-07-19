@@ -687,6 +687,10 @@
     "themeColorButtonText": "버튼 텍스트",
     "browserFrame": "브라우저 프레임",
     "browserFrameSub": "제목 표시줄이 있는 브라우저 창으로 데모를 감쌉니다",
+    "playerView": "플레이어 보기",
+    "playerViewSub": "시청자가 단계를 이동하는 방식",
+    "playerNavButtons": "버튼",
+    "playerNavProgress": "진행 표시줄",
     "shareBg": "공유 페이지 배경",
     "shareBgCustom": "사용자 지정 Hex"
   },

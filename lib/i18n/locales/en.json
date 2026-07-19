@@ -687,6 +687,10 @@
     "themeColorButtonText": "Button text",
     "browserFrame": "Browser frame",
     "browserFrameSub": "Wrap the demo in a browser window with a title bar",
+    "playerView": "Player view",
+    "playerViewSub": "How viewers move between steps",
+    "playerNavButtons": "Buttons",
+    "playerNavProgress": "Progress bar",
     "shareBg": "Share page background",
     "shareBgCustom": "Custom hex"
   },

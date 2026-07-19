@@ -687,6 +687,10 @@
     "themeColorButtonText": "Testo del pulsante",
     "browserFrame": "Cornice del browser",
     "browserFrameSub": "Racchiude la demo in una finestra del browser con barra del titolo",
+    "playerView": "Vista del player",
+    "playerViewSub": "Come gli spettatori passano da un passaggio all’altro",
+    "playerNavButtons": "Pulsanti",
+    "playerNavProgress": "Barra di avanzamento",
     "shareBg": "Sfondo della pagina di condivisione",
     "shareBgCustom": "Hex personalizzato"
   },

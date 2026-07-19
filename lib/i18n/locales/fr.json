@@ -687,6 +687,10 @@
     "themeColorButtonText": "Texte du bouton",
     "browserFrame": "Cadre de navigateur",
     "browserFrameSub": "Encadre la démo dans une fenêtre de navigateur avec barre de titre",
+    "playerView": "Affichage du lecteur",
+    "playerViewSub": "Comment les spectateurs passent d’une étape à l’autre",
+    "playerNavButtons": "Boutons",
+    "playerNavProgress": "Barre de progression",
     "shareBg": "Fond de la page de partage",
     "shareBgCustom": "Hex personnalisé"
   },
