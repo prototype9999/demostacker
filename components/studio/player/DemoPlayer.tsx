@@ -3,10 +3,10 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ClipSegment, DemoStep, DemoStyle, StepElement, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
-import { elementKind, zoomScaleFromRegion, elementVisibleAt } from '@/lib/studio/types'
+import { elementKind, isRegionElement, zoomScaleFromRegion, elementVisibleAt } from '@/lib/studio/types'
 import { clipLen, segmentSpeed, segmentsOf, sourceToPlayed, wallLen } from '@/lib/studio/clip-ops'
 import { groupSteps } from '@/lib/studio/sections'
-import { hotspotLayout } from '@/lib/studio/placement'
+import { dotAnchor, manualDotPlacement, resolvePlacement } from '@/lib/studio/placement'
 import { Beacon, ElementCardView, ModalView, IntroOverlay, ExitOverlay } from './ElementOverlay'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
@@ -83,6 +83,9 @@ export default function DemoPlayer({
 }) {
   const { t } = useTranslation()
   const [index, setIndex] = useState(() => Math.min(Math.max(0, initialIndex), Math.max(0, steps.length - 1)))
+  // Which region element (zoomed layer) the pointer is over — expands that
+  // element's hide-on-mouse-out card in the overlay layer.
+  const [hoveredElId, setHoveredElId] = useState<string | null>(null)
   // Bumped to replay the CURRENT step (progress-dot click on the active index) —
   // setIndex(same) alone would never re-trigger the clip start effect.
   const [replayNonce, setReplayNonce] = useState(0)
@@ -333,7 +336,14 @@ export default function DemoPlayer({
                 <img src={step.image_url} alt={step.title || `Step ${index + 1}`} className="block w-full h-full" />
               )}
               {step.hotspots.filter(elementVisible).map((el) => (
-                <Beacon key={el.id} element={el} onAdvance={advance} onNavigate={freeRoam ? navigateTo : undefined} defaultAccent={demoStyle?.color ?? undefined} defaultBeaconStyle={demoStyle?.beaconStyle ?? undefined} />
+                <Beacon
+                  key={el.id}
+                  element={el}
+                  onAdvance={advance}
+                  onNavigate={freeRoam ? navigateTo : undefined}
+                  defaultAccent={demoStyle?.color ?? undefined}
+                  onHoverChange={(h) => setHoveredElId((prev) => (h ? el.id : prev === el.id ? null : prev))}
+                />
               ))}
             </div>
           </div>
@@ -348,13 +358,17 @@ export default function DemoPlayer({
                   x: clamp(px * zoom.scale + zoom.tx / 100, 0, 1),
                   y: clamp(py * zoom.scale + zoom.ty / 100, 0, 1),
                 })
-                if (elementKind(el) === 'hotspot') {
-                  // Resolve the card side from the projected region centre (what
-                  // the viewer sees), anchor the dot on that region edge in image
-                  // space, then project the anchor through the zoom.
+                if (isRegionElement(el)) {
+                  // Manual cards re-anchor the dot/tail to the region edge facing
+                  // the dragged card; placement/auto cards resolve as stored (auto
+                  // judged from the projected centre — what the viewer sees). The
+                  // anchor itself is computed in image space then projected.
                   const centre = project(el.x + el.w / 2, el.y + el.h / 2)
-                  const { side, align, anchor } = hotspotLayout(el, el.card?.placement, centre.x, centre.y)
-                  const dotAt = project(anchor.x, anchor.y)
+                  const { side, align } = manual
+                    ? manualDotPlacement(el, el.card!.x!, el.card!.y!)
+                    : resolvePlacement(el.card?.placement, centre.x, centre.y)
+                  const anchorPt = dotAnchor(el, side, align)
+                  const dotAt = project(anchorPt.x, anchorPt.y)
                   const at = manual ? project(el.card!.x!, el.card!.y!) : dotAt
                   const onClick = el.target && freeRoam ? () => navigateTo(el.target!) : el.clickAdvance ? advance : undefined
                   return (
@@ -366,15 +380,25 @@ export default function DemoPlayer({
                       manual={manual}
                       onAdvance={advance}
                       defaultAccent={demoStyle?.color ?? undefined}
-                      dot={{
+                      anchor={{
                         ax: dotAt.x,
                         ay: dotAt.y,
                         side,
                         align,
+                        showDot: elementKind(el) === 'hotspot',
                         accent: el.color || demoStyle?.color || '#FA7A05',
                         beaconStyle: el.beaconStyle ?? demoStyle?.beaconStyle ?? 'pulse',
                         onClick,
+                        // Unclamped — clamping would distort the rect under zoom;
+                        // the tail target point is clamped where it's used.
+                        region: {
+                          x: el.x * zoom.scale + zoom.tx / 100,
+                          y: el.y * zoom.scale + zoom.ty / 100,
+                          w: el.w * zoom.scale,
+                          h: el.h * zoom.scale,
+                        },
                       }}
+                      regionHovered={hoveredElId === el.id}
                       stepIndex={index}
                       stepTotal={total}
                       onBack={index > 0 ? back : undefined}

@@ -1,11 +1,11 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { StepElement, IntroCard, ExitCard, ElementCard } from '@/lib/studio/types'
 import { elementKind, isRegionElement } from '@/lib/studio/types'
 import type { CardAlign, CardSide } from '@/lib/studio/placement'
-import { CARD_OFFSET, DOT_SIZE, TOOLTIP_GAP, cardTransform, isPointRegion, resolvePlacement, rotatePlacement, tailStyle } from '@/lib/studio/placement'
+import { CARD_OFFSET, DOT_SIZE, EDGE_GAP, cardTransform, isPointRegion, resolvePlacement, rotatePlacement } from '@/lib/studio/placement'
 import EditableText from '@/components/studio/EditableText'
 import PageHero, { isLightBg } from './PageHero'
 
@@ -34,31 +34,6 @@ export function videoEmbedUrl(url: string): string | null {
   } catch {
     return null
   }
-}
-
-/**
- * The styled beacon dot that sits on a region highlight. `beaconStyle` selects
- * the treatment: pulse (animated ring), solid (static glow), outline (hollow).
- */
-export function BeaconDot({ accent, style }: { accent: string; style: 'pulse' | 'solid' | 'outline' }) {
-  return (
-    <span className="absolute" style={{ right: -9, bottom: -9, width: 18, height: 18 }}>
-      {style === 'pulse' && (
-        <span className="absolute inset-0 rounded-full" style={{ background: accent, animation: 'studio-dot-ring 1.8s ease-out infinite' }} />
-      )}
-      <span
-        className="absolute rounded-full"
-        style={
-          style === 'outline'
-            ? { inset: 0, background: '#fff', border: `3px solid ${accent}` }
-            : { inset: 0, background: accent, boxShadow: `0 0 0 4px ${rgba(accent, 0.22)}` }
-        }
-      />
-      <style jsx>{`
-        @keyframes studio-dot-ring { 0% { transform: scale(0.6); opacity: 0.5; } 100% { transform: scale(2.4); opacity: 0; } }
-      `}</style>
-    </span>
-  )
 }
 
 /**
@@ -139,7 +114,7 @@ export function BackdropCutout({ x, y, w, h }: { x: number; y: number; w: number
 // Region highlight (hotspot / tooltip): a softly-pulsing rounded frame that draws
 // the viewer's attention to an on-screen area, with a styled beacon dot at the
 // corner. Modal element types render via ModalView instead.
-export function Beacon({ element, onAdvance, onNavigate, defaultAccent, defaultBeaconStyle }: { element: StepElement; onAdvance: () => void; onNavigate?: (target: string) => void; defaultAccent?: string; defaultBeaconStyle?: 'pulse' | 'solid' | 'outline' }) {
+export function Beacon({ element, onAdvance, onNavigate, defaultAccent, onHoverChange }: { element: StepElement; onAdvance: () => void; onNavigate?: (target: string) => void; defaultAccent?: string; onHoverChange?: (hovering: boolean) => void }) {
   if (!isRegionElement(element)) return null
   // Free-roam (Clone Mode): a target jumps to that step; otherwise fall back to
   // the linear click-to-advance behaviour.
@@ -147,70 +122,42 @@ export function Beacon({ element, onAdvance, onNavigate, defaultAccent, defaultB
   const clickable = !!onClick
   // Per-element style wins; else the demo default; else brand orange.
   const accent = element.color || defaultAccent || '#FA7A05'
-  const style = element.beaconStyle ?? defaultBeaconStyle ?? 'pulse'
 
-  // Hotspots: the big dot + card live in the non-zoomed overlay layer; this
+  // Region elements (hotspot and tooltip) render alike here: the card — and,
+  // for hotspots, the big dot — live in the non-zoomed overlay layer; this
   // (zoomed) layer carries the toggleable spotlight brackets, the backdrop dim
-  // and the invisible click region.
-  if (elementKind(element) === 'hotspot') {
-    const spotlightOn = (element.spotlight ?? true) && !isPointRegion(element)
-    return (
-      <>
-        {element.backdrop === true && <BackdropCutout x={element.x} y={element.y} w={element.w} h={element.h} />}
-        <div
-          className="absolute"
-          onClick={onClick}
-          style={{
-            left: `${element.x * 100}%`,
-            top: `${element.y * 100}%`,
-            width: `${element.w * 100}%`,
-            height: `${element.h * 100}%`,
-            borderRadius: 14,
-            cursor: clickable ? 'pointer' : 'default',
-            zIndex: 6,
-          }}
-        >
-          {spotlightOn && <SpotlightBrackets accent={accent} />}
-          {spotlightOn && element.label && (
-            <span
-              className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white whitespace-nowrap"
-              style={{ background: accent }}
-            >
-              {element.label}
-            </span>
-          )}
-        </div>
-      </>
-    )
-  }
-
+  // and the invisible click/hover region. Point-region bracket suppression is
+  // hotspot-only: a tiny tooltip has no dot, so its brackets must stay.
+  const spotlightOn = (element.spotlight ?? true) && !(elementKind(element) === 'hotspot' && isPointRegion(element))
   return (
-    <div
-      className="absolute"
-      onClick={onClick}
-      style={{
-        left: `${element.x * 100}%`,
-        top: `${element.y * 100}%`,
-        width: `${element.w * 100}%`,
-        height: `${element.h * 100}%`,
-        borderRadius: 14,
-        border: `2.5px solid ${rgba(accent, 0.85)}`,
-        background: rgba(accent, 0.06),
-        cursor: clickable ? 'pointer' : 'default',
-        animation: 'studio-area-pulse 2.1s ease-in-out infinite',
-        ['--ds-glow' as string]: rgba(accent, 0.2),
-      } as React.CSSProperties}
-    >
-      {element.label && (
-        <span
-          className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white whitespace-nowrap"
-          style={{ background: accent }}
-        >
-          {element.label}
-        </span>
-      )}
-      <BeaconDot accent={accent} style={style} />
-    </div>
+    <>
+      {element.backdrop === true && <BackdropCutout x={element.x} y={element.y} w={element.w} h={element.h} />}
+      <div
+        className="absolute"
+        onClick={onClick}
+        onMouseEnter={onHoverChange ? () => onHoverChange(true) : undefined}
+        onMouseLeave={onHoverChange ? () => onHoverChange(false) : undefined}
+        style={{
+          left: `${element.x * 100}%`,
+          top: `${element.y * 100}%`,
+          width: `${element.w * 100}%`,
+          height: `${element.h * 100}%`,
+          borderRadius: 14,
+          cursor: clickable ? 'pointer' : 'default',
+          zIndex: 6,
+        }}
+      >
+        {spotlightOn && <SpotlightBrackets accent={accent} />}
+        {spotlightOn && element.label && (
+          <span
+            className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white whitespace-nowrap"
+            style={{ background: accent }}
+          >
+            {element.label}
+          </span>
+        )}
+      </div>
+    </>
   )
 }
 
@@ -251,27 +198,34 @@ export function TravelingDot({ ax, ay }: { ax: number; ay: number }) {
 }
 
 /**
- * The hotspot's big dot as rendered beside a card: projected anchor plus the
- * resolved placement (side/align decide both where the dot rides the region
- * edge and where the card hangs off the dot — resolved once by the caller so
- * dot and card can never disagree).
+ * A card's anchor in the overlay layer: where the (optional) big dot sits and
+ * which side/alignment the card hangs off — resolved once by the caller so the
+ * dot, card and tail can never disagree. Tooltips pass `showDot: false`: the
+ * card anchors straight to the region edge, no dot in between.
  */
-export type CardDot = {
+export type CardAnchor = {
+  /** Anchor point in overlay space (post-zoom fractions, clamped 0..1). */
   ax: number
   ay: number
   side: CardSide
   align: CardAlign
+  /** Render the big hotspot dot at the anchor (tooltips pass false). */
+  showDot: boolean
   accent: string
   beaconStyle: 'pulse' | 'solid' | 'outline'
   onClick?: () => void
+  /** The element's region rect in overlay space, UNCLAMPED — the tail's
+   *  target for dot-less manually-placed cards. */
+  region?: { x: number; y: number; w: number; h: number }
 }
 
 /**
  * The callout card. Rendered in the player's NON-zoomed layer so its text stays
  * crisp; positioned from the element's post-zoom screen anchor (fractions 0..1).
- * Pulses subtly to signal it's interactive. When `dot` is given (hotspots) the
- * big dot renders at its own anchor and the card floats beside it with a gap
- * and a tail pointing back at the dot.
+ * Pulses subtly to signal it's interactive. With an `anchor` the card hangs off
+ * the (optional) big dot with a gap; a measured tail always points back at the
+ * dot — or, for a manually-dragged dot-less card, at the region — and cards
+ * that would leave the frame are nudged back inside.
  */
 export function ElementCardView({
   element,
@@ -283,7 +237,8 @@ export function ElementCardView({
   manual,
   containerRef,
   defaultAccent,
-  dot,
+  anchor,
+  regionHovered,
   stepIndex,
   stepTotal,
   onBack,
@@ -300,8 +255,10 @@ export function ElementCardView({
   containerRef?: { current: HTMLElement | null }
   /** Demo-level accent inherited when the element has no color of its own. */
   defaultAccent?: string
-  /** Hotspots: render the big dot at this anchor with this placement. */
-  dot?: CardDot
+  /** Region elements: the dot/card anchor resolved by the caller. */
+  anchor?: CardAnchor
+  /** Player: true while the pointer is over the element's region (zoomed layer). */
+  regionHovered?: boolean
   /** Current step (0-based) / step count, for the card's "n/total" counter. */
   stepIndex?: number
   stepTotal?: number
@@ -310,35 +267,131 @@ export function ElementCardView({
 }) {
   const { t } = useTranslation()
   const cardRef = useRef<HTMLDivElement>(null)
-  const [hovered, setHovered] = useState(false)
-  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const card = element.card
+
+  // Hover state machine for hide-on-mouse-out: expanded while the pointer is
+  // over the dot, the card or the region; a 150ms grace timer lets it travel
+  // between them without a collapse flicker.
+  const [expanded, setExpanded] = useState(false)
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const hover = useRef({ self: false, region: false })
+  const syncHover = useCallback(() => {
+    if (hideTimer.current) clearTimeout(hideTimer.current)
+    if (hover.current.self || hover.current.region) setExpanded(true)
+    else hideTimer.current = setTimeout(() => setExpanded(false), 150)
+  }, [])
+  useEffect(() => {
+    hover.current.region = !!regionHovered
+    syncHover()
+  }, [regionHovered, syncHover])
+
+  // Geometry pass: measure the card against its frame-sized offsetParent to
+  // (a) nudge placement-driven cards back inside the frame and (b) aim the
+  // tail at its target from wherever the card actually is — including manual
+  // positions, where the tail previously vanished.
+  const showDot = anchor?.showDot ?? false
+  const anchorAx = anchor?.ax
+  const anchorAy = anchor?.ay
+  const anchorSide = anchor?.side
+  const anchorAlign = anchor?.align
+  const rx = anchor?.region?.x
+  const ry = anchor?.region?.y
+  const rw = anchor?.region?.w
+  const rh = anchor?.region?.h
+  const hasWidth = card?.w != null
+  // While dragging in the editor the stored position must stay WYSIWYG, so the
+  // nudge only applies to placement-driven cards there; the player nudges
+  // manual cards too (zoom can push them off-frame).
+  const skipNudge = !!editable && !!manual
+  const nudgeRef = useRef({ dx: 0, dy: 0 })
+  const [nudge, setNudge] = useState({ dx: 0, dy: 0 })
+  const [tail, setTail] = useState<{ edge: CardSide; cross: number } | null>(null)
+  useLayoutEffect(() => {
+    const measure = () => {
+      const cardEl = cardRef.current
+      const parent = (cardEl?.offsetParent ?? null) as HTMLElement | null
+      if (!cardEl || !parent) {
+        setTail(null)
+        return
+      }
+      const pr = parent.getBoundingClientRect()
+      const cr = cardEl.getBoundingClientRect()
+      if (!pr.width || !pr.height || !cr.width) return
+      // Strip the applied nudge so the computation is fixpoint-stable.
+      const base = {
+        left: cr.left - pr.left - nudgeRef.current.dx,
+        top: cr.top - pr.top - nudgeRef.current.dy,
+        w: cr.width,
+        h: cr.height,
+      }
+      let dx = 0
+      let dy = 0
+      if (!skipNudge) {
+        const m = 8
+        const mTop = editable ? 14 : m // keep the editor grip pill visible
+        if (base.left < m) dx = m - base.left
+        else if (base.left + base.w > pr.width - m) dx = pr.width - m - (base.left + base.w)
+        if (base.top < mTop) dy = mTop - base.top
+        else if (base.top + base.h > pr.height - m) dy = pr.height - m - (base.top + base.h)
+      }
+      if (dx !== nudgeRef.current.dx || dy !== nudgeRef.current.dy) {
+        nudgeRef.current = { dx, dy }
+        setNudge({ dx, dy })
+      }
+      if (anchorAx == null || anchorAy == null) {
+        setTail(null)
+        return
+      }
+      // Tail target: the dot anchor — or, for dot-less manual cards, the point
+      // on the region boundary nearest the card.
+      const rect = { left: base.left + dx, top: base.top + dy, w: base.w, h: base.h }
+      const ccx = rect.left + rect.w / 2
+      const ccy = rect.top + rect.h / 2
+      let tx = anchorAx * pr.width
+      let ty = anchorAy * pr.height
+      if (manual && !showDot && rx != null && ry != null && rw != null && rh != null) {
+        tx = Math.min(Math.max(Math.min(Math.max(ccx, rx * pr.width), (rx + rw) * pr.width), 0), pr.width)
+        ty = Math.min(Math.max(Math.min(Math.max(ccy, ry * pr.height), (ry + rh) * pr.height), 0), pr.height)
+      }
+      // Which card edge faces the target (normalized by the half-extents).
+      const vx = (tx - ccx) / Math.max(rect.w / 2, 1)
+      const vy = (ty - ccy) / Math.max(rect.h / 2, 1)
+      const edge: CardSide = Math.abs(vx) >= Math.abs(vy) ? (vx >= 0 ? 'right' : 'left') : (vy >= 0 ? 'bottom' : 'top')
+      const cross =
+        edge === 'left' || edge === 'right'
+          ? Math.min(Math.max(ty - rect.top, 16), Math.max(rect.h - 16, 16))
+          : Math.min(Math.max(tx - rect.left, 16), Math.max(rect.w - 16, 16))
+      setTail((prev) => (prev && prev.edge === edge && Math.abs(prev.cross - cross) < 0.5 ? prev : { edge, cross }))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    if (cardRef.current) ro.observe(cardRef.current)
+    const parent = (cardRef.current?.offsetParent ?? null) as Element | null
+    if (parent) ro.observe(parent)
+    return () => ro.disconnect()
+  }, [ax, ay, manual, skipNudge, editable, hasWidth, showDot, anchorAx, anchorAy, anchorSide, anchorAlign, rx, ry, rw, rh])
+
   // In editable mode an empty card must still render so it can be typed into.
   const hasCard = !!card && (!!editable || !!(card.title || card.body || card.showNext || card.stepNumber || card.backArrow))
-  if (!dot && !hasCard) return null
+  if (!showDot && !hasCard) return null
 
-  // Side/alignment: the caller resolved them for hotspots (dot present);
-  // tooltips keep resolving the free-space side from their anchor.
-  const { side, align } = dot ? { side: dot.side, align: dot.align } : resolvePlacement(card?.placement, ax, ay)
-  const offset = dot ? CARD_OFFSET : TOOLTIP_GAP
-  const hasWidth = card?.w != null
+  // Side/alignment come from the caller-resolved anchor; the modal fallback
+  // path (no anchor) keeps resolving the free-space side from ax/ay.
+  const { side, align } = anchor ? { side: anchor.side, align: anchor.align } : resolvePlacement(card?.placement, ax, ay)
+  const offset = showDot ? CARD_OFFSET : EDGE_GAP
 
-  // Player-only: collapse the card to just the dot until dot/card is hovered.
-  // A short grace timer lets the pointer cross the gap between them.
-  const collapsible = !!dot && !!card?.hideOnMouseOut && !editable
-  const collapsed = collapsible && !hovered
-  const enter = () => {
-    if (hideTimer.current) clearTimeout(hideTimer.current)
-    setHovered(true)
+  // Collapse (hide-on-mouse-out): player only. Hovering the dot, the card or
+  // the element's region (via `regionHovered`) expands it.
+  const collapsible = !!card?.hideOnMouseOut && !editable
+  const collapsed = collapsible && !expanded
+  const setSelfHover = (on: boolean) => {
+    hover.current.self = on
+    syncHover()
   }
-  const leave = () => {
-    if (hideTimer.current) clearTimeout(hideTimer.current)
-    hideTimer.current = setTimeout(() => setHovered(false), 150)
-  }
-  const hoverProps = collapsible ? { onMouseEnter: enter, onMouseLeave: leave } : {}
+  const hoverProps = collapsible ? { onMouseEnter: () => setSelfHover(true), onMouseLeave: () => setSelfHover(false) } : {}
 
   // Tooltips render as a coloured bubble (driven by the element accent) with a
-  // tail pointing back at the beacon; hotspot cards stay the neutral navy panel.
+  // tail pointing back at the region; hotspot cards stay the neutral navy panel.
   const kind = elementKind(element)
   const accent = element.color || defaultAccent || '#FA7A05'
   const bubble = kind === 'tooltip' ? accent : '#14213D'
@@ -384,14 +437,14 @@ export function ElementCardView({
 
   return (
     <>
-      {dot && (
+      {anchor?.showDot && (
         <div
           className="absolute z-20 pointer-events-auto"
-          style={{ left: `${dot.ax * 100}%`, top: `${dot.ay * 100}%`, transform: 'translate(-50%, -50%)' }}
-          onClick={dot.onClick}
+          style={{ left: `${anchor.ax * 100}%`, top: `${anchor.ay * 100}%`, transform: 'translate(-50%, -50%)' }}
+          onClick={anchor.onClick}
           {...hoverProps}
         >
-          <BigDot accent={dot.accent} style={dot.beaconStyle} clickable={!!dot.onClick} />
+          <BigDot accent={anchor.accent} style={anchor.beaconStyle} clickable={!!anchor.onClick} />
         </div>
       )}
       {card && hasCard && (
@@ -403,7 +456,7 @@ export function ElementCardView({
       style={{
         left: `${ax * 100}%`,
         top: `${ay * 100}%`,
-        transform: manual ? 'none' : cardTransform(side, align, offset),
+        transform: `${manual ? '' : cardTransform(side, align, offset)} translate(${nudge.dx}px, ${nudge.dy}px)`.trim(),
         width: hasWidth ? `${card.w! * 100}%` : undefined,
         maxWidth: hasWidth ? 'none' : 260,
         background: bubble,
@@ -414,11 +467,11 @@ export function ElementCardView({
         transition: collapsible ? 'opacity 180ms ease' : undefined,
       }}
     >
-      {!manual && !card.hidePointer && (
+      {!card.hidePointer && tail && (
         <span
           aria-hidden
           className="absolute"
-          style={{ width: 12, height: 12, background: bubble, transform: 'rotate(45deg)', ...tailStyle(side, align) }}
+          style={{ width: 12, height: 12, background: bubble, transform: 'rotate(45deg)', ...tailPos(tail) }}
         />
       )}
       {editable && (
@@ -538,6 +591,17 @@ export function ElementCardView({
       )}
     </>
   )
+}
+
+// The 12×12 rotated-square tail astride the card edge facing its target,
+// centred `cross` px along that edge (measured, so it tracks manual drags,
+// nudges and every placement through one code path).
+function tailPos(tail: { edge: CardSide; cross: number }): React.CSSProperties {
+  const main: React.CSSProperties =
+    tail.edge === 'right' ? { right: -6 } : tail.edge === 'left' ? { left: -6 } : tail.edge === 'bottom' ? { bottom: -6 } : { top: -6 }
+  const cross: React.CSSProperties =
+    tail.edge === 'left' || tail.edge === 'right' ? { top: tail.cross - 6 } : { left: tail.cross - 6 }
+  return { ...main, ...cross }
 }
 
 /** Dimmed full-step backdrop used by the modal element overlays. */

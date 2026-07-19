@@ -48,7 +48,7 @@ export interface ElementCard {
   stepNumber?: boolean
   /** Show a back arrow inside the card that returns to the previous step. */
   backArrow?: boolean
-  /** Player only: collapse the card to just the dot until hovered. */
+  /** Player only: collapse the card until the dot, region or card is hovered. */
   hideOnMouseOut?: boolean
 }
 
@@ -104,11 +104,11 @@ export interface StepElement extends ElementBase {
   color?: string
   /** Beacon dot treatment. Defaults to 'pulse'. */
   beaconStyle?: 'pulse' | 'solid' | 'outline'
-  /** Hotspot: highlight the drawn region with corner brackets.
-   *  Read as `spotlight ?? true` — absent means ON (legacy demos keep their
-   *  region emphasis). */
+  /** Region elements (hotspot/tooltip): highlight the drawn region with
+   *  corner brackets. Read as `spotlight ?? true` — absent means ON (legacy
+   *  demos keep their region emphasis). */
   spotlight?: boolean
-  /** Hotspot: dim the rest of the screen around the region.
+  /** Region elements: dim the rest of the screen around the region.
    *  Read as `backdrop === true` — absent means OFF. */
   backdrop?: boolean
   /** Media payload (mediaModal). */

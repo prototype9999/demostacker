@@ -107,9 +107,12 @@ export default function PropertiesPanel({
 
             {isRegion && (
               <>
-                <Field label={t('studio.beaconStyle')}>
-                  <StylePicker value={element.beaconStyle ?? demo.style?.beaconStyle ?? 'pulse'} accent={element.color ?? demo.style?.color ?? '#FA7A05'} onChange={(v) => updateElement({ beaconStyle: v })} />
-                </Field>
+                {/* Beacon style drives the big dot — tooltips have none. */}
+                {kind === 'hotspot' && (
+                  <Field label={t('studio.beaconStyle')}>
+                    <StylePicker value={element.beaconStyle ?? demo.style?.beaconStyle ?? 'pulse'} accent={element.color ?? demo.style?.color ?? '#FA7A05'} onChange={(v) => updateElement({ beaconStyle: v })} />
+                  </Field>
+                )}
                 <Field label={t('studio.beaconColor')}>
                   <Swatches value={element.color ?? demo.style?.color ?? '#FA7A05'} onChange={(c) => updateElement({ color: c })} />
                 </Field>
@@ -167,8 +170,8 @@ export default function PropertiesPanel({
         )}
       </Section>
 
-      {/* Highlight (hotspot only): spotlight brackets + backdrop dim */}
-      {kind === 'hotspot' && element && (
+      {/* Highlight (region elements): spotlight brackets + backdrop dim */}
+      {isRegion && element && (
         <Section title={t('studio.highlightSection')} icon="◉" defaultOpen>
           <Toggle label={t('studio.spotlight')} checked={element.spotlight ?? true} onChange={(v) => updateElement({ spotlight: v })} />
           <Toggle label={t('studio.backdrop')} checked={element.backdrop ?? false} onChange={(v) => updateElement({ backdrop: v })} />
@@ -225,24 +228,20 @@ export default function PropertiesPanel({
                   <Toggle label={t('studio.showNextButton')} checked={element.card.showNext ?? false} onChange={(v) => updateCard({ showNext: v })} />
                 </>
               )}
-              {/* Placement + card behaviour. Hotspot-only for now — drop this
-                  guard to extend the same controls to tooltips. Writing through
-                  updateCard seeds the card object when it doesn't exist yet. */}
-              {kind === 'hotspot' && (
-                <>
-                  <Field label={t('studio.cardPosition')}>
-                    <PositionPicker
-                      value={element.card?.placement ?? 'auto'}
-                      manual={element.card?.x != null && element.card?.y != null}
-                      onChange={(p) => updateCard({ placement: p === 'auto' ? undefined : p, x: undefined, y: undefined })}
-                    />
-                  </Field>
-                  <Toggle label={t('studio.hidePointer')} checked={element.card?.hidePointer ?? false} onChange={(v) => updateCard({ hidePointer: v })} />
-                  <Toggle label={t('studio.showStepNumber')} checked={element.card?.stepNumber ?? false} onChange={(v) => updateCard({ stepNumber: v })} />
-                  <Toggle label={t('studio.backArrowToggle')} checked={element.card?.backArrow ?? false} onChange={(v) => updateCard({ backArrow: v })} />
-                  <Toggle label={t('studio.hideTextOnMouseOut')} checked={element.card?.hideOnMouseOut ?? false} onChange={(v) => updateCard({ hideOnMouseOut: v })} />
-                </>
-              )}
+              {/* Placement + card behaviour, shared by hotspot and tooltip.
+                  Writing through updateCard seeds the card object when it
+                  doesn't exist yet. */}
+              <Field label={t('studio.cardPosition')}>
+                <PositionPicker
+                  value={element.card?.placement ?? 'auto'}
+                  manual={element.card?.x != null && element.card?.y != null}
+                  onChange={(p) => updateCard({ placement: p === 'auto' ? undefined : p, x: undefined, y: undefined })}
+                />
+              </Field>
+              <Toggle label={t('studio.hidePointer')} checked={element.card?.hidePointer ?? false} onChange={(v) => updateCard({ hidePointer: v })} />
+              <Toggle label={t('studio.showStepNumber')} checked={element.card?.stepNumber ?? false} onChange={(v) => updateCard({ stepNumber: v })} />
+              <Toggle label={t('studio.backArrowToggle')} checked={element.card?.backArrow ?? false} onChange={(v) => updateCard({ backArrow: v })} />
+              <Toggle label={t('studio.hideTextOnMouseOut')} checked={element.card?.hideOnMouseOut ?? false} onChange={(v) => updateCard({ hideOnMouseOut: v })} />
               {element.card && (
                 <button onClick={() => updateElement({ card: undefined })} className="text-xs text-left" style={{ color: 'var(--text-muted)' }}>✕ {t('studio.removeElement')}</button>
               )}

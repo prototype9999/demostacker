@@ -2,7 +2,6 @@
 // components) so the player, the editor canvas and the position picker all
 // compute identical anchors and offsets.
 
-import type { CSSProperties } from 'react'
 import type { CardPlacement } from './types'
 
 export type CardSide = 'top' | 'bottom' | 'left' | 'right'
@@ -14,8 +13,8 @@ export const DOT_SIZE = 26
 export const DOT_GAP = 12
 /** Dot centre → card edge, px. */
 export const CARD_OFFSET = DOT_SIZE / 2 + DOT_GAP
-/** Legacy anchor → card gap kept for tooltips (no dot in between), px. */
-export const TOOLTIP_GAP = 18
+/** Anchor → card edge when no dot renders (tooltips), px. */
+export const EDGE_GAP = 12
 /** Regions smaller than this (normalized max side) are click-points: the dot
  *  centres on them and the spotlight brackets are suppressed. */
 export const POINT_REGION = 0.035
@@ -58,6 +57,32 @@ export function isPointRegion(el: { w: number; h: number }): boolean {
 }
 
 /**
+ * Placement equivalent of a manually-dragged card: which region edge faces the
+ * card point `(px, py)` (dominant axis, normalized by the region half-extents
+ * so wide regions don't over-favour left/right), and the nearest alignment
+ * stop of the point's projection onto that edge. Pure geometry — the editor
+ * renders dots for unselected elements with no card mounted, so this must not
+ * depend on measured card sizes.
+ */
+export function manualDotPlacement(
+  el: { x: number; y: number; w: number; h: number },
+  px: number,
+  py: number,
+): { side: CardSide; align: CardAlign } {
+  const nx = (px - (el.x + el.w / 2)) / Math.max(el.w / 2, 1e-6)
+  const ny = (py - (el.y + el.h / 2)) / Math.max(el.h / 2, 1e-6)
+  const side: CardSide = Math.abs(nx) >= Math.abs(ny) ? (nx >= 0 ? 'right' : 'left') : (ny >= 0 ? 'bottom' : 'top')
+  const t =
+    side === 'top' || side === 'bottom'
+      ? Math.min(Math.max((px - el.x) / Math.max(el.w, 1e-6), 0), 1)
+      : Math.min(Math.max((py - el.y) / Math.max(el.h, 1e-6), 0), 1)
+  const align = (Object.keys(EDGE_T) as CardAlign[]).reduce((best, a) =>
+    Math.abs(EDGE_T[a] - t) < Math.abs(EDGE_T[best] - t) ? a : best,
+  )
+  return { side, align }
+}
+
+/**
  * The next placement clockwise (top → right → bottom → left), preserving the
  * alignment. `autoSide` seeds the rotation when the card is on auto placement
  * or was dragged by hand (rotating snaps it back onto the ring).
@@ -93,22 +118,6 @@ export function dotAnchor(
 }
 
 /**
- * Resolve a hotspot's card side/alignment and dot anchor in one step.
- * `cx`/`cy` is the region centre in the space where `'auto'` should be judged
- * (the projected centre in the player, the raw centre on the editor canvas);
- * the anchor itself is always computed in image space from the element rect.
- */
-export function hotspotLayout(
-  el: { x: number; y: number; w: number; h: number },
-  placement: CardPlacement | undefined,
-  cx: number,
-  cy: number,
-): { side: CardSide; align: CardAlign; anchor: { x: number; y: number } } {
-  const { side, align } = resolvePlacement(placement, cx, cy)
-  return { side, align, anchor: dotAnchor(el, side, align) }
-}
-
-/**
  * CSS transform that offsets the card from its anchor point (the dot centre)
  * to the given side, aligned so the tail lands on the dot.
  */
@@ -121,18 +130,4 @@ export function cardTransform(side: CardSide, align: CardAlign, offsetPx: number
     case 'right': return `translate(${offsetPx}px, ${cross})`
     case 'left': return `translate(calc(-100% - ${offsetPx}px), ${cross})`
   }
-}
-
-/**
- * Position of the 12×12 rotated-square tail on the card edge facing the dot.
- * Kept in sync with `cardTransform` so the tail points at the anchor.
- */
-export function tailStyle(side: CardSide, align: CardAlign): CSSProperties {
-  const cross: CSSProperties =
-    side === 'top' || side === 'bottom'
-      ? align === 'start' ? { left: TAIL_INSET - 6 } : align === 'end' ? { right: TAIL_INSET - 6 } : { left: '50%', marginLeft: -6 }
-      : align === 'start' ? { top: TAIL_INSET - 6 } : align === 'end' ? { bottom: TAIL_INSET - 6 } : { top: '50%', marginTop: -6 }
-  const main: CSSProperties =
-    side === 'bottom' ? { top: -6 } : side === 'top' ? { bottom: -6 } : side === 'right' ? { left: -6 } : { right: -6 }
-  return { ...main, ...cross }
 }
