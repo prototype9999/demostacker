@@ -2,14 +2,27 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ClipSegment, DemoStep, DemoStyle, StepElement, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
-import { elementKind, isRegionElement, zoomScaleFromRegion, elementVisibleAt } from '@/lib/studio/types'
-import { clipLen, segmentSpeed, segmentsOf, sourceToPlayed, wallLen } from '@/lib/studio/clip-ops'
+import type { ClipSegment, CtaConfig, DemoStep, DemoStyle, StepElement, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
+import { elementKind, isRegionElement, resolveCtaAction, zoomScaleFromRegion, elementVisibleAt } from '@/lib/studio/types'
+import { clipLen, segmentSpeed, segmentsOf, sourceToPlayed, wallRemainingAt } from '@/lib/studio/clip-ops'
 import { groupSteps } from '@/lib/studio/sections'
 import { dotAnchor, manualDotPlacement, resolvePlacement } from '@/lib/studio/placement'
 import { Beacon, ElementCardView, ModalView, IntroOverlay, ExitOverlay } from './ElementOverlay'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
+
+/** Sanitize a CTA URL: trim, default to https://, allow only http(s). */
+function normalizeCtaUrl(raw: string | undefined): string | null {
+  const s = raw?.trim()
+  if (!s) return null
+  const candidate = /^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s}`
+  try {
+    const u = new URL(candidate)
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null
+  } catch {
+    return null
+  }
+}
 
 /**
  * Zoom transform for a step. While the playhead is inside a segment that has
@@ -179,29 +192,58 @@ export default function DemoPlayer({
 
   // Video Mix: a clip step plays its trimmed source range as video.
   const isClip = !!(step && step.media_kind === 'clip' && step.clip?.src)
-  // A centered modal element (media / text) takes over the step until dismissed.
-  const modalEl = step?.hotspots.find((el) => {
-    const k = elementKind(el)
-    return k === 'mediaModal' || k === 'textModal'
-  })
-  const blocking = !!modalEl
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [clipT, setClipT] = useState(0)
   const advanced = useRef(false)
   // Pending post-roll advance (a clip's custom delay after its end).
   const postRoll = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Autoplay-blocked fallback advance; a ref so the modal gate / CTA resume
+  // can clear and re-arm it with the remaining wall time.
+  const fallback = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Elements dismissed by a 'continue' CTA on the current step (a dismissed
+  // modal unblocks playback; a dismissed card hides for the rest of the step).
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set())
+  useEffect(() => { setDismissed(new Set()) }, [index, replayNonce])
+
+  // A centered modal element (media / text) takes over the step until its CTA
+  // dismisses it. Timing-aware (a timed modal only gates inside its window)
+  // and dismissal-aware — the player used to show modals unfiltered.
+  const visibleModalAt = useCallback(
+    (playedT: number, skip: ReadonlySet<string> = dismissed) =>
+      step?.hotspots.find((el) => {
+        const k = elementKind(el)
+        return (k === 'mediaModal' || k === 'textModal') && !skip.has(el.id) && elementVisibleAt(el, playedT, isClip)
+      }) ?? null,
+    [step, isClip, dismissed],
+  )
+  const modalEl = visibleModalAt(clipT)
+  const blocking = !!modalEl
+
+  // Fallback auto-advance for a clip (guards against blocked media events):
+  // armed with the REMAINING wall time from a played-domain playhead, so it can
+  // be re-armed after a modal pause. Autoplay-off clips never auto-advance.
+  const armFallback = useCallback((playedT: number) => {
+    if (fallback.current) { clearTimeout(fallback.current); fallback.current = null }
+    if (!step?.clip || step.clip.out == null) return
+    if (!(step.clip.autoplay ?? autoplay)) return
+    const ms = (wallRemainingAt(step, playedT) + (step.clip.hold ?? 0)) * 1000 + 500
+    fallback.current = setTimeout(() => {
+      if (!advanced.current) { advanced.current = true; advance() }
+    }, ms)
+  }, [step, autoplay, advance])
 
   // Seek a clip step to its first segment and auto-play it (when not gated by
-  // the intro). A fallback timer guarantees auto-advance even if the browser
-  // blocks autoplay (so the playthrough never stalls on a clip that wouldn't
-  // start).
+  // the intro or a modal element). The fallback timer guarantees auto-advance
+  // even if the browser blocks autoplay (so the playthrough never stalls on a
+  // clip that wouldn't start).
   useEffect(() => {
     advanced.current = false
     setClipT(0)
     activeSegRef.current = null
     setActiveSegId(null)
     if (postRoll.current) { clearTimeout(postRoll.current); postRoll.current = null }
+    if (fallback.current) { clearTimeout(fallback.current); fallback.current = null }
     const v = videoRef.current
     if (!v || !isClip || !step?.clip) return
     if (introVisible || ended) {
@@ -217,20 +259,20 @@ export default function DemoPlayer({
     setActiveSegId(first.id)
     v.playbackRate = segmentSpeed(step, first)
     v.muted = step.clip.muted ?? false
+    // A modal visible at played-time 0 owns the step from the start: show the
+    // first frame but neither play nor arm auto-advance — its CTA is the way
+    // forward. (Explicit empty skip-set: `dismissed` still holds the previous
+    // step's ids until its reset effect runs.)
+    const gatedAtStart = !!visibleModalAt(0, new Set())
     const start = () => {
       try { v.currentTime = first.start } catch { /* not ready yet */ }
-      v.play().catch(() => { /* autoplay may be blocked — fallback timer covers it */ })
+      if (!gatedAtStart) v.play().catch(() => { /* autoplay may be blocked — fallback timer covers it */ })
     }
     if (v.readyState >= 1) start()
     else v.addEventListener('loadedmetadata', start, { once: true })
-    // Effective autoplay = per-step override, else the demo-level setting.
-    // Off → no fallback auto-advance; the viewer moves on manually. Wall-clock
-    // length is speed- and gap-aware; a clip's `hold` adds a post-roll pause.
-    const stepAuto = step.clip.autoplay ?? autoplay
-    const fallbackMs = stepAuto && step.clip.out != null ? (wallLen(step) + (step.clip.hold ?? 0)) * 1000 + 500 : null
-    const fb = fallbackMs != null ? setTimeout(() => { if (!advanced.current) { advanced.current = true; advance() } }, fallbackMs) : null
+    if (!gatedAtStart) armFallback(0)
     return () => {
-      if (fb) clearTimeout(fb)
+      if (fallback.current) { clearTimeout(fallback.current); fallback.current = null }
       if (postRoll.current) { clearTimeout(postRoll.current); postRoll.current = null }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -243,7 +285,17 @@ export default function DemoPlayer({
     if (!v || !step?.clip) return
     const segs = segmentsOf(step)
     const t = v.currentTime
-    setClipT(clamp(sourceToPlayed(step, t), 0, clipLen(step)))
+    const playedT = clamp(sourceToPlayed(step, t), 0, clipLen(step))
+    setClipT(playedT)
+    // A visible modal owns the step: freeze playback and every auto-advance
+    // path until its CTA dismisses it. Returning before the end branch means a
+    // modal whose window covers the clip end makes its button the only exit.
+    if (visibleModalAt(playedT)) {
+      if (!v.paused) v.pause()
+      if (fallback.current) { clearTimeout(fallback.current); fallback.current = null }
+      if (postRoll.current) { clearTimeout(postRoll.current); postRoll.current = null }
+      return
+    }
     if (t >= segs[segs.length - 1].end - 0.05) {
       if (!advanced.current) {
         advanced.current = true
@@ -269,7 +321,43 @@ export default function DemoPlayer({
       setActiveSegId(seg.id)
       v.playbackRate = segmentSpeed(step, seg)
     }
-  }, [step, advance, autoplay])
+  }, [step, advance, autoplay, visibleModalAt])
+
+  // The single CTA executor behind modal buttons and card "Next" buttons.
+  // 'continue' (the clip default) dismisses the element and resumes the video
+  // exactly where the modal paused it — never skipping the remaining footage.
+  const performCta = useCallback((el: StepElement, cta?: CtaConfig) => {
+    const action = resolveCtaAction(cta, isClip)
+    if (action === 'url') {
+      const url = normalizeCtaUrl(cta?.url)
+      if (url) window.open(url, '_blank', 'noopener,noreferrer')
+      return // the element stays visible — the viewer isn't stranded
+    }
+    if (action === 'chapter') {
+      const g = tourChapters.find((x) => x.section?.id === cta?.sectionId)
+      if (g && g.items.length > 0) jumpToChapter(g.items[0].index)
+      else advance() // deleted/empty section degrades to next
+      return
+    }
+    if (action === 'next') { advance(); return }
+    // 'continue'
+    const next = new Set(dismissed)
+    next.add(el.id)
+    setDismissed(next)
+    if (!isClip) return // still step: blocking clears, the hold timer resumes
+    const v = videoRef.current
+    if (!v || !step?.clip) return
+    if (visibleModalAt(clipT, next)) return // another modal still gates
+    if (advanced.current || clipT >= clipLen(step) - 0.1) {
+      // The clip already finished behind the modal — continuing means moving on
+      // (this is also the manual advance for autoplay-off clips).
+      advanced.current = true
+      advance()
+      return
+    }
+    v.play().catch(() => {}) // user gesture — autoplay policies allow it
+    armFallback(clipT)
+  }, [isClip, dismissed, step, clipT, advance, jumpToChapter, tourChapters, visibleModalAt, armFallback])
 
   // Still steps hold for clip.hold seconds, then auto-advance (continuous
   // playback). Per-step override wins over the demo-level autoplay setting.
@@ -290,8 +378,9 @@ export default function DemoPlayer({
 
   const aspect = step.image_width && step.image_height ? `${step.image_width}/${step.image_height}` : undefined
 
-  // On a clip, an element with timing only shows while the playhead is inside it.
-  const elementVisible = (el: StepElement) => elementVisibleAt(el, clipT, isClip)
+  // On a clip, an element with timing only shows while the playhead is inside
+  // it; a 'continue' CTA dismisses its element for the rest of the step.
+  const elementVisible = (el: StepElement) => elementVisibleAt(el, clipT, isClip) && !dismissed.has(el.id)
 
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>
@@ -402,16 +491,19 @@ export default function DemoPlayer({
                       stepIndex={index}
                       stepTotal={total}
                       onBack={index > 0 ? back : undefined}
+                      onCta={() => performCta(el, el.card?.cta)}
                     />
                   )
                 }
                 const at = manual ? project(el.card!.x!, el.card!.y!) : project(el.x + el.w / 2, el.y + el.h / 2)
-                return <ElementCardView key={el.id} element={el} ax={at.x} ay={at.y} manual={manual} onAdvance={advance} defaultAccent={demoStyle?.color ?? undefined} />
+                return <ElementCardView key={el.id} element={el} ax={at.x} ay={at.y} manual={manual} onAdvance={advance} defaultAccent={demoStyle?.color ?? undefined} onCta={() => performCta(el, el.card?.cta)} />
               })}
           </div>
 
           {/* Media / text modal — centered over the step */}
-          {modalEl && !introVisible && !ended && <ModalView element={modalEl} onAdvance={advance} defaultAccent={demoStyle?.color ?? undefined} />}
+          {modalEl && !introVisible && !ended && (
+            <ModalView element={modalEl} onAction={() => performCta(modalEl, modalEl.modal?.cta)} defaultAccent={demoStyle?.color ?? undefined} />
+          )}
 
           {/* Welcome card */}
           {introVisible && intro && <IntroOverlay intro={intro} onStart={() => setStarted(true)} fallbackEyebrow={title} accent={chrome} />}

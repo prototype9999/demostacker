@@ -13,6 +13,37 @@ export type DemoStatus = 'draft' | 'published'
  */
 export type DemoType = 'standard' | 'video' | 'replica' | 'sandbox'
 
+/** What a configurable CTA button does when clicked in the player. */
+export type CtaAction = 'continue' | 'next' | 'chapter' | 'url'
+
+/**
+ * Configurable call-to-action for modal buttons and card "Next" buttons.
+ * Everything is optional — an absent config keeps today's look, and an absent
+ * `action` resolves via {@link resolveCtaAction} (continue on clip steps so
+ * the button never skips the rest of the footage, next otherwise).
+ */
+export interface CtaConfig {
+  label?: string
+  action?: CtaAction
+  /** action === 'url': opened in a new tab (http/https only). */
+  url?: string
+  /** action === 'chapter': jump to the first step of this section. */
+  sectionId?: string
+  /** Font size px (12–20). Absent = 14. */
+  size?: number
+  /** Absent = bold (matches the buttons' historical weight). */
+  bold?: boolean
+  /** Text colour hex; absent keeps the button's built-in colour. */
+  color?: string
+  /** Background hex; absent keeps the button's built-in background. */
+  background?: string
+}
+
+/** Resolve a CTA's effective action for the hosting step kind. */
+export function resolveCtaAction(cta: CtaConfig | undefined, isClip: boolean): CtaAction {
+  return cta?.action ?? (isClip ? 'continue' : 'next')
+}
+
 /**
  * Card placement around its element: side × alignment along that side, or
  * `'auto'` to pick the side with the most free space (the historical default).
@@ -50,6 +81,8 @@ export interface ElementCard {
   backArrow?: boolean
   /** Player only: collapse the card until the dot, region or card is hovered. */
   hideOnMouseOut?: boolean
+  /** Behaviour + styling of the card's "Next" button (with `showNext`). */
+  cta?: CtaConfig
 }
 
 /**
@@ -85,15 +118,21 @@ export type ElementType = 'hotspot' | 'tooltip' | 'mediaModal' | 'textModal' | '
 export interface ElementMedia {
   kind: 'image' | 'video'
   url?: string
-  /** Object-fit cover scale as a percentage (0..100+). Defaults to 100. */
+  /** Object-fit cover scale as a percentage (0..100+). Defaults to 100.
+   *  Applies on top of `fit` (images only). */
   fill?: number
+  /** How the media fills its frame. Absent = 'cover' (the historical look). */
+  fit?: 'cover' | 'contain'
 }
 
 /** Title / body / button copy for the modal element types. */
 export interface ElementModal {
   title?: string
   body?: string
+  /** Legacy button label; `cta.label` wins when set. */
   button?: string
+  /** Behaviour + styling of the modal's button. */
+  cta?: CtaConfig
 }
 
 export interface StepElement extends ElementBase {

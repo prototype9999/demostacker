@@ -9,6 +9,7 @@ import VideoMixEditor from '@/components/studio/editor/VideoMixEditor'
 import SandboxEditor from '@/components/studio/editor/SandboxEditor'
 import EditorCaptureOverlay from '@/components/studio/capture/EditorCaptureOverlay'
 import { uploadElementMedia, framesToSteps } from '@/lib/studio/storage'
+import { createAsset } from '@/lib/studio/asset-service'
 import { extractFrameAt, autoSampleFrames } from '@/lib/studio/frame-extraction'
 import { detectTextRegions, regionsToHotspots } from '@/lib/studio/ocr'
 import { reflowSteps } from '@/lib/studio/sections'
@@ -30,6 +31,7 @@ import StepAutoplayDialog, { applyAutoplayPatch, type StepAutoplayPatch } from '
 import ShareDialog from '@/components/share/ShareDialog'
 import { PagePreview, PageSettings } from '@/components/studio/editor/PageEditor'
 import LibraryImagePicker from '@/components/studio/editor/LibraryImagePicker'
+import LibraryMediaPicker from '@/components/studio/editor/LibraryMediaPicker'
 import DemoPublishBar from '@/components/studio/editor/DemoPublishBar'
 import TourPreview from '@/components/studio/editor/TourPreview'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
@@ -390,6 +392,35 @@ function StandardEditor() {
     [user, demo],
   )
 
+  // Element-media uploads land in the user's Library (visible under My assets)
+  // and the element references the asset's URL. Intro/outro hero/logo uploads
+  // stay demo-scoped via `uploadMedia` above.
+  const uploadMediaToLibrary = useCallback(
+    async (file: File) => {
+      if (!supabase || !user) throw new Error('Not ready')
+      return (await createAsset(supabase, user, file)).url
+    },
+    [user],
+  )
+
+  // Which modal element the Library media picker is choosing for; null = closed.
+  const [mediaPickFor, setMediaPickFor] = useState<string | null>(null)
+  const applyPickedMedia = useCallback(
+    (asset: LibraryAsset) => {
+      if (!activeStep || !mediaPickFor) return
+      updateStep({
+        ...activeStep,
+        hotspots: activeStep.hotspots.map((h) =>
+          h.id === mediaPickFor
+            ? { ...h, media: { ...(h.media ?? {}), url: asset.url, kind: asset.kind === 'video' ? ('video' as const) : ('image' as const) } }
+            : h,
+        ),
+      })
+      setMediaPickFor(null)
+    },
+    [activeStep, mediaPickFor, updateStep],
+  )
+
   const selectPage = useCallback((mode: 'intro' | 'outro') => {
     setPageMode(mode)
     setSelectedElementId(null)
@@ -723,6 +754,10 @@ function StandardEditor() {
                   demoStyle={demo.style}
                   stepIndex={activeIndex}
                   stepTotal={steps.length}
+                  sections={demo.sections}
+                  stepIsClip={activeStep?.media_kind === 'clip' && !!activeStep?.clip?.src}
+                  onUploadMedia={uploadMediaToLibrary}
+                  onRequestModalMedia={setMediaPickFor}
                   cardOverlay={
                     <>
                       {demo.tour?.enabled && demo.sections.length > 0 && (
@@ -793,7 +828,8 @@ function StandardEditor() {
                 selectedElementId={selectedElementId}
                 onChangeStep={updateStep}
                 onSelectElement={setSelectedElementId}
-                onUploadMedia={uploadMedia}
+                onUploadMedia={uploadMediaToLibrary}
+                onPickFromLibrary={selectedElementId ? () => setMediaPickFor(selectedElementId) : undefined}
               />
             )}
           </div>
@@ -816,6 +852,10 @@ function StandardEditor() {
 
       {libraryOpen && user && (
         <LibraryImagePicker user={user} onPick={addStepFromLibrary} onClose={() => { pendingInsertRef.current = null; setLibraryOpen(false) }} />
+      )}
+
+      {mediaPickFor && user && (
+        <LibraryMediaPicker user={user} onPick={applyPickedMedia} onClose={() => setMediaPickFor(null)} />
       )}
 
       <DemoSettingsDialog demo={demo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onPatchMeta={patchMeta} onApplyStyleToAll={applyStyleToAllElements} />

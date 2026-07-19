@@ -81,6 +81,20 @@ export function wallLen(step: DemoStep): number {
   return Math.max(0.1, segmentsOf(step).reduce((s, seg) => s + (seg.end - seg.start) / segmentSpeed(step, seg), 0))
 }
 
+/** Wall-clock seconds left in a clip from a played-domain playhead
+ *  (speed- and gap-aware). Used to re-arm auto-advance after a pause. */
+export function wallRemainingAt(step: DemoStep, playedT: number): number {
+  let playedStart = 0
+  let wall = 0
+  for (const seg of segmentsOf(step)) {
+    const len = seg.end - seg.start
+    const consumed = clamp(playedT - playedStart, 0, len)
+    wall += (len - consumed) / segmentSpeed(step, seg)
+    playedStart += len
+  }
+  return wall
+}
+
 /** Source seconds → played seconds. Source time inside a gap (or before the
  *  first segment) maps to the played position of the gap, i.e. where the cut
  *  content used to sit. */

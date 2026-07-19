@@ -24,6 +24,7 @@ export default function PropertiesPanel({
   onChangeStep,
   onSelectElement,
   onUploadMedia,
+  onPickFromLibrary,
 }: {
   demo: Demo
   step: DemoStep | undefined
@@ -33,6 +34,8 @@ export default function PropertiesPanel({
   onChangeStep: (step: DemoStep) => void
   onSelectElement: (id: string | null) => void
   onUploadMedia?: (file: File) => Promise<string>
+  /** Open the host's Library media picker for the selected media modal. */
+  onPickFromLibrary?: () => void
 }) {
   const { t } = useTranslation()
   // Clone Mode (internal `replica`): hotspots connect screens via a target step.
@@ -185,6 +188,7 @@ export default function PropertiesPanel({
             media={element.media ?? { kind: 'image', fill: 100 }}
             onChange={(m) => updateElement({ media: m })}
             onUploadMedia={onUploadMedia}
+            onPickFromLibrary={onPickFromLibrary}
           />
         </Section>
       )}
@@ -297,10 +301,12 @@ function MediaEditor({
   media,
   onChange,
   onUploadMedia,
+  onPickFromLibrary,
 }: {
   media: NonNullable<StepElement['media']>
   onChange: (m: NonNullable<StepElement['media']>) => void
   onUploadMedia?: (file: File) => Promise<string>
+  onPickFromLibrary?: () => void
 }) {
   const { t } = useTranslation()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -344,10 +350,28 @@ function MediaEditor({
         <div className="text-[11px] mt-0.5">{isImage ? t('studio.mediaImageHint') : t('studio.mediaVideoHint')}</div>
       </button>
 
+      {onPickFromLibrary && (
+        <button
+          onClick={onPickFromLibrary}
+          className="w-full px-3 py-2 rounded-md text-sm font-medium text-left"
+          style={{ background: 'var(--bg)', color: 'var(--primary-ink)', border: '1px dashed var(--border)' }}
+        >
+          ▤ {t('studio.chooseFromLibrary')}
+        </button>
+      )}
+
       <Field label={t('studio.addViaUrl')}>
         <input className={inputCls + ' mono'} style={inputStyle} value={media.url ?? ''} onChange={(e) => onChange({ ...media, url: e.target.value })} placeholder={t('studio.pasteUrl')} />
       </Field>
       {!isImage && <p className="text-[11px] -mt-1" style={{ color: 'var(--text-dim)' }}>{t('studio.videoUrlHint')}</p>}
+
+      <Field label={t('studio.mediaFit')}>
+        <Segmented
+          value={media.fit ?? 'cover'}
+          options={[{ value: 'cover', label: t('studio.fitCover') }, { value: 'contain', label: t('studio.fitContain') }]}
+          onChange={(v) => onChange({ ...media, fit: v as 'cover' | 'contain' })}
+        />
+      </Field>
 
       {isImage && (
         <Field label={t('studio.imageFill')}>

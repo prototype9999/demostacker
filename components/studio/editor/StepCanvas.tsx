@@ -3,7 +3,7 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { DemoStep, DemoStyle, StepElement, ElementCard, ZoomRegion } from '@/lib/studio/types'
+import type { DemoStep, DemoStyle, StepElement, ElementCard, ElementMedia, ElementModal, SectionMeta, ZoomRegion } from '@/lib/studio/types'
 import { elementKind, isRegionElement, defaultZoomRegion, zoomScaleFromRegion } from '@/lib/studio/types'
 import type { EditorTool } from './EditorToolbar'
 import { dotAnchor, isPointRegion, manualDotPlacement, resolvePlacement } from '@/lib/studio/placement'
@@ -66,6 +66,10 @@ export default function StepCanvas({
   demoStyle,
   stepIndex,
   stepTotal,
+  sections,
+  stepIsClip,
+  onUploadMedia,
+  onRequestModalMedia,
 }: {
   step: DemoStep
   tool: EditorTool
@@ -98,6 +102,14 @@ export default function StepCanvas({
   /** Current step (0-based) / step count — previews the card's "n/total". */
   stepIndex?: number
   stepTotal?: number
+  /** Demo sections, for the CTA popover's Chapter picker. */
+  sections?: SectionMeta[]
+  /** The hosted step is a playing clip — offers "Continue video" CTAs. */
+  stepIsClip?: boolean
+  /** Upload a media file, resolve to its (Library) URL. */
+  onUploadMedia?: (file: File) => Promise<string>
+  /** Open the host's Library media picker for this modal element. */
+  onRequestModalMedia?: (elementId: string) => void
 }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
@@ -282,6 +294,26 @@ export default function StepCanvas({
       onChange({
         ...step,
         hotspots: step.hotspots.map((h) => (h.id === id ? { ...h, card: { ...(h.card ?? {}), ...patch } } : h)),
+      })
+    },
+    [step, onChange],
+  )
+
+  // Inline-edit a modal element's copy/CTA and media from the on-canvas modal.
+  const updateModal = useCallback(
+    (id: string, patch: Partial<ElementModal>) => {
+      onChange({
+        ...step,
+        hotspots: step.hotspots.map((h) => (h.id === id ? { ...h, modal: { ...(h.modal ?? {}), ...patch } } : h)),
+      })
+    },
+    [step, onChange],
+  )
+  const updateMedia = useCallback(
+    (id: string, patch: Partial<ElementMedia>) => {
+      onChange({
+        ...step,
+        hotspots: step.hotspots.map((h) => (h.id === id ? { ...h, media: { ...(h.media ?? { kind: 'image' as const }), ...patch } } : h)),
       })
     },
     [step, onChange],
@@ -542,6 +574,8 @@ export default function StepCanvas({
               }}
               stepIndex={stepIndex}
               stepTotal={stepTotal}
+              stepIsClip={stepIsClip}
+              sections={sections}
             />
           )
         })()}
@@ -550,7 +584,7 @@ export default function StepCanvas({
         {modalEl && (
           <ModalView
             element={modalEl}
-            onAdvance={() => {}}
+            onAction={() => {}}
             editable
             defaultAccent={demoStyle?.color ?? undefined}
             editor={{
@@ -559,6 +593,12 @@ export default function StepCanvas({
               onEdit: () => onEditElement(modalEl.id),
               onDelete: () => onDeleteElement(modalEl.id),
             }}
+            onChangeModal={(p) => updateModal(modalEl.id, p)}
+            onChangeMedia={(p) => updateMedia(modalEl.id, p)}
+            onUploadMedia={onUploadMedia}
+            onRequestLibrary={onRequestModalMedia ? () => onRequestModalMedia(modalEl.id) : undefined}
+            stepIsClip={stepIsClip}
+            sections={sections}
           />
         )}
 

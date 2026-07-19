@@ -4,7 +4,7 @@ title: Create a Video Mix demo
 section: build-content
 order: 2
 summary: Combine recorded clips and still frames on a timeline with timed callouts.
-updated: 2026-07-18
+updated: 2026-07-19
 roles: creator
 ---
 A **Video Mix** demo blends real screen-recording clips with still frames on a single timeline. It plays like a produced video, but every moment can carry timed callouts — and you can re-cut it at any time without re-recording.
@@ -32,6 +32,9 @@ With a part selected (or a range dragged), press the timeline's **magnifier** bu
 
 ### Add timed callouts
 Callouts and other elements can be pinned to a moment in a clip — they appear and disappear in sync with playback, staying glued to their source moment even after you trim or split. The canvas shows only the elements whose window contains the playhead, so elements placed at similar spots for different moments never pile up; click an element's pill on the timing track to jump straight to its moment (the selected element stays visible wherever the playhead is).
+
+### Pause the clip with a modal
+A timed **text** or **media** modal pauses the clip the moment its window starts — in the published player the footage waits until the viewer clicks the modal's button (the editor canvas pauses the same way so you can review it in place; press play again to keep working). On clip steps that button defaults to **Continue video**, resuming exactly where it paused instead of skipping the rest of the footage. Click any button in the editor to open **Button options** and pick another action — next step, a chapter, or an external URL — plus its text, size and colors. Card **Next** buttons on hotspots and tooltips get the same options.
 
 ### Frame it with Intro and Outro
 Video Mix demos get the same editable Intro/Outro pages as Standard demos; the steps rail shows them as distinct cards around your clip sections. Hovering a step card reveals the same controls as the Standard editor — a **step menu** ("…") with move earlier/later, move to section, duplicate, per-step autoplay and delete, plus quick duplicate/delete buttons; dragging cards to reorder still works too.

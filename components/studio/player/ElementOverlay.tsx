@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { StepElement, IntroCard, ExitCard, ElementCard } from '@/lib/studio/types'
-import { elementKind, isRegionElement } from '@/lib/studio/types'
+import type { StepElement, IntroCard, ExitCard, ElementCard, ElementMedia, ElementModal, CtaConfig, SectionMeta } from '@/lib/studio/types'
+import { elementKind, isRegionElement, kindFromFile } from '@/lib/studio/types'
 import type { CardAlign, CardSide } from '@/lib/studio/placement'
 import { CARD_OFFSET, DOT_SIZE, EDGE_GAP, cardTransform, isPointRegion, resolvePlacement, rotatePlacement } from '@/lib/studio/placement'
+import { youtubeId, vimeoId } from '@/lib/studio/item-thumb'
+import ButtonOptionsPopover from '@/components/studio/editor/ButtonOptionsPopover'
 import EditableText from '@/components/studio/EditableText'
 import PageHero, { isLightBg } from './PageHero'
 
@@ -19,20 +21,50 @@ export function rgba(hex: string | undefined, alpha: number): string {
   return `rgba(${r},${g},${b},${alpha})`
 }
 
-/** Convert a YouTube/Vimeo watch URL to an embeddable iframe src; else null. */
+/** Convert a video-host watch URL (YouTube, Vimeo, Loom, Facebook, Wistia,
+ *  Vidyard) to an embeddable iframe src; else null (native <video> fallback). */
 export function videoEmbedUrl(url: string): string | null {
   try {
     const u = new URL(url)
     const host = u.hostname.replace(/^www\./, '')
-    if (host === 'youtube.com' || host === 'm.youtube.com') {
-      const id = u.searchParams.get('v')
-      return id ? `https://www.youtube.com/embed/${id}` : null
+    const yt = youtubeId(url)
+    if (yt) return `https://www.youtube.com/embed/${yt}`
+    const vm = vimeoId(url)
+    if (vm) return `https://player.vimeo.com/video/${vm}`
+    if (/(^|\.)wistia\.(com|net)$/i.test(host)) {
+      const m = url.match(/(?:medias|embed\/iframe)\/(\w+)/i)
+      return m ? `https://fast.wistia.net/embed/iframe/${m[1]}` : null
     }
-    if (host === 'youtu.be') return `https://www.youtube.com/embed${u.pathname}`
-    if (host === 'vimeo.com') return `https://player.vimeo.com/video${u.pathname}`
+    if (/(^|\.)vidyard\.com$/i.test(host)) {
+      const seg = u.pathname.split('/').filter(Boolean).pop()
+      return seg ? `https://play.vidyard.com/${seg}` : null
+    }
+    if (/(^|\.)loom\.com$/i.test(host)) {
+      const m = u.pathname.match(/\/(?:share|embed)\/([\w-]+)/)
+      return m ? `https://www.loom.com/embed/${m[1]}` : null
+    }
+    if (/(^|\.)(facebook\.com|fb\.watch)$/i.test(host)) {
+      return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false`
+    }
     return null
   } catch {
     return null
+  }
+}
+
+/**
+ * Resolved inline style for a configurable CTA button. `base` carries the
+ * button's built-in look (per surface); the config overrides selectively.
+ */
+export function ctaStyle(
+  cta: CtaConfig | undefined,
+  base: { background: string; color: string; size?: number },
+): React.CSSProperties {
+  return {
+    background: cta?.background || base.background,
+    color: cta?.color || base.color,
+    fontSize: cta?.size ?? base.size ?? 14,
+    fontWeight: (cta?.bold ?? true) ? 700 : 500,
   }
 }
 
@@ -242,6 +274,9 @@ export function ElementCardView({
   stepIndex,
   stepTotal,
   onBack,
+  onCta,
+  stepIsClip,
+  sections,
 }: {
   element: StepElement
   ax: number
@@ -264,9 +299,15 @@ export function ElementCardView({
   stepTotal?: number
   /** Previous-step navigation for the card's back arrow. */
   onBack?: () => void
+  /** Player: runs the Next button's CTA (falls back to onAdvance). */
+  onCta?: () => void
+  /** Offers "Continue video" in the button popover. */
+  stepIsClip?: boolean
+  sections?: SectionMeta[]
 }) {
   const { t } = useTranslation()
   const cardRef = useRef<HTMLDivElement>(null)
+  const [ctaOpen, setCtaOpen] = useState(false)
   const card = element.card
 
   // Hover state machine for hide-on-mouse-out: expanded while the pointer is
@@ -572,13 +613,26 @@ export function ElementCardView({
           )}
           {card.showNext && (
             <button
-              onClick={editable ? undefined : onAdvance}
-              className="ml-auto px-3 py-1.5 rounded-md text-xs font-semibold"
-              style={kind === 'tooltip' ? { background: '#fff', color: bubble } : { background: accent, color: '#fff' }}
+              onMouseDown={editable ? (e) => e.stopPropagation() : undefined}
+              onClick={editable ? () => setCtaOpen(true) : (onCta ?? onAdvance)}
+              className="ml-auto px-3 py-1.5 rounded-md"
+              style={ctaStyle(card.cta, kind === 'tooltip' ? { background: '#fff', color: bubble, size: 12 } : { background: accent, color: '#fff', size: 12 })}
             >
-              {t('studio.next')} ›
+              {card.cta?.label?.trim() || `${t('studio.next')} ›`}
             </button>
           )}
+        </div>
+      )}
+      {editable && ctaOpen && (
+        <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-40" style={{ cursor: 'default' }}>
+          <ButtonOptionsPopover
+            value={card.cta}
+            defaultLabel={`${t('studio.next')} ›`}
+            stepIsClip={!!stepIsClip}
+            sections={sections ?? []}
+            onApply={(cta) => onChange?.({ cta })}
+            onClose={() => setCtaOpen(false)}
+          />
         </div>
       )}
       <style jsx>{`
@@ -645,54 +699,163 @@ function ModalChrome({ editor, children }: { editor?: ModalEditor; children: Rea
   )
 }
 
-/** The "Generate with AI / Upload Manually" placeholder for an empty media modal. */
-function MediaPlaceholder() {
+/** The "Generate with AI / Upload Manually" placeholder for an empty media
+ *  modal. In the editor the upload card and the library link are live; in the
+ *  player (no handlers) it renders inert, as before. */
+function MediaPlaceholder({ onUpload, onLibrary, busy }: { onUpload?: () => void; onLibrary?: () => void; busy?: boolean }) {
   const { t } = useTranslation()
-  const Card = ({ icon, label, soon }: { icon: React.ReactNode; label: string; soon?: boolean }) => (
-    <div className="flex-1 rounded-xl flex flex-col items-center justify-center gap-2 p-5 text-center" style={{ background: '#fff', border: '1px solid var(--border)' }}>
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation()
+  const Card = ({ icon, label, soon, onClick }: { icon: React.ReactNode; label: string; soon?: boolean; onClick?: () => void }) => (
+    <button
+      onMouseDown={stop}
+      onClick={onClick}
+      disabled={!onClick}
+      className="flex-1 rounded-xl flex flex-col items-center justify-center gap-2 p-5 text-center"
+      style={{ background: '#fff', border: '1px solid var(--border)', cursor: onClick ? 'pointer' : 'default' }}
+    >
       <span style={{ color: 'var(--primary-ink)' }}>{icon}</span>
       <span className="text-[13px] font-semibold" style={{ color: 'var(--text)' }}>{label}</span>
       {soon && <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full" style={{ background: 'var(--surface)', color: 'var(--text-dim)', border: '1px solid var(--border)' }}>{t('studio.soon')}</span>}
-    </div>
+    </button>
   )
   return (
-    <div className="absolute inset-0 flex items-center gap-3 p-4" style={{ background: 'var(--panel-2)' }}>
-      <Card soon icon={<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="m8 13 2.5-3 3 4 2-2.5L19 17H5z" /><path d="M16 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" /></svg>} label={t('studio.generateAi')} />
-      <span className="text-[11px] font-bold px-2 py-1 rounded-full" style={{ background: 'var(--panel)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{t('studio.orDivider')}</span>
-      <Card icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>} label={t('studio.uploadManually')} />
+    <div className="absolute inset-0 flex flex-col justify-center gap-2 p-4" style={{ background: 'var(--panel-2)' }}>
+      <div className="flex items-center gap-3">
+        <Card soon icon={<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="m8 13 2.5-3 3 4 2-2.5L19 17H5z" /><path d="M16 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" /></svg>} label={t('studio.generateAi')} />
+        <span className="text-[11px] font-bold px-2 py-1 rounded-full" style={{ background: 'var(--panel)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{t('studio.orDivider')}</span>
+        <Card
+          icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>}
+          label={busy ? t('studio.uploadingStep') : t('studio.uploadManually')}
+          onClick={busy ? undefined : onUpload}
+        />
+      </div>
+      {onLibrary && (
+        <button onMouseDown={stop} onClick={onLibrary} className="text-[12px] font-semibold text-center" style={{ color: 'var(--primary-ink)' }}>
+          ▤ {t('studio.chooseFromLibrary')}
+        </button>
+      )}
     </div>
   )
 }
 
 /**
  * Centered overlay for the modal element types (media modal / text modal).
- * Shown over the step; the action button advances. Region types use Beacon.
+ * Shown over the step; the action button runs its CTA (the caller decides what
+ * that means — the player pauses/continues/advances, the editor is inert).
+ * In editable mode the title/body edit inline and the button opens the CTA
+ * options popover.
  */
-export function ModalView({ element, onAdvance, editable, editor, defaultAccent }: { element: StepElement; onAdvance: () => void; editable?: boolean; editor?: ModalEditor; defaultAccent?: string }) {
+export function ModalView({
+  element,
+  onAction,
+  editable,
+  editor,
+  defaultAccent,
+  onChangeModal,
+  onChangeMedia,
+  onUploadMedia,
+  onRequestLibrary,
+  stepIsClip,
+  sections,
+}: {
+  element: StepElement
+  /** Runs the button's CTA in the player; editor hosts pass a no-op. */
+  onAction: () => void
+  editable?: boolean
+  editor?: ModalEditor
+  defaultAccent?: string
+  /** Editor: inline title/body/cta writes. */
+  onChangeModal?: (patch: Partial<ElementModal>) => void
+  /** Editor: media url/kind/fit/fill writes. */
+  onChangeMedia?: (patch: Partial<ElementMedia>) => void
+  /** Editor: upload a file, resolve to its (Library) URL. */
+  onUploadMedia?: (file: File) => Promise<string>
+  /** Editor: open the host's Library media picker. */
+  onRequestLibrary?: () => void
+  /** Offers "Continue video" in the button popover. */
+  stepIsClip?: boolean
+  sections?: SectionMeta[]
+}) {
   const { t } = useTranslation()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [ctaOpen, setCtaOpen] = useState(false)
   const kind = elementKind(element)
   if (kind !== 'mediaModal' && kind !== 'textModal') return null
   const modal = element.modal ?? {}
   const accent = element.color || defaultAccent || '#FA7A05'
   const title = modal.title?.trim() || t('studio.yourTitleHere')
   const body = modal.body?.trim() || t('studio.explainBenefit')
-  const button = modal.button?.trim() || t('studio.done')
+  const buttonLabel = modal.cta?.label?.trim() || modal.button?.trim() || t('studio.done')
+
+  const pickFile = async (file: File | undefined) => {
+    if (!file || !onUploadMedia) return
+    setBusy(true)
+    try {
+      const url = await onUploadMedia(file)
+      onChangeMedia?.({ url, kind: kindFromFile(file) === 'video' ? 'video' : 'image' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const ctaButton = (base: { background: string; color: string }, padding: string) => (
+    <button
+      onMouseDown={editable ? (e) => e.stopPropagation() : undefined}
+      onClick={editable ? (e) => { e.stopPropagation(); setCtaOpen(true) } : onAction}
+      className={`${padding} rounded-lg`}
+      style={ctaStyle(modal.cta, base)}
+    >
+      {buttonLabel}
+    </button>
+  )
+  // Sibling of the card inside ModalChrome's relative wrapper so it escapes the
+  // media modal's overflow-hidden; in-flow absolute CSS inherits the editors'
+  // canvas scale (never position this with getBoundingClientRect math).
+  const ctaPopover = editable && ctaOpen && (
+    <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50">
+      <ButtonOptionsPopover
+        value={modal.cta}
+        defaultLabel={modal.button?.trim() || t('studio.done')}
+        stepIsClip={!!stepIsClip}
+        sections={sections ?? []}
+        onApply={(cta) => onChangeModal?.({ cta })}
+        onClose={() => setCtaOpen(false)}
+      />
+    </div>
+  )
+  const editableTitle = (className: string) =>
+    editable ? (
+      <EditableText value={modal.title ?? ''} onChange={(v) => onChangeModal?.({ title: v })} placeholder={t('studio.yourTitleHere')} ariaLabel={t('studio.cardTitle')} className={className} />
+    ) : (
+      <div className={className}>{title}</div>
+    )
+  const editableBody = (className: string, color: string) =>
+    editable ? (
+      <div style={{ color }}>
+        <EditableText value={modal.body ?? ''} onChange={(v) => onChangeModal?.({ body: v })} placeholder={t('studio.explainBenefit')} ariaLabel={t('studio.cardContent')} multiline className={className} />
+      </div>
+    ) : (
+      <div className={className} style={{ color }}>{body}</div>
+    )
 
   if (kind === 'textModal') {
     return (
       <Centered editable={editable} onSelect={editor?.onSelect}>
         <ModalChrome editor={editor}>
           <div className="rounded-2xl p-7 max-w-lg text-center mx-4" style={{ background: '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
-            <div className="text-xl font-bold mb-2">{title}</div>
-            <div className="text-sm leading-relaxed mb-5" style={{ color: 'rgba(255,255,255,0.82)' }}>{body}</div>
-            <button onClick={editable ? undefined : onAdvance} className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ background: accent }}>{button}</button>
+            {editableTitle('text-xl font-bold mb-2')}
+            {editableBody('text-sm leading-relaxed mb-5', 'rgba(255,255,255,0.82)')}
+            {ctaButton({ background: accent, color: '#fff' }, 'px-5 py-2.5')}
           </div>
+          {ctaPopover}
         </ModalChrome>
       </Centered>
     )
   }
 
   const media = element.media
+  const fit = media?.fit ?? 'cover'
   const embed = media?.kind === 'video' && media.url ? videoEmbedUrl(media.url) : null
   return (
     <Centered editable={editable} onSelect={editor?.onSelect}>
@@ -705,22 +868,79 @@ export function ModalView({ element, onAdvance, editable, editor, defaultAccent 
                 // eslint-disable-next-line jsx-a11y/iframe-has-title
                 <iframe src={embed} className="w-full h-full" allow="autoplay; fullscreen; picture-in-picture" />
               ) : (
-                <video src={media.url} controls className="w-full h-full object-cover" />
+                // eslint-disable-next-line jsx-a11y/media-has-caption
+                <video src={media.url} controls className={`w-full h-full ${fit === 'contain' ? 'object-contain' : 'object-cover'}`} />
               )
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={media.url} alt="" className="w-full h-full" style={{ objectFit: 'cover', transform: `scale(${(media.fill ?? 100) / 100})` }} />
+              <img src={media.url} alt="" className="w-full h-full" style={{ objectFit: fit, transform: `scale(${(media.fill ?? 100) / 100})` }} />
             )
           ) : (
-            <MediaPlaceholder />
+            <MediaPlaceholder
+              onUpload={editable && onUploadMedia ? () => fileRef.current?.click() : undefined}
+              onLibrary={editable ? onRequestLibrary : undefined}
+              busy={busy}
+            />
+          )}
+          {/* Quick media settings, over the media area (editor only) */}
+          {editable && media?.url && (
+            <div
+              className="absolute top-2 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 px-2.5 py-1.5 rounded-full"
+              style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-md)' }}
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              <div className="flex gap-0.5 p-0.5 rounded-full" style={{ background: 'var(--surface)' }}>
+                {(['cover', 'contain'] as const).map((f) => (
+                  <button
+                    key={f}
+                    onClick={() => onChangeMedia?.({ fit: f })}
+                    className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold"
+                    style={{ background: fit === f ? 'var(--panel)' : 'transparent', color: fit === f ? 'var(--text)' : 'var(--text-muted)', boxShadow: fit === f ? 'var(--sh-sm)' : 'none' }}
+                  >
+                    {f === 'cover' ? t('studio.fitCover') : t('studio.fitContain')}
+                  </button>
+                ))}
+              </div>
+              {media.kind === 'image' && (
+                <input
+                  type="range"
+                  min={50}
+                  max={150}
+                  value={Math.round(media.fill ?? 100)}
+                  onChange={(e) => onChangeMedia?.({ fill: Number(e.target.value) })}
+                  style={{ width: 70, accentColor: 'var(--primary)' }}
+                  aria-label={t('studio.imageFill')}
+                />
+              )}
+              {onUploadMedia && (
+                <button onClick={() => fileRef.current?.click()} className="text-[10.5px] font-semibold whitespace-nowrap" style={{ color: 'var(--primary-ink)' }}>
+                  {busy ? t('studio.uploadingStep') : t('studio.replaceMedia')}
+                </button>
+              )}
+              {onRequestLibrary && (
+                <button onClick={onRequestLibrary} className="text-[10.5px] font-semibold whitespace-nowrap" style={{ color: 'var(--primary-ink)' }}>
+                  ▤ {t('studio.chooseFromLibrary')}
+                </button>
+              )}
+            </div>
           )}
         </div>
         <div className="p-6 text-center" style={{ background: accent, color: '#fff' }}>
-          <div className="text-xl font-extrabold mb-1.5">{title}</div>
-          <div className="text-sm mb-4" style={{ color: 'rgba(255,255,255,0.92)' }}>{body}</div>
-          <button onClick={editable ? undefined : onAdvance} className="px-6 py-2.5 rounded-lg text-sm font-bold" style={{ background: '#fff', color: '#14213D' }}>{button}</button>
+          {editableTitle('text-xl font-extrabold mb-1.5')}
+          {editableBody('text-sm mb-4', 'rgba(255,255,255,0.92)')}
+          {ctaButton({ background: '#fff', color: '#14213D' }, 'px-6 py-2.5')}
         </div>
         </div>
+        {ctaPopover}
+        {editable && (
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*,video/*"
+            className="hidden"
+            onChange={(e) => { pickFile(e.target.files?.[0] ?? undefined); e.target.value = '' }}
+          />
+        )}
       </ModalChrome>
     </Centered>
   )
