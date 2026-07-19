@@ -7,6 +7,7 @@ import { elementKind, isRegionElement, resolveCtaAction, zoomScaleFromRegion, el
 import { clipLen, segmentSpeed, segmentsOf, sourceToPlayed, wallRemainingAt } from '@/lib/studio/clip-ops'
 import { groupSteps } from '@/lib/studio/sections'
 import { dotAnchor, manualDotPlacement, resolvePlacement } from '@/lib/studio/placement'
+import BrowserFrame, { BROWSER_BAR_H } from './BrowserFrame'
 import { Beacon, ElementCardView, ModalView, IntroOverlay, ExitOverlay } from './ElementOverlay'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
@@ -377,15 +378,19 @@ export default function DemoPlayer({
   }
 
   const aspect = step.image_width && step.image_height ? `${step.image_width}/${step.image_height}` : undefined
+  const imgAspect = step.image_width && step.image_height ? step.image_width / step.image_height : 16 / 9
+  const framed = demoStyle?.frame === 'browser'
 
   // On a clip, an element with timing only shows while the playhead is inside
   // it; a 'continue' CTA dismisses its element for the rest of the step.
   const elementVisible = (el: StepElement) => elementVisibleAt(el, clipT, isClip) && !dismissed.has(el.id)
 
   return (
-    <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>
-      {/* Stage */}
+    <div className="flex flex-col h-full" style={{ background: demoStyle?.shareBg || 'var(--bg)' }}>
+      {/* Stage — optionally wrapped in the browser-window chrome. */}
       <div ref={setStageEl} className="flex-1 flex items-center justify-center p-4 overflow-hidden">
+        {(() => {
+          const stage = (
         <div className="relative inline-block">
           {/* Invisible sizer: gives the stage the image's box without being affected by zoom.
               Height-capped by the MEASURED stage (exact in any host, incl. embed iframes);
@@ -396,11 +401,19 @@ export default function DemoPlayer({
             alt=""
             aria-hidden
             className="block max-w-full"
-            style={{ visibility: 'hidden', aspectRatio: aspect, maxHeight: stageH ?? 'calc(100vh - 220px)' }}
+            style={{
+              visibility: 'hidden',
+              aspectRatio: aspect,
+              maxHeight: stageH != null ? stageH - (framed ? BROWSER_BAR_H : 0) : 'calc(100vh - 220px)',
+            }}
           />
 
-          {/* Clip layer: only the zoomed image + beacons are clipped to the frame. */}
-          <div className="absolute inset-0 overflow-hidden rounded-lg" style={{ boxShadow: '0 8px 32px rgba(0,0,0,0.25)' }}>
+          {/* Clip layer: only the zoomed image + beacons are clipped to the
+              frame. When the browser frame is on, it owns the radius/shadow. */}
+          <div
+            className={`absolute inset-0 overflow-hidden ${framed ? '' : 'rounded-lg'}`}
+            style={{ boxShadow: framed ? 'none' : '0 8px 32px rgba(0,0,0,0.25)' }}
+          >
             <div
               className="absolute inset-0"
               style={{
@@ -430,7 +443,8 @@ export default function DemoPlayer({
                   element={el}
                   onAdvance={advance}
                   onNavigate={freeRoam ? navigateTo : undefined}
-                  defaultAccent={demoStyle?.color ?? undefined}
+                  demoStyle={demoStyle}
+                  stageAspect={imgAspect}
                   onHoverChange={(h) => setHoveredElId((prev) => (h ? el.id : prev === el.id ? null : prev))}
                 />
               ))}
@@ -468,7 +482,7 @@ export default function DemoPlayer({
                       ay={at.y}
                       manual={manual}
                       onAdvance={advance}
-                      defaultAccent={demoStyle?.color ?? undefined}
+                      demoStyle={demoStyle}
                       anchor={{
                         ax: dotAt.x,
                         ay: dotAt.y,
@@ -496,13 +510,13 @@ export default function DemoPlayer({
                   )
                 }
                 const at = manual ? project(el.card!.x!, el.card!.y!) : project(el.x + el.w / 2, el.y + el.h / 2)
-                return <ElementCardView key={el.id} element={el} ax={at.x} ay={at.y} manual={manual} onAdvance={advance} defaultAccent={demoStyle?.color ?? undefined} onCta={() => performCta(el, el.card?.cta)} />
+                return <ElementCardView key={el.id} element={el} ax={at.x} ay={at.y} manual={manual} onAdvance={advance} demoStyle={demoStyle} onCta={() => performCta(el, el.card?.cta)} />
               })}
           </div>
 
           {/* Media / text modal — centered over the step */}
           {modalEl && !introVisible && !ended && (
-            <ModalView element={modalEl} onAction={() => performCta(modalEl, modalEl.modal?.cta)} defaultAccent={demoStyle?.color ?? undefined} />
+            <ModalView element={modalEl} onAction={() => performCta(modalEl, modalEl.modal?.cta)} demoStyle={demoStyle} />
           )}
 
           {/* Welcome card */}
@@ -571,6 +585,9 @@ export default function DemoPlayer({
             </div>
           )}
         </div>
+          )
+          return framed ? <BrowserFrame>{stage}</BrowserFrame> : stage
+        })()}
       </div>
 
       {/* Caption */}

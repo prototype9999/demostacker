@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { EditorTool } from './EditorToolbar'
 
-export type AddElementKind = 'hotspot' | 'tooltip' | 'media' | 'text'
+export type AddElementKind = 'hotspot' | 'arrow' | 'tooltip' | 'media' | 'text'
 
 // Horizontal toolbar across the top of the demo editors (Standard + Video Mix).
 // Left cluster: back, editable title, type badge, settings gear, saved dot,
@@ -134,6 +134,7 @@ export default function EditorTopBar({
               style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-lg)', zIndex: 60 }}
             >
               <MenuItem icon={<TargetIcon />} title={t('studio.elemHotspot')} sub={t('studio.elemHotspotDesc')} checked={tool === 'hotspot'} onClick={() => { onAddElement('hotspot'); setOpen(false) }} />
+              <MenuItem icon={<ArrowElIcon />} title={t('studio.elemArrow')} sub={t('studio.elemArrowDesc')} checked={tool === 'arrow'} onClick={() => { onAddElement('arrow'); setOpen(false) }} />
               <MenuItem icon={<TooltipIcon />} title={t('studio.elemTooltip')} sub={t('studio.elemTooltipDesc')} checked={tool === 'tooltip'} onClick={() => { onAddElement('tooltip'); setOpen(false) }} />
               <MenuItem icon={<MediaIcon />} title={t('studio.elemMediaModal')} sub={t('studio.elemMediaModalDesc')} onClick={() => { onAddElement('media'); setOpen(false) }} />
               <MenuItem icon={<TextIcon />} title={t('studio.elemTextModal')} sub={t('studio.elemTextModalDesc')} onClick={() => { onAddElement('text'); setOpen(false) }} />
@@ -338,6 +339,7 @@ function MenuItem({
 /* icons */
 const TargetIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="8" /></svg>
 const TooltipIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" /></svg>
+const ArrowElIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 19 17 7" /><path d="M9 7h8v8" /></svg>
 const MediaIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="14" rx="2" /><path d="m9 9 4 3-4 3z" /></svg>
 const TextIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16" /></svg>
 const FormIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 5h18M3 12h18M3 19h10" /></svg>

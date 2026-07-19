@@ -4,12 +4,17 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Modal from '@/components/ui/Modal'
 import type { Demo } from '@/lib/studio/types'
+import { useOrg } from '@/lib/org-context'
 import { StylePicker, Swatches } from '@/components/studio/editor/PropertiesPanel'
+import ManageThemesDialog from '@/components/studio/editor/ManageThemesDialog'
 
 const FIELD_LABEL = { color: 'var(--text-dim)' } as const
 const FIELD_STYLE = {
   background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text)',
 } as const
+
+/** Curated share-page backdrops: soft tints + dark tones. */
+const SHARE_BGS = ['#F4F5F7', '#FFF7ED', '#EEF2FF', '#ECFDF5', '#FCE7F3', '#14213D', '#0B1220', '#1E1B4B']
 
 /**
  * Demo settings popup (gear icon in the editor top bar). Two tabs: General
@@ -34,10 +39,19 @@ export default function DemoSettingsDialog({
   onApplyStyleToAll?: () => void
 }) {
   const { t } = useTranslation()
+  const { organization } = useOrg()
   const [tab, setTab] = useState<'general' | 'style'>('general')
+  const [themesOpen, setThemesOpen] = useState(false)
+  const [hexInput, setHexInput] = useState('')
   // Only the tag being typed is local state; committed chips patch immediately.
   const [tagInput, setTagInput] = useState('')
   const tags = demo.tags ?? []
+
+  const commitHex = () => {
+    const m = hexInput.trim().match(/^#?([0-9a-fA-F]{6})$/)
+    if (m) onPatchMeta({ style: { ...demo.style, shareBg: `#${m[1].toUpperCase()}` } })
+    setHexInput('')
+  }
 
   const commitTag = () => {
     const tag = tagInput.trim().replace(/,+$/, '')
@@ -83,6 +97,23 @@ export default function DemoSettingsDialog({
             <p className="text-[12px] -mt-1" style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>
               {t('studio.styleDefaultsHint')}
             </p>
+            {organization && (
+              <button
+                type="button"
+                onClick={() => setThemesOpen(true)}
+                className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-left"
+                style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}
+              >
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-semibold" style={{ color: 'var(--text)' }}>{t('studio.demoThemes')}</span>
+                  <span className="block text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{t('studio.demoThemesSub')}</span>
+                </span>
+                <span className="flex items-center gap-1 text-[12.5px] font-semibold shrink-0" style={{ color: 'var(--primary-ink)' }}>
+                  {t('studio.themesConfigure')}
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+                </span>
+              </button>
+            )}
             <div className="flex flex-col gap-1.5">
               <span className="text-[11px] font-extrabold uppercase tracking-[0.08em]" style={FIELD_LABEL}>{t('studio.beaconColor')}</span>
               <div className="px-3 py-2.5 rounded-lg" style={FIELD_STYLE}>
@@ -99,6 +130,50 @@ export default function DemoSettingsDialog({
                 accent={demo.style?.color ?? '#FA7A05'}
                 onChange={(beaconStyle) => onPatchMeta({ style: { ...demo.style, beaconStyle } })}
               />
+            </div>
+            <BehaviourToggle
+              label={t('studio.browserFrame')}
+              sub={t('studio.browserFrameSub')}
+              checked={demo.style?.frame === 'browser'}
+              onChange={(v) => onPatchMeta({ style: { ...demo.style, frame: v ? 'browser' : undefined } })}
+            />
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.08em]" style={FIELD_LABEL}>{t('studio.shareBg')}</span>
+              <div className="px-3 py-2.5 rounded-lg flex flex-col gap-2" style={FIELD_STYLE}>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {/* auto chip clears the custom backdrop */}
+                  <button
+                    onClick={() => onPatchMeta({ style: { ...demo.style, shareBg: undefined } })}
+                    className="w-6 h-6 rounded-full overflow-hidden"
+                    aria-label="auto"
+                    style={{
+                      border: !demo.style?.shareBg ? '2px solid var(--text)' : '2px solid var(--border)',
+                      background: 'repeating-linear-gradient(45deg, var(--surface), var(--surface) 3px, var(--panel) 3px, var(--panel) 6px)',
+                    }}
+                  />
+                  {SHARE_BGS.map((c) => {
+                    const on = (demo.style?.shareBg ?? '').toLowerCase() === c.toLowerCase()
+                    return (
+                      <button
+                        key={c}
+                        onClick={() => onPatchMeta({ style: { ...demo.style, shareBg: c } })}
+                        className="w-6 h-6 rounded-full"
+                        aria-label={c}
+                        style={{ background: c, border: on ? '2px solid var(--text)' : '2px solid var(--border)' }}
+                      />
+                    )
+                  })}
+                </div>
+                <input
+                  className="w-full px-2.5 py-1.5 rounded-md text-[12.5px] mono"
+                  style={FIELD_STYLE}
+                  value={hexInput}
+                  placeholder={demo.style?.shareBg ?? t('studio.shareBgCustom')}
+                  onChange={(e) => setHexInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') commitHex() }}
+                  onBlur={commitHex}
+                />
+              </div>
             </div>
             {onApplyStyleToAll && (
               <button
@@ -206,6 +281,13 @@ export default function DemoSettingsDialog({
         </>
         )}
       </div>
+
+      <ManageThemesDialog
+        demo={demo}
+        open={themesOpen}
+        onClose={() => setThemesOpen(false)}
+        onApplyTheme={(patch) => onPatchMeta({ style: { ...demo.style, ...patch } })}
+      />
     </Modal>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { StepElement, IntroCard, ExitCard, ElementCard, ElementMedia, ElementModal, CtaConfig, SectionMeta } from '@/lib/studio/types'
+import type { ArrowDir, StepElement, IntroCard, ExitCard, DemoStyle, ElementCard, ElementMedia, ElementModal, CtaConfig, SectionMeta } from '@/lib/studio/types'
 import { elementKind, isRegionElement, kindFromFile } from '@/lib/studio/types'
 import type { CardAlign, CardSide } from '@/lib/studio/placement'
 import { CARD_OFFSET, DOT_SIZE, EDGE_GAP, cardTransform, isPointRegion, resolvePlacement, rotatePlacement } from '@/lib/studio/placement'
@@ -146,21 +146,23 @@ export function BackdropCutout({ x, y, w, h }: { x: number; y: number; w: number
 // Region highlight (hotspot / tooltip): a softly-pulsing rounded frame that draws
 // the viewer's attention to an on-screen area, with a styled beacon dot at the
 // corner. Modal element types render via ModalView instead.
-export function Beacon({ element, onAdvance, onNavigate, defaultAccent, onHoverChange }: { element: StepElement; onAdvance: () => void; onNavigate?: (target: string) => void; defaultAccent?: string; onHoverChange?: (hovering: boolean) => void }) {
+export function Beacon({ element, onAdvance, onNavigate, demoStyle, stageAspect, onHoverChange }: { element: StepElement; onAdvance: () => void; onNavigate?: (target: string) => void; demoStyle?: DemoStyle | null; stageAspect?: number; onHoverChange?: (hovering: boolean) => void }) {
   if (!isRegionElement(element)) return null
   // Free-roam (Clone Mode): a target jumps to that step; otherwise fall back to
   // the linear click-to-advance behaviour.
   const onClick = element.target && onNavigate ? () => onNavigate(element.target!) : element.clickAdvance ? onAdvance : undefined
   const clickable = !!onClick
   // Per-element style wins; else the demo default; else brand orange.
-  const accent = element.color || defaultAccent || '#FA7A05'
+  const accent = element.color || demoStyle?.color || '#FA7A05'
+  const kind = elementKind(element)
 
-  // Region elements (hotspot and tooltip) render alike here: the card — and,
-  // for hotspots, the big dot — live in the non-zoomed overlay layer; this
-  // (zoomed) layer carries the toggleable spotlight brackets, the backdrop dim
-  // and the invisible click/hover region. Point-region bracket suppression is
-  // hotspot-only: a tiny tooltip has no dot, so its brackets must stay.
-  const spotlightOn = (element.spotlight ?? true) && !(elementKind(element) === 'hotspot' && isPointRegion(element))
+  // Region elements render alike here: the card — and, for hotspots, the big
+  // dot — live in the non-zoomed overlay layer; this (zoomed) layer carries the
+  // toggleable spotlight brackets (arrows render their graphic instead), the
+  // backdrop dim and the invisible click/hover region. Point-region bracket
+  // suppression is hotspot-only: a tiny tooltip has no dot, so its brackets
+  // must stay.
+  const spotlightOn = kind !== 'arrow' && (element.spotlight ?? true) && !(kind === 'hotspot' && isPointRegion(element))
   return (
     <>
       {element.backdrop === true && <BackdropCutout x={element.x} y={element.y} w={element.w} h={element.h} />}
@@ -179,6 +181,16 @@ export function Beacon({ element, onAdvance, onNavigate, defaultAccent, onHoverC
           zIndex: 6,
         }}
       >
+        {kind === 'arrow' && (
+          <ArrowGraphic
+            w={element.w}
+            h={element.h}
+            dir={element.arrowDir ?? 'se'}
+            curved={element.arrowStyle === 'curved'}
+            accent={accent}
+            aspect={stageAspect}
+          />
+        )}
         {spotlightOn && <SpotlightBrackets accent={accent} />}
         {spotlightOn && element.label && (
           <span
@@ -190,6 +202,67 @@ export function Beacon({ element, onAdvance, onNavigate, defaultAccent, onHoverC
         )}
       </div>
     </>
+  )
+}
+
+/**
+ * The Arrow element's graphic: shaft along the bbox diagonal tail→head plus a
+ * filled head. The viewBox uses SQUARE units (x scaled by the stage aspect) so
+ * `preserveAspectRatio="none"` introduces no distortion and the atan2 head
+ * math stays valid at any bbox shape or zoom.
+ */
+export function ArrowGraphic({
+  w,
+  h,
+  dir,
+  curved,
+  accent,
+  aspect = 16 / 9,
+}: {
+  /** Element bbox, normalized 0..1. */
+  w: number
+  h: number
+  dir: ArrowDir
+  curved?: boolean
+  accent: string
+  /** Stage image_width / image_height. */
+  aspect?: number
+}) {
+  const vw = Math.max(w * aspect, 0.004) * 100
+  const vh = Math.max(h, 0.004) * 100
+  const head = { nw: { x: 0, y: 0 }, ne: { x: vw, y: 0 }, sw: { x: 0, y: vh }, se: { x: vw, y: vh } }[dir]
+  const tail = { x: vw - head.x, y: vh - head.y }
+  const diag = Math.hypot(vw, vh)
+  const stroke = Math.min(Math.max(diag * 0.035, 0.8), 3)
+  const headLen = Math.min(Math.max(diag * 0.18, 2.4), 11)
+  // Curved: quadratic Bézier, control = midpoint pushed perpendicular.
+  const mx = (tail.x + head.x) / 2
+  const my = (tail.y + head.y) / 2
+  const nx = -(head.y - tail.y) / diag
+  const ny = (head.x - tail.x) / diag
+  const bend = curved ? diag * 0.18 : 0
+  const cx = mx + nx * bend
+  const cy = my + ny * bend
+  // Head angle from the shaft's end tangent (the control point when curved).
+  const ang = Math.atan2(head.y - (curved ? cy : tail.y), head.x - (curved ? cx : tail.x))
+  const wing = Math.PI / 6.5
+  const p1 = { x: head.x - headLen * Math.cos(ang - wing), y: head.y - headLen * Math.sin(ang - wing) }
+  const p2 = { x: head.x - headLen * Math.cos(ang + wing), y: head.y - headLen * Math.sin(ang + wing) }
+  // Shaft stops short of the tip so the round cap never pokes past the head.
+  const bx = head.x - headLen * 0.72 * Math.cos(ang)
+  const by = head.y - headLen * 0.72 * Math.sin(ang)
+  const d = curved ? `M ${tail.x} ${tail.y} Q ${cx} ${cy} ${bx} ${by}` : `M ${tail.x} ${tail.y} L ${bx} ${by}`
+  return (
+    <svg
+      viewBox={`0 0 ${vw} ${vh}`}
+      preserveAspectRatio="none"
+      aria-hidden
+      className="absolute inset-0 w-full h-full"
+      style={{ overflow: 'visible', pointerEvents: 'none', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.35))' }}
+    >
+      <path d={d} fill="none" stroke={accent} strokeWidth={stroke} strokeLinecap="round" />
+      <path d={`M ${head.x} ${head.y} L ${p1.x} ${p1.y} L ${p2.x} ${p2.y} Z`} fill={accent} />
+    </svg>
   )
 }
 
@@ -268,7 +341,7 @@ export function ElementCardView({
   onChange,
   manual,
   containerRef,
-  defaultAccent,
+  demoStyle,
   anchor,
   regionHovered,
   stepIndex,
@@ -288,8 +361,9 @@ export function ElementCardView({
   manual?: boolean
   /** The frame element, used to convert pointer deltas into normalized coords. */
   containerRef?: { current: HTMLElement | null }
-  /** Demo-level accent inherited when the element has no color of its own. */
-  defaultAccent?: string
+  /** Demo-level style defaults (accent, card/button colors) inherited when the
+   *  element carries none of its own. */
+  demoStyle?: DemoStyle | null
   /** Region elements: the dot/card anchor resolved by the caller. */
   anchor?: CardAnchor
   /** Player: true while the pointer is over the element's region (zoomed layer). */
@@ -432,10 +506,11 @@ export function ElementCardView({
   const hoverProps = collapsible ? { onMouseEnter: () => setSelfHover(true), onMouseLeave: () => setSelfHover(false) } : {}
 
   // Tooltips render as a coloured bubble (driven by the element accent) with a
-  // tail pointing back at the region; hotspot cards stay the neutral navy panel.
+  // tail pointing back at the region; hotspot/arrow cards use the demo's card
+  // background (historically the neutral navy panel).
   const kind = elementKind(element)
-  const accent = element.color || defaultAccent || '#FA7A05'
-  const bubble = kind === 'tooltip' ? accent : '#14213D'
+  const accent = element.color || demoStyle?.color || '#FA7A05'
+  const bubble = kind === 'tooltip' ? accent : demoStyle?.cardBg || '#14213D'
 
   // Drag the header grip to reposition (switches the card to manual placement).
   const beginMove = (e: React.MouseEvent) => {
@@ -616,7 +691,12 @@ export function ElementCardView({
               onMouseDown={editable ? (e) => e.stopPropagation() : undefined}
               onClick={editable ? () => setCtaOpen(true) : (onCta ?? onAdvance)}
               className="ml-auto px-3 py-1.5 rounded-md"
-              style={ctaStyle(card.cta, kind === 'tooltip' ? { background: '#fff', color: bubble, size: 12 } : { background: accent, color: '#fff', size: 12 })}
+              style={ctaStyle(
+                card.cta,
+                kind === 'tooltip'
+                  ? { background: demoStyle?.buttonBg || '#fff', color: demoStyle?.buttonText || bubble, size: 12 }
+                  : { background: demoStyle?.buttonBg || accent, color: demoStyle?.buttonText || '#fff', size: 12 },
+              )}
             >
               {card.cta?.label?.trim() || `${t('studio.next')} ›`}
             </button>
@@ -750,7 +830,7 @@ export function ModalView({
   onAction,
   editable,
   editor,
-  defaultAccent,
+  demoStyle,
   onChangeModal,
   onChangeMedia,
   onUploadMedia,
@@ -763,7 +843,8 @@ export function ModalView({
   onAction: () => void
   editable?: boolean
   editor?: ModalEditor
-  defaultAccent?: string
+  /** Demo-level style defaults (accent, card/button colors). */
+  demoStyle?: DemoStyle | null
   /** Editor: inline title/body/cta writes. */
   onChangeModal?: (patch: Partial<ElementModal>) => void
   /** Editor: media url/kind/fit/fill writes. */
@@ -783,7 +864,7 @@ export function ModalView({
   const kind = elementKind(element)
   if (kind !== 'mediaModal' && kind !== 'textModal') return null
   const modal = element.modal ?? {}
-  const accent = element.color || defaultAccent || '#FA7A05'
+  const accent = element.color || demoStyle?.color || '#FA7A05'
   const title = modal.title?.trim() || t('studio.yourTitleHere')
   const body = modal.body?.trim() || t('studio.explainBenefit')
   const buttonLabel = modal.cta?.label?.trim() || modal.button?.trim() || t('studio.done')
@@ -843,10 +924,10 @@ export function ModalView({
     return (
       <Centered editable={editable} onSelect={editor?.onSelect}>
         <ModalChrome editor={editor}>
-          <div className="rounded-2xl p-7 max-w-lg text-center mx-4" style={{ background: '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
+          <div className="rounded-2xl p-7 max-w-lg text-center mx-4" style={{ background: demoStyle?.cardBg || '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
             {editableTitle('text-xl font-bold mb-2')}
             {editableBody('text-sm leading-relaxed mb-5', 'rgba(255,255,255,0.82)')}
-            {ctaButton({ background: accent, color: '#fff' }, 'px-5 py-2.5')}
+            {ctaButton({ background: demoStyle?.buttonBg || accent, color: demoStyle?.buttonText || '#fff' }, 'px-5 py-2.5')}
           </div>
           {ctaPopover}
         </ModalChrome>
@@ -928,7 +1009,7 @@ export function ModalView({
         <div className="p-6 text-center" style={{ background: accent, color: '#fff' }}>
           {editableTitle('text-xl font-extrabold mb-1.5')}
           {editableBody('text-sm mb-4', 'rgba(255,255,255,0.92)')}
-          {ctaButton({ background: '#fff', color: '#14213D' }, 'px-6 py-2.5')}
+          {ctaButton({ background: demoStyle?.buttonBg || '#fff', color: demoStyle?.buttonText || '#14213D' }, 'px-6 py-2.5')}
         </div>
         </div>
         {ctaPopover}

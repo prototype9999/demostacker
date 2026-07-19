@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { createDemo, errorMessage } from '@/lib/studio/demo-service'
+import { getDefaultTheme, themeToStylePatch } from '@/lib/studio/theme-service'
 import { Icons } from '@/components/studio/content/icons'
 import type { DemoType } from '@/lib/studio/types'
 
@@ -29,7 +30,7 @@ export default function RecordPage() {
   const { t } = useTranslation()
   const router = useRouter()
   const { user, online } = useStudioAuth()
-  const { canCreate, loading: orgLoading } = useOrg()
+  const { canCreate, organization, loading: orgLoading } = useOrg()
 
   // Creating demos is a creator/admin capability; redirect viewers away.
   useEffect(() => {
@@ -51,13 +52,16 @@ export default function RecordPage() {
     setCreating(true)
     setError(null)
     try {
-      const demo = await createDemo(supabase, user, t('studio.untitled'), mode)
+      // New demos start from the workspace default theme (best-effort — theme
+      // trouble must never block creation).
+      const theme = organization ? await getDefaultTheme(supabase, organization.id).catch(() => null) : null
+      const demo = await createDemo(supabase, user, t('studio.untitled'), mode, theme ? { ...themeToStylePatch(theme) } : undefined)
       router.push(`/studio/edit?id=${demo.id}&capture=1`)
     } catch (err) {
       setError(errorMessage(err, 'Failed to create demo.'))
       setCreating(false)
     }
-  }, [user, router, t, mode])
+  }, [user, router, t, mode, organization])
 
   const MODES: ModeMeta[] = [
     {

@@ -6,6 +6,7 @@ import type {
   DemoListItem,
   DemoAsset,
   DemoStatus,
+  DemoStyle,
   DemoType,
   StepElement,
   ElementCard,
@@ -239,10 +240,12 @@ export async function createDemo(
   user: User,
   title = 'Untitled demo',
   type: DemoType = 'standard',
+  /** Initial style — e.g. the workspace default theme's colors. */
+  style?: DemoStyle,
 ): Promise<Demo> {
   const { data, error } = await client
     .from('demos')
-    .insert({ user_id: user.id, title, demo_type: type })
+    .insert({ user_id: user.id, title, demo_type: type, ...(style ? { style } : {}) })
     .select('*')
     .single()
   if (error) throw error

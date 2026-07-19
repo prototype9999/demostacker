@@ -3,18 +3,18 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { DemoStep, DemoStyle, StepElement, ElementCard, ElementMedia, ElementModal, SectionMeta, ZoomRegion } from '@/lib/studio/types'
+import type { ArrowDir, DemoStep, DemoStyle, StepElement, ElementCard, ElementMedia, ElementModal, SectionMeta, ZoomRegion } from '@/lib/studio/types'
 import { elementKind, isRegionElement, defaultZoomRegion, zoomScaleFromRegion } from '@/lib/studio/types'
 import type { EditorTool } from './EditorToolbar'
 import { dotAnchor, isPointRegion, manualDotPlacement, resolvePlacement } from '@/lib/studio/placement'
-import { BackdropCutout, BigDot, ElementCardView, ModalView, SpotlightBrackets, rgba } from '@/components/studio/player/ElementOverlay'
+import { ArrowGraphic, BackdropCutout, BigDot, ElementCardView, ModalView, SpotlightBrackets, rgba } from '@/components/studio/player/ElementOverlay'
 
 type Rect = { x: number; y: number; w: number; h: number }
 type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 type Corner = 'nw' | 'ne' | 'sw' | 'se'
 
 type Interaction =
-  | { mode: 'drawing'; start: { x: number; y: number } }
+  | { mode: 'drawing'; start: { x: number; y: number }; end?: { x: number; y: number } }
   | { mode: 'moving'; id: string; grab: { dx: number; dy: number }; orig: Rect; moved: boolean; sx: number; sy: number }
   | { mode: 'resizing'; id: string; handle: Handle; orig: Rect }
   | { mode: 'zoomMoving'; grab: { dx: number; dy: number }; orig: Rect }
@@ -118,11 +118,12 @@ export default function StepCanvas({
   // Standard editor), where viewport math cannot. Mirrors DemoPlayer's stage.
   const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null)
   const [stageH, setStageH] = useState<number | null>(null)
-  const [draft, setDraft] = useState<Rect | null>(null)
+  // Arrow drafts also carry the live drag direction (start = tail, cursor = head).
+  const [draft, setDraft] = useState<(Rect & { dir?: ArrowDir }) | null>(null)
   const [live, setLive] = useState<{ id: string; rect: Rect } | null>(null)
   const [zoomLive, setZoomLive] = useState<Rect | null>(null)
   const interaction = useRef<Interaction | null>(null)
-  const drawMode = tool === 'hotspot' || tool === 'tooltip'
+  const drawMode = tool === 'hotspot' || tool === 'tooltip' || tool === 'arrow'
   const zoomOn = !playbackZoomActive && (zoomOverride ? zoomOverride.region != null : (step.zoom?.enabled ?? false))
   const zoomRegion = (zoomOverride ? zoomOverride.region : step.zoom?.region) ?? undefined
 
@@ -213,11 +214,15 @@ export default function StepCanvas({
       const p = toNorm(e)
 
       if (it.mode === 'drawing') {
+        // Keep the raw end point: the bbox normalization below discards which
+        // corner the drag started from, but arrows need tail→head direction.
+        it.end = p
         setDraft({
           x: Math.min(it.start.x, p.x),
           y: Math.min(it.start.y, p.y),
           w: Math.abs(p.x - it.start.x),
           h: Math.abs(p.y - it.start.y),
+          dir: `${p.y >= it.start.y ? 's' : 'n'}${p.x >= it.start.x ? 'e' : 'w'}` as ArrowDir,
         })
       } else if (it.mode === 'moving') {
         if (!it.moved && Math.hypot(e.clientX - it.sx, e.clientY - it.sy) > 3) it.moved = true
@@ -255,19 +260,40 @@ export default function StepCanvas({
     const it = interaction.current
     interaction.current = null
 
-    if (it?.mode === 'drawing' && draft && draft.w > 0.01 && draft.h > 0.01) {
-      const isTooltip = tool === 'tooltip'
+    // Arrows accept thin bboxes (near-horizontal/vertical strokes), so they
+    // gate on diagonal length; hotspot/tooltip keep the both-axes minimum.
+    const isArrow = tool === 'arrow'
+    const bigEnough = draft
+      ? isArrow
+        ? Math.hypot(draft.w, draft.h) > 0.02
+        : draft.w > 0.01 && draft.h > 0.01
+      : false
+    if (it?.mode === 'drawing' && draft && bigEnough) {
       // No color/beaconStyle stamp: new elements inherit the demo-level style
-      // until the user customizes them in the inspector. Both region kinds seed
-      // an empty card — a hotspot's callout always sits beside its dot.
-      const el: StepElement = {
-        type: isTooltip ? 'tooltip' : 'hotspot',
-        id: crypto.randomUUID(),
-        ...draft,
-        label: '',
-        clickAdvance: false,
-        card: { showNext: false, title: '', body: '' },
-      }
+      // until the user customizes them in the inspector. Hotspot/tooltip seed
+      // an empty card (their callout sits beside the element); arrows stay
+      // pure annotations until a card is added in the inspector.
+      const { dir, ...rect } = draft
+      const el: StepElement = isArrow
+        ? {
+            type: 'arrow',
+            id: crypto.randomUUID(),
+            x: rect.x,
+            y: rect.y,
+            // Clamp each axis so the SVG box never fully collapses.
+            w: Math.max(rect.w, 0.004),
+            h: Math.max(rect.h, 0.004),
+            arrowDir: dir ?? 'se',
+            clickAdvance: false,
+          }
+        : {
+            type: tool === 'tooltip' ? 'tooltip' : 'hotspot',
+            id: crypto.randomUUID(),
+            ...rect,
+            label: '',
+            clickAdvance: false,
+            card: { showNext: false, title: '', body: '' },
+          }
       onChange({ ...step, hotspots: [...step.hotspots, el] })
       onSelectElement(el.id)
     } else if (it && (it.mode === 'moving' || it.mode === 'resizing') && live) {
@@ -348,6 +374,9 @@ export default function StepCanvas({
     return () => ro.disconnect()
   }, [stageEl])
 
+  // Square-unit viewBox scale for arrow graphics (see ArrowGraphic).
+  const canvasAspect = step.image_width && step.image_height ? step.image_width / step.image_height : 16 / 9
+
   // While a clip plays, hide out-of-window elements — but never the selected one.
   const shown = (el: StepElement) => el.id === selectedElementId || !hideElement?.(el)
   const regionEls = step.hotspots.filter((el) => isRegionElement(el) && shown(el))
@@ -400,8 +429,9 @@ export default function StepCanvas({
           const r = rectOf(el)
           const selected = el.id === selectedElementId
           const accent = el.color || demoStyle?.color || '#FA7A05'
-          const isHotspot = elementKind(el) === 'hotspot'
-          const spotlightOn = (el.spotlight ?? true) && !(isHotspot && isPointRegion(r))
+          const kind2 = elementKind(el)
+          const isHotspot = kind2 === 'hotspot'
+          const spotlightOn = kind2 !== 'arrow' && (el.spotlight ?? true) && !(isHotspot && isPointRegion(r))
           return (
             <div
               key={el.id}
@@ -417,6 +447,16 @@ export default function StepCanvas({
                 zIndex: selected ? 10 : 1,
               }}
             >
+              {kind2 === 'arrow' && (
+                <ArrowGraphic
+                  w={r.w}
+                  h={r.h}
+                  dir={el.arrowDir ?? 'se'}
+                  curved={el.arrowStyle === 'curved'}
+                  accent={accent}
+                  aspect={canvasAspect}
+                />
+              )}
               {spotlightOn && <SpotlightBrackets accent={accent} />}
               {el.label && spotlightOn && (
                 <span
@@ -471,7 +511,11 @@ export default function StepCanvas({
               border: `2px dashed ${SEL}`,
               background: 'rgba(139,92,246,0.08)',
             }}
-          />
+          >
+            {tool === 'arrow' && (
+              <ArrowGraphic w={draft.w} h={draft.h} dir={draft.dir ?? 'se'} accent={SEL} aspect={canvasAspect} />
+            )}
+          </div>
         )}
 
         {/* Edit-only zoom-area box: shows the region the player zooms into.
@@ -561,7 +605,7 @@ export default function StepCanvas({
               onAdvance={() => {}}
               editable
               onChange={(patch) => updateCard(sel.id, patch)}
-              defaultAccent={demoStyle?.color ?? undefined}
+              demoStyle={demoStyle}
               anchor={{
                 ax: anchor.x,
                 ay: anchor.y,
@@ -586,7 +630,7 @@ export default function StepCanvas({
             element={modalEl}
             onAction={() => {}}
             editable
-            defaultAccent={demoStyle?.color ?? undefined}
+            demoStyle={demoStyle}
             editor={{
               selected: modalEl.id === selectedElementId,
               onSelect: () => onSelectElement(modalEl.id),

@@ -112,7 +112,10 @@ interface ElementBase {
   duration?: number
 }
 
-export type ElementType = 'hotspot' | 'tooltip' | 'mediaModal' | 'textModal' | 'leadForm'
+export type ElementType = 'hotspot' | 'arrow' | 'tooltip' | 'mediaModal' | 'textModal' | 'leadForm'
+
+/** Arrows: which bbox corner the arrowHEAD points into (tail = opposite). */
+export type ArrowDir = 'nw' | 'ne' | 'sw' | 'se'
 
 /** Media payload for a media modal. */
 export interface ElementMedia {
@@ -150,6 +153,10 @@ export interface StepElement extends ElementBase {
   /** Region elements: dim the rest of the screen around the region.
    *  Read as `backdrop === true` — absent means OFF. */
   backdrop?: boolean
+  /** Arrows: which bbox corner the head points into. Absent = 'se'. */
+  arrowDir?: ArrowDir
+  /** Arrows: shaft treatment. Absent = 'straight'. */
+  arrowStyle?: 'straight' | 'curved'
   /** Media payload (mediaModal). */
   media?: ElementMedia
   /** Title / body / button copy (mediaModal, textModal). */
@@ -169,7 +176,7 @@ export function elementKind(el: StepElement): ElementType {
 /** Region types anchor to x/y/w/h; modal types render centered. */
 export function isRegionElement(el: StepElement): boolean {
   const k = elementKind(el)
-  return k === 'hotspot' || k === 'tooltip'
+  return k === 'hotspot' || k === 'tooltip' || k === 'arrow'
 }
 
 /** Video Mix timing: on a clip, an element with `at`/`duration` is only visible
@@ -360,13 +367,27 @@ export interface DemoStep {
   callouts?: VideoCallout[]
 }
 
-/** Demo-wide default look & feel, edited in Demo settings → Style. */
+/** Demo-wide default look & feel, edited in Demo settings → Style.
+ *  Every field is optional; absent values fall back to the app's historical
+ *  literals, so legacy demos render pixel-identically. */
 export interface DemoStyle {
   /** Default accent for elements (beacons/highlights/tooltips/modals) and the
    *  player chrome (progress dots, Next, intro/exit CTAs, tour badges). */
   color?: string
   /** Default beacon dot treatment for region elements. */
   beaconStyle?: 'pulse' | 'solid' | 'outline'
+  /** Callout-card / text-modal card background (default navy #14213D). */
+  cardBg?: string
+  /** Default CTA button base; per-button CtaConfig still wins. */
+  buttonBg?: string
+  buttonText?: string
+  /** Player stage chrome. Absent = 'none'. */
+  frame?: 'none' | 'browser'
+  /** Tint for the player surround (/d, /s and the player root). */
+  shareBg?: string
+  /** Workspace theme these colors were applied from — a soft pointer used for
+   *  the "Current" badge; the colors themselves are snapshotted above. */
+  themeId?: string
 }
 
 export interface Demo {

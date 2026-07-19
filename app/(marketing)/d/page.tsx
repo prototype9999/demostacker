@@ -43,7 +43,7 @@ function SharedDemo() {
   }
 
   return (
-    <div className="flex flex-col h-screen" style={{ background: 'var(--bg)' }}>
+    <div className="flex flex-col h-screen" style={{ background: demo.style?.shareBg || 'var(--bg)' }}>
       {/* Embedded iframes (hub players, external sites) show clean content without the header. */}
       {!embed && (
         <header className="flex items-center gap-3 px-4 h-12" style={{ background: '#14213D' }}>
