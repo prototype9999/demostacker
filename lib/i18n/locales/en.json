@@ -214,6 +214,7 @@
     "cardMove": "Drag to move the card",
     "cardResize": "Drag to resize the card",
     "cardResetPos": "Reset card to automatic position",
+    "rotateCard": "Rotate card position (⇧R)",
     "showNextButton": "Show Next button",
     "highlightSection": "Highlight",
     "spotlight": "Spotlight",

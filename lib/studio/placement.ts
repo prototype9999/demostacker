@@ -58,6 +58,21 @@ export function isPointRegion(el: { w: number; h: number }): boolean {
 }
 
 /**
+ * The next placement clockwise (top → right → bottom → left), preserving the
+ * alignment. `autoSide` seeds the rotation when the card is on auto placement
+ * or was dragged by hand (rotating snaps it back onto the ring).
+ */
+export function rotatePlacement(placement: CardPlacement | undefined, autoSide: CardSide): CardPlacement {
+  const order: CardSide[] = ['top', 'right', 'bottom', 'left']
+  const { side, align } =
+    !placement || placement === 'auto'
+      ? { side: autoSide, align: 'center' as CardAlign }
+      : splitPlacement(placement)
+  const next = order[(order.indexOf(side) + 1) % 4]
+  return align === 'center' ? next : (`${next}-${align}` as CardPlacement)
+}
+
+/**
  * Where the hotspot dot sits, in image space (normalized 0..1): on the region
  * edge facing the card, at the alignment fraction — or the region centre for
  * click-point regions.

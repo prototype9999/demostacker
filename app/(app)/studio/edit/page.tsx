@@ -16,7 +16,8 @@ import { useDocHistory } from '@/lib/studio/use-doc-history'
 import { useOrg } from '@/lib/org-context'
 import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import type { Demo, DemoStep, DemoAsset, DemoListItem, SectionMeta, IntroCard, ExitCard, StepElement, DemoType, LibraryAsset } from '@/lib/studio/types'
-import { defaultZoomRegion } from '@/lib/studio/types'
+import { defaultZoomRegion, isRegionElement } from '@/lib/studio/types'
+import { resolvePlacement, rotatePlacement } from '@/lib/studio/placement'
 import SectionedStepList, { type PageMode, type AddStepKind, type AddStepAt } from '@/components/studio/editor/SectionedStepList'
 import SourceCapturePanel from '@/components/studio/editor/SourceCapturePanel'
 import StepCanvas from '@/components/studio/editor/StepCanvas'
@@ -276,15 +277,35 @@ function StandardEditor() {
     setSelectedElementId(null)
   }, [activeStep, selectedElementId, updateStep])
 
-  // Delete/Backspace: selected element first, else the active step. Skipped
-  // while typing, previewing, on an intro/outro page, or with a dialog open.
+  // ⇧R: rotate the selected element's card to the next side clockwise (same
+  // action as the rotate icon on the card and the inspector position picker).
+  const rotateSelectedCard = useCallback(() => {
+    if (!activeStep || !selectedElementId) return
+    const el = activeStep.hotspots.find((h) => h.id === selectedElementId)
+    if (!el || !isRegionElement(el)) return
+    const { side } = resolvePlacement(el.card?.placement, el.x + el.w / 2, el.y + el.h / 2)
+    const card = { ...(el.card ?? {}), placement: rotatePlacement(el.card?.placement, side), x: undefined, y: undefined }
+    updateStep({ ...activeStep, hotspots: activeStep.hotspots.map((h) => (h.id === el.id ? { ...h, card } : h)) })
+  }, [activeStep, selectedElementId, updateStep])
+
+  // Delete/Backspace: selected element first, else the active step. ⇧R rotates
+  // the selected element's card. Both skipped while typing, previewing, on an
+  // intro/outro page, or with a dialog open.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      const rotate = e.shiftKey && e.key.toLowerCase() === 'r'
+      if (e.key !== 'Delete' && e.key !== 'Backspace' && !rotate) return
       if (preview || pageMode || showSource || settingsOpen || shareOpen || libraryOpen || captureOpen || autoplayIdx != null) return
       const el = e.target as HTMLElement | null
       const tag = el?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return
+      if (rotate) {
+        if (selectedElementId) {
+          e.preventDefault()
+          rotateSelectedCard()
+        }
+        return
+      }
       if (selectedElementId) {
         e.preventDefault()
         deleteSelected()
@@ -295,7 +316,7 @@ function StandardEditor() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [preview, pageMode, showSource, settingsOpen, shareOpen, libraryOpen, captureOpen, autoplayIdx, selectedElementId, activeStep, activeIndex, deleteSelected, deleteStep])
+  }, [preview, pageMode, showSource, settingsOpen, shareOpen, libraryOpen, captureOpen, autoplayIdx, selectedElementId, activeStep, activeIndex, deleteSelected, deleteStep, rotateSelectedCard])
 
   // Clone Mode: OCR the screenshot and pre-place hotspots over detected text
   // (likely buttons/links) so the author wires navigation instead of drawing

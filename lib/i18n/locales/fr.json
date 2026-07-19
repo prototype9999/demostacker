@@ -214,6 +214,7 @@
     "cardMove": "Glissez pour déplacer la carte",
     "cardResize": "Glissez pour redimensionner la carte",
     "cardResetPos": "Réinitialiser la position automatique de la carte",
+    "rotateCard": "Faire pivoter la position de la carte (⇧R)",
     "showNextButton": "Afficher le bouton Suivant",
     "highlightSection": "Surbrillance",
     "spotlight": "Projecteur",

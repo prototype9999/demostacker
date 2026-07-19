@@ -214,6 +214,7 @@
     "cardMove": "Arrastra para mover la tarjeta",
     "cardResize": "Arrastra para redimensionar la tarjeta",
     "cardResetPos": "Restablecer la posición automática de la tarjeta",
+    "rotateCard": "Girar la posición de la tarjeta (⇧R)",
     "showNextButton": "Mostrar botón Siguiente",
     "highlightSection": "Resaltado",
     "spotlight": "Foco",

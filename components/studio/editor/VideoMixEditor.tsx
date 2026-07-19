@@ -28,7 +28,8 @@ import {
 } from '@/lib/studio/clip-ops'
 import { useDocHistory } from '@/lib/studio/use-doc-history'
 import type { Demo, DemoStep, DemoAsset, DemoListItem, MediaKind, StepElement, IntroCard, ExitCard, SectionMeta, ZoomRegion } from '@/lib/studio/types'
-import { defaultZoomRegion, elementVisibleAt } from '@/lib/studio/types'
+import { defaultZoomRegion, elementVisibleAt, isRegionElement } from '@/lib/studio/types'
+import { resolvePlacement, rotatePlacement } from '@/lib/studio/placement'
 import { groupSteps, reflowSteps } from '@/lib/studio/sections'
 import VideoMixTimeline from '@/components/studio/editor/VideoMixTimeline'
 import DemoPlayer, { computeZoom } from '@/components/studio/player/DemoPlayer'
@@ -681,16 +682,37 @@ export default function VideoMixEditor() {
     setDirty(true)
   }, [])
 
+  // ⇧R: rotate the selected element's card to the next side clockwise (same
+  // action as the rotate icon on the card and the inspector position picker).
+  const rotateSelectedCard = useCallback(() => {
+    if (!activeStep || !selectedElementId) return
+    const el = activeStep.hotspots.find((h) => h.id === selectedElementId)
+    if (!el || !isRegionElement(el)) return
+    const { side } = resolvePlacement(el.card?.placement, el.x + el.w / 2, el.y + el.h / 2)
+    const card = { ...(el.card ?? {}), placement: rotatePlacement(el.card?.placement, side), x: undefined, y: undefined }
+    setSteps((prev) => prev.map((s, i) => (i === activeIndex ? { ...s, hotspots: s.hotspots.map((h) => (h.id === el.id ? { ...h, card } : h)) } : s)))
+    setDirty(true)
+  }, [activeStep, selectedElementId, activeIndex])
+
   // Delete/Backspace: selected element first; on stills (no timeline) fall back
   // to the whole step. Clip steps without an element selection are handled by
   // the timeline (selected part/range → step), so we stay out of its way here.
+  // ⇧R rotates the selected element's card.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      const rotate = e.shiftKey && e.key.toLowerCase() === 'r'
+      if (e.key !== 'Delete' && e.key !== 'Backspace' && !rotate) return
       if (preview || pageMode || settingsOpen || shareOpen || libraryOpen || autoplayIdx != null) return
       const el = e.target as HTMLElement | null
       const tag = el?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return
+      if (rotate) {
+        if (selectedElementId) {
+          e.preventDefault()
+          rotateSelectedCard()
+        }
+        return
+      }
       if (selectedElementId) {
         e.preventDefault()
         deleteSelectedEl()
@@ -701,7 +723,7 @@ export default function VideoMixEditor() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [preview, pageMode, settingsOpen, shareOpen, libraryOpen, autoplayIdx, isClip, activeStep, activeIndex, selectedElementId, deleteSelectedEl, deleteStep])
+  }, [preview, pageMode, settingsOpen, shareOpen, libraryOpen, autoplayIdx, isClip, activeStep, activeIndex, selectedElementId, deleteSelectedEl, deleteStep, rotateSelectedCard])
 
   // Drag-reorder. The dragged step adopts the drop target's section before the
   // reflow — without that, cross-section drops would snap straight back.

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { StepElement, IntroCard, ExitCard, ElementCard } from '@/lib/studio/types'
 import { elementKind, isRegionElement } from '@/lib/studio/types'
 import type { CardAlign, CardSide } from '@/lib/studio/placement'
-import { CARD_OFFSET, DOT_SIZE, TOOLTIP_GAP, cardTransform, isPointRegion, resolvePlacement, tailStyle } from '@/lib/studio/placement'
+import { CARD_OFFSET, DOT_SIZE, TOOLTIP_GAP, cardTransform, isPointRegion, resolvePlacement, rotatePlacement, tailStyle } from '@/lib/studio/placement'
 import EditableText from '@/components/studio/EditableText'
 import PageHero, { isLightBg } from './PageHero'
 
@@ -435,6 +435,18 @@ export function ElementCardView({
               <circle cx="8" cy="12" r="1.6" /><circle cx="16" cy="12" r="1.6" />
               <circle cx="8" cy="18" r="1.6" /><circle cx="16" cy="18" r="1.6" />
             </svg>
+            {/* Rotate the card to the next side clockwise (also ⇧R) */}
+            <button
+              onMouseDown={(e) => { e.stopPropagation(); e.preventDefault() }}
+              onClick={() => onChange?.({ placement: rotatePlacement(card.placement, side), x: undefined, y: undefined })}
+              title={t('studio.rotateCard')}
+              aria-label={t('studio.rotateCard')}
+              style={{ display: 'flex', width: 14, height: 14 }}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 3v5h-5" />
+              </svg>
+            </button>
             {manual && (
               <button
                 onMouseDown={(e) => { e.stopPropagation(); e.preventDefault() }}

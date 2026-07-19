@@ -214,6 +214,7 @@
     "cardMove": "ドラッグしてカードを移動",
     "cardResize": "ドラッグしてカードのサイズを変更",
     "cardResetPos": "カードの位置を自動に戻す",
+    "rotateCard": "カードの位置を回転 (⇧R)",
     "showNextButton": "「次へ」ボタンを表示",
     "highlightSection": "ハイライト",
     "spotlight": "スポットライト",
