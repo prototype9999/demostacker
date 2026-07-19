@@ -691,6 +691,7 @@
     "playerViewSub": "시청자가 단계를 이동하는 방식",
     "playerNavButtons": "버튼",
     "playerNavProgress": "진행 표시줄",
+    "stylePreview": "실시간 미리보기",
     "shareBg": "공유 페이지 배경",
     "shareBgCustom": "사용자 지정 Hex"
   },
