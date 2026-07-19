@@ -236,6 +236,8 @@
     "posEnd": "Fine",
     "editOnCanvasHint": "Modifica il testo direttamente sulla scheda.",
     "clickToAdvance": "Clic per avanzare",
+    "pauseVideo": "Metti in pausa il video",
+    "pauseVideoHint": "La clip resta in pausa finché lo spettatore non fa clic sull’elemento o sul suo pulsante.",
     "next": "Avanti",
     "start": "Inizia",
     "welcomeCard": "Scheda di benvenuto",

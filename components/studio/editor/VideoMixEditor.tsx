@@ -296,14 +296,16 @@ export default function VideoMixEditor() {
     if (!v || !activeStep?.clip || activeStep.media_kind !== 'clip') return
     const segs = segmentsOf(activeStep)
     const t = v.currentTime
-    // A timed modal owns its window: pause once when playback enters it so the
-    // author reviews it in place (mirrors the published player). Pressing play
-    // again inside the window doesn't re-pause — the ref guards until the
-    // playhead leaves the window, so scrubbing stays free.
+    // A timed gate (modal, or a region element with Pause video on) owns its
+    // window: pause once when playback enters it so the author reviews it in
+    // place (mirrors the published player). Pressing play again inside the
+    // window doesn't re-pause — the ref guards until the playhead leaves the
+    // window, so scrubbing stays free.
     const played = sourceToPlayed(activeStep, t)
     const gate = activeStep.hotspots.find((el) => {
       const k = elementKind(el)
-      return (k === 'mediaModal' || k === 'textModal') && elementVisibleAt(el, played, true)
+      const gating = k === 'mediaModal' || k === 'textModal' || (isRegionElement(el) && el.pauseClip === true)
+      return gating && elementVisibleAt(el, played, true)
     })
     if (gate) {
       if (modalPauseRef.current !== gate.id && !v.paused) {

@@ -274,6 +274,10 @@ export default function StepCanvas({
       // an empty card (their callout sits beside the element); arrows stay
       // pure annotations until a card is added in the inspector.
       const { dir, ...rect } = draft
+      // On a clip step, new elements pause the footage by default ("Pause
+      // video") so viewers get a chance to read before the timeline moves on;
+      // the inspector toggle opts out per element. Stills never gate.
+      const gate = stepIsClip ? { pauseClip: true as const } : {}
       const el: StepElement = isArrow
         ? {
             type: 'arrow',
@@ -285,6 +289,7 @@ export default function StepCanvas({
             h: Math.max(rect.h, 0.004),
             arrowDir: dir ?? 'se',
             clickAdvance: false,
+            ...gate,
           }
         : {
             type: tool === 'tooltip' ? 'tooltip' : 'hotspot',
@@ -293,6 +298,7 @@ export default function StepCanvas({
             label: '',
             clickAdvance: false,
             card: { showNext: false, title: '', body: '' },
+            ...gate,
           }
       onChange({ ...step, hotspots: [...step.hotspots, el] })
       onSelectElement(el.id)
@@ -312,7 +318,7 @@ export default function StepCanvas({
     setDraft(null)
     setLive(null)
     setZoomLive(null)
-  }, [draft, live, zoomLive, step, tool, onChange, onSelectElement, zoomOverride])
+  }, [draft, live, zoomLive, step, tool, stepIsClip, onChange, onSelectElement, zoomOverride])
 
   // Inline-edit the selected beacon's callout text from the on-canvas preview.
   const updateCard = useCallback(

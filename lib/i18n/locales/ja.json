@@ -236,6 +236,8 @@
     "posEnd": "末尾",
     "editOnCanvasHint": "テキストはカード上で直接編集できます。",
     "clickToAdvance": "クリックで次へ",
+    "pauseVideo": "動画を一時停止",
+    "pauseVideoHint": "視聴者が要素またはボタンをクリックするまでクリップは一時停止します。",
     "next": "次へ",
     "start": "開始",
     "welcomeCard": "ウェルカムカード",

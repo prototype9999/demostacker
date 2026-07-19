@@ -156,6 +156,11 @@ export interface StepElement extends ElementBase {
   /** Region elements: dim the rest of the screen around the region.
    *  Read as `backdrop === true` — absent means OFF. */
   backdrop?: boolean
+  /** Region elements on clip steps: pause playback while the element is
+   *  visible, until a click dismisses it (region click resumes; the card
+   *  button runs its CTA). Absent = OFF, so pre-existing demos keep playing
+   *  through their elements. New elements drawn on a clip default to true. */
+  pauseClip?: boolean
   /** Arrows: which bbox corner the head points into. Absent = 'se'. */
   arrowDir?: ArrowDir
   /** Arrows: shaft treatment. Absent = 'straight'. */

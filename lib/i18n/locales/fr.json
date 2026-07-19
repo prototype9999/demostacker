@@ -236,6 +236,8 @@
     "posEnd": "Fin",
     "editOnCanvasHint": "Modifiez le texte directement sur la carte.",
     "clickToAdvance": "Cliquer pour avancer",
+    "pauseVideo": "Mettre la vidéo en pause",
+    "pauseVideoHint": "Le clip reste en pause jusqu’à ce que le spectateur clique sur l’élément ou son bouton.",
     "next": "Suivant",
     "start": "Commencer",
     "welcomeCard": "Carte de bienvenue",

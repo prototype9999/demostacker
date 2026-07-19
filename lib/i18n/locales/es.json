@@ -236,6 +236,8 @@
     "posEnd": "Fin",
     "editOnCanvasHint": "Edita el texto directamente en la tarjeta.",
     "clickToAdvance": "Clic para avanzar",
+    "pauseVideo": "Pausar vídeo",
+    "pauseVideoHint": "El clip se pausa hasta que el espectador hace clic en el elemento o su botón.",
     "next": "Siguiente",
     "start": "Empezar",
     "welcomeCard": "Tarjeta de bienvenida",

@@ -146,11 +146,11 @@ export function BackdropCutout({ x, y, w, h }: { x: number; y: number; w: number
 // Region highlight (hotspot / tooltip): a softly-pulsing rounded frame that draws
 // the viewer's attention to an on-screen area, with a styled beacon dot at the
 // corner. Modal element types render via ModalView instead.
-export function Beacon({ element, onAdvance, onNavigate, demoStyle, stageAspect, onHoverChange }: { element: StepElement; onAdvance: () => void; onNavigate?: (target: string) => void; demoStyle?: DemoStyle | null; stageAspect?: number; onHoverChange?: (hovering: boolean) => void }) {
+export function Beacon({ element, onAdvance, onNavigate, onResume, demoStyle, stageAspect, onHoverChange }: { element: StepElement; onAdvance: () => void; onNavigate?: (target: string) => void; /** Pause-video gate escape: dismiss the element and resume the clip. */ onResume?: () => void; demoStyle?: DemoStyle | null; stageAspect?: number; onHoverChange?: (hovering: boolean) => void }) {
   if (!isRegionElement(element)) return null
-  // Free-roam (Clone Mode): a target jumps to that step; otherwise fall back to
-  // the linear click-to-advance behaviour.
-  const onClick = element.target && onNavigate ? () => onNavigate(element.target!) : element.clickAdvance ? onAdvance : undefined
+  // Free-roam (Clone Mode): a target jumps to that step; then the original
+  // click-to-advance behaviour; then the Pause-video resume fallback.
+  const onClick = element.target && onNavigate ? () => onNavigate(element.target!) : element.clickAdvance ? onAdvance : onResume
   const clickable = !!onClick
   // Per-element style wins; else the demo default; else brand orange.
   const accent = element.color || demoStyle?.color || '#FA7A05'

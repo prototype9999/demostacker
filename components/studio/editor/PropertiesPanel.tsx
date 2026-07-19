@@ -278,6 +278,13 @@ export default function PropertiesPanel({
               {!clone && (
                 <Toggle label={t('studio.clickToAdvance')} checked={element.clickAdvance ?? false} onChange={(v) => updateElement({ clickAdvance: v })} />
               )}
+              {/* Clip steps only: gate playback while the element is visible. */}
+              {step?.media_kind === 'clip' && (
+                <>
+                  <Toggle label={t('studio.pauseVideo')} checked={element.pauseClip ?? false} onChange={(v) => updateElement({ pauseClip: v })} />
+                  <p className="text-[11px] -mt-2" style={{ color: 'var(--text-muted)' }}>{t('studio.pauseVideoHint')}</p>
+                </>
+              )}
               <Toggle label={t('studio.hidePointer')} checked={element.card?.hidePointer ?? false} onChange={(v) => updateCard({ hidePointer: v })} />
               <Toggle label={t('studio.showStepNumber')} checked={element.card?.stepNumber ?? false} onChange={(v) => updateCard({ stepNumber: v })} />
               <Toggle label={t('studio.backArrowToggle')} checked={element.card?.backArrow ?? false} onChange={(v) => updateCard({ backArrow: v })} />

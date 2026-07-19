@@ -221,6 +221,21 @@ export default function DemoPlayer({
   const modalEl = visibleModalAt(clipT)
   const blocking = !!modalEl
 
+  // Anything that freezes clip playback while visible: modals always; region
+  // elements (hotspot / tooltip / arrow) only when their "Pause video" toggle
+  // is on. Region gates don't take over rendering — they pause the footage so
+  // the viewer can read, then a click (region = continue, card button = its
+  // CTA) dismisses them.
+  const isGating = useCallback((el: StepElement) => {
+    const k = elementKind(el)
+    return k === 'mediaModal' || k === 'textModal' || (isRegionElement(el) && el.pauseClip === true)
+  }, [])
+  const visibleGateAt = useCallback(
+    (playedT: number, skip: ReadonlySet<string> = dismissed) =>
+      step?.hotspots.find((el) => isGating(el) && !skip.has(el.id) && elementVisibleAt(el, playedT, isClip)) ?? null,
+    [step, isClip, dismissed, isGating],
+  )
+
   // Fallback auto-advance for a clip (guards against blocked media events):
   // armed with the REMAINING wall time from a played-domain playhead, so it can
   // be re-armed after a modal pause. Autoplay-off clips never auto-advance.
@@ -260,11 +275,12 @@ export default function DemoPlayer({
     setActiveSegId(first.id)
     v.playbackRate = segmentSpeed(step, first)
     v.muted = step.clip.muted ?? false
-    // A modal visible at played-time 0 owns the step from the start: show the
-    // first frame but neither play nor arm auto-advance — its CTA is the way
-    // forward. (Explicit empty skip-set: `dismissed` still holds the previous
-    // step's ids until its reset effect runs.)
-    const gatedAtStart = !!visibleModalAt(0, new Set())
+    // A gating element visible at played-time 0 (modal, or a region element
+    // with Pause video on) owns the step from the start: show the first frame
+    // but neither play nor arm auto-advance — its click is the way forward.
+    // (Explicit empty skip-set: `dismissed` still holds the previous step's
+    // ids until its reset effect runs.)
+    const gatedAtStart = !!visibleGateAt(0, new Set())
     const start = () => {
       try { v.currentTime = first.start } catch { /* not ready yet */ }
       if (!gatedAtStart) v.play().catch(() => { /* autoplay may be blocked — fallback timer covers it */ })
@@ -288,10 +304,11 @@ export default function DemoPlayer({
     const t = v.currentTime
     const playedT = clamp(sourceToPlayed(step, t), 0, clipLen(step))
     setClipT(playedT)
-    // A visible modal owns the step: freeze playback and every auto-advance
-    // path until its CTA dismisses it. Returning before the end branch means a
-    // modal whose window covers the clip end makes its button the only exit.
-    if (visibleModalAt(playedT)) {
+    // A visible gate (modal, or a Pause-video region element) owns the step:
+    // freeze playback and every auto-advance path until a click dismisses it.
+    // Returning before the end branch means a gate whose window covers the
+    // clip end makes its click the only exit.
+    if (visibleGateAt(playedT)) {
       if (!v.paused) v.pause()
       if (fallback.current) { clearTimeout(fallback.current); fallback.current = null }
       if (postRoll.current) { clearTimeout(postRoll.current); postRoll.current = null }
@@ -322,7 +339,7 @@ export default function DemoPlayer({
       setActiveSegId(seg.id)
       v.playbackRate = segmentSpeed(step, seg)
     }
-  }, [step, advance, autoplay, visibleModalAt])
+  }, [step, advance, autoplay, visibleGateAt])
 
   // The single CTA executor behind modal buttons and card "Next" buttons.
   // 'continue' (the clip default) dismisses the element and resumes the video
@@ -348,7 +365,7 @@ export default function DemoPlayer({
     if (!isClip) return // still step: blocking clears, the hold timer resumes
     const v = videoRef.current
     if (!v || !step?.clip) return
-    if (visibleModalAt(clipT, next)) return // another modal still gates
+    if (visibleGateAt(clipT, next)) return // another gate still holds playback
     if (advanced.current || clipT >= clipLen(step) - 0.1) {
       // The clip already finished behind the modal — continuing means moving on
       // (this is also the manual advance for autoplay-off clips).
@@ -358,7 +375,7 @@ export default function DemoPlayer({
     }
     v.play().catch(() => {}) // user gesture — autoplay policies allow it
     armFallback(clipT)
-  }, [isClip, dismissed, step, clipT, advance, jumpToChapter, tourChapters, visibleModalAt, armFallback])
+  }, [isClip, dismissed, step, clipT, advance, jumpToChapter, tourChapters, visibleGateAt, armFallback])
 
   // Still steps hold for clip.hold seconds, then auto-advance (continuous
   // playback). Per-step override wins over the demo-level autoplay setting.
@@ -443,6 +460,9 @@ export default function DemoPlayer({
                   element={el}
                   onAdvance={advance}
                   onNavigate={freeRoam ? navigateTo : undefined}
+                  // Pause-video gates always leave a way out: clicking the
+                  // region continues the clip (dismiss + resume in place).
+                  onResume={isClip && el.pauseClip ? () => performCta(el, undefined) : undefined}
                   demoStyle={demoStyle}
                   stageAspect={imgAspect}
                   onHoverChange={(h) => setHoveredElId((prev) => (h ? el.id : prev === el.id ? null : prev))}
@@ -473,7 +493,16 @@ export default function DemoPlayer({
                   const anchorPt = dotAnchor(el, side, align)
                   const dotAt = project(anchorPt.x, anchorPt.y)
                   const at = manual ? project(el.card!.x!, el.card!.y!) : dotAt
-                  const onClick = el.target && freeRoam ? () => navigateTo(el.target!) : el.clickAdvance ? advance : undefined
+                  // Click precedence: free-roam target › click-to-advance
+                  // (original meaning: jump to the next step) › Pause-video
+                  // resume (dismiss the gate and continue the clip in place).
+                  const onClick = el.target && freeRoam
+                    ? () => navigateTo(el.target!)
+                    : el.clickAdvance
+                      ? advance
+                      : isClip && el.pauseClip
+                        ? () => performCta(el, undefined)
+                        : undefined
                   return (
                     <ElementCardView
                       key={el.id}
