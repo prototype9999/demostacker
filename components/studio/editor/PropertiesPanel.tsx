@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Demo, DemoStep, StepElement, ElementCard, ElementType } from '@/lib/studio/types'
 import { elementKind } from '@/lib/studio/types'
+import PositionPicker from './PositionPicker'
 
 export const COLORS = ['#FA7A05', '#14213D', '#0d9488', '#e11d48', '#7c3aed']
 export const STYLES: NonNullable<StepElement['beaconStyle']>[] = ['pulse', 'solid', 'outline']
@@ -166,6 +167,14 @@ export default function PropertiesPanel({
         )}
       </Section>
 
+      {/* Highlight (hotspot only): spotlight brackets + backdrop dim */}
+      {kind === 'hotspot' && element && (
+        <Section title={t('studio.highlightSection')} icon="◉" defaultOpen>
+          <Toggle label={t('studio.spotlight')} checked={element.spotlight ?? true} onChange={(v) => updateElement({ spotlight: v })} />
+          <Toggle label={t('studio.backdrop')} checked={element.backdrop ?? false} onChange={(v) => updateElement({ backdrop: v })} />
+        </Section>
+      )}
+
       {/* Media (media modal only) */}
       {isModal && kind === 'mediaModal' && element && (
         <Section title={t('studio.mediaTab')} icon="▣" defaultOpen>
@@ -195,24 +204,48 @@ export default function PropertiesPanel({
       {/* Card (region only) */}
       {isRegion && (
         <Section title={t('studio.propCard')} icon="▭" defaultOpen>
-          {!element ? null : !element.card ? (
-            <button
-              onClick={() => updateCard({ showNext: true })}
-              className="px-3 py-2 rounded-md text-sm font-medium text-left"
-              style={{ background: 'var(--bg)', color: 'var(--primary-ink)', border: '1px dashed var(--border)' }}
-            >
-              + {t('studio.card')}
-            </button>
-          ) : (
+          {!element ? null : (
             <>
-              <Field label={t('studio.cardTitle')}>
-                <input className={inputCls} style={inputStyle} value={element.card.title ?? ''} onChange={(e) => updateCard({ title: e.target.value })} placeholder={t('studio.cardTitle')} />
-              </Field>
-              <Field label={t('studio.cardContent')}>
-                <textarea className={inputCls + ' resize-none'} style={inputStyle} rows={3} value={element.card.body ?? ''} onChange={(e) => updateCard({ body: e.target.value })} placeholder={t('studio.cardBody')} />
-              </Field>
-              <Toggle label={t('studio.showNextButton')} checked={element.card.showNext ?? false} onChange={(v) => updateCard({ showNext: v })} />
-              <button onClick={() => updateElement({ card: undefined })} className="text-xs text-left" style={{ color: 'var(--text-muted)' }}>✕ {t('studio.removeElement')}</button>
+              {!element.card ? (
+                <button
+                  onClick={() => updateCard({ showNext: true })}
+                  className="px-3 py-2 rounded-md text-sm font-medium text-left"
+                  style={{ background: 'var(--bg)', color: 'var(--primary-ink)', border: '1px dashed var(--border)' }}
+                >
+                  + {t('studio.card')}
+                </button>
+              ) : (
+                <>
+                  <Field label={t('studio.cardTitle')}>
+                    <input className={inputCls} style={inputStyle} value={element.card.title ?? ''} onChange={(e) => updateCard({ title: e.target.value })} placeholder={t('studio.cardTitle')} />
+                  </Field>
+                  <Field label={t('studio.cardContent')}>
+                    <textarea className={inputCls + ' resize-none'} style={inputStyle} rows={3} value={element.card.body ?? ''} onChange={(e) => updateCard({ body: e.target.value })} placeholder={t('studio.cardBody')} />
+                  </Field>
+                  <Toggle label={t('studio.showNextButton')} checked={element.card.showNext ?? false} onChange={(v) => updateCard({ showNext: v })} />
+                </>
+              )}
+              {/* Placement + card behaviour. Hotspot-only for now — drop this
+                  guard to extend the same controls to tooltips. Writing through
+                  updateCard seeds the card object when it doesn't exist yet. */}
+              {kind === 'hotspot' && (
+                <>
+                  <Field label={t('studio.cardPosition')}>
+                    <PositionPicker
+                      value={element.card?.placement ?? 'auto'}
+                      manual={element.card?.x != null && element.card?.y != null}
+                      onChange={(p) => updateCard({ placement: p === 'auto' ? undefined : p, x: undefined, y: undefined })}
+                    />
+                  </Field>
+                  <Toggle label={t('studio.hidePointer')} checked={element.card?.hidePointer ?? false} onChange={(v) => updateCard({ hidePointer: v })} />
+                  <Toggle label={t('studio.showStepNumber')} checked={element.card?.stepNumber ?? false} onChange={(v) => updateCard({ stepNumber: v })} />
+                  <Toggle label={t('studio.backArrowToggle')} checked={element.card?.backArrow ?? false} onChange={(v) => updateCard({ backArrow: v })} />
+                  <Toggle label={t('studio.hideTextOnMouseOut')} checked={element.card?.hideOnMouseOut ?? false} onChange={(v) => updateCard({ hideOnMouseOut: v })} />
+                </>
+              )}
+              {element.card && (
+                <button onClick={() => updateElement({ card: undefined })} className="text-xs text-left" style={{ color: 'var(--text-muted)' }}>✕ {t('studio.removeElement')}</button>
+              )}
             </>
           )}
         </Section>

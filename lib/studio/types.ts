@@ -13,6 +13,17 @@ export type DemoStatus = 'draft' | 'published'
  */
 export type DemoType = 'standard' | 'video' | 'replica' | 'sandbox'
 
+/**
+ * Card placement around its element: side × alignment along that side, or
+ * `'auto'` to pick the side with the most free space (the historical default).
+ */
+export type CardPlacement =
+  | 'auto'
+  | 'top-start' | 'top' | 'top-end'
+  | 'right-start' | 'right' | 'right-end'
+  | 'bottom-start' | 'bottom' | 'bottom-end'
+  | 'left-start' | 'left' | 'left-end'
+
 /** A callout card attached to an on-screen element. */
 export interface ElementCard {
   title?: string
@@ -22,12 +33,23 @@ export interface ElementCard {
   /**
    * Manual placement override, normalized 0..1 relative to the screenshot.
    * When `x`/`y` are set the card is anchored by its top-left corner here
-   * instead of being auto-positioned beside its beacon.
+   * instead of being auto-positioned beside its beacon. Takes precedence
+   * over `placement`.
    */
   x?: number
   y?: number
   /** Manual card width as a fraction (0..1) of the screenshot width. */
   w?: number
+  /** Where the card sits relative to its element. Absent means `'auto'`. */
+  placement?: CardPlacement
+  /** Hide the tail/beak pointing from the card at its beacon dot. */
+  hidePointer?: boolean
+  /** Show the "current/total" step counter inside the card. */
+  stepNumber?: boolean
+  /** Show a back arrow inside the card that returns to the previous step. */
+  backArrow?: boolean
+  /** Player only: collapse the card to just the dot until hovered. */
+  hideOnMouseOut?: boolean
 }
 
 /**
@@ -82,6 +104,13 @@ export interface StepElement extends ElementBase {
   color?: string
   /** Beacon dot treatment. Defaults to 'pulse'. */
   beaconStyle?: 'pulse' | 'solid' | 'outline'
+  /** Hotspot: highlight the drawn region with corner brackets.
+   *  Read as `spotlight ?? true` — absent means ON (legacy demos keep their
+   *  region emphasis). */
+  spotlight?: boolean
+  /** Hotspot: dim the rest of the screen around the region.
+   *  Read as `backdrop === true` — absent means OFF. */
+  backdrop?: boolean
   /** Media payload (mediaModal). */
   media?: ElementMedia
   /** Title / body / button copy (mediaModal, textModal). */

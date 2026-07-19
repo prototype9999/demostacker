@@ -700,6 +700,8 @@ function StandardEditor() {
                   onDeleteElement={deleteElementById}
                   onEditElement={editElement}
                   demoStyle={demo.style}
+                  stepIndex={activeIndex}
+                  stepTotal={steps.length}
                   cardOverlay={
                     <>
                       {demo.tour?.enabled && demo.sections.length > 0 && (

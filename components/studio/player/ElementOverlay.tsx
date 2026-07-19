@@ -1,9 +1,11 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { StepElement, IntroCard, ExitCard, ElementCard } from '@/lib/studio/types'
 import { elementKind, isRegionElement } from '@/lib/studio/types'
+import type { CardAlign, CardSide } from '@/lib/studio/placement'
+import { CARD_OFFSET, DOT_SIZE, TOOLTIP_GAP, cardTransform, isPointRegion, resolvePlacement, tailStyle } from '@/lib/studio/placement'
 import EditableText from '@/components/studio/EditableText'
 import PageHero, { isLightBg } from './PageHero'
 
@@ -59,6 +61,81 @@ export function BeaconDot({ accent, style }: { accent: string; style: 'pulse' | 
   )
 }
 
+/**
+ * The big hotspot dot: the hotspot's visual identity in the non-zoomed overlay
+ * layer. `beaconStyle` keeps the pulse / solid / outline treatments.
+ */
+export function BigDot({ accent, style, clickable }: { accent: string; style: 'pulse' | 'solid' | 'outline'; clickable?: boolean }) {
+  return (
+    <span className="block relative" style={{ width: DOT_SIZE, height: DOT_SIZE, cursor: clickable ? 'pointer' : undefined }}>
+      {style === 'pulse' && (
+        <span className="absolute inset-0 rounded-full" style={{ background: accent, animation: 'studio-dot-ring 1.8s ease-out infinite' }} />
+      )}
+      <span
+        className="absolute rounded-full"
+        style={
+          style === 'outline'
+            ? { inset: 0, background: '#fff', border: `4px solid ${accent}` }
+            : { inset: 0, background: accent, boxShadow: `0 0 0 5px ${rgba(accent, 0.22)}` }
+        }
+      />
+      <style jsx>{`
+        @keyframes studio-dot-ring { 0% { transform: scale(0.6); opacity: 0.5; } 100% { transform: scale(2.2); opacity: 0; } }
+      `}</style>
+    </span>
+  )
+}
+
+/** Toggleable hotspot region highlight: dashed frame + corner focus brackets. */
+export function SpotlightBrackets({ accent }: { accent: string }) {
+  return (
+    <span aria-hidden className="absolute pointer-events-none" style={{ inset: 0 }}>
+      <span className="absolute" style={{ inset: 0, borderRadius: 14, border: `1.5px dashed ${rgba(accent, 0.55)}`, background: rgba(accent, 0.05) }} />
+      {(['nw', 'ne', 'sw', 'se'] as const).map((c) => (
+        <span key={c} className="absolute" style={spotlightBracket(c, accent)} />
+      ))}
+    </span>
+  )
+}
+
+function spotlightBracket(c: 'nw' | 'ne' | 'sw' | 'se', accent: string): React.CSSProperties {
+  const len = 16
+  const off = -4
+  const bw = 3
+  const base: React.CSSProperties = { width: len, height: len, borderColor: accent, borderStyle: 'solid', borderWidth: 0 }
+  const map: Record<typeof c, React.CSSProperties> = {
+    nw: { top: off, left: off, borderTopWidth: bw, borderLeftWidth: bw, borderTopLeftRadius: 5 },
+    ne: { top: off, right: off, borderTopWidth: bw, borderRightWidth: bw, borderTopRightRadius: 5 },
+    sw: { bottom: off, left: off, borderBottomWidth: bw, borderLeftWidth: bw, borderBottomLeftRadius: 5 },
+    se: { bottom: off, right: off, borderBottomWidth: bw, borderRightWidth: bw, borderBottomRightRadius: 5 },
+  }
+  return { ...base, ...map[c] }
+}
+
+/**
+ * Dim everything around a region: one region-shaped div whose huge box-shadow
+ * paints the dim while the clipping wrapper confines it to the frame. Purely
+ * visual — clicks pass through. Two backdrop hotspots on one step will dim
+ * each other's cutout; accepted.
+ */
+export function BackdropCutout({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  return (
+    <div aria-hidden className="absolute inset-0 overflow-hidden rounded-lg pointer-events-none" style={{ zIndex: 5 }}>
+      <div
+        className="absolute"
+        style={{
+          left: `${x * 100}%`,
+          top: `${y * 100}%`,
+          width: `${w * 100}%`,
+          height: `${h * 100}%`,
+          borderRadius: 14,
+          boxShadow: '0 0 0 9999px rgba(6,10,18,0.45)',
+        }}
+      />
+    </div>
+  )
+}
+
 // Region highlight (hotspot / tooltip): a softly-pulsing rounded frame that draws
 // the viewer's attention to an on-screen area, with a styled beacon dot at the
 // corner. Modal element types render via ModalView instead.
@@ -71,6 +148,42 @@ export function Beacon({ element, onAdvance, onNavigate, defaultAccent, defaultB
   // Per-element style wins; else the demo default; else brand orange.
   const accent = element.color || defaultAccent || '#FA7A05'
   const style = element.beaconStyle ?? defaultBeaconStyle ?? 'pulse'
+
+  // Hotspots: the big dot + card live in the non-zoomed overlay layer; this
+  // (zoomed) layer carries the toggleable spotlight brackets, the backdrop dim
+  // and the invisible click region.
+  if (elementKind(element) === 'hotspot') {
+    const spotlightOn = (element.spotlight ?? true) && !isPointRegion(element)
+    return (
+      <>
+        {element.backdrop === true && <BackdropCutout x={element.x} y={element.y} w={element.w} h={element.h} />}
+        <div
+          className="absolute"
+          onClick={onClick}
+          style={{
+            left: `${element.x * 100}%`,
+            top: `${element.y * 100}%`,
+            width: `${element.w * 100}%`,
+            height: `${element.h * 100}%`,
+            borderRadius: 14,
+            cursor: clickable ? 'pointer' : 'default',
+            zIndex: 6,
+          }}
+        >
+          {spotlightOn && <SpotlightBrackets accent={accent} />}
+          {spotlightOn && element.label && (
+            <span
+              className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white whitespace-nowrap"
+              style={{ background: accent }}
+            >
+              {element.label}
+            </span>
+          )}
+        </div>
+      </>
+    )
+  }
+
   return (
     <div
       className="absolute"
@@ -137,20 +250,28 @@ export function TravelingDot({ ax, ay }: { ax: number; ay: number }) {
   )
 }
 
-export type CardSide = 'top' | 'bottom' | 'left' | 'right'
-
-/** Pick the side with the most free room around the anchor (prefer vertical). */
-export function cardSide(ax: number, ay: number): CardSide {
-  const space = { top: ay, bottom: 1 - ay, left: ax, right: 1 - ax }
-  const vertical: CardSide = space.bottom >= space.top ? 'bottom' : 'top'
-  const horizontal: CardSide = space.right >= space.left ? 'right' : 'left'
-  return space[horizontal] > space[vertical] * 1.5 ? horizontal : vertical
+/**
+ * The hotspot's big dot as rendered beside a card: projected anchor plus the
+ * resolved placement (side/align decide both where the dot rides the region
+ * edge and where the card hangs off the dot — resolved once by the caller so
+ * dot and card can never disagree).
+ */
+export type CardDot = {
+  ax: number
+  ay: number
+  side: CardSide
+  align: CardAlign
+  accent: string
+  beaconStyle: 'pulse' | 'solid' | 'outline'
+  onClick?: () => void
 }
 
 /**
  * The callout card. Rendered in the player's NON-zoomed layer so its text stays
  * crisp; positioned from the element's post-zoom screen anchor (fractions 0..1).
- * Pulses subtly to signal it's interactive.
+ * Pulses subtly to signal it's interactive. When `dot` is given (hotspots) the
+ * big dot renders at its own anchor and the card floats beside it with a gap
+ * and a tail pointing back at the dot.
  */
 export function ElementCardView({
   element,
@@ -162,6 +283,10 @@ export function ElementCardView({
   manual,
   containerRef,
   defaultAccent,
+  dot,
+  stepIndex,
+  stepTotal,
+  onBack,
 }: {
   element: StepElement
   ax: number
@@ -175,35 +300,48 @@ export function ElementCardView({
   containerRef?: { current: HTMLElement | null }
   /** Demo-level accent inherited when the element has no color of its own. */
   defaultAccent?: string
+  /** Hotspots: render the big dot at this anchor with this placement. */
+  dot?: CardDot
+  /** Current step (0-based) / step count, for the card's "n/total" counter. */
+  stepIndex?: number
+  stepTotal?: number
+  /** Previous-step navigation for the card's back arrow. */
+  onBack?: () => void
 }) {
   const { t } = useTranslation()
   const cardRef = useRef<HTMLDivElement>(null)
+  const [hovered, setHovered] = useState(false)
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const card = element.card
   // In editable mode an empty card must still render so it can be typed into.
-  if (!card || (!editable && !card.title && !card.body && !card.showNext)) return null
+  const hasCard = !!card && (!!editable || !!(card.title || card.body || card.showNext || card.stepNumber || card.backArrow))
+  if (!dot && !hasCard) return null
 
-  const side = cardSide(ax, ay)
-  const gap = 18
-  const transforms: Record<CardSide, string> = {
-    bottom: `translate(-50%, ${gap}px)`,
-    top: `translate(-50%, calc(-100% - ${gap}px))`,
-    right: `translate(${gap}px, -50%)`,
-    left: `translate(calc(-100% - ${gap}px), -50%)`,
+  // Side/alignment: the caller resolved them for hotspots (dot present);
+  // tooltips keep resolving the free-space side from their anchor.
+  const { side, align } = dot ? { side: dot.side, align: dot.align } : resolvePlacement(card?.placement, ax, ay)
+  const offset = dot ? CARD_OFFSET : TOOLTIP_GAP
+  const hasWidth = card?.w != null
+
+  // Player-only: collapse the card to just the dot until dot/card is hovered.
+  // A short grace timer lets the pointer cross the gap between them.
+  const collapsible = !!dot && !!card?.hideOnMouseOut && !editable
+  const collapsed = collapsible && !hovered
+  const enter = () => {
+    if (hideTimer.current) clearTimeout(hideTimer.current)
+    setHovered(true)
   }
-  const hasWidth = card.w != null
+  const leave = () => {
+    if (hideTimer.current) clearTimeout(hideTimer.current)
+    hideTimer.current = setTimeout(() => setHovered(false), 150)
+  }
+  const hoverProps = collapsible ? { onMouseEnter: enter, onMouseLeave: leave } : {}
 
   // Tooltips render as a coloured bubble (driven by the element accent) with a
   // tail pointing back at the beacon; hotspot cards stay the neutral navy panel.
   const kind = elementKind(element)
   const accent = element.color || defaultAccent || '#FA7A05'
   const bubble = kind === 'tooltip' ? accent : '#14213D'
-  // The tail sits on the card edge nearest the anchor (only for auto placement).
-  const tailStyle: Record<CardSide, React.CSSProperties> = {
-    bottom: { top: -6, left: '50%', marginLeft: -6 },
-    top: { bottom: -6, left: '50%', marginLeft: -6 },
-    right: { left: -6, top: '50%', marginTop: -6 },
-    left: { right: -6, top: '50%', marginTop: -6 },
-  }
 
   // Drag the header grip to reposition (switches the card to manual placement).
   const beginMove = (e: React.MouseEvent) => {
@@ -226,7 +364,7 @@ export function ElementCardView({
 
   // Drag the corner to resize the card width (keeps the top-left fixed).
   const beginResize = (e: React.MouseEvent) => {
-    if (!editable || !containerRef?.current || !cardRef.current) return
+    if (!editable || !card || !containerRef?.current || !cardRef.current) return
     e.preventDefault(); e.stopPropagation()
     const cont = containerRef.current.getBoundingClientRect()
     const rect = cardRef.current.getBoundingClientRect()
@@ -245,26 +383,42 @@ export function ElementCardView({
   }
 
   return (
+    <>
+      {dot && (
+        <div
+          className="absolute z-20 pointer-events-auto"
+          style={{ left: `${dot.ax * 100}%`, top: `${dot.ay * 100}%`, transform: 'translate(-50%, -50%)' }}
+          onClick={dot.onClick}
+          {...hoverProps}
+        >
+          <BigDot accent={dot.accent} style={dot.beaconStyle} clickable={!!dot.onClick} />
+        </div>
+      )}
+      {card && hasCard && (
     <div
       ref={cardRef}
-      className="absolute pointer-events-auto rounded-lg p-3 z-20"
+      className="absolute rounded-lg p-3 z-20"
       onMouseDown={editable ? (e) => e.stopPropagation() : undefined}
+      {...hoverProps}
       style={{
         left: `${ax * 100}%`,
         top: `${ay * 100}%`,
-        transform: manual ? 'none' : transforms[side],
+        transform: manual ? 'none' : cardTransform(side, align, offset),
         width: hasWidth ? `${card.w! * 100}%` : undefined,
         maxWidth: hasWidth ? 'none' : 260,
         background: bubble,
         color: '#fff',
         animation: editable ? 'none' : 'studio-card-breathe 2.6s ease-in-out infinite',
+        opacity: collapsed ? 0 : 1,
+        pointerEvents: collapsed ? 'none' : 'auto',
+        transition: collapsible ? 'opacity 180ms ease' : undefined,
       }}
     >
-      {!manual && (
+      {!manual && !card.hidePointer && (
         <span
           aria-hidden
           className="absolute"
-          style={{ width: 12, height: 12, background: bubble, transform: 'rotate(45deg)', ...tailStyle[side] }}
+          style={{ width: 12, height: 12, background: bubble, transform: 'rotate(45deg)', ...tailStyle(side, align) }}
         />
       )}
       {editable && (
@@ -330,14 +484,37 @@ export function ElementCardView({
       ) : (
         card.body && <div className="text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.8)' }}>{card.body}</div>
       )}
-      {card.showNext && (
-        <button
-          onClick={editable ? undefined : onAdvance}
-          className="mt-2.5 px-3 py-1.5 rounded-md text-xs font-semibold"
-          style={kind === 'tooltip' ? { background: '#fff', color: bubble } : { background: accent, color: '#fff' }}
-        >
-          {t('studio.next')} ›
-        </button>
+      {(card.backArrow || card.stepNumber || card.showNext) && (
+        <div className="mt-2.5 flex items-center gap-2.5">
+          {card.backArrow && (
+            <button
+              onClick={editable || !onBack ? undefined : onBack}
+              disabled={!editable && !onBack}
+              title={t('studio.prevStep')}
+              aria-label={t('studio.prevStep')}
+              className="w-6 h-6 grid place-items-center rounded-md"
+              style={{ color: '#fff', opacity: editable || onBack ? 1 : 0.4 }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M19 12H5" /><path d="M12 19l-7-7 7-7" />
+              </svg>
+            </button>
+          )}
+          {card.stepNumber && stepIndex != null && stepTotal != null && (
+            <span className="text-xs font-semibold tabular-nums" style={{ color: 'rgba(255,255,255,0.85)' }}>
+              {stepIndex + 1}/{stepTotal}
+            </span>
+          )}
+          {card.showNext && (
+            <button
+              onClick={editable ? undefined : onAdvance}
+              className="ml-auto px-3 py-1.5 rounded-md text-xs font-semibold"
+              style={kind === 'tooltip' ? { background: '#fff', color: bubble } : { background: accent, color: '#fff' }}
+            >
+              {t('studio.next')} ›
+            </button>
+          )}
+        </div>
       )}
       <style jsx>{`
         @keyframes studio-card-breathe {
@@ -346,6 +523,8 @@ export function ElementCardView({
         }
       `}</style>
     </div>
+      )}
+    </>
   )
 }
 

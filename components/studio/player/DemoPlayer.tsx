@@ -6,6 +6,7 @@ import type { ClipSegment, DemoStep, DemoStyle, StepElement, IntroCard, ExitCard
 import { elementKind, zoomScaleFromRegion, elementVisibleAt } from '@/lib/studio/types'
 import { clipLen, segmentSpeed, segmentsOf, sourceToPlayed, wallLen } from '@/lib/studio/clip-ops'
 import { groupSteps } from '@/lib/studio/sections'
+import { hotspotLayout } from '@/lib/studio/placement'
 import { Beacon, ElementCardView, ModalView, IntroOverlay, ExitOverlay } from './ElementOverlay'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
@@ -337,18 +338,51 @@ export default function DemoPlayer({
             </div>
           </div>
 
-          {/* Overlay layer: NOT zoomed and NOT clipped — crisp callout cards. */}
+          {/* Overlay layer: NOT zoomed and NOT clipped — crisp callout cards
+              (and, for hotspots, the big dot the card hangs off). */}
           <div className="absolute inset-0 pointer-events-none">
             {!introVisible && !ended &&
               step.hotspots.filter(elementVisible).map((el) => {
                 const manual = el.card?.x != null && el.card?.y != null
-                const ax = manual
-                  ? clamp(el.card!.x! * zoom.scale + zoom.tx / 100, 0, 1)
-                  : clamp((el.x + el.w / 2) * zoom.scale + zoom.tx / 100, 0, 1)
-                const ay = manual
-                  ? clamp(el.card!.y! * zoom.scale + zoom.ty / 100, 0, 1)
-                  : clamp((el.y + el.h / 2) * zoom.scale + zoom.ty / 100, 0, 1)
-                return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} manual={manual} onAdvance={advance} defaultAccent={demoStyle?.color ?? undefined} />
+                const project = (px: number, py: number) => ({
+                  x: clamp(px * zoom.scale + zoom.tx / 100, 0, 1),
+                  y: clamp(py * zoom.scale + zoom.ty / 100, 0, 1),
+                })
+                if (elementKind(el) === 'hotspot') {
+                  // Resolve the card side from the projected region centre (what
+                  // the viewer sees), anchor the dot on that region edge in image
+                  // space, then project the anchor through the zoom.
+                  const centre = project(el.x + el.w / 2, el.y + el.h / 2)
+                  const { side, align, anchor } = hotspotLayout(el, el.card?.placement, centre.x, centre.y)
+                  const dotAt = project(anchor.x, anchor.y)
+                  const at = manual ? project(el.card!.x!, el.card!.y!) : dotAt
+                  const onClick = el.target && freeRoam ? () => navigateTo(el.target!) : el.clickAdvance ? advance : undefined
+                  return (
+                    <ElementCardView
+                      key={el.id}
+                      element={el}
+                      ax={at.x}
+                      ay={at.y}
+                      manual={manual}
+                      onAdvance={advance}
+                      defaultAccent={demoStyle?.color ?? undefined}
+                      dot={{
+                        ax: dotAt.x,
+                        ay: dotAt.y,
+                        side,
+                        align,
+                        accent: el.color || demoStyle?.color || '#FA7A05',
+                        beaconStyle: el.beaconStyle ?? demoStyle?.beaconStyle ?? 'pulse',
+                        onClick,
+                      }}
+                      stepIndex={index}
+                      stepTotal={total}
+                      onBack={index > 0 ? back : undefined}
+                    />
+                  )
+                }
+                const at = manual ? project(el.card!.x!, el.card!.y!) : project(el.x + el.w / 2, el.y + el.h / 2)
+                return <ElementCardView key={el.id} element={el} ax={at.x} ay={at.y} manual={manual} onAdvance={advance} defaultAccent={demoStyle?.color ?? undefined} />
               })}
           </div>
 

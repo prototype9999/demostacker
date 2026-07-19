@@ -67,6 +67,8 @@ function mapElement(raw: unknown): StepElement | null {
       color: typeof o.color === 'string' ? o.color : undefined,
       beaconStyle:
         o.beaconStyle === 'pulse' || o.beaconStyle === 'solid' || o.beaconStyle === 'outline' ? o.beaconStyle : undefined,
+      spotlight: typeof o.spotlight === 'boolean' ? o.spotlight : undefined,
+      backdrop: o.backdrop === true ? true : undefined,
       at: typeof o.at === 'number' ? o.at : undefined,
       duration: typeof o.duration === 'number' ? o.duration : undefined,
     }

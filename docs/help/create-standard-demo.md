@@ -4,7 +4,7 @@ title: Create a Standard demo
 section: build-content
 order: 1
 summary: Turn screenshots or a screen recording into a clickable, annotated walkthrough.
-updated: 2026-07-18
+updated: 2026-07-19
 roles: creator
 ---
 A **Standard** demo is a step-by-step walkthrough built from screenshots or frames of a screen recording. Each step is a full-size screen you enrich with interactive elements; viewers click through the story at their own pace.
@@ -27,7 +27,7 @@ Each capture becomes a step in the left rail. Hover a step card and open its **s
 **Autoplay** in the step menu overrides the demo-level Autoplay setting for that step: set it On with an Auto or Custom delay (how long the step stays on screen), or Off so viewers must click to continue — useful when most steps should flow automatically but a few need the viewer to act. **Apply to all steps in this demo** stamps the same setting everywhere.
 
 ### Enrich steps with elements
-Select a step and add elements from the toolbar. Four element modes are available: **hotspot** (click target that advances the flow), **tooltip** (anchored explanation), **media** (image or clip on top of the screen) and **text**. Pulsing **beacons** draw the eye, call-out cards carry longer copy, and **zoom areas** magnify a region with an adjustable magnification slider.
+Select a step and add elements from the toolbar. Four element modes are available: **hotspot** (click target that advances the flow), **tooltip** (anchored explanation), **media** (image or clip on top of the screen) and **text**. A hotspot is a pulsing **dot** with a call-out card floating beside it: the **Highlight** section toggles a **Spotlight** (corner brackets framing the drawn region) and a **Backdrop** that dims the rest of the screen, while the **Card** section snaps the card to any of 12 positions around the hotspot (or drag it anywhere by hand), hides the card's pointer, shows a step counter and back arrow inside the card, or collapses the text until the viewer hovers the dot. Tooltips keep their anchored bubble, call-out cards carry longer copy, and **zoom areas** magnify a region with an adjustable magnification slider.
 
 ### Frame the story
 Add **Intro and Outro pages** — title, body, hero image (uploadable or from the Library) and an editable button label — so the demo opens and closes on your message, not a raw screenshot.

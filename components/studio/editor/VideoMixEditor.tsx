@@ -1272,6 +1272,8 @@ export default function VideoMixEditor() {
                   zoomOverride={zoomOverride}
                   playbackZoomActive={!!playbackZoom}
                   demoStyle={demo.style}
+                  stepIndex={activeIndex}
+                  stepTotal={steps.length}
                   underlay={isClip ? (
                     <>
                       {/* Zoom layer: while playing, carries the same transform the

@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next'
 import type { DemoStep, DemoStyle, StepElement, ElementCard, ZoomRegion } from '@/lib/studio/types'
 import { elementKind, isRegionElement, defaultZoomRegion, zoomScaleFromRegion } from '@/lib/studio/types'
 import type { EditorTool } from './EditorToolbar'
-import { ElementCardView, ModalView, rgba } from '@/components/studio/player/ElementOverlay'
+import { hotspotLayout, isPointRegion } from '@/lib/studio/placement'
+import { BackdropCutout, BigDot, ElementCardView, ModalView, SpotlightBrackets, rgba } from '@/components/studio/player/ElementOverlay'
 
 type Rect = { x: number; y: number; w: number; h: number }
 type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
@@ -63,6 +64,8 @@ export default function StepCanvas({
   zoomOverride,
   playbackZoomActive,
   demoStyle,
+  stepIndex,
+  stepTotal,
 }: {
   step: DemoStep
   tool: EditorTool
@@ -92,6 +95,9 @@ export default function StepCanvas({
   /** Demo-wide default element style; elements without their own color/beacon
    *  style inherit it (see Demo settings → Style). */
   demoStyle?: DemoStyle | null
+  /** Current step (0-based) / step count — previews the card's "n/total". */
+  stepIndex?: number
+  stepTotal?: number
 }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
@@ -240,14 +246,15 @@ export default function StepCanvas({
     if (it?.mode === 'drawing' && draft && draft.w > 0.01 && draft.h > 0.01) {
       const isTooltip = tool === 'tooltip'
       // No color/beaconStyle stamp: new elements inherit the demo-level style
-      // until the user customizes them in the inspector.
+      // until the user customizes them in the inspector. Both region kinds seed
+      // an empty card — a hotspot's callout always sits beside its dot.
       const el: StepElement = {
         type: isTooltip ? 'tooltip' : 'hotspot',
         id: crypto.randomUUID(),
         ...draft,
         label: '',
         clickAdvance: false,
-        ...(isTooltip ? { card: { showNext: false, title: '', body: '' } } : {}),
+        card: { showNext: false, title: '', body: '' },
       }
       onChange({ ...step, hotspots: [...step.hotspots, el] })
       onSelectElement(el.id)
@@ -346,12 +353,24 @@ export default function StepCanvas({
           <div className="absolute inset-0 rounded-lg overflow-hidden" style={{ pointerEvents: 'none' }}>{underlay}</div>
         )}
 
-        {/* Region elements: pulsing highlight + beacon dot + selection chrome */}
+        {/* Backdrop dims first so every element and control paints above them. */}
+        {regionEls
+          .filter((el) => elementKind(el) === 'hotspot' && el.backdrop === true)
+          .map((el) => {
+            const r = rectOf(el)
+            return <BackdropCutout key={`backdrop-${el.id}`} x={r.x} y={r.y} w={r.w} h={r.h} />
+          })}
+
+        {/* Region elements: highlight + selection chrome. Hotspots show the
+            toggleable spotlight brackets (the big dot renders separately);
+            tooltips keep the classic pulsing frame + corner beacon dot. */}
         {regionEls.map((el) => {
           const r = rectOf(el)
           const selected = el.id === selectedElementId
           const accent = el.color || demoStyle?.color || '#FA7A05'
           const style = el.beaconStyle ?? demoStyle?.beaconStyle ?? 'pulse'
+          const isHotspot = elementKind(el) === 'hotspot'
+          const spotlightOn = isHotspot && (el.spotlight ?? true) && !isPointRegion(r)
           return (
             <div
               key={el.id}
@@ -363,13 +382,15 @@ export default function StepCanvas({
                 width: `${r.w * 100}%`,
                 height: `${r.h * 100}%`,
                 borderRadius: 14,
-                border: `2.5px solid ${rgba(accent, 0.85)}`,
-                background: rgba(accent, 0.07),
+                ...(isHotspot
+                  ? {}
+                  : { border: `2.5px solid ${rgba(accent, 0.85)}`, background: rgba(accent, 0.07) }),
                 cursor: 'move',
                 zIndex: selected ? 10 : 1,
               }}
             >
-              {el.label && (
+              {spotlightOn && <SpotlightBrackets accent={accent} />}
+              {el.label && (!isHotspot || spotlightOn) && (
                 <span
                   data-element={el.id}
                   className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white pointer-events-none"
@@ -378,22 +399,45 @@ export default function StepCanvas({
                   {el.label}
                 </span>
               )}
-              {/* beacon dot (bottom-right) */}
-              <span data-element={el.id} className="absolute pointer-events-none" style={{ right: -9, bottom: -9, width: 18, height: 18 }}>
-                <span
-                  className="absolute rounded-full"
-                  style={
-                    style === 'outline'
-                      ? { inset: 0, background: '#fff', border: `3px solid ${accent}` }
-                      : { inset: 0, background: accent, boxShadow: `0 0 0 4px ${rgba(accent, 0.22)}` }
-                  }
-                />
-              </span>
+              {/* tooltip beacon dot (bottom-right) */}
+              {!isHotspot && (
+                <span data-element={el.id} className="absolute pointer-events-none" style={{ right: -9, bottom: -9, width: 18, height: 18 }}>
+                  <span
+                    className="absolute rounded-full"
+                    style={
+                      style === 'outline'
+                        ? { inset: 0, background: '#fff', border: `3px solid ${accent}` }
+                        : { inset: 0, background: accent, boxShadow: `0 0 0 4px ${rgba(accent, 0.22)}` }
+                    }
+                  />
+                </span>
+              )}
 
               {selected && <SelectionChrome onEdit={() => onEditElement(el.id)} onDelete={() => onDeleteElement(el.id)} />}
             </div>
           )
         })}
+
+        {/* Hotspot big dots, matching the player. The selected hotspot's dot is
+            rendered by its editable card preview below instead (when it has a
+            card), so it is skipped here to avoid doubling up. */}
+        {regionEls
+          .filter((el) => elementKind(el) === 'hotspot' && !(el.id === selectedElementId && el.card))
+          .map((el) => {
+            const r = rectOf(el)
+            const { anchor } = hotspotLayout(r, el.card?.placement, r.x + r.w / 2, r.y + r.h / 2)
+            const accent = el.color || demoStyle?.color || '#FA7A05'
+            const style = el.beaconStyle ?? demoStyle?.beaconStyle ?? 'pulse'
+            return (
+              <div
+                key={`dot-${el.id}`}
+                className="absolute pointer-events-none"
+                style={{ left: `${anchor.x * 100}%`, top: `${anchor.y * 100}%`, transform: 'translate(-50%, -50%)', zIndex: 12 }}
+              >
+                <BigDot accent={accent} style={style} />
+              </div>
+            )
+          })}
 
         {draft && (
           <div
@@ -483,6 +527,32 @@ export default function StepCanvas({
           if (!sel || !sel.card || !isRegionElement(sel)) return null
           const r = rectOf(sel)
           const manual = sel.card.x != null && sel.card.y != null
+          if (elementKind(sel) === 'hotspot') {
+            const { side, align, anchor } = hotspotLayout(r, sel.card.placement, r.x + r.w / 2, r.y + r.h / 2)
+            return (
+              <ElementCardView
+                element={{ ...sel, ...r }}
+                ax={manual ? sel.card.x! : anchor.x}
+                ay={manual ? sel.card.y! : anchor.y}
+                manual={manual}
+                containerRef={ref}
+                onAdvance={() => {}}
+                editable
+                onChange={(patch) => updateCard(sel.id, patch)}
+                defaultAccent={demoStyle?.color ?? undefined}
+                dot={{
+                  ax: anchor.x,
+                  ay: anchor.y,
+                  side,
+                  align,
+                  accent: sel.color || demoStyle?.color || '#FA7A05',
+                  beaconStyle: sel.beaconStyle ?? demoStyle?.beaconStyle ?? 'pulse',
+                }}
+                stepIndex={stepIndex}
+                stepTotal={stepTotal}
+              />
+            )
+          }
           return (
             <ElementCardView
               element={{ ...sel, ...r }}
