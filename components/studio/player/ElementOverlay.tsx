@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ArrowDir, StepElement, IntroCard, ExitCard, DemoStyle, ElementCard, ElementMedia, ElementModal, CtaConfig, SectionMeta } from '@/lib/studio/types'
+import type { ArrowDir, ArrowLook, StepElement, IntroCard, ExitCard, DemoStyle, ElementCard, ElementMedia, ElementModal, CtaConfig, SectionMeta } from '@/lib/studio/types'
 import { elementKind, isRegionElement, kindFromFile } from '@/lib/studio/types'
 import type { CardAlign, CardSide } from '@/lib/studio/placement'
 import { CARD_OFFSET, DOT_SIZE, EDGE_GAP, cardTransform, isPointRegion, resolvePlacement, rotatePlacement } from '@/lib/studio/placement'
@@ -189,6 +189,7 @@ export function Beacon({ element, onAdvance, onNavigate, demoStyle, stageAspect,
             curved={element.arrowStyle === 'curved'}
             accent={accent}
             aspect={stageAspect}
+            look={element.arrowLook}
           />
         )}
         {spotlightOn && <SpotlightBrackets accent={accent} />}
@@ -218,6 +219,7 @@ export function ArrowGraphic({
   curved,
   accent,
   aspect = 16 / 9,
+  look = 'solid',
 }: {
   /** Element bbox, normalized 0..1. */
   w: number
@@ -227,6 +229,7 @@ export function ArrowGraphic({
   accent: string
   /** Stage image_width / image_height. */
   aspect?: number
+  look?: ArrowLook
 }) {
   const vw = Math.max(w * aspect, 0.004) * 100
   const vh = Math.max(h, 0.004) * 100
@@ -252,16 +255,52 @@ export function ArrowGraphic({
   const bx = head.x - headLen * 0.72 * Math.cos(ang)
   const by = head.y - headLen * 0.72 * Math.sin(ang)
   const d = curved ? `M ${tail.x} ${tail.y} Q ${cx} ${cy} ${bx} ${by}` : `M ${tail.x} ${tail.y} L ${bx} ${by}`
+  // Draw-in runs once on mount — remount (step entry, key change) replays it.
+  const drawIn = look === 'draw'
   return (
     <svg
       viewBox={`0 0 ${vw} ${vh}`}
       preserveAspectRatio="none"
       aria-hidden
       className="absolute inset-0 w-full h-full"
-      style={{ overflow: 'visible', pointerEvents: 'none', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.35))' }}
+      style={{
+        overflow: 'visible',
+        pointerEvents: 'none',
+        filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.35))',
+        animation: look === 'pulse' ? 'ds-arrow-pulse 1.6s ease-in-out infinite' : undefined,
+      }}
     >
-      <path d={d} fill="none" stroke={accent} strokeWidth={stroke} strokeLinecap="round" />
-      <path d={`M ${head.x} ${head.y} L ${p1.x} ${p1.y} L ${p2.x} ${p2.y} Z`} fill={accent} />
+      <path
+        d={d}
+        fill="none"
+        stroke={accent}
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        pathLength={drawIn ? 100 : undefined}
+        style={drawIn ? { strokeDasharray: 100, animation: 'ds-arrow-draw 0.7s cubic-bezier(.4,0,.2,1) both' } : undefined}
+      />
+      <path
+        d={`M ${head.x} ${head.y} L ${p1.x} ${p1.y} L ${p2.x} ${p2.y} Z`}
+        fill={look === 'hollow' ? 'none' : accent}
+        stroke={look === 'hollow' ? accent : undefined}
+        strokeWidth={look === 'hollow' ? stroke : undefined}
+        strokeLinejoin="round"
+        style={drawIn ? { animation: 'ds-arrow-head-in 0.25s ease-out 0.55s both' } : undefined}
+      />
+      <style jsx>{`
+        @keyframes ds-arrow-pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.55; }
+        }
+        @keyframes ds-arrow-draw {
+          from { stroke-dashoffset: 100; }
+          to { stroke-dashoffset: 0; }
+        }
+        @keyframes ds-arrow-head-in {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+      `}</style>
     </svg>
   )
 }

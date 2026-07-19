@@ -117,6 +117,9 @@ export type ElementType = 'hotspot' | 'arrow' | 'tooltip' | 'mediaModal' | 'text
 /** Arrows: which bbox corner the arrowHEAD points into (tail = opposite). */
 export type ArrowDir = 'nw' | 'ne' | 'sw' | 'se'
 
+/** Arrows: visual treatment. 'draw' animates the arrow drawing itself in. */
+export type ArrowLook = 'solid' | 'pulse' | 'hollow' | 'draw'
+
 /** Media payload for a media modal. */
 export interface ElementMedia {
   kind: 'image' | 'video'
@@ -157,6 +160,8 @@ export interface StepElement extends ElementBase {
   arrowDir?: ArrowDir
   /** Arrows: shaft treatment. Absent = 'straight'. */
   arrowStyle?: 'straight' | 'curved'
+  /** Arrows: look/animation. Absent = 'solid' (filled head, no animation). */
+  arrowLook?: ArrowLook
   /** Media payload (mediaModal). */
   media?: ElementMedia
   /** Title / body / button copy (mediaModal, textModal). */

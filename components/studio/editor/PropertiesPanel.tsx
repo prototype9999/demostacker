@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ArrowDir, Demo, DemoStep, StepElement, ElementCard, ElementType } from '@/lib/studio/types'
+import type { ArrowDir, ArrowLook, Demo, DemoStep, StepElement, ElementCard, ElementType } from '@/lib/studio/types'
 import { elementKind, isRegionElement } from '@/lib/studio/types'
 import PositionPicker from './PositionPicker'
 
@@ -124,6 +124,9 @@ export default function PropertiesPanel({
                 </Field>
                 {kind === 'arrow' && (
                   <>
+                    <Field label={t('studio.arrowType')}>
+                      <ArrowLookPicker value={element.arrowLook ?? 'solid'} accent={element.color ?? demo.style?.color ?? '#FA7A05'} onChange={(v) => updateElement({ arrowLook: v })} />
+                    </Field>
                     <Field label={t('studio.arrowDirection')}>
                       <DirPicker value={element.arrowDir ?? 'se'} onChange={(d) => updateElement({ arrowDir: d })} />
                     </Field>
@@ -256,7 +259,6 @@ export default function PropertiesPanel({
                   <Field label={t('studio.cardContent')}>
                     <textarea className={inputCls + ' resize-none'} style={inputStyle} rows={3} value={element.card.body ?? ''} onChange={(e) => updateCard({ body: e.target.value })} placeholder={t('studio.cardBody')} />
                   </Field>
-                  <Toggle label={t('studio.showNextButton')} checked={element.card.showNext ?? false} onChange={(v) => updateCard({ showNext: v })} />
                 </>
               )}
               {/* Placement + card behaviour, shared by hotspot and tooltip.
@@ -269,6 +271,13 @@ export default function PropertiesPanel({
                   onChange={(p) => updateCard({ placement: p === 'auto' ? undefined : p, x: undefined, y: undefined })}
                 />
               </Field>
+              {/* One stack for every on/off behaviour so nothing is scattered.
+                  Click-to-advance lives on the element (region click), the rest
+                  on the card — updateCard seeds the card when needed. */}
+              <Toggle label={t('studio.showNextButton')} checked={element.card?.showNext ?? false} onChange={(v) => updateCard({ showNext: v })} />
+              {!clone && (
+                <Toggle label={t('studio.clickToAdvance')} checked={element.clickAdvance ?? false} onChange={(v) => updateElement({ clickAdvance: v })} />
+              )}
               <Toggle label={t('studio.hidePointer')} checked={element.card?.hidePointer ?? false} onChange={(v) => updateCard({ hidePointer: v })} />
               <Toggle label={t('studio.showStepNumber')} checked={element.card?.stepNumber ?? false} onChange={(v) => updateCard({ stepNumber: v })} />
               <Toggle label={t('studio.backArrowToggle')} checked={element.card?.backArrow ?? false} onChange={(v) => updateCard({ backArrow: v })} />
@@ -281,10 +290,11 @@ export default function PropertiesPanel({
         </Section>
       )}
 
-      {/* Interaction (region only) */}
-      {isRegion && (
-        <Section title={t('studio.propInteraction')} icon="⟳" defaultOpen={clone}>
-          {element && clone && (
+      {/* Interaction — Clone Mode only. For regular demos the click-to-advance
+          toggle sits in the Card section's behaviour stack instead. */}
+      {isRegion && clone && (
+        <Section title={t('studio.propInteraction')} icon="⟳" defaultOpen>
+          {element && (
             <Field label={t('studio.navigateToScreen')}>
               <select
                 className={inputCls}
@@ -300,9 +310,6 @@ export default function PropertiesPanel({
                 ))}
               </select>
             </Field>
-          )}
-          {element && !clone && (
-            <Toggle label={t('studio.clickToAdvance')} checked={element.clickAdvance ?? false} onChange={(v) => updateElement({ clickAdvance: v })} />
           )}
         </Section>
       )}
@@ -504,6 +511,52 @@ function DirPicker({ value, onChange }: { value: ArrowDir; onChange: (d: ArrowDi
           </svg>
         </button>
       ))}
+    </div>
+  )
+}
+
+// 2×2 arrow-look picker (Solid / Pulse / Hollow / Draw in) with mini arrow
+// icons, mirroring the hotspot's StylePicker.
+function ArrowLookPicker({ value, accent, onChange }: { value: ArrowLook; accent: string; onChange: (v: ArrowLook) => void }) {
+  const { t } = useTranslation()
+  const LOOKS: { v: ArrowLook; label: string }[] = [
+    { v: 'solid', label: t('studio.arrowSolid') },
+    { v: 'pulse', label: t('studio.arrowPulse') },
+    { v: 'hollow', label: t('studio.arrowHollow') },
+    { v: 'draw', label: t('studio.arrowDraw') },
+  ]
+  // Shared shaft+head geometry pointing NE; the head triangle is what varies.
+  const headTri = 'M17 1 L11.5 3 L15 6.5 Z'
+  const icon = (v: ArrowLook) => (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+      {v === 'pulse' && <circle cx="14.5" cy="3.5" r="6" fill={accent} opacity="0.22" />}
+      <path
+        d="M2 16 L13 5"
+        stroke={accent}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeDasharray={v === 'draw' ? '3 2.4' : undefined}
+      />
+      <path d={headTri} fill={v === 'hollow' ? 'none' : accent} stroke={accent} strokeWidth={v === 'hollow' ? 1.6 : 0} strokeLinejoin="round" />
+    </svg>
+  )
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {LOOKS.map(({ v, label }) => {
+        const on = v === value
+        return (
+          <button
+            key={v}
+            onClick={() => onChange(v)}
+            aria-pressed={on}
+            className="flex flex-col items-center gap-1.5 py-2.5 rounded-lg"
+            style={{ background: on ? 'var(--primary-soft)' : 'var(--bg)', border: `1px solid ${on ? 'var(--primary-border)' : 'var(--border)'}` }}
+          >
+            {icon(v)}
+            <span className="text-[11px] font-semibold" style={{ color: on ? 'var(--primary-ink)' : 'var(--text-muted)' }}>{label}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }

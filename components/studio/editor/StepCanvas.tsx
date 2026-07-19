@@ -449,12 +449,15 @@ export default function StepCanvas({
             >
               {kind2 === 'arrow' && (
                 <ArrowGraphic
+                  // Remount on look/geometry changes so the draw-in replays live.
+                  key={`${el.arrowLook ?? 'solid'}-${el.arrowDir ?? 'se'}-${el.arrowStyle ?? 'straight'}`}
                   w={r.w}
                   h={r.h}
                   dir={el.arrowDir ?? 'se'}
                   curved={el.arrowStyle === 'curved'}
                   accent={accent}
                   aspect={canvasAspect}
+                  look={el.arrowLook}
                 />
               )}
               {spotlightOn && <SpotlightBrackets accent={accent} />}
