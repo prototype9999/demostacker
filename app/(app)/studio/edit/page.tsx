@@ -716,7 +716,7 @@ function StandardEditor() {
         {/* Center: page editor or annotation canvas */}
         <div ref={wheelRef} className="flex-1 min-w-0 h-full relative" style={{ overflow: scale === null ? undefined : 'auto' }}>
           {pageMode ? (
-            <PagePreview mode={pageMode} demo={demo} editable onUpdateIntro={updateIntro} onUpdateOutro={updateOutro} />
+            <PagePreview mode={pageMode} demo={demo} editable onUpdateIntro={updateIntro} onUpdateOutro={updateOutro} user={user} onUploadMedia={uploadMedia} />
           ) : showSource && activeAsset ? (
             /* Source view: scrub the recording, capture frames as steps. */
             <div className="h-full w-full flex items-center justify-center p-6 overflow-auto" style={{ background: 'var(--bg)' }}>

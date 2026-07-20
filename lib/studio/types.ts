@@ -223,6 +223,8 @@ export interface IntroCard {
   logoUrl?: string
   /** Uploaded hero image shown in the visual panel. */
   imageUrl?: string
+  /** Uploaded or Library hero video; wins over `imageUrl` (editor clears the other on set). */
+  videoUrl?: string
   /** Text alignment for the text panel. Defaults to left (center layout: center). */
   align?: 'left' | 'center' | 'right' | 'justify'
   /** Card size in px, set by dragging the corners in the editor (default 760×auto). */
@@ -253,6 +255,8 @@ export interface ExitCard {
   background?: string
   logoUrl?: string
   imageUrl?: string
+  /** Uploaded or Library hero video; wins over `imageUrl` (editor clears the other on set). */
+  videoUrl?: string
   /** Text alignment for the text panel. Defaults to left (center layout: center). */
   align?: 'left' | 'center' | 'right' | 'justify'
   /** Card size in px, set by dragging the corners in the editor (default 760×auto). */

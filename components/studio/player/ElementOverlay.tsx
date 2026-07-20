@@ -6,7 +6,7 @@ import type { ArrowDir, ArrowLook, StepElement, IntroCard, ExitCard, DemoStyle, 
 import { elementKind, isRegionElement, kindFromFile } from '@/lib/studio/types'
 import type { CardAlign, CardSide } from '@/lib/studio/placement'
 import { CARD_OFFSET, DOT_SIZE, EDGE_GAP, cardTransform, isPointRegion, resolvePlacement, rotatePlacement } from '@/lib/studio/placement'
-import { youtubeId, vimeoId } from '@/lib/studio/item-thumb'
+import { videoEmbedUrl } from '@/lib/studio/item-thumb'
 import ButtonOptionsPopover from '@/components/studio/editor/ButtonOptionsPopover'
 import EditableText from '@/components/studio/EditableText'
 import PageHero, { isLightBg } from './PageHero'
@@ -21,36 +21,9 @@ export function rgba(hex: string | undefined, alpha: number): string {
   return `rgba(${r},${g},${b},${alpha})`
 }
 
-/** Convert a video-host watch URL (YouTube, Vimeo, Loom, Facebook, Wistia,
- *  Vidyard) to an embeddable iframe src; else null (native <video> fallback). */
-export function videoEmbedUrl(url: string): string | null {
-  try {
-    const u = new URL(url)
-    const host = u.hostname.replace(/^www\./, '')
-    const yt = youtubeId(url)
-    if (yt) return `https://www.youtube.com/embed/${yt}`
-    const vm = vimeoId(url)
-    if (vm) return `https://player.vimeo.com/video/${vm}`
-    if (/(^|\.)wistia\.(com|net)$/i.test(host)) {
-      const m = url.match(/(?:medias|embed\/iframe)\/(\w+)/i)
-      return m ? `https://fast.wistia.net/embed/iframe/${m[1]}` : null
-    }
-    if (/(^|\.)vidyard\.com$/i.test(host)) {
-      const seg = u.pathname.split('/').filter(Boolean).pop()
-      return seg ? `https://play.vidyard.com/${seg}` : null
-    }
-    if (/(^|\.)loom\.com$/i.test(host)) {
-      const m = u.pathname.match(/\/(?:share|embed)\/([\w-]+)/)
-      return m ? `https://www.loom.com/embed/${m[1]}` : null
-    }
-    if (/(^|\.)(facebook\.com|fb\.watch)$/i.test(host)) {
-      return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false`
-    }
-    return null
-  } catch {
-    return null
-  }
-}
+// videoEmbedUrl lives in lib/studio/item-thumb (PageHero needs it too, and this
+// module imports PageHero — importing back from here would be a cycle).
+export { videoEmbedUrl }
 
 /**
  * Resolved inline style for a configurable CTA button. `base` carries the
@@ -781,7 +754,7 @@ function tailPos(tail: { edge: CardSide; cross: number }): React.CSSProperties {
 function Centered({ editable, onSelect, children }: { editable?: boolean; onSelect?: () => void; children: React.ReactNode }) {
   return (
     <div
-      className={`absolute inset-0 z-30 flex items-center justify-center ${editable ? 'pointer-events-none' : 'pointer-events-auto'}`}
+      className={`absolute inset-0 z-30 flex items-center justify-center px-4 ${editable ? 'pointer-events-none' : 'pointer-events-auto'}`}
       style={{ background: 'rgba(6,10,18,0.55)', backdropFilter: 'blur(2px)' }}
     >
       <div
@@ -963,7 +936,7 @@ export function ModalView({
     return (
       <Centered editable={editable} onSelect={editor?.onSelect}>
         <ModalChrome editor={editor}>
-          <div className="rounded-2xl p-7 max-w-lg text-center mx-4" style={{ background: demoStyle?.cardBg || '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
+          <div className="rounded-2xl p-7 max-w-lg text-center" style={{ background: demoStyle?.cardBg || '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
             {editableTitle('text-xl font-bold mb-2')}
             {editableBody('text-sm leading-relaxed mb-5', 'rgba(255,255,255,0.82)')}
             {ctaButton({ background: demoStyle?.buttonBg || accent, color: demoStyle?.buttonText || '#fff' }, 'px-5 py-2.5')}
@@ -980,7 +953,10 @@ export function ModalView({
   return (
     <Centered editable={editable} onSelect={editor?.onSelect}>
       <ModalChrome editor={editor}>
-        <div className="rounded-2xl overflow-hidden mx-4 w-[min(100%,40rem)]" style={{ background: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
+        {/* Definite width (not `min(100%, …)`): a cyclic % here makes the intrinsic
+            size fall back to the media's natural width, which blows the shrink-to-fit
+            wrapper up to the full canvas and beaches the card at the far left. */}
+        <div className="rounded-2xl overflow-hidden w-[40rem] max-w-full" style={{ background: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
           <div className="relative" style={{ aspectRatio: '16 / 9', background: 'var(--panel-2)' }}>
           {media?.url ? (
             media.kind === 'video' ? (

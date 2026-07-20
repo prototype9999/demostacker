@@ -39,6 +39,37 @@ export function youtubeId(url: string): string | null {
   return m ? m[1] : null
 }
 
+/** Convert a video-host watch URL (YouTube, Vimeo, Loom, Facebook, Wistia,
+ *  Vidyard) to an embeddable iframe src; else null (native <video> fallback). */
+export function videoEmbedUrl(url: string): string | null {
+  try {
+    const u = new URL(url)
+    const host = u.hostname.replace(/^www\./, '')
+    const yt = youtubeId(url)
+    if (yt) return `https://www.youtube.com/embed/${yt}`
+    const vm = vimeoId(url)
+    if (vm) return `https://player.vimeo.com/video/${vm}`
+    if (/(^|\.)wistia\.(com|net)$/i.test(host)) {
+      const m = url.match(/(?:medias|embed\/iframe)\/(\w+)/i)
+      return m ? `https://fast.wistia.net/embed/iframe/${m[1]}` : null
+    }
+    if (/(^|\.)vidyard\.com$/i.test(host)) {
+      const seg = u.pathname.split('/').filter(Boolean).pop()
+      return seg ? `https://play.vidyard.com/${seg}` : null
+    }
+    if (/(^|\.)loom\.com$/i.test(host)) {
+      const m = u.pathname.match(/\/(?:share|embed)\/([\w-]+)/)
+      return m ? `https://www.loom.com/embed/${m[1]}` : null
+    }
+    if (/(^|\.)(facebook\.com|fb\.watch)$/i.test(host)) {
+      return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false`
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Best available cover URL for an item: stored thumbnail → YouTube/Vimeo
  * poster derived from the URL → an image is its own cover → null (callers
