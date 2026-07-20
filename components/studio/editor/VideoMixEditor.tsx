@@ -1286,7 +1286,7 @@ export default function VideoMixEditor() {
         {/* Center: page editor, or canvas + timeline */}
         <div className="flex-1 min-w-0 flex flex-col">
           {pageMode ? (
-            <PagePreview mode={pageMode} demo={demo} editable onUpdateIntro={updateIntro} onUpdateOutro={updateOutro} />
+            <PagePreview mode={pageMode} demo={demo} editable onUpdateIntro={updateIntro} onUpdateOutro={updateOutro} user={user} onUploadMedia={uploadMedia} />
           ) : (
           <>
           {/* Children center via auto margins, not flex alignment: auto margins

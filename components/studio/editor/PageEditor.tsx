@@ -5,9 +5,10 @@ import { startPointerDrag } from '@/components/studio/editor/trackDrag'
 import type { User } from '@supabase/supabase-js'
 import { useTranslation } from 'react-i18next'
 import type { Demo, DemoListItem, IntroCard, ExitCard, ExitCardCta, PageLayout, LibraryAsset } from '@/lib/studio/types'
-import { DEFAULT_PAGE_BG } from '@/lib/studio/types'
+import { DEFAULT_PAGE_BG, kindFromFile } from '@/lib/studio/types'
 import PageHero from '@/components/studio/player/PageHero'
 import LibraryImagePicker from '@/components/studio/editor/LibraryImagePicker'
+import LibraryMediaPicker from '@/components/studio/editor/LibraryMediaPicker'
 import EditableText from '@/components/studio/EditableText'
 
 type Mode = 'intro' | 'outro'
@@ -30,12 +31,18 @@ export function PagePreview({
   editable,
   onUpdateIntro,
   onUpdateOutro,
+  user,
+  onUploadMedia,
 }: {
   mode: Mode
   demo: Demo
   editable?: boolean
   onUpdateIntro?: (patch: Partial<IntroCard>) => void
   onUpdateOutro?: (patch: Partial<ExitCard>) => void
+  /** Signed-in user — enables the on-canvas Library pickers. */
+  user?: User | null
+  /** Upload a media file, resolve to its URL — enables on-canvas hero/logo editing. */
+  onUploadMedia?: (file: File) => Promise<string>
 }) {
   const { t } = useTranslation()
   const isIntro = mode === 'intro'
@@ -65,6 +72,53 @@ export function PagePreview({
 
   const update = (patch: PagePatch) => (isIntro ? onUpdateIntro?.(patch) : onUpdateOutro?.(patch))
   const wrapRef = useRef<HTMLDivElement>(null)
+
+  // On-canvas hero/logo editing — the same in-place pattern as the media modal.
+  const heroFileRef = useRef<HTMLInputElement>(null)
+  const logoFileRef = useRef<HTMLInputElement>(null)
+  const [heroBusy, setHeroBusy] = useState(false)
+  const [logoBusy, setLogoBusy] = useState(false)
+  const [pickerFor, setPickerFor] = useState<'hero' | 'logo' | null>(null)
+
+  // The hero holds an image or a video, never both.
+  const setHero = (url: string, kind: 'image' | 'video') =>
+    update(kind === 'video' ? { videoUrl: url, imageUrl: undefined } : { imageUrl: url, videoUrl: undefined })
+
+  const pickHeroFile = async (file: File | undefined) => {
+    if (!file || !onUploadMedia) return
+    setHeroBusy(true)
+    try {
+      setHero(await onUploadMedia(file), kindFromFile(file) === 'video' ? 'video' : 'image')
+    } finally {
+      setHeroBusy(false)
+    }
+  }
+  const pickLogoFile = async (file: File | undefined) => {
+    if (!file || !onUploadMedia) return
+    setLogoBusy(true)
+    try {
+      update({ logoUrl: await onUploadMedia(file) })
+    } finally {
+      setLogoBusy(false)
+    }
+  }
+
+  const mediaEditor = editable && onUploadMedia
+    ? {
+        hero: {
+          busy: heroBusy,
+          onUpload: () => heroFileRef.current?.click(),
+          onLibrary: user ? () => setPickerFor('hero') : undefined,
+          onRemove: () => update({ imageUrl: undefined, videoUrl: undefined }),
+        },
+        logo: {
+          busy: logoBusy,
+          onUpload: () => logoFileRef.current?.click(),
+          onLibrary: user ? () => setPickerFor('logo') : undefined,
+          onRemove: () => update({ logoUrl: undefined }),
+        },
+      }
+    : undefined
 
   // Corner drag: resize the card (stored in px on the page so the player matches).
   const startResize = (e: React.PointerEvent, cx: 1 | -1, cy: 1 | -1) => {
@@ -106,6 +160,7 @@ export function PagePreview({
           onBodyChange={(v) => (isIntro ? onUpdateIntro?.({ body: v }) : onUpdateOutro?.({ body: v }))}
           button={button}
           accent={accent}
+          mediaEditor={mediaEditor}
         />
         {/* Corner resize handles (editor only) */}
         {editable && corners.map((c, i) => (
@@ -118,6 +173,26 @@ export function PagePreview({
             style={{ ...c.pos, width: 12, height: 12, background: '#fff', border: '2px solid var(--primary)', cursor: c.cursor, touchAction: 'none' }}
           />
         ))}
+        {mediaEditor && (
+          <>
+            <input ref={heroFileRef} type="file" accept="image/*,video/*" className="hidden" onChange={(e) => { pickHeroFile(e.target.files?.[0]); e.target.value = '' }} />
+            <input ref={logoFileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { pickLogoFile(e.target.files?.[0]); e.target.value = '' }} />
+          </>
+        )}
+        {pickerFor === 'hero' && user && (
+          <LibraryMediaPicker
+            user={user}
+            onPick={(a: LibraryAsset) => { setHero(a.url, a.kind === 'video' ? 'video' : 'image'); setPickerFor(null) }}
+            onClose={() => setPickerFor(null)}
+          />
+        )}
+        {pickerFor === 'logo' && user && (
+          <LibraryImagePicker
+            user={user}
+            onPick={(a: LibraryAsset) => { update({ logoUrl: a.url }); setPickerFor(null) }}
+            onClose={() => setPickerFor(null)}
+          />
+        )}
       </div>
     </div>
   )
@@ -342,26 +417,49 @@ export function PageSettings({
         <Field label={t('studio.pageLogo')}>
           <UploadField value={page.logoUrl} user={user} onUpload={onUploadMedia} onChange={(url) => updatePage({ logoUrl: url })} />
         </Field>
-        <Field label={t('studio.pageImage')}>
-          <UploadField value={page.imageUrl} user={user} onUpload={onUploadMedia} onChange={(url) => updatePage({ imageUrl: url })} />
+        <Field label={t('studio.pageMedia')}>
+          <UploadField
+            value={page.videoUrl || page.imageUrl}
+            valueIsVideo={!!page.videoUrl}
+            user={user}
+            onUpload={onUploadMedia}
+            accept="image/*,video/*"
+            library="media"
+            onChange={(url, kind) =>
+              updatePage(
+                url === undefined
+                  ? { imageUrl: undefined, videoUrl: undefined }
+                  : kind === 'video'
+                    ? { videoUrl: url, imageUrl: undefined }
+                    : { imageUrl: url, videoUrl: undefined },
+              )}
+          />
         </Field>
       </Section>
     </div>
   )
 }
 
-// Compact image upload + preview + remove, reusing the shared media uploader.
-// Also offers "From library" to reuse a saved image asset (no re-upload).
+// Compact media upload + preview + remove, reusing the shared media uploader.
+// Also offers "From library" to reuse a saved asset (no re-upload). `library`
+// picks which Library modal opens: images only (default) or images + videos.
 function UploadField({
   value,
+  valueIsVideo,
   user,
   onUpload,
   onChange,
+  accept = 'image/*',
+  library = 'image',
 }: {
   value?: string
+  /** Render the preview as a video tile instead of probing a video URL as <img>. */
+  valueIsVideo?: boolean
   user?: User | null
   onUpload?: (file: File) => Promise<string>
-  onChange: (url: string | undefined) => void
+  onChange: (url: string | undefined, kind: 'image' | 'video') => void
+  accept?: string
+  library?: 'image' | 'media'
 }) {
   const { t } = useTranslation()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -372,33 +470,43 @@ function UploadField({
     if (!file || !onUpload) return
     setBusy(true)
     try {
-      onChange(await onUpload(file))
+      onChange(await onUpload(file), kindFromFile(file) === 'video' ? 'video' : 'image')
     } finally {
       setBusy(false)
     }
   }
 
+  const applyAsset = (a: LibraryAsset) => {
+    onChange(a.url, a.kind === 'video' ? 'video' : 'image')
+    setLibraryOpen(false)
+  }
   const picker = libraryOpen && user ? (
-    <LibraryImagePicker
-      user={user}
-      onPick={(a: LibraryAsset) => { onChange(a.url); setLibraryOpen(false) }}
-      onClose={() => setLibraryOpen(false)}
-    />
+    library === 'media' ? (
+      <LibraryMediaPicker user={user} onPick={applyAsset} onClose={() => setLibraryOpen(false)} />
+    ) : (
+      <LibraryImagePicker user={user} onPick={applyAsset} onClose={() => setLibraryOpen(false)} />
+    )
   ) : null
 
   if (value) {
     return (
       <div className="flex items-center gap-2.5 flex-wrap">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={value} alt="" className="w-12 h-12 rounded-lg object-cover" style={{ border: '1px solid var(--border)' }} />
+        {valueIsVideo ? (
+          <span className="w-12 h-12 rounded-lg grid place-items-center" style={{ background: '#14213D', border: '1px solid var(--border)', color: '#fff' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+          </span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={value} alt="" className="w-12 h-12 rounded-lg object-cover" style={{ border: '1px solid var(--border)' }} />
+        )}
         <button onClick={() => fileRef.current?.click()} disabled={busy} className="text-[12px] font-semibold" style={{ color: 'var(--primary-ink)' }}>
           {busy ? t('studio.uploadingStep') : t('studio.mediaUploadCta')}
         </button>
         {user && (
           <button onClick={() => setLibraryOpen(true)} className="text-[12px] font-semibold" style={{ color: 'var(--primary-ink)' }}>{t('studio.addStepLibrary')}</button>
         )}
-        <button onClick={() => onChange(undefined)} className="text-[12px]" style={{ color: '#dc2626' }}>{t('studio.removeMedia')}</button>
-        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+        <button onClick={() => onChange(undefined, 'image')} className="text-[12px]" style={{ color: '#dc2626' }}>{t('studio.removeMedia')}</button>
+        <input ref={fileRef} type="file" accept={accept} className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
         {picker}
       </div>
     )
@@ -406,7 +514,7 @@ function UploadField({
 
   return (
     <>
-      <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+      <input ref={fileRef} type="file" accept={accept} className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
       <button
         onClick={() => fileRef.current?.click()}
         disabled={busy || !onUpload}

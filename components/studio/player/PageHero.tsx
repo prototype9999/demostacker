@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import type { PageLayout } from '@/lib/studio/types'
 import { DEFAULT_PAGE_BG } from '@/lib/studio/types'
+import { videoEmbedUrl } from '@/lib/studio/item-thumb'
 import EditableText from '@/components/studio/EditableText'
 
 /** The styling + content fields shared by Intro and Exit pages. */
@@ -15,10 +16,21 @@ export interface PageHeroData {
   background?: string
   logoUrl?: string
   imageUrl?: string
+  videoUrl?: string
   align?: 'left' | 'center' | 'right' | 'justify'
   cardW?: number
   cardH?: number
   textShare?: number
+}
+
+/** Editor-only handlers for one on-canvas media slot (hero visual / logo). */
+export interface PageMediaSlotEditor {
+  busy?: boolean
+  /** Open the host's hidden file input. */
+  onUpload: () => void
+  /** Open the host's Library picker; absent when signed out. */
+  onLibrary?: () => void
+  onRemove: () => void
 }
 
 /** Decide readable text colour from a solid background; gradients → dark (light text). */
@@ -44,6 +56,7 @@ export default function PageHero({
   editable,
   onTitleChange,
   onBodyChange,
+  mediaEditor,
 }: {
   page: PageHeroData
   fallbackEyebrow?: string
@@ -56,7 +69,10 @@ export default function PageHero({
   editable?: boolean
   onTitleChange?: (value: string) => void
   onBodyChange?: (value: string) => void
+  /** Editor preview only: on-canvas upload/library/remove for the hero and logo slots. */
+  mediaEditor?: { hero: PageMediaSlotEditor; logo: PageMediaSlotEditor }
 }) {
+  const { t } = useTranslation()
   const layout: PageLayout = page.layout ?? 'split'
   const bg = page.background || DEFAULT_PAGE_BG
   const light = isLightBg(bg)
@@ -70,18 +86,60 @@ export default function PageHero({
 
   const titleColor = light ? '#14213D' : '#fff'
   const bodyColor = light ? 'rgba(20,33,61,0.72)' : 'rgba(255,255,255,0.74)'
+  // Editor-only affordances are double-gated: the player passes neither flag.
+  const slots = editable ? mediaEditor : undefined
+  // preventDefault too, so picking media doesn't blur an in-progress inline edit.
+  const stopEdit = (e: React.SyntheticEvent) => { e.stopPropagation(); e.preventDefault() }
+
+  const logo = slots ? (
+    <span className="relative group inline-flex">
+      {page.logoUrl ? (
+        <button type="button" title={t('studio.replaceMedia')} onMouseDown={stopEdit} onClick={slots.logo.onUpload}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={page.logoUrl} alt="" className="w-11 h-11 rounded-xl object-cover" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          title={t('studio.pageAddLogo')}
+          aria-label={t('studio.pageAddLogo')}
+          onMouseDown={stopEdit}
+          onClick={slots.logo.onUpload}
+          className="w-10 h-10 rounded-xl grid place-items-center text-white text-xl font-bold"
+          style={{ background: accent || 'var(--primary)' }}
+        >
+          +
+        </button>
+      )}
+      <span
+        className="absolute top-full left-0 mt-1 z-10 flex gap-0.5 p-0.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+        style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-md)' }}
+      >
+        {slots.logo.onLibrary && (
+          <button type="button" title={t('studio.chooseFromLibrary')} onMouseDown={stopEdit} onClick={slots.logo.onLibrary} className="w-6 h-6 grid place-items-center rounded-md text-[12px]" style={{ color: 'var(--text)' }}>
+            ▤
+          </button>
+        )}
+        {page.logoUrl && (
+          <button type="button" title={t('studio.removeMedia')} onMouseDown={stopEdit} onClick={slots.logo.onRemove} className="w-6 h-6 grid place-items-center rounded-md text-[15px] leading-none" style={{ color: '#dc2626' }}>
+            ×
+          </button>
+        )}
+      </span>
+    </span>
+  ) : page.logoUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={page.logoUrl} alt="" className="w-11 h-11 rounded-xl object-cover" />
+  ) : (
+    <span className="w-10 h-10 rounded-xl" style={{ background: accent || 'var(--primary)' }} />
+  )
 
   const text = (
     <div
       className={`flex flex-col justify-center gap-3.5 py-8 ${items} ${centered ? 'px-12' : 'px-10'}`}
       style={{ background: bg, minHeight: '100%', width: '100%', textAlign: align }}
     >
-      {page.logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={page.logoUrl} alt="" className="w-11 h-11 rounded-xl object-cover" />
-      ) : (
-        <span className="w-10 h-10 rounded-xl" style={{ background: accent || 'var(--primary)' }} />
-      )}
+      {logo}
       {eyebrow && (
         <span className="text-[12px] font-bold uppercase tracking-[0.12em]" style={{ color: accent || 'var(--primary-ink)' }}>
           {eyebrow}
@@ -137,33 +195,98 @@ export default function PageHero({
       ) : layout === 'stacked' ? (
         <div className="flex flex-col h-full">
           <div className="overflow-hidden" style={{ height: `${share * 100}%` }}>{text}</div>
-          <div className="flex-1 min-h-0"><Visual imageUrl={page.imageUrl} light={light} accent={accent} /></div>
+          <div className="flex-1 min-h-0"><Visual imageUrl={page.imageUrl} videoUrl={page.videoUrl} light={light} accent={accent} heroEditor={slots?.hero} /></div>
         </div>
       ) : (
         <div className={`flex min-h-full ${layout === 'split-right' ? 'flex-row-reverse' : ''}`}>
           <div style={{ width: `${share * 100}%` }}>{text}</div>
-          <div className="flex-1 self-stretch"><Visual imageUrl={page.imageUrl} light={light} accent={accent} /></div>
+          <div className="flex-1 self-stretch"><Visual imageUrl={page.imageUrl} videoUrl={page.videoUrl} light={light} accent={accent} heroEditor={slots?.hero} /></div>
         </div>
       )}
     </div>
   )
 }
 
-/** Visual panel: the uploaded hero image, or the two-tone play-button mockup —
- *  a contrasting panel colour so split/stacked cards read as two tones. */
-function Visual({ imageUrl, light, accent }: { imageUrl?: string; light?: boolean; accent?: string }) {
+/** Visual panel: the uploaded hero video or image, or the two-tone play-button
+ *  mockup — a contrasting panel colour so split/stacked cards read as two tones.
+ *  With `heroEditor` (editor preview only) the slot edits in place: an empty
+ *  slot offers upload / Library, a filled one shows a Replace / Library /
+ *  Remove pill — the same pattern as the media modal element. */
+function Visual({ imageUrl, videoUrl, light, accent, heroEditor }: { imageUrl?: string; videoUrl?: string; light?: boolean; accent?: string; heroEditor?: PageMediaSlotEditor }) {
   const { t } = useTranslation()
-  if (imageUrl) {
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation()
+  const embed = videoUrl ? videoEmbedUrl(videoUrl) : null
+  const hasMedia = !!(videoUrl || imageUrl)
+
+  const media = videoUrl ? (
+    embed ? (
+      // eslint-disable-next-line jsx-a11y/iframe-has-title
+      <iframe src={embed} className="w-full h-full" allow="autoplay; fullscreen; picture-in-picture" />
+    ) : (
+      // eslint-disable-next-line jsx-a11y/media-has-caption
+      <video src={videoUrl} controls playsInline className="w-full h-full object-contain" aria-label={t('studio.pageVideo')} />
+    )
+  ) : imageUrl ? (
     // Fit the whole screen-capture within its region (no crop); gaps reveal the
     // slide's own solid-colour background rather than a grey border.
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={imageUrl} alt={t('studio.pageImage')} className="w-full h-full object-contain" />
-  }
-  return (
+    <img src={imageUrl} alt={t('studio.pageImage')} className="w-full h-full object-contain" />
+  ) : (
     <div className="grid place-items-center w-full h-full" style={{ background: light ? 'rgba(20,33,61,0.10)' : '#DFE3EB' }}>
-      <span className="w-16 h-16 rounded-full grid place-items-center" style={{ background: '#fff', boxShadow: 'var(--sh-lg)', color: accent || 'var(--primary)' }}>
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-      </span>
+      {/* The decorative play mock makes way for the editor's upload affordance. */}
+      {!heroEditor && (
+        <span className="w-16 h-16 rounded-full grid place-items-center" style={{ background: '#fff', boxShadow: 'var(--sh-lg)', color: accent || 'var(--primary)' }}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+        </span>
+      )}
+    </div>
+  )
+
+  if (!heroEditor) return media
+
+  return (
+    <div className="relative w-full h-full">
+      {media}
+      {!hasMedia && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4">
+          <button
+            type="button"
+            onMouseDown={stop}
+            onClick={heroEditor.busy ? undefined : heroEditor.onUpload}
+            className="rounded-xl flex flex-col items-center gap-2 px-6 py-4 text-center"
+            style={{ background: '#fff', border: '1px solid var(--border)', boxShadow: 'var(--sh-sm)' }}
+          >
+            <span style={{ color: 'var(--primary-ink)' }}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
+            </span>
+            <span className="text-[13px] font-semibold" style={{ color: 'var(--text)' }}>{heroEditor.busy ? t('studio.uploadingStep') : t('studio.uploadManually')}</span>
+          </button>
+          {heroEditor.onLibrary && (
+            <button type="button" onMouseDown={stop} onClick={heroEditor.onLibrary} className="text-[12px] font-semibold" style={{ color: 'var(--primary-ink)' }}>
+              ▤ {t('studio.chooseFromLibrary')}
+            </button>
+          )}
+        </div>
+      )}
+      {hasMedia && (
+        <div
+          className="absolute top-2 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 px-2.5 py-1.5 rounded-full"
+          style={{ background: 'var(--panel)', border: '1px solid var(--panel-border)', boxShadow: 'var(--sh-md)' }}
+          onMouseDown={stop}
+        >
+          <button type="button" onClick={heroEditor.busy ? undefined : heroEditor.onUpload} className="text-[10.5px] font-semibold whitespace-nowrap" style={{ color: 'var(--primary-ink)' }}>
+            {heroEditor.busy ? t('studio.uploadingStep') : t('studio.replaceMedia')}
+          </button>
+          {heroEditor.onLibrary && (
+            <button type="button" onClick={heroEditor.onLibrary} className="text-[10.5px] font-semibold whitespace-nowrap" style={{ color: 'var(--primary-ink)' }}>
+              ▤ {t('studio.chooseFromLibrary')}
+            </button>
+          )}
+          <button type="button" onClick={heroEditor.onRemove} className="text-[10.5px] font-semibold whitespace-nowrap" style={{ color: '#dc2626' }}>
+            {t('studio.removeMedia')}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
