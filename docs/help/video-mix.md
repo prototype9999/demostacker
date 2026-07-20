@@ -4,7 +4,7 @@ title: Create a Video Mix demo
 section: build-content
 order: 2
 summary: Combine recorded clips and still frames on a timeline with timed callouts.
-updated: 2026-07-19
+updated: 2026-07-20
 roles: creator
 ---
 A **Video Mix** demo blends real screen-recording clips with still frames on a single timeline. It plays like a produced video, but every moment can carry timed callouts — and you can re-cut it at any time without re-recording.

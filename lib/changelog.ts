@@ -26,6 +26,53 @@ export interface Release {
 // Newest first.
 export const RELEASES: Release[] = [
   {
+    version: '26.07-2',
+    date: '2026-07-20',
+    headline: 'Elements, themes & player customisation',
+    items: [
+      {
+        title: 'Hotspot & tooltip call-outs',
+        description:
+          'Hotspots are now a pulsing dot with a floating call-out card: snap it to 12 positions or drag it anywhere — the pointer keeps aiming at the target — rotate it with one click (Shift+R), and add a spotlight, backdrop dim, step counter, back arrow, or hide-until-hover.',
+      },
+      {
+        title: 'Arrow element',
+        description:
+          'Point at anything: drag from tail to head, pick a straight or curved shaft and a solid, pulsing, hollow, or draw-itself-in style — with the same optional card and button as tooltips.',
+      },
+      {
+        title: 'Modals that edit in place',
+        description:
+          'Type titles and text directly inside text and media modals on the canvas. Media uploads land in your Library for reuse, and every button opens Button options — label, styling, and what it does: continue, next step, jump to a chapter, or open a URL.',
+      },
+      {
+        title: 'Clips wait for the viewer',
+        description:
+          'Elements placed on a Video Mix clip pause the footage while they are on screen — new clip elements have Pause video on by default, and clicking the element or its button resumes exactly where it stopped.',
+      },
+      {
+        title: 'Workspace themes',
+        description:
+          'Create named color themes — accent, beacon, card and button colors — shared across your organization. Apply one per demo, and the workspace default styles every new demo automatically.',
+      },
+      {
+        title: 'Browser frame & share page background',
+        description:
+          'Wrap the played demo in a browser window with traffic-light dots, and pick the background color shown around it on its public share page.',
+      },
+      {
+        title: 'Player views',
+        description:
+          'Choose how viewers navigate: the classic Prev/Next buttons with step dots, or a slim progress bar along the bottom that fills as clips play, previews steps on hover, and jumps on click.',
+      },
+      {
+        title: 'Live style preview',
+        description:
+          'Demo settings now shows a miniature of the player beside the style options, updating instantly as you pick colors, frames, and navigation.',
+      },
+    ],
+  },
+  {
     version: '26.07-1',
     date: '2026-07-01',
     headline: 'Sandbox Mode, Library & Video Mix',

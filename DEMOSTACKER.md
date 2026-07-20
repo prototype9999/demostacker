@@ -24,10 +24,20 @@ rail, an annotation/canvas surface, a properties inspector, and editable
 **Intro / Outro** pages. Three creation paths are surfaced on the **New Demo** screen:
 
 - **Standard** — screenshot / screen-recording walkthroughs turned into clickable
-  steps, with element modes (**hotspot, tooltip, media, text**), styled **beacons**,
-  editable call-out cards, and **zoom areas** with a magnification slider.
+  steps, with five element modes (**hotspot, arrow, tooltip, media, text**).
+  Hotspots pair a styled **beacon** with a floating **call-out card** (12 snap
+  positions or free drag with a pointer that keeps aiming at the target, rotate
+  shortcut, spotlight and backdrop dim, step counter / back arrow / hover-reveal
+  options). **Arrows** are drawn tail→head in four looks (solid, pulse, hollow,
+  or an animated draw-in) with straight or curved shafts. Text and media modals
+  edit **in place** — media uploads land in the Library — and every button opens
+  **Button options** (text, styling, and a continue / next step / chapter / URL
+  action). **Zoom areas** magnify a region with a magnification slider.
 - **Video Mix** — combine recorded clips and still frames on a timeline with timed
-  callouts and real clip playback, plus matching Intro/Outro pages.
+  callouts and real clip playback, plus matching Intro/Outro pages. Elements
+  placed on a clip **pause the footage** while on screen (on by default via the
+  per-element *Pause video* toggle) until the viewer clicks — the button's action
+  decides whether the clip continues in place or jumps elsewhere.
 - **Sandbox Mode (beta)** — capture a web page as a live, self-contained HTML clone
   (DOM serialised, scripts stripped, CSS/fonts/images inlined). The content is real,
   editable HTML, so a sales engineer can personalise text and numbers with no
@@ -35,6 +45,26 @@ rail, an annotation/canvas surface, a properties inspector, and editable
 
 Recording includes a **3-2-1 countdown**, 16:9 widescreen guidance, and a live
 preview of exactly what is being captured. A global **Undo** spans the editor.
+
+### Appearance & Themes
+Demo settings' **Style** tab controls the demo-wide look, with a **live preview**
+of the player beside the options:
+
+- **Workspace themes** — named color sets (accent, beacon style, card background,
+  button colors) stored per organization (`demo_themes` table) and managed from
+  the **Manage themes** dialog. Applying a theme **snapshots** its colors into the
+  demo (published players never read the themes table), and the **workspace
+  default** theme is stamped onto every newly created demo.
+- **Per-demo style** — default element accent and beacon style; individually
+  styled elements keep their overrides, with an *Apply to all elements* reset.
+- **Browser frame** — wraps the played demo in a browser window with traffic-light
+  dots.
+- **Share page background** — a color (swatches or custom hex) shown around the
+  demo on its public `/d` and `/s` pages.
+- **Player view** — classic ‹ Prev / dots / Next › buttons, or a slim **segmented
+  progress bar** along the bottom: finished steps fill in, the current clip's
+  segment fills live as it plays, hovering a segment previews that step, and
+  clicking one jumps to it.
 
 ### Library
 A unified home for your demos **and** the reusable assets you capture or upload —
@@ -137,6 +167,7 @@ preferences. Preference is persisted across sessions.
 | **Topic** | A category of related content items within a Stack (e.g., "Customer Stories", "AI Agents") |
 | **Content Item** | A single piece of content within a Topic — can be a video, PDF, embed, image, or interactive demo |
 | **Demo** | An authored walkthrough created in the Studio — Standard, Video Mix, or Sandbox type |
+| **Demo theme** | A named workspace color set (accent, beacon style, card and button colors) any demo can apply; applied colors are snapshotted into the demo, and the workspace default stamps new demos |
 | **Library** | The unified store of your demos plus reusable assets (clips, images, slides) |
 | **Loop Video** | A background video that plays on the idle/booth screen when no Topic is selected; often a brand or teaser reel |
 | **Booth Mode** | Publishing a Stack live and opening its hosted hub in one step |

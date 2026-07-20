@@ -4,7 +4,7 @@ title: Sharing & permissions
 section: present
 order: 4
 summary: One Share modal for colleagues, Teams, your whole company — and secure external links.
-updated: 2026-07-14
+updated: 2026-07-20
 ---
 Everything shareable in DemoStacker — demos, Stacks, hubs, even Library assets — goes through **one Share modal** with two audiences: people inside your organization, and external links for prospects.
 
@@ -26,7 +26,7 @@ External links use an unguessable token by default, or a **custom slug** when yo
 Optionally set an **expiry date** and require the viewer to **verify their email address** before the content opens — verification is the access control, so there are no shared passwords to leak.
 
 ### Send it anywhere
-Links unfurl with a branded preview card in Teams, Slack and LinkedIn. The viewer opens straight into a clean, branded player — no account needed.
+Links unfurl with a branded preview card in Teams, Slack and LinkedIn. The viewer opens straight into a clean, branded player — no account needed — dressed by the demo's appearance settings: its theme colors, optional browser frame, share page background, and chosen player navigation (see the Style tab in [Create a Standard demo](/help/?article=create-standard-demo)).
 :::
 
 ## Who can do what
