@@ -3,17 +3,18 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { DemoStep, DemoStyle, StepElement, ElementCard, ZoomRegion } from '@/lib/studio/types'
+import type { ArrowDir, DemoStep, DemoStyle, StepElement, ElementCard, ElementMedia, ElementModal, SectionMeta, ZoomRegion } from '@/lib/studio/types'
 import { elementKind, isRegionElement, defaultZoomRegion, zoomScaleFromRegion } from '@/lib/studio/types'
 import type { EditorTool } from './EditorToolbar'
-import { ElementCardView, ModalView, rgba } from '@/components/studio/player/ElementOverlay'
+import { dotAnchor, isPointRegion, manualDotPlacement, resolvePlacement } from '@/lib/studio/placement'
+import { ArrowGraphic, BackdropCutout, BigDot, ElementCardView, ModalView, SpotlightBrackets, rgba } from '@/components/studio/player/ElementOverlay'
 
 type Rect = { x: number; y: number; w: number; h: number }
 type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 type Corner = 'nw' | 'ne' | 'sw' | 'se'
 
 type Interaction =
-  | { mode: 'drawing'; start: { x: number; y: number } }
+  | { mode: 'drawing'; start: { x: number; y: number }; end?: { x: number; y: number } }
   | { mode: 'moving'; id: string; grab: { dx: number; dy: number }; orig: Rect; moved: boolean; sx: number; sy: number }
   | { mode: 'resizing'; id: string; handle: Handle; orig: Rect }
   | { mode: 'zoomMoving'; grab: { dx: number; dy: number }; orig: Rect }
@@ -63,6 +64,12 @@ export default function StepCanvas({
   zoomOverride,
   playbackZoomActive,
   demoStyle,
+  stepIndex,
+  stepTotal,
+  sections,
+  stepIsClip,
+  onUploadMedia,
+  onRequestModalMedia,
 }: {
   step: DemoStep
   tool: EditorTool
@@ -92,6 +99,17 @@ export default function StepCanvas({
   /** Demo-wide default element style; elements without their own color/beacon
    *  style inherit it (see Demo settings → Style). */
   demoStyle?: DemoStyle | null
+  /** Current step (0-based) / step count — previews the card's "n/total". */
+  stepIndex?: number
+  stepTotal?: number
+  /** Demo sections, for the CTA popover's Chapter picker. */
+  sections?: SectionMeta[]
+  /** The hosted step is a playing clip — offers "Continue video" CTAs. */
+  stepIsClip?: boolean
+  /** Upload a media file, resolve to its (Library) URL. */
+  onUploadMedia?: (file: File) => Promise<string>
+  /** Open the host's Library media picker for this modal element. */
+  onRequestModalMedia?: (elementId: string) => void
 }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
@@ -100,11 +118,12 @@ export default function StepCanvas({
   // Standard editor), where viewport math cannot. Mirrors DemoPlayer's stage.
   const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null)
   const [stageH, setStageH] = useState<number | null>(null)
-  const [draft, setDraft] = useState<Rect | null>(null)
+  // Arrow drafts also carry the live drag direction (start = tail, cursor = head).
+  const [draft, setDraft] = useState<(Rect & { dir?: ArrowDir }) | null>(null)
   const [live, setLive] = useState<{ id: string; rect: Rect } | null>(null)
   const [zoomLive, setZoomLive] = useState<Rect | null>(null)
   const interaction = useRef<Interaction | null>(null)
-  const drawMode = tool === 'hotspot' || tool === 'tooltip'
+  const drawMode = tool === 'hotspot' || tool === 'tooltip' || tool === 'arrow'
   const zoomOn = !playbackZoomActive && (zoomOverride ? zoomOverride.region != null : (step.zoom?.enabled ?? false))
   const zoomRegion = (zoomOverride ? zoomOverride.region : step.zoom?.region) ?? undefined
 
@@ -195,11 +214,15 @@ export default function StepCanvas({
       const p = toNorm(e)
 
       if (it.mode === 'drawing') {
+        // Keep the raw end point: the bbox normalization below discards which
+        // corner the drag started from, but arrows need tail→head direction.
+        it.end = p
         setDraft({
           x: Math.min(it.start.x, p.x),
           y: Math.min(it.start.y, p.y),
           w: Math.abs(p.x - it.start.x),
           h: Math.abs(p.y - it.start.y),
+          dir: `${p.y >= it.start.y ? 's' : 'n'}${p.x >= it.start.x ? 'e' : 'w'}` as ArrowDir,
         })
       } else if (it.mode === 'moving') {
         if (!it.moved && Math.hypot(e.clientX - it.sx, e.clientY - it.sy) > 3) it.moved = true
@@ -237,18 +260,46 @@ export default function StepCanvas({
     const it = interaction.current
     interaction.current = null
 
-    if (it?.mode === 'drawing' && draft && draft.w > 0.01 && draft.h > 0.01) {
-      const isTooltip = tool === 'tooltip'
+    // Arrows accept thin bboxes (near-horizontal/vertical strokes), so they
+    // gate on diagonal length; hotspot/tooltip keep the both-axes minimum.
+    const isArrow = tool === 'arrow'
+    const bigEnough = draft
+      ? isArrow
+        ? Math.hypot(draft.w, draft.h) > 0.02
+        : draft.w > 0.01 && draft.h > 0.01
+      : false
+    if (it?.mode === 'drawing' && draft && bigEnough) {
       // No color/beaconStyle stamp: new elements inherit the demo-level style
-      // until the user customizes them in the inspector.
-      const el: StepElement = {
-        type: isTooltip ? 'tooltip' : 'hotspot',
-        id: crypto.randomUUID(),
-        ...draft,
-        label: '',
-        clickAdvance: false,
-        ...(isTooltip ? { card: { showNext: false, title: '', body: '' } } : {}),
-      }
+      // until the user customizes them in the inspector. Hotspot/tooltip seed
+      // an empty card (their callout sits beside the element); arrows stay
+      // pure annotations until a card is added in the inspector.
+      const { dir, ...rect } = draft
+      // On a clip step, new elements pause the footage by default ("Pause
+      // video") so viewers get a chance to read before the timeline moves on;
+      // the inspector toggle opts out per element. Stills never gate.
+      const gate = stepIsClip ? { pauseClip: true as const } : {}
+      const el: StepElement = isArrow
+        ? {
+            type: 'arrow',
+            id: crypto.randomUUID(),
+            x: rect.x,
+            y: rect.y,
+            // Clamp each axis so the SVG box never fully collapses.
+            w: Math.max(rect.w, 0.004),
+            h: Math.max(rect.h, 0.004),
+            arrowDir: dir ?? 'se',
+            clickAdvance: false,
+            ...gate,
+          }
+        : {
+            type: tool === 'tooltip' ? 'tooltip' : 'hotspot',
+            id: crypto.randomUUID(),
+            ...rect,
+            label: '',
+            clickAdvance: false,
+            card: { showNext: false, title: '', body: '' },
+            ...gate,
+          }
       onChange({ ...step, hotspots: [...step.hotspots, el] })
       onSelectElement(el.id)
     } else if (it && (it.mode === 'moving' || it.mode === 'resizing') && live) {
@@ -267,7 +318,7 @@ export default function StepCanvas({
     setDraft(null)
     setLive(null)
     setZoomLive(null)
-  }, [draft, live, zoomLive, step, tool, onChange, onSelectElement, zoomOverride])
+  }, [draft, live, zoomLive, step, tool, stepIsClip, onChange, onSelectElement, zoomOverride])
 
   // Inline-edit the selected beacon's callout text from the on-canvas preview.
   const updateCard = useCallback(
@@ -275,6 +326,26 @@ export default function StepCanvas({
       onChange({
         ...step,
         hotspots: step.hotspots.map((h) => (h.id === id ? { ...h, card: { ...(h.card ?? {}), ...patch } } : h)),
+      })
+    },
+    [step, onChange],
+  )
+
+  // Inline-edit a modal element's copy/CTA and media from the on-canvas modal.
+  const updateModal = useCallback(
+    (id: string, patch: Partial<ElementModal>) => {
+      onChange({
+        ...step,
+        hotspots: step.hotspots.map((h) => (h.id === id ? { ...h, modal: { ...(h.modal ?? {}), ...patch } } : h)),
+      })
+    },
+    [step, onChange],
+  )
+  const updateMedia = useCallback(
+    (id: string, patch: Partial<ElementMedia>) => {
+      onChange({
+        ...step,
+        hotspots: step.hotspots.map((h) => (h.id === id ? { ...h, media: { ...(h.media ?? { kind: 'image' as const }), ...patch } } : h)),
       })
     },
     [step, onChange],
@@ -308,6 +379,9 @@ export default function StepCanvas({
     ro.observe(stageEl)
     return () => ro.disconnect()
   }, [stageEl])
+
+  // Square-unit viewBox scale for arrow graphics (see ArrowGraphic).
+  const canvasAspect = step.image_width && step.image_height ? step.image_width / step.image_height : 16 / 9
 
   // While a clip plays, hide out-of-window elements — but never the selected one.
   const shown = (el: StepElement) => el.id === selectedElementId || !hideElement?.(el)
@@ -346,12 +420,24 @@ export default function StepCanvas({
           <div className="absolute inset-0 rounded-lg overflow-hidden" style={{ pointerEvents: 'none' }}>{underlay}</div>
         )}
 
-        {/* Region elements: pulsing highlight + beacon dot + selection chrome */}
+        {/* Backdrop dims first so every element and control paints above them. */}
+        {regionEls
+          .filter((el) => el.backdrop === true)
+          .map((el) => {
+            const r = rectOf(el)
+            return <BackdropCutout key={`backdrop-${el.id}`} x={r.x} y={r.y} w={r.w} h={r.h} />
+          })}
+
+        {/* Region elements: spotlight brackets + selection chrome, matching the
+            player. Point-region bracket suppression is hotspot-only — a tiny
+            tooltip has no dot, so its brackets must stay. */}
         {regionEls.map((el) => {
           const r = rectOf(el)
           const selected = el.id === selectedElementId
           const accent = el.color || demoStyle?.color || '#FA7A05'
-          const style = el.beaconStyle ?? demoStyle?.beaconStyle ?? 'pulse'
+          const kind2 = elementKind(el)
+          const isHotspot = kind2 === 'hotspot'
+          const spotlightOn = kind2 !== 'arrow' && (el.spotlight ?? true) && !(isHotspot && isPointRegion(r))
           return (
             <div
               key={el.id}
@@ -363,13 +449,25 @@ export default function StepCanvas({
                 width: `${r.w * 100}%`,
                 height: `${r.h * 100}%`,
                 borderRadius: 14,
-                border: `2.5px solid ${rgba(accent, 0.85)}`,
-                background: rgba(accent, 0.07),
                 cursor: 'move',
                 zIndex: selected ? 10 : 1,
               }}
             >
-              {el.label && (
+              {kind2 === 'arrow' && (
+                <ArrowGraphic
+                  // Remount on look/geometry changes so the draw-in replays live.
+                  key={`${el.arrowLook ?? 'solid'}-${el.arrowDir ?? 'se'}-${el.arrowStyle ?? 'straight'}`}
+                  w={r.w}
+                  h={r.h}
+                  dir={el.arrowDir ?? 'se'}
+                  curved={el.arrowStyle === 'curved'}
+                  accent={accent}
+                  aspect={canvasAspect}
+                  look={el.arrowLook}
+                />
+              )}
+              {spotlightOn && <SpotlightBrackets accent={accent} />}
+              {el.label && spotlightOn && (
                 <span
                   data-element={el.id}
                   className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white pointer-events-none"
@@ -378,22 +476,37 @@ export default function StepCanvas({
                   {el.label}
                 </span>
               )}
-              {/* beacon dot (bottom-right) */}
-              <span data-element={el.id} className="absolute pointer-events-none" style={{ right: -9, bottom: -9, width: 18, height: 18 }}>
-                <span
-                  className="absolute rounded-full"
-                  style={
-                    style === 'outline'
-                      ? { inset: 0, background: '#fff', border: `3px solid ${accent}` }
-                      : { inset: 0, background: accent, boxShadow: `0 0 0 4px ${rgba(accent, 0.22)}` }
-                  }
-                />
-              </span>
 
               {selected && <SelectionChrome onEdit={() => onEditElement(el.id)} onDelete={() => onDeleteElement(el.id)} />}
             </div>
           )
         })}
+
+        {/* Hotspot big dots, matching the player. A manually-dragged card
+            re-anchors the dot to the region edge facing it. The selected
+            hotspot's dot is rendered by its editable card preview below
+            instead (when it has a card), so it is skipped here. */}
+        {regionEls
+          .filter((el) => elementKind(el) === 'hotspot' && !(el.id === selectedElementId && el.card))
+          .map((el) => {
+            const r = rectOf(el)
+            const manual = el.card?.x != null && el.card?.y != null
+            const { side, align } = manual
+              ? manualDotPlacement(r, el.card!.x!, el.card!.y!)
+              : resolvePlacement(el.card?.placement, r.x + r.w / 2, r.y + r.h / 2)
+            const anchor = dotAnchor(r, side, align)
+            const accent = el.color || demoStyle?.color || '#FA7A05'
+            const style = el.beaconStyle ?? demoStyle?.beaconStyle ?? 'pulse'
+            return (
+              <div
+                key={`dot-${el.id}`}
+                className="absolute pointer-events-none"
+                style={{ left: `${anchor.x * 100}%`, top: `${anchor.y * 100}%`, transform: 'translate(-50%, -50%)', zIndex: 12 }}
+              >
+                <BigDot accent={accent} style={style} />
+              </div>
+            )
+          })}
 
         {draft && (
           <div
@@ -407,7 +520,11 @@ export default function StepCanvas({
               border: `2px dashed ${SEL}`,
               background: 'rgba(139,92,246,0.08)',
             }}
-          />
+          >
+            {tool === 'arrow' && (
+              <ArrowGraphic w={draft.w} h={draft.h} dir={draft.dir ?? 'se'} accent={SEL} aspect={canvasAspect} />
+            )}
+          </div>
         )}
 
         {/* Edit-only zoom-area box: shows the region the player zooms into.
@@ -483,17 +600,35 @@ export default function StepCanvas({
           if (!sel || !sel.card || !isRegionElement(sel)) return null
           const r = rectOf(sel)
           const manual = sel.card.x != null && sel.card.y != null
+          const { side, align } = manual
+            ? manualDotPlacement(r, sel.card.x!, sel.card.y!)
+            : resolvePlacement(sel.card.placement, r.x + r.w / 2, r.y + r.h / 2)
+          const anchor = dotAnchor(r, side, align)
           return (
             <ElementCardView
               element={{ ...sel, ...r }}
-              ax={manual ? sel.card.x! : r.x + r.w / 2}
-              ay={manual ? sel.card.y! : r.y + r.h / 2}
+              ax={manual ? sel.card.x! : anchor.x}
+              ay={manual ? sel.card.y! : anchor.y}
               manual={manual}
               containerRef={ref}
               onAdvance={() => {}}
               editable
               onChange={(patch) => updateCard(sel.id, patch)}
-              defaultAccent={demoStyle?.color ?? undefined}
+              demoStyle={demoStyle}
+              anchor={{
+                ax: anchor.x,
+                ay: anchor.y,
+                side,
+                align,
+                showDot: elementKind(sel) === 'hotspot',
+                accent: sel.color || demoStyle?.color || '#FA7A05',
+                beaconStyle: sel.beaconStyle ?? demoStyle?.beaconStyle ?? 'pulse',
+                region: r,
+              }}
+              stepIndex={stepIndex}
+              stepTotal={stepTotal}
+              stepIsClip={stepIsClip}
+              sections={sections}
             />
           )
         })()}
@@ -502,15 +637,21 @@ export default function StepCanvas({
         {modalEl && (
           <ModalView
             element={modalEl}
-            onAdvance={() => {}}
+            onAction={() => {}}
             editable
-            defaultAccent={demoStyle?.color ?? undefined}
+            demoStyle={demoStyle}
             editor={{
               selected: modalEl.id === selectedElementId,
               onSelect: () => onSelectElement(modalEl.id),
               onEdit: () => onEditElement(modalEl.id),
               onDelete: () => onDeleteElement(modalEl.id),
             }}
+            onChangeModal={(p) => updateModal(modalEl.id, p)}
+            onChangeMedia={(p) => updateMedia(modalEl.id, p)}
+            onUploadMedia={onUploadMedia}
+            onRequestLibrary={onRequestModalMedia ? () => onRequestModalMedia(modalEl.id) : undefined}
+            stepIsClip={stepIsClip}
+            sections={sections}
           />
         )}
 

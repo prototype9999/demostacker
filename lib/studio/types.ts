@@ -13,6 +13,48 @@ export type DemoStatus = 'draft' | 'published'
  */
 export type DemoType = 'standard' | 'video' | 'replica' | 'sandbox'
 
+/** What a configurable CTA button does when clicked in the player. */
+export type CtaAction = 'continue' | 'next' | 'chapter' | 'url'
+
+/**
+ * Configurable call-to-action for modal buttons and card "Next" buttons.
+ * Everything is optional — an absent config keeps today's look, and an absent
+ * `action` resolves via {@link resolveCtaAction} (continue on clip steps so
+ * the button never skips the rest of the footage, next otherwise).
+ */
+export interface CtaConfig {
+  label?: string
+  action?: CtaAction
+  /** action === 'url': opened in a new tab (http/https only). */
+  url?: string
+  /** action === 'chapter': jump to the first step of this section. */
+  sectionId?: string
+  /** Font size px (12–20). Absent = 14. */
+  size?: number
+  /** Absent = bold (matches the buttons' historical weight). */
+  bold?: boolean
+  /** Text colour hex; absent keeps the button's built-in colour. */
+  color?: string
+  /** Background hex; absent keeps the button's built-in background. */
+  background?: string
+}
+
+/** Resolve a CTA's effective action for the hosting step kind. */
+export function resolveCtaAction(cta: CtaConfig | undefined, isClip: boolean): CtaAction {
+  return cta?.action ?? (isClip ? 'continue' : 'next')
+}
+
+/**
+ * Card placement around its element: side × alignment along that side, or
+ * `'auto'` to pick the side with the most free space (the historical default).
+ */
+export type CardPlacement =
+  | 'auto'
+  | 'top-start' | 'top' | 'top-end'
+  | 'right-start' | 'right' | 'right-end'
+  | 'bottom-start' | 'bottom' | 'bottom-end'
+  | 'left-start' | 'left' | 'left-end'
+
 /** A callout card attached to an on-screen element. */
 export interface ElementCard {
   title?: string
@@ -22,12 +64,25 @@ export interface ElementCard {
   /**
    * Manual placement override, normalized 0..1 relative to the screenshot.
    * When `x`/`y` are set the card is anchored by its top-left corner here
-   * instead of being auto-positioned beside its beacon.
+   * instead of being auto-positioned beside its beacon. Takes precedence
+   * over `placement`.
    */
   x?: number
   y?: number
   /** Manual card width as a fraction (0..1) of the screenshot width. */
   w?: number
+  /** Where the card sits relative to its element. Absent means `'auto'`. */
+  placement?: CardPlacement
+  /** Hide the tail/beak pointing from the card at its beacon dot. */
+  hidePointer?: boolean
+  /** Show the "current/total" step counter inside the card. */
+  stepNumber?: boolean
+  /** Show a back arrow inside the card that returns to the previous step. */
+  backArrow?: boolean
+  /** Player only: collapse the card until the dot, region or card is hovered. */
+  hideOnMouseOut?: boolean
+  /** Behaviour + styling of the card's "Next" button (with `showNext`). */
+  cta?: CtaConfig
 }
 
 /**
@@ -57,21 +112,33 @@ interface ElementBase {
   duration?: number
 }
 
-export type ElementType = 'hotspot' | 'tooltip' | 'mediaModal' | 'textModal' | 'leadForm'
+export type ElementType = 'hotspot' | 'arrow' | 'tooltip' | 'mediaModal' | 'textModal' | 'leadForm'
+
+/** Arrows: which bbox corner the arrowHEAD points into (tail = opposite). */
+export type ArrowDir = 'nw' | 'ne' | 'sw' | 'se'
+
+/** Arrows: visual treatment. 'draw' animates the arrow drawing itself in. */
+export type ArrowLook = 'solid' | 'pulse' | 'hollow' | 'draw'
 
 /** Media payload for a media modal. */
 export interface ElementMedia {
   kind: 'image' | 'video'
   url?: string
-  /** Object-fit cover scale as a percentage (0..100+). Defaults to 100. */
+  /** Object-fit cover scale as a percentage (0..100+). Defaults to 100.
+   *  Applies on top of `fit` (images only). */
   fill?: number
+  /** How the media fills its frame. Absent = 'cover' (the historical look). */
+  fit?: 'cover' | 'contain'
 }
 
 /** Title / body / button copy for the modal element types. */
 export interface ElementModal {
   title?: string
   body?: string
+  /** Legacy button label; `cta.label` wins when set. */
   button?: string
+  /** Behaviour + styling of the modal's button. */
+  cta?: CtaConfig
 }
 
 export interface StepElement extends ElementBase {
@@ -82,6 +149,24 @@ export interface StepElement extends ElementBase {
   color?: string
   /** Beacon dot treatment. Defaults to 'pulse'. */
   beaconStyle?: 'pulse' | 'solid' | 'outline'
+  /** Region elements (hotspot/tooltip): highlight the drawn region with
+   *  corner brackets. Read as `spotlight ?? true` — absent means ON (legacy
+   *  demos keep their region emphasis). */
+  spotlight?: boolean
+  /** Region elements: dim the rest of the screen around the region.
+   *  Read as `backdrop === true` — absent means OFF. */
+  backdrop?: boolean
+  /** Region elements on clip steps: pause playback while the element is
+   *  visible, until a click dismisses it (region click resumes; the card
+   *  button runs its CTA). Absent = OFF, so pre-existing demos keep playing
+   *  through their elements. New elements drawn on a clip default to true. */
+  pauseClip?: boolean
+  /** Arrows: which bbox corner the head points into. Absent = 'se'. */
+  arrowDir?: ArrowDir
+  /** Arrows: shaft treatment. Absent = 'straight'. */
+  arrowStyle?: 'straight' | 'curved'
+  /** Arrows: look/animation. Absent = 'solid' (filled head, no animation). */
+  arrowLook?: ArrowLook
   /** Media payload (mediaModal). */
   media?: ElementMedia
   /** Title / body / button copy (mediaModal, textModal). */
@@ -101,7 +186,7 @@ export function elementKind(el: StepElement): ElementType {
 /** Region types anchor to x/y/w/h; modal types render centered. */
 export function isRegionElement(el: StepElement): boolean {
   const k = elementKind(el)
-  return k === 'hotspot' || k === 'tooltip'
+  return k === 'hotspot' || k === 'tooltip' || k === 'arrow'
 }
 
 /** Video Mix timing: on a clip, an element with `at`/`duration` is only visible
@@ -292,13 +377,30 @@ export interface DemoStep {
   callouts?: VideoCallout[]
 }
 
-/** Demo-wide default look & feel, edited in Demo settings → Style. */
+/** Demo-wide default look & feel, edited in Demo settings → Style.
+ *  Every field is optional; absent values fall back to the app's historical
+ *  literals, so legacy demos render pixel-identically. */
 export interface DemoStyle {
   /** Default accent for elements (beacons/highlights/tooltips/modals) and the
    *  player chrome (progress dots, Next, intro/exit CTAs, tour badges). */
   color?: string
   /** Default beacon dot treatment for region elements. */
   beaconStyle?: 'pulse' | 'solid' | 'outline'
+  /** Callout-card / text-modal card background (default navy #14213D). */
+  cardBg?: string
+  /** Default CTA button base; per-button CtaConfig still wins. */
+  buttonBg?: string
+  buttonText?: string
+  /** Player stage chrome. Absent = 'none'. */
+  frame?: 'none' | 'browser'
+  /** Tint for the player surround (/d, /s and the player root). */
+  shareBg?: string
+  /** Bottom step navigation: classic Prev/dots/Next buttons, or a slim
+   *  segmented progress bar with live clip fill. Absent = 'buttons'. */
+  playerNav?: 'buttons' | 'progress'
+  /** Workspace theme these colors were applied from — a soft pointer used for
+   *  the "Current" badge; the colors themselves are snapshotted above. */
+  themeId?: string
 }
 
 export interface Demo {

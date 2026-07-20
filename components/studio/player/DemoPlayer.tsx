@@ -2,13 +2,28 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ClipSegment, DemoStep, DemoStyle, StepElement, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
-import { elementKind, zoomScaleFromRegion, elementVisibleAt } from '@/lib/studio/types'
-import { clipLen, segmentSpeed, segmentsOf, sourceToPlayed, wallLen } from '@/lib/studio/clip-ops'
+import type { ClipSegment, CtaConfig, DemoStep, DemoStyle, StepElement, IntroCard, ExitCard, SectionMeta, TourConfig } from '@/lib/studio/types'
+import { elementKind, isRegionElement, resolveCtaAction, zoomScaleFromRegion, elementVisibleAt } from '@/lib/studio/types'
+import { clipLen, segmentSpeed, segmentsOf, sourceToPlayed, wallRemainingAt } from '@/lib/studio/clip-ops'
 import { groupSteps } from '@/lib/studio/sections'
+import { dotAnchor, manualDotPlacement, resolvePlacement } from '@/lib/studio/placement'
+import BrowserFrame, { BROWSER_BAR_H } from './BrowserFrame'
 import { Beacon, ElementCardView, ModalView, IntroOverlay, ExitOverlay } from './ElementOverlay'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
+
+/** Sanitize a CTA URL: trim, default to https://, allow only http(s). */
+function normalizeCtaUrl(raw: string | undefined): string | null {
+  const s = raw?.trim()
+  if (!s) return null
+  const candidate = /^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s}`
+  try {
+    const u = new URL(candidate)
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null
+  } catch {
+    return null
+  }
+}
 
 /**
  * Zoom transform for a step. While the playhead is inside a segment that has
@@ -82,6 +97,9 @@ export default function DemoPlayer({
 }) {
   const { t } = useTranslation()
   const [index, setIndex] = useState(() => Math.min(Math.max(0, initialIndex), Math.max(0, steps.length - 1)))
+  // Which region element (zoomed layer) the pointer is over — expands that
+  // element's hide-on-mouse-out card in the overlay layer.
+  const [hoveredElId, setHoveredElId] = useState<string | null>(null)
   // Bumped to replay the CURRENT step (progress-dot click on the active index) —
   // setIndex(same) alone would never re-trigger the clip start effect.
   const [replayNonce, setReplayNonce] = useState(0)
@@ -175,29 +193,76 @@ export default function DemoPlayer({
 
   // Video Mix: a clip step plays its trimmed source range as video.
   const isClip = !!(step && step.media_kind === 'clip' && step.clip?.src)
-  // A centered modal element (media / text) takes over the step until dismissed.
-  const modalEl = step?.hotspots.find((el) => {
-    const k = elementKind(el)
-    return k === 'mediaModal' || k === 'textModal'
-  })
-  const blocking = !!modalEl
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [clipT, setClipT] = useState(0)
   const advanced = useRef(false)
   // Pending post-roll advance (a clip's custom delay after its end).
   const postRoll = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Autoplay-blocked fallback advance; a ref so the modal gate / CTA resume
+  // can clear and re-arm it with the remaining wall time.
+  const fallback = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Hovered progress-bar segment (progress Player view): index + center-x for
+  // the floating step-thumbnail preview.
+  const [navHover, setNavHover] = useState<{ i: number; cx: number } | null>(null)
+  // Elements dismissed by a 'continue' CTA on the current step (a dismissed
+  // modal unblocks playback; a dismissed card hides for the rest of the step).
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set())
+  useEffect(() => { setDismissed(new Set()) }, [index, replayNonce])
+
+  // A centered modal element (media / text) takes over the step until its CTA
+  // dismisses it. Timing-aware (a timed modal only gates inside its window)
+  // and dismissal-aware — the player used to show modals unfiltered.
+  const visibleModalAt = useCallback(
+    (playedT: number, skip: ReadonlySet<string> = dismissed) =>
+      step?.hotspots.find((el) => {
+        const k = elementKind(el)
+        return (k === 'mediaModal' || k === 'textModal') && !skip.has(el.id) && elementVisibleAt(el, playedT, isClip)
+      }) ?? null,
+    [step, isClip, dismissed],
+  )
+  const modalEl = visibleModalAt(clipT)
+  const blocking = !!modalEl
+
+  // Anything that freezes clip playback while visible: modals always; region
+  // elements (hotspot / tooltip / arrow) only when their "Pause video" toggle
+  // is on. Region gates don't take over rendering — they pause the footage so
+  // the viewer can read, then a click (region = continue, card button = its
+  // CTA) dismisses them.
+  const isGating = useCallback((el: StepElement) => {
+    const k = elementKind(el)
+    return k === 'mediaModal' || k === 'textModal' || (isRegionElement(el) && el.pauseClip === true)
+  }, [])
+  const visibleGateAt = useCallback(
+    (playedT: number, skip: ReadonlySet<string> = dismissed) =>
+      step?.hotspots.find((el) => isGating(el) && !skip.has(el.id) && elementVisibleAt(el, playedT, isClip)) ?? null,
+    [step, isClip, dismissed, isGating],
+  )
+
+  // Fallback auto-advance for a clip (guards against blocked media events):
+  // armed with the REMAINING wall time from a played-domain playhead, so it can
+  // be re-armed after a modal pause. Autoplay-off clips never auto-advance.
+  const armFallback = useCallback((playedT: number) => {
+    if (fallback.current) { clearTimeout(fallback.current); fallback.current = null }
+    if (!step?.clip || step.clip.out == null) return
+    if (!(step.clip.autoplay ?? autoplay)) return
+    const ms = (wallRemainingAt(step, playedT) + (step.clip.hold ?? 0)) * 1000 + 500
+    fallback.current = setTimeout(() => {
+      if (!advanced.current) { advanced.current = true; advance() }
+    }, ms)
+  }, [step, autoplay, advance])
 
   // Seek a clip step to its first segment and auto-play it (when not gated by
-  // the intro). A fallback timer guarantees auto-advance even if the browser
-  // blocks autoplay (so the playthrough never stalls on a clip that wouldn't
-  // start).
+  // the intro or a modal element). The fallback timer guarantees auto-advance
+  // even if the browser blocks autoplay (so the playthrough never stalls on a
+  // clip that wouldn't start).
   useEffect(() => {
     advanced.current = false
     setClipT(0)
     activeSegRef.current = null
     setActiveSegId(null)
     if (postRoll.current) { clearTimeout(postRoll.current); postRoll.current = null }
+    if (fallback.current) { clearTimeout(fallback.current); fallback.current = null }
     const v = videoRef.current
     if (!v || !isClip || !step?.clip) return
     if (introVisible || ended) {
@@ -213,20 +278,21 @@ export default function DemoPlayer({
     setActiveSegId(first.id)
     v.playbackRate = segmentSpeed(step, first)
     v.muted = step.clip.muted ?? false
+    // A gating element visible at played-time 0 (modal, or a region element
+    // with Pause video on) owns the step from the start: show the first frame
+    // but neither play nor arm auto-advance — its click is the way forward.
+    // (Explicit empty skip-set: `dismissed` still holds the previous step's
+    // ids until its reset effect runs.)
+    const gatedAtStart = !!visibleGateAt(0, new Set())
     const start = () => {
       try { v.currentTime = first.start } catch { /* not ready yet */ }
-      v.play().catch(() => { /* autoplay may be blocked — fallback timer covers it */ })
+      if (!gatedAtStart) v.play().catch(() => { /* autoplay may be blocked — fallback timer covers it */ })
     }
     if (v.readyState >= 1) start()
     else v.addEventListener('loadedmetadata', start, { once: true })
-    // Effective autoplay = per-step override, else the demo-level setting.
-    // Off → no fallback auto-advance; the viewer moves on manually. Wall-clock
-    // length is speed- and gap-aware; a clip's `hold` adds a post-roll pause.
-    const stepAuto = step.clip.autoplay ?? autoplay
-    const fallbackMs = stepAuto && step.clip.out != null ? (wallLen(step) + (step.clip.hold ?? 0)) * 1000 + 500 : null
-    const fb = fallbackMs != null ? setTimeout(() => { if (!advanced.current) { advanced.current = true; advance() } }, fallbackMs) : null
+    if (!gatedAtStart) armFallback(0)
     return () => {
-      if (fb) clearTimeout(fb)
+      if (fallback.current) { clearTimeout(fallback.current); fallback.current = null }
       if (postRoll.current) { clearTimeout(postRoll.current); postRoll.current = null }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -239,7 +305,18 @@ export default function DemoPlayer({
     if (!v || !step?.clip) return
     const segs = segmentsOf(step)
     const t = v.currentTime
-    setClipT(clamp(sourceToPlayed(step, t), 0, clipLen(step)))
+    const playedT = clamp(sourceToPlayed(step, t), 0, clipLen(step))
+    setClipT(playedT)
+    // A visible gate (modal, or a Pause-video region element) owns the step:
+    // freeze playback and every auto-advance path until a click dismisses it.
+    // Returning before the end branch means a gate whose window covers the
+    // clip end makes its click the only exit.
+    if (visibleGateAt(playedT)) {
+      if (!v.paused) v.pause()
+      if (fallback.current) { clearTimeout(fallback.current); fallback.current = null }
+      if (postRoll.current) { clearTimeout(postRoll.current); postRoll.current = null }
+      return
+    }
     if (t >= segs[segs.length - 1].end - 0.05) {
       if (!advanced.current) {
         advanced.current = true
@@ -265,7 +342,43 @@ export default function DemoPlayer({
       setActiveSegId(seg.id)
       v.playbackRate = segmentSpeed(step, seg)
     }
-  }, [step, advance, autoplay])
+  }, [step, advance, autoplay, visibleGateAt])
+
+  // The single CTA executor behind modal buttons and card "Next" buttons.
+  // 'continue' (the clip default) dismisses the element and resumes the video
+  // exactly where the modal paused it — never skipping the remaining footage.
+  const performCta = useCallback((el: StepElement, cta?: CtaConfig) => {
+    const action = resolveCtaAction(cta, isClip)
+    if (action === 'url') {
+      const url = normalizeCtaUrl(cta?.url)
+      if (url) window.open(url, '_blank', 'noopener,noreferrer')
+      return // the element stays visible — the viewer isn't stranded
+    }
+    if (action === 'chapter') {
+      const g = tourChapters.find((x) => x.section?.id === cta?.sectionId)
+      if (g && g.items.length > 0) jumpToChapter(g.items[0].index)
+      else advance() // deleted/empty section degrades to next
+      return
+    }
+    if (action === 'next') { advance(); return }
+    // 'continue'
+    const next = new Set(dismissed)
+    next.add(el.id)
+    setDismissed(next)
+    if (!isClip) return // still step: blocking clears, the hold timer resumes
+    const v = videoRef.current
+    if (!v || !step?.clip) return
+    if (visibleGateAt(clipT, next)) return // another gate still holds playback
+    if (advanced.current || clipT >= clipLen(step) - 0.1) {
+      // The clip already finished behind the modal — continuing means moving on
+      // (this is also the manual advance for autoplay-off clips).
+      advanced.current = true
+      advance()
+      return
+    }
+    v.play().catch(() => {}) // user gesture — autoplay policies allow it
+    armFallback(clipT)
+  }, [isClip, dismissed, step, clipT, advance, jumpToChapter, tourChapters, visibleGateAt, armFallback])
 
   // Still steps hold for clip.hold seconds, then auto-advance (continuous
   // playback). Per-step override wins over the demo-level autoplay setting.
@@ -285,14 +398,19 @@ export default function DemoPlayer({
   }
 
   const aspect = step.image_width && step.image_height ? `${step.image_width}/${step.image_height}` : undefined
+  const imgAspect = step.image_width && step.image_height ? step.image_width / step.image_height : 16 / 9
+  const framed = demoStyle?.frame === 'browser'
 
-  // On a clip, an element with timing only shows while the playhead is inside it.
-  const elementVisible = (el: StepElement) => elementVisibleAt(el, clipT, isClip)
+  // On a clip, an element with timing only shows while the playhead is inside
+  // it; a 'continue' CTA dismisses its element for the rest of the step.
+  const elementVisible = (el: StepElement) => elementVisibleAt(el, clipT, isClip) && !dismissed.has(el.id)
 
   return (
-    <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>
-      {/* Stage */}
+    <div className="flex flex-col h-full" style={{ background: demoStyle?.shareBg || 'var(--bg)' }}>
+      {/* Stage — optionally wrapped in the browser-window chrome. */}
       <div ref={setStageEl} className="flex-1 flex items-center justify-center p-4 overflow-hidden">
+        {(() => {
+          const stage = (
         <div className="relative inline-block">
           {/* Invisible sizer: gives the stage the image's box without being affected by zoom.
               Height-capped by the MEASURED stage (exact in any host, incl. embed iframes);
@@ -303,11 +421,19 @@ export default function DemoPlayer({
             alt=""
             aria-hidden
             className="block max-w-full"
-            style={{ visibility: 'hidden', aspectRatio: aspect, maxHeight: stageH ?? 'calc(100vh - 220px)' }}
+            style={{
+              visibility: 'hidden',
+              aspectRatio: aspect,
+              maxHeight: stageH != null ? stageH - (framed ? BROWSER_BAR_H : 0) : 'calc(100vh - 220px)',
+            }}
           />
 
-          {/* Clip layer: only the zoomed image + beacons are clipped to the frame. */}
-          <div className="absolute inset-0 overflow-hidden rounded-lg" style={{ boxShadow: '0 8px 32px rgba(0,0,0,0.25)' }}>
+          {/* Clip layer: only the zoomed image + beacons are clipped to the
+              frame. When the browser frame is on, it owns the radius/shadow. */}
+          <div
+            className={`absolute inset-0 overflow-hidden ${framed ? '' : 'rounded-lg'}`}
+            style={{ boxShadow: framed ? 'none' : '0 8px 32px rgba(0,0,0,0.25)' }}
+          >
             <div
               className="absolute inset-0"
               style={{
@@ -332,28 +458,98 @@ export default function DemoPlayer({
                 <img src={step.image_url} alt={step.title || `Step ${index + 1}`} className="block w-full h-full" />
               )}
               {step.hotspots.filter(elementVisible).map((el) => (
-                <Beacon key={el.id} element={el} onAdvance={advance} onNavigate={freeRoam ? navigateTo : undefined} defaultAccent={demoStyle?.color ?? undefined} defaultBeaconStyle={demoStyle?.beaconStyle ?? undefined} />
+                <Beacon
+                  key={el.id}
+                  element={el}
+                  onAdvance={advance}
+                  onNavigate={freeRoam ? navigateTo : undefined}
+                  // Pause-video gates always leave a way out: clicking the
+                  // region continues the clip (dismiss + resume in place).
+                  onResume={isClip && el.pauseClip ? () => performCta(el, undefined) : undefined}
+                  demoStyle={demoStyle}
+                  stageAspect={imgAspect}
+                  onHoverChange={(h) => setHoveredElId((prev) => (h ? el.id : prev === el.id ? null : prev))}
+                />
               ))}
             </div>
           </div>
 
-          {/* Overlay layer: NOT zoomed and NOT clipped — crisp callout cards. */}
+          {/* Overlay layer: NOT zoomed and NOT clipped — crisp callout cards
+              (and, for hotspots, the big dot the card hangs off). */}
           <div className="absolute inset-0 pointer-events-none">
             {!introVisible && !ended &&
               step.hotspots.filter(elementVisible).map((el) => {
                 const manual = el.card?.x != null && el.card?.y != null
-                const ax = manual
-                  ? clamp(el.card!.x! * zoom.scale + zoom.tx / 100, 0, 1)
-                  : clamp((el.x + el.w / 2) * zoom.scale + zoom.tx / 100, 0, 1)
-                const ay = manual
-                  ? clamp(el.card!.y! * zoom.scale + zoom.ty / 100, 0, 1)
-                  : clamp((el.y + el.h / 2) * zoom.scale + zoom.ty / 100, 0, 1)
-                return <ElementCardView key={el.id} element={el} ax={ax} ay={ay} manual={manual} onAdvance={advance} defaultAccent={demoStyle?.color ?? undefined} />
+                const project = (px: number, py: number) => ({
+                  x: clamp(px * zoom.scale + zoom.tx / 100, 0, 1),
+                  y: clamp(py * zoom.scale + zoom.ty / 100, 0, 1),
+                })
+                if (isRegionElement(el)) {
+                  // Manual cards re-anchor the dot/tail to the region edge facing
+                  // the dragged card; placement/auto cards resolve as stored (auto
+                  // judged from the projected centre — what the viewer sees). The
+                  // anchor itself is computed in image space then projected.
+                  const centre = project(el.x + el.w / 2, el.y + el.h / 2)
+                  const { side, align } = manual
+                    ? manualDotPlacement(el, el.card!.x!, el.card!.y!)
+                    : resolvePlacement(el.card?.placement, centre.x, centre.y)
+                  const anchorPt = dotAnchor(el, side, align)
+                  const dotAt = project(anchorPt.x, anchorPt.y)
+                  const at = manual ? project(el.card!.x!, el.card!.y!) : dotAt
+                  // Click precedence: free-roam target › click-to-advance
+                  // (original meaning: jump to the next step) › Pause-video
+                  // resume (dismiss the gate and continue the clip in place).
+                  const onClick = el.target && freeRoam
+                    ? () => navigateTo(el.target!)
+                    : el.clickAdvance
+                      ? advance
+                      : isClip && el.pauseClip
+                        ? () => performCta(el, undefined)
+                        : undefined
+                  return (
+                    <ElementCardView
+                      key={el.id}
+                      element={el}
+                      ax={at.x}
+                      ay={at.y}
+                      manual={manual}
+                      onAdvance={advance}
+                      demoStyle={demoStyle}
+                      anchor={{
+                        ax: dotAt.x,
+                        ay: dotAt.y,
+                        side,
+                        align,
+                        showDot: elementKind(el) === 'hotspot',
+                        accent: el.color || demoStyle?.color || '#FA7A05',
+                        beaconStyle: el.beaconStyle ?? demoStyle?.beaconStyle ?? 'pulse',
+                        onClick,
+                        // Unclamped — clamping would distort the rect under zoom;
+                        // the tail target point is clamped where it's used.
+                        region: {
+                          x: el.x * zoom.scale + zoom.tx / 100,
+                          y: el.y * zoom.scale + zoom.ty / 100,
+                          w: el.w * zoom.scale,
+                          h: el.h * zoom.scale,
+                        },
+                      }}
+                      regionHovered={hoveredElId === el.id}
+                      stepIndex={index}
+                      stepTotal={total}
+                      onBack={index > 0 ? back : undefined}
+                      onCta={() => performCta(el, el.card?.cta)}
+                    />
+                  )
+                }
+                const at = manual ? project(el.card!.x!, el.card!.y!) : project(el.x + el.w / 2, el.y + el.h / 2)
+                return <ElementCardView key={el.id} element={el} ax={at.x} ay={at.y} manual={manual} onAdvance={advance} demoStyle={demoStyle} onCta={() => performCta(el, el.card?.cta)} />
               })}
           </div>
 
           {/* Media / text modal — centered over the step */}
-          {modalEl && !introVisible && !ended && <ModalView element={modalEl} onAdvance={advance} defaultAccent={demoStyle?.color ?? undefined} />}
+          {modalEl && !introVisible && !ended && (
+            <ModalView element={modalEl} onAction={() => performCta(modalEl, modalEl.modal?.cta)} demoStyle={demoStyle} />
+          )}
 
           {/* Welcome card */}
           {introVisible && intro && <IntroOverlay intro={intro} onStart={() => setStarted(true)} fallbackEyebrow={title} accent={chrome} />}
@@ -421,6 +617,9 @@ export default function DemoPlayer({
             </div>
           )}
         </div>
+          )
+          return framed ? <BrowserFrame>{stage}</BrowserFrame> : stage
+        })()}
       </div>
 
       {/* Caption */}
@@ -431,7 +630,91 @@ export default function DemoPlayer({
         </div>
       )}
 
-      {/* Controls */}
+      {/* Controls — classic buttons+dots, or the slim segmented progress bar
+          ("Player view" in Demo settings). Same navigation semantics either
+          way; the bar adds live clip fill and hover step previews. */}
+      {demoStyle?.playerNav === 'progress' ? (
+        <div className="flex items-center gap-3 py-3 px-6" style={{ borderTop: '1px solid var(--border)' }}>
+          <div className="relative flex items-center gap-1.5 flex-1">
+            {steps.map((s, i) => {
+              // Finished steps are full; the current clip fills as it plays.
+              const stepClip = s.media_kind === 'clip' && !!s.clip?.src
+              const fill = ended || i < index
+                ? 100
+                : i > index
+                  ? 0
+                  : stepClip
+                    ? Math.min(100, (clipLen(s) > 0 ? (clipT / clipLen(s)) * 100 : 100))
+                    : 100
+              return (
+                <button
+                  key={s.id}
+                  disabled={introVisible}
+                  onClick={() => { setEnded(false); if (i === index) setReplayNonce((n) => n + 1); else setIndex(i) }}
+                  onMouseEnter={(e) => {
+                    const el = e.currentTarget
+                    setNavHover({ i, cx: el.offsetLeft + el.offsetWidth / 2 })
+                  }}
+                  onMouseLeave={() => setNavHover(null)}
+                  aria-label={`Go to step ${i + 1}`}
+                  className="flex-1 py-2 group"
+                >
+                  <span className="block h-1.5 rounded-full overflow-hidden transition-colors" style={{ background: 'var(--border)' }}>
+                    <span
+                      className="block h-full rounded-full"
+                      style={{ width: `${fill}%`, background: chrome, transition: 'width 250ms linear' }}
+                    />
+                  </span>
+                </button>
+              )
+            })}
+            {navHover && steps[navHover.i]?.image_url && (
+              <div
+                className="absolute bottom-full mb-2 w-40 rounded-lg overflow-hidden pointer-events-none"
+                style={{
+                  left: navHover.cx,
+                  transform: 'translateX(-50%)',
+                  background: 'var(--panel)',
+                  border: '1px solid var(--border)',
+                  boxShadow: 'var(--sh-md)',
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={steps[navHover.i].image_url} alt="" className="block w-full aspect-video object-cover" />
+                <span
+                  className="absolute top-1.5 left-1.5 w-5 h-5 rounded-md grid place-items-center text-[10px] font-bold text-white"
+                  style={{ background: chrome }}
+                >
+                  {navHover.i + 1}
+                </span>
+              </div>
+            )}
+          </div>
+          <span className="text-xs tabular-nums shrink-0" style={{ color: 'var(--text-muted)' }}>
+            {index + 1} / {total}
+          </span>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              onClick={back}
+              disabled={introVisible || (index === 0 && !ended)}
+              aria-label="Previous step"
+              className="w-7 h-7 rounded-md grid place-items-center text-sm font-semibold disabled:opacity-40"
+              style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)' }}
+            >
+              ‹
+            </button>
+            <button
+              onClick={advance}
+              disabled={introVisible || ended || (index === total - 1 && !exitEnabled)}
+              aria-label="Next step"
+              className="w-7 h-7 rounded-md grid place-items-center text-sm font-semibold text-white disabled:opacity-40"
+              style={{ background: chrome }}
+            >
+              ›
+            </button>
+          </div>
+        </div>
+      ) : (
       <div className="flex items-center justify-center gap-4 py-3 px-6" style={{ borderTop: '1px solid var(--border)' }}>
         <button
           onClick={back}
@@ -468,6 +751,7 @@ export default function DemoPlayer({
           Next ›
         </button>
       </div>
+      )}
 
       {title && <span className="sr-only">{title}</span>}
     </div>

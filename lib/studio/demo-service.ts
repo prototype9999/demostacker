@@ -6,6 +6,7 @@ import type {
   DemoListItem,
   DemoAsset,
   DemoStatus,
+  DemoStyle,
   DemoType,
   StepElement,
   ElementCard,
@@ -67,6 +68,9 @@ function mapElement(raw: unknown): StepElement | null {
       color: typeof o.color === 'string' ? o.color : undefined,
       beaconStyle:
         o.beaconStyle === 'pulse' || o.beaconStyle === 'solid' || o.beaconStyle === 'outline' ? o.beaconStyle : undefined,
+      spotlight: typeof o.spotlight === 'boolean' ? o.spotlight : undefined,
+      backdrop: o.backdrop === true ? true : undefined,
+      pauseClip: o.pauseClip === true ? true : undefined,
       at: typeof o.at === 'number' ? o.at : undefined,
       duration: typeof o.duration === 'number' ? o.duration : undefined,
     }
@@ -237,10 +241,12 @@ export async function createDemo(
   user: User,
   title = 'Untitled demo',
   type: DemoType = 'standard',
+  /** Initial style — e.g. the workspace default theme's colors. */
+  style?: DemoStyle,
 ): Promise<Demo> {
   const { data, error } = await client
     .from('demos')
-    .insert({ user_id: user.id, title, demo_type: type })
+    .insert({ user_id: user.id, title, demo_type: type, ...(style ? { style } : {}) })
     .select('*')
     .single()
   if (error) throw error

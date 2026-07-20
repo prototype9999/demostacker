@@ -3,10 +3,10 @@
 import { useTranslation } from 'react-i18next'
 import type { MediaKind } from '@/lib/studio/types'
 
-export type EditorTool = 'select' | 'hotspot' | 'tooltip' | 'text' | 'media'
+export type EditorTool = 'select' | 'hotspot' | 'arrow' | 'tooltip' | 'text' | 'media'
 
 // Vertical tool palette on the canvas's left edge. Stateless — driven by props.
-// Select / Hotspot / Tooltip are sticky modes; Text / Media insert immediately.
+// Select / Hotspot / Arrow / Tooltip are sticky modes; Text / Media insert immediately.
 export default function EditorToolbar({
   tool,
   onTool,
@@ -77,6 +77,10 @@ export default function EditorToolbar({
           <circle cx="12" cy="12" r="8" />
           <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
         </svg>
+      </ToolButton>
+
+      <ToolButton active={tool === 'arrow'} onClick={() => onTool('arrow')} title={t('studio.elemArrow')}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 19 17 7" /><path d="M9 7h8v8" /></svg>
       </ToolButton>
 
       <ToolButton active={tool === 'tooltip'} onClick={() => onTool('tooltip')} title={t('studio.elemTooltip')}>

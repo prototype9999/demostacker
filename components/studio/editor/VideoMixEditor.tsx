@@ -28,7 +28,9 @@ import {
 } from '@/lib/studio/clip-ops'
 import { useDocHistory } from '@/lib/studio/use-doc-history'
 import type { Demo, DemoStep, DemoAsset, DemoListItem, MediaKind, StepElement, IntroCard, ExitCard, SectionMeta, ZoomRegion } from '@/lib/studio/types'
-import { defaultZoomRegion, elementVisibleAt } from '@/lib/studio/types'
+import { defaultZoomRegion, elementKind, elementVisibleAt, isRegionElement } from '@/lib/studio/types'
+import { resolvePlacement, rotatePlacement } from '@/lib/studio/placement'
+import { createAsset } from '@/lib/studio/asset-service'
 import { groupSteps, reflowSteps } from '@/lib/studio/sections'
 import VideoMixTimeline from '@/components/studio/editor/VideoMixTimeline'
 import DemoPlayer, { computeZoom } from '@/components/studio/player/DemoPlayer'
@@ -50,6 +52,7 @@ import StepAutoplayDialog, { applyAutoplayPatch, autoplaySummary, type StepAutop
 import SourcesList from '@/components/studio/editor/SourcesList'
 import ViewportZoomControl, { useViewportZoom } from '@/components/studio/editor/ViewportZoomControl'
 import LibrarySourcePicker from '@/components/studio/editor/LibrarySourcePicker'
+import LibraryMediaPicker from '@/components/studio/editor/LibraryMediaPicker'
 import SourceCapturePanel from '@/components/studio/editor/SourceCapturePanel'
 import type { LibraryAsset } from '@/lib/studio/types'
 
@@ -210,6 +213,9 @@ export default function VideoMixEditor() {
   const clearPostRoll = useCallback(() => {
     if (postRollRef.current) { clearTimeout(postRollRef.current); postRollRef.current = null }
   }, [])
+  // Modal element currently pausing canvas playback (pause once per window
+  // entry; cleared when the playhead leaves the window or the step changes).
+  const modalPauseRef = useRef<string | null>(null)
   useEffect(() => () => clearPostRoll(), [clearPostRoll])
 
   // Reset/sync the <video> when the active clip step changes.
@@ -218,6 +224,7 @@ export default function VideoMixEditor() {
     setCurrent(0)
     setSelectedSegmentId(null)
     activeSegIdRef.current = null
+    modalPauseRef.current = null
     clearPostRoll()
     const cont = continuePlaybackRef.current
     continuePlaybackRef.current = false
@@ -289,6 +296,28 @@ export default function VideoMixEditor() {
     if (!v || !activeStep?.clip || activeStep.media_kind !== 'clip') return
     const segs = segmentsOf(activeStep)
     const t = v.currentTime
+    // A timed gate (modal, or a region element with Pause video on) owns its
+    // window: pause once when playback enters it so the author reviews it in
+    // place (mirrors the published player). Pressing play again inside the
+    // window doesn't re-pause — the ref guards until the playhead leaves the
+    // window, so scrubbing stays free.
+    const played = sourceToPlayed(activeStep, t)
+    const gate = activeStep.hotspots.find((el) => {
+      const k = elementKind(el)
+      const gating = k === 'mediaModal' || k === 'textModal' || (isRegionElement(el) && el.pauseClip === true)
+      return gating && elementVisibleAt(el, played, true)
+    })
+    if (gate) {
+      if (modalPauseRef.current !== gate.id && !v.paused) {
+        modalPauseRef.current = gate.id
+        v.pause()
+        setPlaying(false)
+        setCurrent(played)
+        return
+      }
+    } else {
+      modalPauseRef.current = null
+    }
     if (t >= segs[segs.length - 1].end - 0.03) {
       const wasPlaying = !v.paused
       v.pause()
@@ -635,6 +664,30 @@ export default function VideoMixEditor() {
     [user, demo],
   )
 
+  // Element-media uploads land in the user's Library and the element
+  // references the asset's URL; page hero/logo uploads stay demo-scoped.
+  const uploadMediaToLibrary = useCallback(
+    async (file: File) => {
+      if (!supabase || !user) throw new Error('Not ready')
+      return (await createAsset(supabase, user, file)).url
+    },
+    [user],
+  )
+
+  // Which modal element the Library media picker is choosing for; null = closed.
+  const [mediaPickFor, setMediaPickFor] = useState<string | null>(null)
+  const applyPickedMedia = useCallback(
+    (asset: LibraryAsset) => {
+      if (!mediaPickFor) return
+      const el = activeStep?.hotspots.find((h) => h.id === mediaPickFor)
+      patchElement(mediaPickFor, {
+        media: { ...(el?.media ?? {}), url: asset.url, kind: asset.kind === 'video' ? ('video' as const) : ('image' as const) },
+      })
+      setMediaPickFor(null)
+    },
+    [mediaPickFor, activeStep, patchElement],
+  )
+
   const selectStep = useCallback((i: number) => {
     setActiveIndex(i)
     setCanvasView('step')
@@ -681,16 +734,37 @@ export default function VideoMixEditor() {
     setDirty(true)
   }, [])
 
+  // ⇧R: rotate the selected element's card to the next side clockwise (same
+  // action as the rotate icon on the card and the inspector position picker).
+  const rotateSelectedCard = useCallback(() => {
+    if (!activeStep || !selectedElementId) return
+    const el = activeStep.hotspots.find((h) => h.id === selectedElementId)
+    if (!el || !isRegionElement(el)) return
+    const { side } = resolvePlacement(el.card?.placement, el.x + el.w / 2, el.y + el.h / 2)
+    const card = { ...(el.card ?? {}), placement: rotatePlacement(el.card?.placement, side), x: undefined, y: undefined }
+    setSteps((prev) => prev.map((s, i) => (i === activeIndex ? { ...s, hotspots: s.hotspots.map((h) => (h.id === el.id ? { ...h, card } : h)) } : s)))
+    setDirty(true)
+  }, [activeStep, selectedElementId, activeIndex])
+
   // Delete/Backspace: selected element first; on stills (no timeline) fall back
   // to the whole step. Clip steps without an element selection are handled by
   // the timeline (selected part/range → step), so we stay out of its way here.
+  // ⇧R rotates the selected element's card.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      const rotate = e.shiftKey && e.key.toLowerCase() === 'r'
+      if (e.key !== 'Delete' && e.key !== 'Backspace' && !rotate) return
       if (preview || pageMode || settingsOpen || shareOpen || libraryOpen || autoplayIdx != null) return
       const el = e.target as HTMLElement | null
       const tag = el?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return
+      if (rotate) {
+        if (selectedElementId) {
+          e.preventDefault()
+          rotateSelectedCard()
+        }
+        return
+      }
       if (selectedElementId) {
         e.preventDefault()
         deleteSelectedEl()
@@ -701,7 +775,7 @@ export default function VideoMixEditor() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [preview, pageMode, settingsOpen, shareOpen, libraryOpen, autoplayIdx, isClip, activeStep, activeIndex, selectedElementId, deleteSelectedEl, deleteStep])
+  }, [preview, pageMode, settingsOpen, shareOpen, libraryOpen, autoplayIdx, isClip, activeStep, activeIndex, selectedElementId, deleteSelectedEl, deleteStep, rotateSelectedCard])
 
   // Drag-reorder. The dragged step adopts the drop target's section before the
   // reflow — without that, cross-section drops would snap straight back.
@@ -1272,6 +1346,12 @@ export default function VideoMixEditor() {
                   zoomOverride={zoomOverride}
                   playbackZoomActive={!!playbackZoom}
                   demoStyle={demo.style}
+                  stepIndex={activeIndex}
+                  stepTotal={steps.length}
+                  sections={demo.sections}
+                  stepIsClip={isClip}
+                  onUploadMedia={uploadMediaToLibrary}
+                  onRequestModalMedia={setMediaPickFor}
                   underlay={isClip ? (
                     <>
                       {/* Zoom layer: while playing, carries the same transform the
@@ -1478,7 +1558,8 @@ export default function VideoMixEditor() {
                 selectedElementId={selectedElementId}
                 onChangeStep={replaceActiveStep}
                 onSelectElement={setSelectedElementId}
-                onUploadMedia={uploadMedia}
+                onUploadMedia={uploadMediaToLibrary}
+                onPickFromLibrary={selectedElementId ? () => setMediaPickFor(selectedElementId) : undefined}
               />
             </>
           ) : (
@@ -1512,6 +1593,10 @@ export default function VideoMixEditor() {
       )}
 
       <DemoSettingsDialog demo={demo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onPatchMeta={patchMeta} onApplyStyleToAll={applyStyleToAllElements} />
+
+      {mediaPickFor && user && (
+        <LibraryMediaPicker user={user} onPick={applyPickedMedia} onClose={() => setMediaPickFor(null)} />
+      )}
 
       {autoplayIdx != null && steps[autoplayIdx] && (
         <StepAutoplayDialog

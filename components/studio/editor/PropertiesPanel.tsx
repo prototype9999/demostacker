@@ -2,15 +2,16 @@
 
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Demo, DemoStep, StepElement, ElementCard, ElementType } from '@/lib/studio/types'
-import { elementKind } from '@/lib/studio/types'
+import type { ArrowDir, ArrowLook, Demo, DemoStep, StepElement, ElementCard, ElementType } from '@/lib/studio/types'
+import { elementKind, isRegionElement } from '@/lib/studio/types'
+import PositionPicker from './PositionPicker'
 
 export const COLORS = ['#FA7A05', '#14213D', '#0d9488', '#e11d48', '#7c3aed']
 export const STYLES: NonNullable<StepElement['beaconStyle']>[] = ['pulse', 'solid', 'outline']
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 
 // Maps the 4 Type-toggle labels to concrete element `type` values.
-const TYPE_MAP: Record<string, ElementType> = { hotspot: 'hotspot', tooltip: 'tooltip', text: 'textModal', media: 'mediaModal' }
+const TYPE_MAP: Record<string, ElementType> = { hotspot: 'hotspot', tooltip: 'tooltip', arrow: 'arrow', text: 'textModal', media: 'mediaModal' }
 
 // Right-panel inspector for annotation (step) mode. Collapsible Step / Element /
 // (Media / Content) / Card / Interaction sections that adapt to the selected
@@ -23,6 +24,7 @@ export default function PropertiesPanel({
   onChangeStep,
   onSelectElement,
   onUploadMedia,
+  onPickFromLibrary,
 }: {
   demo: Demo
   step: DemoStep | undefined
@@ -32,13 +34,15 @@ export default function PropertiesPanel({
   onChangeStep: (step: DemoStep) => void
   onSelectElement: (id: string | null) => void
   onUploadMedia?: (file: File) => Promise<string>
+  /** Open the host's Library media picker for the selected media modal. */
+  onPickFromLibrary?: () => void
 }) {
   const { t } = useTranslation()
   // Clone Mode (internal `replica`): hotspots connect screens via a target step.
   const clone = demo.demo_type === 'replica'
   const element = step?.hotspots.find((h) => h.id === selectedElementId)
   const kind = element ? elementKind(element) : null
-  const isRegion = kind === 'hotspot' || kind === 'tooltip'
+  const isRegion = element ? isRegionElement(element) : false
   const isModal = kind === 'mediaModal' || kind === 'textModal'
 
   const updateElement = (patch: Partial<StepElement>) => {
@@ -60,6 +64,7 @@ export default function PropertiesPanel({
     const target = TYPE_MAP[label]
     const patch: Partial<StepElement> = { type: target }
     if (target === 'tooltip' && !element.card) patch.card = { showNext: false }
+    if (target === 'arrow' && !element.arrowDir) patch.arrowDir = 'se'
     if ((target === 'textModal' || target === 'mediaModal') && !element.modal) patch.modal = { button: t('studio.done') }
     if (target === 'mediaModal' && !element.media) patch.media = { kind: 'image', fill: 100 }
     updateElement(patch)
@@ -94,9 +99,11 @@ export default function PropertiesPanel({
             <Field label={t('studio.elementType')}>
               <Segmented
                 value={currentTypeLabel}
+                columns={3}
                 options={[
                   { value: 'hotspot', label: t('studio.elemHotspot') },
                   { value: 'tooltip', label: t('studio.elemTooltip') },
+                  { value: 'arrow', label: t('studio.elemArrow') },
                   { value: 'text', label: t('studio.typeText') },
                   { value: 'media', label: t('studio.typeMedia') },
                 ]}
@@ -106,30 +113,57 @@ export default function PropertiesPanel({
 
             {isRegion && (
               <>
-                <Field label={t('studio.beaconStyle')}>
-                  <StylePicker value={element.beaconStyle ?? demo.style?.beaconStyle ?? 'pulse'} accent={element.color ?? demo.style?.color ?? '#FA7A05'} onChange={(v) => updateElement({ beaconStyle: v })} />
-                </Field>
+                {/* Beacon style drives the big dot — tooltips have none. */}
+                {kind === 'hotspot' && (
+                  <Field label={t('studio.beaconStyle')}>
+                    <StylePicker value={element.beaconStyle ?? demo.style?.beaconStyle ?? 'pulse'} accent={element.color ?? demo.style?.color ?? '#FA7A05'} onChange={(v) => updateElement({ beaconStyle: v })} />
+                  </Field>
+                )}
                 <Field label={t('studio.beaconColor')}>
                   <Swatches value={element.color ?? demo.style?.color ?? '#FA7A05'} onChange={(c) => updateElement({ color: c })} />
                 </Field>
-                <Field label={t('studio.beaconSize')}>
-                  <Slider
-                    value={Math.round(element.w * 100)}
-                    min={3}
-                    max={60}
-                    onChange={(v) => {
-                      const newW = v / 100
-                      const ratio = element.h / element.w
-                      const cx = element.x + element.w / 2
-                      const cy = element.y + element.h / 2
-                      const newH = clamp(newW * ratio, 0.02, 1)
-                      updateElement({ w: newW, h: newH, x: clamp(cx - newW / 2, 0, 1 - newW), y: clamp(cy - newH / 2, 0, 1 - newH) })
-                    }}
-                  />
-                </Field>
-                <Field label={t('studio.hotspotLabel')}>
-                  <input className={inputCls} style={inputStyle} value={element.label ?? ''} onChange={(e) => updateElement({ label: e.target.value })} placeholder={t('studio.hotspotLabel')} />
-                </Field>
+                {kind === 'arrow' && (
+                  <>
+                    <Field label={t('studio.arrowType')}>
+                      <ArrowLookPicker value={element.arrowLook ?? 'solid'} accent={element.color ?? demo.style?.color ?? '#FA7A05'} onChange={(v) => updateElement({ arrowLook: v })} />
+                    </Field>
+                    <Field label={t('studio.arrowDirection')}>
+                      <DirPicker value={element.arrowDir ?? 'se'} onChange={(d) => updateElement({ arrowDir: d })} />
+                    </Field>
+                    <Field label={t('studio.arrowStyle')}>
+                      <Segmented
+                        value={element.arrowStyle ?? 'straight'}
+                        options={[
+                          { value: 'straight', label: t('studio.arrowStraight') },
+                          { value: 'curved', label: t('studio.arrowCurved') },
+                        ]}
+                        onChange={(v) => updateElement({ arrowStyle: v as 'straight' | 'curved' })}
+                      />
+                    </Field>
+                  </>
+                )}
+                {kind !== 'arrow' && (
+                  <>
+                    <Field label={t('studio.beaconSize')}>
+                      <Slider
+                        value={Math.round(element.w * 100)}
+                        min={3}
+                        max={60}
+                        onChange={(v) => {
+                          const newW = v / 100
+                          const ratio = element.h / element.w
+                          const cx = element.x + element.w / 2
+                          const cy = element.y + element.h / 2
+                          const newH = clamp(newW * ratio, 0.02, 1)
+                          updateElement({ w: newW, h: newH, x: clamp(cx - newW / 2, 0, 1 - newW), y: clamp(cy - newH / 2, 0, 1 - newH) })
+                        }}
+                      />
+                    </Field>
+                    <Field label={t('studio.hotspotLabel')}>
+                      <input className={inputCls} style={inputStyle} value={element.label ?? ''} onChange={(e) => updateElement({ label: e.target.value })} placeholder={t('studio.hotspotLabel')} />
+                    </Field>
+                  </>
+                )}
               </>
             )}
 
@@ -166,6 +200,17 @@ export default function PropertiesPanel({
         )}
       </Section>
 
+      {/* Highlight (region elements): spotlight brackets + backdrop dim.
+          Arrows ARE the highlight, so they only offer the backdrop. */}
+      {isRegion && element && (
+        <Section title={t('studio.highlightSection')} icon="◉" defaultOpen>
+          {kind !== 'arrow' && (
+            <Toggle label={t('studio.spotlight')} checked={element.spotlight ?? true} onChange={(v) => updateElement({ spotlight: v })} />
+          )}
+          <Toggle label={t('studio.backdrop')} checked={element.backdrop ?? false} onChange={(v) => updateElement({ backdrop: v })} />
+        </Section>
+      )}
+
       {/* Media (media modal only) */}
       {isModal && kind === 'mediaModal' && element && (
         <Section title={t('studio.mediaTab')} icon="▣" defaultOpen>
@@ -173,6 +218,7 @@ export default function PropertiesPanel({
             media={element.media ?? { kind: 'image', fill: 100 }}
             onChange={(m) => updateElement({ media: m })}
             onUploadMedia={onUploadMedia}
+            onPickFromLibrary={onPickFromLibrary}
           />
         </Section>
       )}
@@ -195,33 +241,67 @@ export default function PropertiesPanel({
       {/* Card (region only) */}
       {isRegion && (
         <Section title={t('studio.propCard')} icon="▭" defaultOpen>
-          {!element ? null : !element.card ? (
-            <button
-              onClick={() => updateCard({ showNext: true })}
-              className="px-3 py-2 rounded-md text-sm font-medium text-left"
-              style={{ background: 'var(--bg)', color: 'var(--primary-ink)', border: '1px dashed var(--border)' }}
-            >
-              + {t('studio.card')}
-            </button>
-          ) : (
+          {!element ? null : (
             <>
-              <Field label={t('studio.cardTitle')}>
-                <input className={inputCls} style={inputStyle} value={element.card.title ?? ''} onChange={(e) => updateCard({ title: e.target.value })} placeholder={t('studio.cardTitle')} />
+              {!element.card ? (
+                <button
+                  onClick={() => updateCard({ showNext: true })}
+                  className="px-3 py-2 rounded-md text-sm font-medium text-left"
+                  style={{ background: 'var(--bg)', color: 'var(--primary-ink)', border: '1px dashed var(--border)' }}
+                >
+                  + {t('studio.card')}
+                </button>
+              ) : (
+                <>
+                  <Field label={t('studio.cardTitle')}>
+                    <input className={inputCls} style={inputStyle} value={element.card.title ?? ''} onChange={(e) => updateCard({ title: e.target.value })} placeholder={t('studio.cardTitle')} />
+                  </Field>
+                  <Field label={t('studio.cardContent')}>
+                    <textarea className={inputCls + ' resize-none'} style={inputStyle} rows={3} value={element.card.body ?? ''} onChange={(e) => updateCard({ body: e.target.value })} placeholder={t('studio.cardBody')} />
+                  </Field>
+                </>
+              )}
+              {/* Placement + card behaviour, shared by hotspot and tooltip.
+                  Writing through updateCard seeds the card object when it
+                  doesn't exist yet. */}
+              <Field label={t('studio.cardPosition')}>
+                <PositionPicker
+                  value={element.card?.placement ?? 'auto'}
+                  manual={element.card?.x != null && element.card?.y != null}
+                  onChange={(p) => updateCard({ placement: p === 'auto' ? undefined : p, x: undefined, y: undefined })}
+                />
               </Field>
-              <Field label={t('studio.cardContent')}>
-                <textarea className={inputCls + ' resize-none'} style={inputStyle} rows={3} value={element.card.body ?? ''} onChange={(e) => updateCard({ body: e.target.value })} placeholder={t('studio.cardBody')} />
-              </Field>
-              <Toggle label={t('studio.showNextButton')} checked={element.card.showNext ?? false} onChange={(v) => updateCard({ showNext: v })} />
-              <button onClick={() => updateElement({ card: undefined })} className="text-xs text-left" style={{ color: 'var(--text-muted)' }}>✕ {t('studio.removeElement')}</button>
+              {/* One stack for every on/off behaviour so nothing is scattered.
+                  Click-to-advance lives on the element (region click), the rest
+                  on the card — updateCard seeds the card when needed. */}
+              <Toggle label={t('studio.showNextButton')} checked={element.card?.showNext ?? false} onChange={(v) => updateCard({ showNext: v })} />
+              {!clone && (
+                <Toggle label={t('studio.clickToAdvance')} checked={element.clickAdvance ?? false} onChange={(v) => updateElement({ clickAdvance: v })} />
+              )}
+              {/* Clip steps only: gate playback while the element is visible. */}
+              {step?.media_kind === 'clip' && (
+                <>
+                  <Toggle label={t('studio.pauseVideo')} checked={element.pauseClip ?? false} onChange={(v) => updateElement({ pauseClip: v })} />
+                  <p className="text-[11px] -mt-2" style={{ color: 'var(--text-muted)' }}>{t('studio.pauseVideoHint')}</p>
+                </>
+              )}
+              <Toggle label={t('studio.hidePointer')} checked={element.card?.hidePointer ?? false} onChange={(v) => updateCard({ hidePointer: v })} />
+              <Toggle label={t('studio.showStepNumber')} checked={element.card?.stepNumber ?? false} onChange={(v) => updateCard({ stepNumber: v })} />
+              <Toggle label={t('studio.backArrowToggle')} checked={element.card?.backArrow ?? false} onChange={(v) => updateCard({ backArrow: v })} />
+              <Toggle label={t('studio.hideTextOnMouseOut')} checked={element.card?.hideOnMouseOut ?? false} onChange={(v) => updateCard({ hideOnMouseOut: v })} />
+              {element.card && (
+                <button onClick={() => updateElement({ card: undefined })} className="text-xs text-left" style={{ color: 'var(--text-muted)' }}>✕ {t('studio.removeElement')}</button>
+              )}
             </>
           )}
         </Section>
       )}
 
-      {/* Interaction (region only) */}
-      {isRegion && (
-        <Section title={t('studio.propInteraction')} icon="⟳" defaultOpen={clone}>
-          {element && clone && (
+      {/* Interaction — Clone Mode only. For regular demos the click-to-advance
+          toggle sits in the Card section's behaviour stack instead. */}
+      {isRegion && clone && (
+        <Section title={t('studio.propInteraction')} icon="⟳" defaultOpen>
+          {element && (
             <Field label={t('studio.navigateToScreen')}>
               <select
                 className={inputCls}
@@ -238,9 +318,6 @@ export default function PropertiesPanel({
               </select>
             </Field>
           )}
-          {element && !clone && (
-            <Toggle label={t('studio.clickToAdvance')} checked={element.clickAdvance ?? false} onChange={(v) => updateElement({ clickAdvance: v })} />
-          )}
         </Section>
       )}
     </div>
@@ -250,6 +327,7 @@ export default function PropertiesPanel({
 function typeKey(kind: ElementType): string {
   return {
     hotspot: 'studio.elemHotspot',
+    arrow: 'studio.elemArrow',
     tooltip: 'studio.elemTooltip',
     mediaModal: 'studio.elemMediaModal',
     textModal: 'studio.elemTextModal',
@@ -265,10 +343,12 @@ function MediaEditor({
   media,
   onChange,
   onUploadMedia,
+  onPickFromLibrary,
 }: {
   media: NonNullable<StepElement['media']>
   onChange: (m: NonNullable<StepElement['media']>) => void
   onUploadMedia?: (file: File) => Promise<string>
+  onPickFromLibrary?: () => void
 }) {
   const { t } = useTranslation()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -312,10 +392,28 @@ function MediaEditor({
         <div className="text-[11px] mt-0.5">{isImage ? t('studio.mediaImageHint') : t('studio.mediaVideoHint')}</div>
       </button>
 
+      {onPickFromLibrary && (
+        <button
+          onClick={onPickFromLibrary}
+          className="w-full px-3 py-2 rounded-md text-sm font-medium text-left"
+          style={{ background: 'var(--bg)', color: 'var(--primary-ink)', border: '1px dashed var(--border)' }}
+        >
+          ▤ {t('studio.chooseFromLibrary')}
+        </button>
+      )}
+
       <Field label={t('studio.addViaUrl')}>
         <input className={inputCls + ' mono'} style={inputStyle} value={media.url ?? ''} onChange={(e) => onChange({ ...media, url: e.target.value })} placeholder={t('studio.pasteUrl')} />
       </Field>
       {!isImage && <p className="text-[11px] -mt-1" style={{ color: 'var(--text-dim)' }}>{t('studio.videoUrlHint')}</p>}
+
+      <Field label={t('studio.mediaFit')}>
+        <Segmented
+          value={media.fit ?? 'cover'}
+          options={[{ value: 'cover', label: t('studio.fitCover') }, { value: 'contain', label: t('studio.fitContain') }]}
+          onChange={(v) => onChange({ ...media, fit: v as 'cover' | 'contain' })}
+        />
+      </Field>
 
       {isImage && (
         <Field label={t('studio.imageFill')}>
@@ -359,9 +457,12 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
-function Segmented({ value, options, onChange }: { value: string; options: { value: string; label: string; disabled?: boolean }[]; onChange: (v: string) => void }) {
+function Segmented({ value, options, onChange, columns }: { value: string; options: { value: string; label: string; disabled?: boolean }[]; onChange: (v: string) => void; columns?: number }) {
   return (
-    <div className="flex gap-1 p-1 rounded-md" style={{ background: 'var(--surface)' }}>
+    <div
+      className={columns ? 'grid gap-1 p-1 rounded-md' : 'flex gap-1 p-1 rounded-md'}
+      style={{ background: 'var(--surface)', ...(columns ? { gridTemplateColumns: `repeat(${columns}, 1fr)` } : {}) }}
+    >
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -369,10 +470,97 @@ function Segmented({ value, options, onChange }: { value: string; options: { val
             key={o.value}
             onClick={() => !o.disabled && onChange(o.value)}
             disabled={o.disabled}
-            className="flex-1 py-1.5 rounded text-[12px] font-semibold disabled:opacity-40 truncate px-1"
+            className={`${columns ? '' : 'flex-1 '}py-1.5 rounded text-[12px] font-semibold disabled:opacity-40 truncate px-1`}
             style={{ background: on ? 'var(--panel)' : 'transparent', color: on ? 'var(--text)' : 'var(--text-muted)', boxShadow: on ? 'var(--sh-sm)' : 'none' }}
           >
             {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+// 4-way diagonal picker for an arrow's head direction.
+function DirPicker({ value, onChange }: { value: ArrowDir; onChange: (d: ArrowDir) => void }) {
+  const DIRS: { d: ArrowDir; rot: number }[] = [
+    { d: 'nw', rot: 225 },
+    { d: 'ne', rot: 315 },
+    { d: 'sw', rot: 135 },
+    { d: 'se', rot: 45 },
+  ]
+  return (
+    <div className="grid grid-cols-4 gap-2">
+      {DIRS.map(({ d, rot }) => (
+        <button
+          key={d}
+          onClick={() => onChange(d)}
+          aria-label={d}
+          aria-pressed={value === d}
+          className="py-2 rounded-lg grid place-items-center"
+          style={{
+            background: value === d ? 'var(--primary-soft)' : 'var(--bg)',
+            border: `1px solid ${value === d ? 'var(--primary-border)' : 'var(--border)'}`,
+          }}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ transform: `rotate(${rot}deg)`, color: value === d ? 'var(--primary-ink)' : 'var(--text)' }}
+          >
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// 2×2 arrow-look picker (Solid / Pulse / Hollow / Draw in) with mini arrow
+// icons, mirroring the hotspot's StylePicker.
+function ArrowLookPicker({ value, accent, onChange }: { value: ArrowLook; accent: string; onChange: (v: ArrowLook) => void }) {
+  const { t } = useTranslation()
+  const LOOKS: { v: ArrowLook; label: string }[] = [
+    { v: 'solid', label: t('studio.arrowSolid') },
+    { v: 'pulse', label: t('studio.arrowPulse') },
+    { v: 'hollow', label: t('studio.arrowHollow') },
+    { v: 'draw', label: t('studio.arrowDraw') },
+  ]
+  // Shared shaft+head geometry pointing NE; the head triangle is what varies.
+  const headTri = 'M17 1 L11.5 3 L15 6.5 Z'
+  const icon = (v: ArrowLook) => (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+      {v === 'pulse' && <circle cx="14.5" cy="3.5" r="6" fill={accent} opacity="0.22" />}
+      <path
+        d="M2 16 L13 5"
+        stroke={accent}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeDasharray={v === 'draw' ? '3 2.4' : undefined}
+      />
+      <path d={headTri} fill={v === 'hollow' ? 'none' : accent} stroke={accent} strokeWidth={v === 'hollow' ? 1.6 : 0} strokeLinejoin="round" />
+    </svg>
+  )
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {LOOKS.map(({ v, label }) => {
+        const on = v === value
+        return (
+          <button
+            key={v}
+            onClick={() => onChange(v)}
+            aria-pressed={on}
+            className="flex flex-col items-center gap-1.5 py-2.5 rounded-lg"
+            style={{ background: on ? 'var(--primary-soft)' : 'var(--bg)', border: `1px solid ${on ? 'var(--primary-border)' : 'var(--border)'}` }}
+          >
+            {icon(v)}
+            <span className="text-[11px] font-semibold" style={{ color: on ? 'var(--primary-ink)' : 'var(--text-muted)' }}>{label}</span>
           </button>
         )
       })}
@@ -413,10 +601,10 @@ export function StylePicker({ value, accent, onChange }: { value: 'pulse' | 'sol
   )
 }
 
-export function Swatches({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+export function Swatches({ value, onChange, colors = COLORS }: { value: string; onChange: (c: string) => void; colors?: string[] }) {
   return (
     <div className="flex items-center gap-2">
-      {COLORS.map((c) => {
+      {colors.map((c) => {
         const on = value.toLowerCase() === c.toLowerCase()
         return (
           <button
