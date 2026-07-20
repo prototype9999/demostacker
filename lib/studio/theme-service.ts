@@ -1,4 +1,4 @@
-// Workspace demo themes: org-owned, reusable color sets (see the demo_themes
+// Personal demo themes: per-user, reusable color sets (see the demo_themes
 // migration). Applying a theme SNAPSHOTS its colors into demos.style — players
 // and share pages never read this table, so deleting a theme never changes a
 // demo's look (style.themeId is a soft pointer used only for the Current badge).
@@ -19,7 +19,7 @@ export interface DemoThemeColors {
 
 export interface DemoTheme {
   id: string
-  organization_id: string
+  user_id: string
   name: string
   colors: DemoThemeColors
   is_default: boolean
@@ -27,11 +27,11 @@ export interface DemoTheme {
   updated_at: string
 }
 
-export async function listThemes(client: SupabaseClient, orgId: string): Promise<DemoTheme[]> {
+export async function listThemes(client: SupabaseClient, userId: string): Promise<DemoTheme[]> {
   const { data, error } = await client
     .from('demo_themes')
     .select('*')
-    .eq('organization_id', orgId)
+    .eq('user_id', userId)
     .order('created_at', { ascending: true })
   if (error) throw error
   return (data ?? []) as DemoTheme[]
@@ -39,13 +39,13 @@ export async function listThemes(client: SupabaseClient, orgId: string): Promise
 
 export async function createTheme(
   client: SupabaseClient,
-  orgId: string,
+  userId: string,
   name: string,
   colors: DemoThemeColors,
 ): Promise<DemoTheme> {
   const { data, error } = await client
     .from('demo_themes')
-    .insert({ organization_id: orgId, name, colors })
+    .insert({ user_id: userId, name, colors })
     .select('*')
     .single()
   if (error) throw error
@@ -69,24 +69,24 @@ export async function deleteTheme(client: SupabaseClient, id: string): Promise<v
   if (error) throw error
 }
 
-/** Make `id` the workspace default. Clear-then-set keeps the partial unique
- *  index (one default per org) satisfied. */
-export async function setDefaultTheme(client: SupabaseClient, orgId: string, id: string): Promise<void> {
+/** Make `id` the user's default. Clear-then-set keeps the partial unique
+ *  index (one default per user) satisfied. */
+export async function setDefaultTheme(client: SupabaseClient, userId: string, id: string): Promise<void> {
   const clear = await client
     .from('demo_themes')
     .update({ is_default: false })
-    .eq('organization_id', orgId)
+    .eq('user_id', userId)
     .eq('is_default', true)
   if (clear.error) throw clear.error
   const set = await client.from('demo_themes').update({ is_default: true }).eq('id', id)
   if (set.error) throw set.error
 }
 
-export async function getDefaultTheme(client: SupabaseClient, orgId: string): Promise<DemoTheme | null> {
+export async function getDefaultTheme(client: SupabaseClient, userId: string): Promise<DemoTheme | null> {
   const { data, error } = await client
     .from('demo_themes')
     .select('*')
-    .eq('organization_id', orgId)
+    .eq('user_id', userId)
     .eq('is_default', true)
     .maybeSingle()
   if (error) throw error

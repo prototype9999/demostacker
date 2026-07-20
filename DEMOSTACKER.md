@@ -50,11 +50,12 @@ preview of exactly what is being captured. A global **Undo** spans the editor.
 Demo settings' **Style** tab controls the demo-wide look, with a **live preview**
 of the player beside the options:
 
-- **Workspace themes** — named color sets (accent, beacon style, card background,
-  button colors) stored per organization (`demo_themes` table) and managed from
-  the **Manage themes** dialog. Applying a theme **snapshots** its colors into the
-  demo (published players never read the themes table), and the **workspace
-  default** theme is stamped onto every newly created demo.
+- **Personal themes** — named color sets (accent, beacon style, card background,
+  button colors) stored per user (`demo_themes` table) and managed from the
+  **Manage themes** dialog, which carries its own live preview of the draft or
+  selected theme. Applying a theme **snapshots** its colors into the demo
+  (published players never read the themes table), and the user's **default**
+  theme is stamped onto every demo they create.
 - **Per-demo style** — default element accent and beacon style; individually
   styled elements keep their overrides, with an *Apply to all elements* reset.
 - **Browser frame** — wraps the played demo in a browser window with traffic-light
@@ -167,7 +168,7 @@ preferences. Preference is persisted across sessions.
 | **Topic** | A category of related content items within a Stack (e.g., "Customer Stories", "AI Agents") |
 | **Content Item** | A single piece of content within a Topic — can be a video, PDF, embed, image, or interactive demo |
 | **Demo** | An authored walkthrough created in the Studio — Standard, Video Mix, or Sandbox type |
-| **Demo theme** | A named workspace color set (accent, beacon style, card and button colors) any demo can apply; applied colors are snapshotted into the demo, and the workspace default stamps new demos |
+| **Demo theme** | A named personal color set (accent, beacon style, card and button colors) any of your demos can apply; applied colors are snapshotted into the demo, and your default theme stamps new demos |
 | **Library** | The unified store of your demos plus reusable assets (clips, images, slides) |
 | **Loop Video** | A background video that plays on the idle/booth screen when no Topic is selected; often a brand or teaser reel |
 | **Booth Mode** | Publishing a Stack live and opening its hosted hub in one step |

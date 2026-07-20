@@ -398,7 +398,7 @@ export interface DemoStyle {
   /** Bottom step navigation: classic Prev/dots/Next buttons, or a slim
    *  segmented progress bar with live clip fill. Absent = 'buttons'. */
   playerNav?: 'buttons' | 'progress'
-  /** Workspace theme these colors were applied from — a soft pointer used for
+  /** Personal theme these colors were applied from — a soft pointer used for
    *  the "Current" badge; the colors themselves are snapshotted above. */
   themeId?: string
 }
