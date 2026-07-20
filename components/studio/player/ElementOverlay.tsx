@@ -781,7 +781,7 @@ function tailPos(tail: { edge: CardSide; cross: number }): React.CSSProperties {
 function Centered({ editable, onSelect, children }: { editable?: boolean; onSelect?: () => void; children: React.ReactNode }) {
   return (
     <div
-      className={`absolute inset-0 z-30 flex items-center justify-center ${editable ? 'pointer-events-none' : 'pointer-events-auto'}`}
+      className={`absolute inset-0 z-30 flex items-center justify-center px-4 ${editable ? 'pointer-events-none' : 'pointer-events-auto'}`}
       style={{ background: 'rgba(6,10,18,0.55)', backdropFilter: 'blur(2px)' }}
     >
       <div
@@ -963,7 +963,7 @@ export function ModalView({
     return (
       <Centered editable={editable} onSelect={editor?.onSelect}>
         <ModalChrome editor={editor}>
-          <div className="rounded-2xl p-7 max-w-lg text-center mx-4" style={{ background: demoStyle?.cardBg || '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
+          <div className="rounded-2xl p-7 max-w-lg text-center" style={{ background: demoStyle?.cardBg || '#14213D', color: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
             {editableTitle('text-xl font-bold mb-2')}
             {editableBody('text-sm leading-relaxed mb-5', 'rgba(255,255,255,0.82)')}
             {ctaButton({ background: demoStyle?.buttonBg || accent, color: demoStyle?.buttonText || '#fff' }, 'px-5 py-2.5')}
@@ -980,7 +980,10 @@ export function ModalView({
   return (
     <Centered editable={editable} onSelect={editor?.onSelect}>
       <ModalChrome editor={editor}>
-        <div className="rounded-2xl overflow-hidden mx-4 w-[min(100%,40rem)]" style={{ background: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
+        {/* Definite width (not `min(100%, …)`): a cyclic % here makes the intrinsic
+            size fall back to the media's natural width, which blows the shrink-to-fit
+            wrapper up to the full canvas and beaches the card at the far left. */}
+        <div className="rounded-2xl overflow-hidden w-[40rem] max-w-full" style={{ background: '#fff', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
           <div className="relative" style={{ aspectRatio: '16 / 9', background: 'var(--panel-2)' }}>
           {media?.url ? (
             media.kind === 'video' ? (
