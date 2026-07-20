@@ -373,6 +373,8 @@
     "pageMedia": "Hero media",
     "pageVideo": "Hero video",
     "pageAddLogo": "Add logo",
+    "muteVideo": "Mute",
+    "unmuteVideo": "Unmute",
     "removeMedia": "Remove",
     "startTour": "Start tour",
     "selectStepToEdit": "Select a step to edit its element",

@@ -373,6 +373,8 @@
     "pageMedia": "Média principal",
     "pageVideo": "Vidéo principale",
     "pageAddLogo": "Ajouter un logo",
+    "muteVideo": "Couper le son",
+    "unmuteVideo": "Activer le son",
     "removeMedia": "Retirer",
     "startTour": "Démarrer la visite",
     "selectStepToEdit": "Sélectionnez une étape pour modifier son élément",

@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import type { PageLayout } from '@/lib/studio/types'
@@ -223,8 +224,7 @@ function Visual({ imageUrl, videoUrl, light, accent, heroEditor }: { imageUrl?: 
       // eslint-disable-next-line jsx-a11y/iframe-has-title
       <iframe src={embed} className="w-full h-full" allow="autoplay; fullscreen; picture-in-picture" />
     ) : (
-      // eslint-disable-next-line jsx-a11y/media-has-caption
-      <video src={videoUrl} controls playsInline className="w-full h-full object-contain" aria-label={t('studio.pageVideo')} />
+      <HeroVideo url={videoUrl} accent={accent} />
     )
   ) : imageUrl ? (
     // Fit the whole screen-capture within its region (no crop); gaps reveal the
@@ -288,5 +288,98 @@ function Visual({ imageUrl, videoUrl, light, accent, heroEditor }: { imageUrl?: 
         </div>
       )}
     </div>
+  )
+}
+
+/** Hero video with its own minimal chrome: a center play overlay while paused
+ *  (matching the empty slot's play mockup) and a small in-video play/pause +
+ *  mute pill. The native control bar would hang at the bottom of the
+ *  letterboxed element box, detached from the footage. */
+function HeroVideo({ url, accent }: { url: string; accent?: string }) {
+  const { t } = useTranslation()
+  const ref = useRef<HTMLVideoElement>(null)
+  const [playing, setPlaying] = useState(false)
+  const [muted, setMuted] = useState(false)
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation()
+
+  const togglePlay = () => {
+    const v = ref.current
+    if (!v) return
+    if (v.paused) v.play().catch(() => {})
+    else v.pause()
+  }
+  // Set the element property directly — React doesn't reliably re-apply the
+  // muted attribute on updates; the state only drives the icon.
+  const toggleMute = () => {
+    const v = ref.current
+    if (!v) return
+    v.muted = !v.muted
+    setMuted(v.muted)
+  }
+
+  return (
+    <span className="relative block w-full h-full">
+      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+      <video
+        ref={ref}
+        src={url}
+        playsInline
+        muted={muted}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+        onMouseDown={stop}
+        onClick={togglePlay}
+        className="w-full h-full object-contain cursor-pointer"
+        aria-label={t('studio.pageVideo')}
+      />
+      {!playing && (
+        <span className="absolute inset-0 grid place-items-center pointer-events-none">
+          <button
+            type="button"
+            aria-label={t('studio.vmPlay')}
+            title={t('studio.vmPlay')}
+            onMouseDown={stop}
+            onClick={togglePlay}
+            className="w-16 h-16 rounded-full grid place-items-center pointer-events-auto"
+            style={{ background: '#fff', boxShadow: 'var(--sh-lg)', color: accent || 'var(--primary)' }}
+          >
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+          </button>
+        </span>
+      )}
+      <span
+        className="absolute bottom-2 left-2 z-10 flex items-center gap-0.5 px-1.5 py-1 rounded-full"
+        style={{ background: 'rgba(6,10,18,0.6)', color: '#fff' }}
+        onMouseDown={stop}
+      >
+        <button
+          type="button"
+          aria-label={playing ? t('studio.vmPause') : t('studio.vmPlay')}
+          title={playing ? t('studio.vmPause') : t('studio.vmPlay')}
+          onClick={togglePlay}
+          className="w-6 h-6 grid place-items-center rounded-full"
+        >
+          {playing ? (
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
+          ) : (
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+          )}
+        </button>
+        <button
+          type="button"
+          aria-label={muted ? t('studio.unmuteVideo') : t('studio.muteVideo')}
+          title={muted ? t('studio.unmuteVideo') : t('studio.muteVideo')}
+          onClick={toggleMute}
+          className="w-6 h-6 grid place-items-center rounded-full"
+        >
+          {muted ? (
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" /><line x1="22" y1="9" x2="16" y2="15" /><line x1="16" y1="9" x2="22" y2="15" /></svg>
+          ) : (
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /></svg>
+          )}
+        </button>
+      </span>
+    </span>
   )
 }
