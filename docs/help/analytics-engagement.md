@@ -4,7 +4,7 @@ title: Analytics & engagement
 section: measure-manage
 order: 1
 summary: See who opened what, how far they got, and which content actually moves deals.
-updated: 2026-07-14
+updated: 2026-07-20
 roles: creator
 ---
 **Studio → Analytics** shows how your shared content performs, in three levels of zoom: an overview across everything you've shared, a detail view per share link, and a session view per individual viewer visit.
@@ -36,3 +36,6 @@ Analytics views export to **CSV** for your CRM or pipeline reviews.
 
 > [!NOTE]
 > Viewer identification depends on how the link was shared — enable **require email** on external links (see [Sharing & permissions](/help/?article=sharing-permissions)) to tie visits to a person rather than an anonymous open.
+
+> [!NOTE]
+> Org admins additionally get a per-member 30-day roll-up of the same viewer-session data — demos delivered, average viewing time and engagement — on the **Usage** tab of the [Org Admin console](/help/?article=org-admin-roles).

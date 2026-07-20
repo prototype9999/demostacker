@@ -1721,6 +1721,7 @@
     "kpiSeatsSub": "delle tue postazioni con licenza",
     "kpiSeatsUnlimited": "Piano illimitato",
     "kpiDemos": "Demo consegnate",
+    "kpiDemosSub": "sessioni di visualizzazione negli ultimi 30 giorni",
     "usageByMember": "Utilizzo per membro",
     "usageByMemberDesc": "Demo consegnate e coinvolgimento negli ultimi 30 giorni.",
     "colDemos": "Demo",

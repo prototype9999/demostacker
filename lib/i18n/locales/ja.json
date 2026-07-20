@@ -1721,6 +1721,7 @@
     "kpiSeatsSub": "ライセンスシートのうち",
     "kpiSeatsUnlimited": "無制限プラン",
     "kpiDemos": "配信したデモ",
+    "kpiDemosSub": "過去 30 日間の閲覧セッション",
     "usageByMember": "メンバー別の使用状況",
     "usageByMemberDesc": "過去 30 日間の配信デモとエンゲージメント。",
     "colDemos": "デモ",
