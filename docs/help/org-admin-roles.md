@@ -4,7 +4,7 @@ title: Org admin & roles
 section: measure-manage
 order: 2
 summary: Company-code signup, the Viewer/Creator/Admin model, and the Org Admin console.
-updated: 2026-07-14
+updated: 2026-07-20
 roles: org-admin
 ---
 Every DemoStacker user belongs to an **Organization**. Signup with your company code lands people in the right workspace automatically, and a three-tier role model keeps permissions simple.
@@ -29,7 +29,7 @@ Invite by email or share the company code. The Members tab shows the roster with
 Create **Teams** (org-shared groups) that anyone can share content to in one step — regional teams, product pods, partner desks.
 
 ### Review security and usage {role=org-admin}
-The **SSO & Security** and **Usage** tabs cover org-level controls and seat/activity visibility. Tabs support deep links, so you can bookmark the exact view you audit weekly.
+The **SSO & Security** tab covers org-level controls. The **Usage** tab shows seat usage plus each member's demos delivered — unique external viewer sessions on their share links — with average viewing time and engagement over the last 30 days. Tabs support deep links, so you can bookmark the exact view you audit weekly.
 
 ### Enable optional features {role=org-admin}
 Some surfaces are per-organization features — the [ROI Calculator](/help/?article=roi-calculator) tab and the [Org Library](/help/?article=certify-content) certification workflow appear only for orgs that have them enabled.

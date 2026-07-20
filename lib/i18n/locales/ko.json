@@ -1721,6 +1721,7 @@
     "kpiSeatsSub": "라이선스 좌석 중",
     "kpiSeatsUnlimited": "무제한 요금제",
     "kpiDemos": "전달된 데모",
+    "kpiDemosSub": "지난 30일 동안의 시청 세션",
     "usageByMember": "멤버별 사용량",
     "usageByMemberDesc": "지난 30일 동안 전달된 데모와 참여도.",
     "colDemos": "데모",
