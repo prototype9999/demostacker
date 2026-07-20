@@ -19,12 +19,19 @@ page (source of truth: [`lib/changelog.ts`](lib/changelog.ts)).
 
 - **Demo Studio** — author demos of several types:
   - **Standard** — screenshot/screen-recording walkthroughs with clickable steps,
-    hotspots, tooltips, beacons, zoom areas, and Intro/Outro pages.
+    hotspots with floating call-out cards, arrows, tooltips, media/text modals,
+    zoom areas, and Intro/Outro pages.
   - **Video Mix** — combine recorded clips and still frames on a timeline with
-    timed callouts.
+    timed callouts that pause the footage until the viewer clicks.
   - **Sandbox Mode (beta)** — capture a web page as a live, self-contained HTML
     clone you can personalise (text/numbers) and make clickable — no engineering
     required.
+- **Appearance & themes** — named **workspace color themes** shared across the
+  organization (applied colors are snapshotted per demo; the workspace default
+  stamps new demos), plus per-demo accent/beacon style, an optional
+  browser-window frame, a share-page background color, and a choice of player
+  navigation (classic buttons or a segmented progress bar) — all with a live
+  preview in Demo settings.
 - **Library** — a single home for your demos and the clips, images, and slides you
   capture or upload, reusable across the studio.
 - **Browser capture extension** — a Manifest V3 side-panel extension that captures
