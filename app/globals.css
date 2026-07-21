@@ -748,6 +748,20 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .gqa-a{padding:13px 16px 16px;border-top:1px solid #eceef2}
 .hub-app .gqa-a.split{display:flex;gap:16px;align-items:flex-start}
 .hub-app .gqa-at{flex:1;min-width:0;margin:0;font-size:13.5px;line-height:1.6;color:#5a6478}
+/* q&a answers are rich text (p/ul/ol/li/a/b) — branded-document grays + accent */
+.hub-app .gqa-at p{margin:0}
+.hub-app .gqa-at p+p,.hub-app .gqa-at p+ul,.hub-app .gqa-at p+ol,.hub-app .gqa-at ul+p,.hub-app .gqa-at ol+p,.hub-app .gqa-at ul+ul,.hub-app .gqa-at ol+ol,.hub-app .gqa-at ul+ol,.hub-app .gqa-at ol+ul{margin-top:8px}
+/* tailwind preflight strips list markers (ol,ul,menu{list-style:none}) — restore them */
+.hub-app .gqa-at ul,.hub-app .gqa-at ol{margin:0;padding-left:20px}
+.hub-app .gqa-at ul{list-style:disc outside}
+.hub-app .gqa-at ol{list-style:decimal outside}
+.hub-app .gqa-at li{margin:3px 0}
+.hub-app .gqa-at li::marker{color:var(--acc);font-weight:700}
+.hub-app .gqa-at b,.hub-app .gqa-at strong{font-weight:700;color:#3f4759}
+.hub-app .gqa-at a{color:var(--acc);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.hub-app .gqa-at a:hover{opacity:.85}
+/* an emptied answer must stay clickable while editing */
+.hub-app .gqa-at.edt{min-height:22px}
 .hub-app .gqa-card{width:210px;flex-shrink:0;border:1px solid #eceef2;border-radius:12px;overflow:hidden;background:#fff;padding:0;text-align:left;font-family:inherit;position:relative}
 .hub-app button.gqa-card{cursor:pointer}
 .hub-app .gqa-card .gcthumb{height:88px}

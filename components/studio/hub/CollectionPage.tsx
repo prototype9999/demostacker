@@ -10,6 +10,7 @@ import { typefaceStyle, useHubTypeface } from './hub-fonts'
 import { HubIcons as I } from './hub-icons'
 import ItemCover from './ItemCover'
 import InlineText, { type InlineEditingApi } from './editor/InlineText'
+import RichInlineText from './editor/RichInlineText'
 
 export interface CollectionEditing extends InlineEditingApi {
   stats: HubStat[]
@@ -400,16 +401,13 @@ export default function CollectionPage({
         </div>
         {open && (
           <div className={`gqa-a ${entry.item ? 'split' : ''}`}>
-            <InlineText
+            <RichInlineText
               slot={`qa.${entry.id}.a`}
-              fallback={entry.a}
+              value={entry.a}
               page={page}
               editing={editing}
-              as="p"
               className="gqa-at"
-              block
-              singleLine={false}
-              commitOverride={editing ? (v) => editing.commitQaText(entry.id, 'a', v) : undefined}
+              commit={editing ? (v) => editing.commitQaText(entry.id, 'a', v) : undefined}
             />
             {entry.item && qaCard(entry.item)}
           </div>
