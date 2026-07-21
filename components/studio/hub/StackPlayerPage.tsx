@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { HubItem, HubSnapshot, HubTopic } from '@/lib/studio/hub-types'
 import ContentViewer from '@/components/ContentViewer'
 import { accentStyle, brandInitial, initialsOf, kindLabel } from './hub-theme'
+import { typefaceStyle, useHubTypeface } from './hub-fonts'
 import { HubIcons as I } from './hub-icons'
 import ItemCover from './ItemCover'
 import { BoothRibbon, LeadCaptureBar, useIdleCountdown } from './BoothExtras'
@@ -56,6 +57,8 @@ export default function StackPlayerPage({
   const { t } = useTranslation()
   const brand = snapshot.brand ?? {}
   const brandName = brand.brand_name || snapshot.name
+  useHubTypeface(brand.typeface)
+  const rootStyle = { ...accentStyle(brand), ...typefaceStyle(brand) }
   const topics = useMemo(
     () => (snapshot.content?.topics ?? []).filter((tp) => (tp.videos?.length ?? 0) > 0),
     [snapshot],
@@ -181,7 +184,7 @@ export default function StackPlayerPage({
 
   if (topics.length === 0) {
     return (
-      <div className="sv" style={accentStyle(brand)}>
+      <div className="sv" style={rootStyle}>
         <div className="svtop">
           <span className="svmark">{brand.logo_url ? <img src={brand.logo_url} alt="" /> : brandInitial(brandName)}</span>
           <span className="svbrand">{brandName}</span>
@@ -192,7 +195,7 @@ export default function StackPlayerPage({
   }
 
   return (
-    <div ref={rootRef} className={`sv ${mode === 'booth' ? 'booth' : ''}`} style={accentStyle(brand)}>
+    <div ref={rootRef} className={`sv ${mode === 'booth' ? 'booth' : ''}`} style={rootStyle}>
       <div className="svtop">
         <span className="svmark">{brand.logo_url ? <img src={brand.logo_url} alt="" /> : brandInitial(brandName)}</span>
         <span className="svbrand">{brandName}</span>

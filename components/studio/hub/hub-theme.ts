@@ -2,8 +2,8 @@ import type { CSSProperties } from 'react'
 import type { HubBrand, HubItem, HubPage, HubPaletteKey, HubStat, HubTemplate, HubTextOverride } from '@/lib/studio/hub-types'
 
 // Palette / template metadata + inline-editing slot resolution for Content Hub.
-// The customer accent (--acc) is the HUB's brand colour, never DemoStacker
-// orange — it is applied as local inline CSS vars on the branded surfaces.
+// The customer accent (--acc) is the HUB's brand colour, applied as local
+// inline CSS vars on the branded surfaces. Strategy orange is the default.
 
 export interface HubPaletteDef {
   key: Exclude<HubPaletteKey, 'custom'>
@@ -14,7 +14,7 @@ export interface HubPaletteDef {
 }
 
 export const PALETTES: HubPaletteDef[] = [
-  { key: 'demostacker', hex: '#FA7A05', soft: 'rgba(250,122,5,.1)', nameKey: 'paletteDemoStacker' },
+  { key: 'demostacker', hex: '#FA7A05', soft: 'rgba(250,122,5,.1)', nameKey: 'paletteStrategy' },
   { key: 'indigo', hex: '#4f46e5', soft: 'rgba(79,70,229,.1)', nameKey: 'paletteIndigo' },
   { key: 'emerald', hex: '#0f766e', soft: 'rgba(15,118,110,.1)', nameKey: 'paletteEmerald' },
   { key: 'rose', hex: '#be123c', soft: 'rgba(190,18,60,.1)', nameKey: 'paletteRose' },
@@ -23,14 +23,14 @@ export const PALETTES: HubPaletteDef[] = [
 
 function hexToSoft(hex: string): string {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
-  if (!m) return 'rgba(79,70,229,.1)'
+  if (!m) return 'rgba(250,122,5,.1)'
   const n = parseInt(m[1], 16)
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},.1)`
 }
 
 /** Resolve a hub brand to its accent pair, applied as inline --acc/--acc-soft. */
 export function accentOf(brand: HubBrand | null | undefined): { acc: string; accSoft: string } {
-  const palette = brand?.palette ?? 'indigo'
+  const palette = brand?.palette ?? 'demostacker'
   if (palette === 'custom' && brand?.custom_hex) {
     const hex = brand.custom_hex.startsWith('#') ? brand.custom_hex : `#${brand.custom_hex}`
     return { acc: hex, accSoft: hexToSoft(hex) }
@@ -42,7 +42,10 @@ export function accentOf(brand: HubBrand | null | undefined): { acc: string; acc
 /** CSS custom-property style object for a branded surface root. */
 export function accentStyle(brand: HubBrand | null | undefined): Record<string, string> {
   const { acc, accSoft } = accentOf(brand)
-  return { '--acc': acc, '--acc-soft': accSoft }
+  const style: Record<string, string> = { '--acc': acc, '--acc-soft': accSoft }
+  if (brand?.logo_size) style['--logo-size'] = `${brand.logo_size}px`
+  if (brand?.logo_fit === 'contain') style['--logo-fit'] = 'contain'
+  return style
 }
 
 // ─── Templates ────────────────────────────────────────────────────────────────

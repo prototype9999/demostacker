@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import { safeHttpUrl } from '@/lib/safe-url'
 import { loadConfig } from '@/lib/config-service'
 import { boothUrl } from '@/lib/event-url'
 import { useOrg } from '@/lib/org-context'
@@ -62,6 +63,7 @@ function ContentHubInner() {
   const { organization, fullName } = useOrg()
 
   const [user, setUser] = useState<User | null>(null)
+  const [calendarUrl, setCalendarUrl] = useState<string | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [loading, setLoading] = useState(true)
   const [ownHubs, setOwnHubs] = useState<Hub[]>([])
@@ -144,6 +146,23 @@ function ContentHubInner() {
       }
     })
   }, [router])
+
+  // The creator's "Meet me" link (Account → Meet me), offered as a CTA target.
+  useEffect(() => {
+    if (!supabase || !user) return
+    let cancelled = false
+    supabase
+      .from('profiles')
+      .select('calendar_link')
+      .eq('id', user.id)
+      .single()
+      .then(({ data }) => {
+        if (!cancelled) setCalendarUrl(safeHttpUrl(data?.calendar_link))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [user])
 
   // Load hubs + one-time legacy import (read-only on user_configs).
   useEffect(() => {
@@ -408,6 +427,7 @@ function ContentHubInner() {
         key={activeHub.id}
         hub={activeHub}
         user={user}
+        calendarUrl={calendarUrl}
         initialSeg={editorSeg}
         onSave={async (patch) => {
           await updateHub(supabase, user, activeHub.id, patch)

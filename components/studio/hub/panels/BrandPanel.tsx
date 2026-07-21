@@ -6,6 +6,7 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { HubBrand, HubLayout, HubPage } from '@/lib/studio/hub-types'
 import { DELETABLE_SLOTS, PALETTES, SLOT_LABEL_KEYS, accentOf, brandInitial } from '../hub-theme'
+import { DEFAULT_TYPEFACE, HUB_TYPEFACES, typefaceDef, useHubTypefacePreviews } from '../hub-fonts'
 import { HubIcons as I } from '../hub-icons'
 
 async function uploadHubLogo(user: User, file: File): Promise<string> {
@@ -34,7 +35,7 @@ export default function BrandPanel({
   brandName: string
   page: HubPage
   user: User | null
-  onBrand: (patch: Partial<HubBrand>) => void
+  onBrand: (patch: Partial<HubBrand>, opts?: { coalesceKey?: string }) => void
   onRestoreSlot: (slot: string) => void
 }) {
   const { t } = useTranslation()
@@ -43,8 +44,11 @@ export default function BrandPanel({
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState(false)
   const [hex, setHex] = useState(brand.custom_hex ?? '')
-  const palette = brand.palette ?? 'indigo'
+  const palette = brand.palette ?? 'demostacker'
   const { acc } = accentOf(brand)
+  const logoSize = brand.logo_size ?? (layout === 'stack' ? 32 : 30)
+  const typeface = typefaceDef(brand.typeface).key
+  useHubTypefacePreviews()
 
   // Keep the hex text field in sync when the colour picker updates the brand.
   useEffect(() => {
@@ -86,7 +90,11 @@ export default function BrandPanel({
         }}
       >
         <span className="logocur" style={{ background: acc }}>
-          {brand.logo_url ? <img src={brand.logo_url} alt="" /> : brandInitial(brandName)}
+          {brand.logo_url ? (
+            <img src={brand.logo_url} alt="" style={brand.logo_fit === 'contain' ? { objectFit: 'contain' } : undefined} />
+          ) : (
+            brandInitial(brandName)
+          )}
         </span>
         <div className="logometa">
           <div className="n">{brand.logo_name || t('contentHub.editor.logoNone')}</div>
@@ -108,6 +116,34 @@ export default function BrandPanel({
           }}
         />
       </div>
+      {brand.logo_url && (
+        <div className="logoctl">
+          <div className="lrow">
+            <span className="ln">{t('contentHub.editor.logoFitLabel')}</span>
+            <div className="pvseg">
+              <button className={`mode ${brand.logo_fit !== 'contain' ? 'on' : ''}`} onClick={() => onBrand({ logo_fit: 'cover' })}>
+                {t('contentHub.editor.logoFitFill')}
+              </button>
+              <button className={`mode ${brand.logo_fit === 'contain' ? 'on' : ''}`} onClick={() => onBrand({ logo_fit: 'contain' })}>
+                {t('contentHub.editor.logoFitContain')}
+              </button>
+            </div>
+          </div>
+          <div className="lrow">
+            <span className="ln">{t('contentHub.editor.logoSizeLabel')}</span>
+            <input
+              type="range"
+              min={20}
+              max={56}
+              step={2}
+              value={logoSize}
+              aria-label={t('contentHub.editor.logoSizeLabel')}
+              onChange={(e) => onBrand({ logo_size: Number(e.target.value) }, { coalesceKey: 'logo-size' })}
+            />
+            <span className="lv">{logoSize}px</span>
+          </div>
+        </div>
+      )}
 
       <span className="edsec">{t('contentHub.editor.paletteSection')}</span>
       {PALETTES.map((p) => {
@@ -147,13 +183,25 @@ export default function BrandPanel({
       </div>
 
       <span className="edsec">{t('contentHub.editor.typefaceSection')}</span>
-      <div className="fontrow" title={t('contentHub.editor.typefaceSoon')}>
-        <span className="aa">Aa</span>
-        <div style={{ flex: 1, lineHeight: 1.3 }}>
-          <div className="fn">{t('contentHub.editor.typefaceDefault')}</div>
-          <div className="fd">{t('contentHub.editor.typefaceDefaultSub')}</div>
-        </div>
-      </div>
+      {HUB_TYPEFACES.map((f) => {
+        const on = typeface === f.key
+        return (
+          <button key={f.key} className={`fontrow ${on ? 'on' : ''}`} onClick={() => onBrand({ typeface: f.key })}>
+            <span className="aa" style={{ fontFamily: f.stack }}>Aa</span>
+            <div style={{ flex: 1, lineHeight: 1.3 }}>
+              <div className="fn">{f.label}</div>
+              <div className="fd">
+                {f.key === DEFAULT_TYPEFACE
+                  ? t('contentHub.editor.typefaceDefaultTag')
+                  : f.serif
+                    ? t('contentHub.editor.typefaceSerifTag')
+                    : t('contentHub.editor.typefaceSansTag')}
+              </div>
+            </div>
+            {on && <span style={{ color: 'var(--primary)' }}>{I.check(15)}</span>}
+          </button>
+        )
+      })}
 
       <span className="edsec">{t('contentHub.editor.pageOptions')}</span>
       {layout === 'stack' && (
@@ -179,15 +227,26 @@ export default function BrandPanel({
         </>
       )}
       {layout === 'collection' && (
-        <div className="crow">
-          <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showStatsBand')}</span>
-          <span
-            className={`tglsm ${brand.show_stats !== false ? 'on' : ''}`}
-            role="switch"
-            aria-checked={brand.show_stats !== false}
-            onClick={() => onBrand({ show_stats: brand.show_stats === false })}
-          />
-        </div>
+        <>
+          <div className="crow">
+            <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showStatsBand')}</span>
+            <span
+              className={`tglsm ${brand.show_stats !== false ? 'on' : ''}`}
+              role="switch"
+              aria-checked={brand.show_stats !== false}
+              onClick={() => onBrand({ show_stats: brand.show_stats === false })}
+            />
+          </div>
+          <div className="crow">
+            <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.useProfileCalendar')}</span>
+            <span
+              className={`tglsm ${brand.use_profile_calendar !== false ? 'on' : ''}`}
+              role="switch"
+              aria-checked={brand.use_profile_calendar !== false}
+              onClick={() => onBrand({ use_profile_calendar: brand.use_profile_calendar === false })}
+            />
+          </div>
+        </>
       )}
       <div className="crow">
         <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showFooter')}</span>

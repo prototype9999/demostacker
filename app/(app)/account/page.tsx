@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import { safeHttpUrl } from '@/lib/safe-url'
 import { listDemos } from '@/lib/studio/demo-service'
 import { uploadAvatar } from '@/lib/studio/storage'
 import { Icons } from '@/components/studio/content/icons'
@@ -35,18 +36,6 @@ const LANGS = [
 function initialsFrom(name: string): string {
   const parts = name.trim().split(/[\s@.]+/).filter(Boolean)
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || 'U'
-}
-
-// Only http(s) URLs may reach the preview iframe / open-link anchor.
-function safeCalendarUrl(raw: string): string | null {
-  const s = raw.trim()
-  if (!s) return null
-  try {
-    const u = new URL(s)
-    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null
-  } catch {
-    return null
-  }
 }
 
 // Persist a light, local-only preference (no backend field for these yet).
@@ -208,7 +197,7 @@ function AccountPage() {
   // Saves only calendar_link, so it can't clobber unsaved Profile-tab edits.
   const saveCalendarLink = useCallback(async () => {
     const trimmed = calLink.trim()
-    if (trimmed && !safeCalendarUrl(trimmed)) return toast(t('account.meetLinkInvalid'))
+    if (trimmed && !safeHttpUrl(trimmed)) return toast(t('account.meetLinkInvalid'))
     if (!supabase || !user) return
     setCalSaving(true)
     const { error } = await supabase.from('profiles').update({ calendar_link: trimmed || null }).eq('id', user.id)
@@ -309,7 +298,7 @@ function AccountPage() {
     )
   }
 
-  const calUrl = safeCalendarUrl(calLink)
+  const calUrl = safeHttpUrl(calLink)
 
   const tabItems = [
     { key: 'profile', label: t('account.profile'), onSelect: () => setTab('profile') },

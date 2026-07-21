@@ -11,12 +11,12 @@ import { HubIcons as I } from './hub-icons'
 import PreviewChrome, { type PreviewDevice } from './PreviewChrome'
 import CollectionPage, { type CollectionEditing } from './CollectionPage'
 import StackPlayerPage from './StackPlayerPage'
-import { stepStatValue } from './editor/StatStepper'
 import StackLayoutBar from './editor/StackLayoutBar'
 import TemplatePanel from './panels/TemplatePanel'
 import BrandPanel from './panels/BrandPanel'
 import ContentPanel from './panels/ContentPanel'
 import AddContentPicker, { type NewHubItem } from './AddContentPicker'
+import CtaLinkAssetPicker from './editor/CtaLinkAssetPicker'
 
 export type EditorSeg = 'template' | 'brand' | 'content'
 
@@ -30,13 +30,14 @@ function generateId() {
 /**
  * The hub editor: sidebar segments (Template / Brand / Content) + a live
  * canvas. Collection hubs get the inline-editable branded page (click-to-edit
- * slots, formatting toolbar, stat steppers); stack hubs get a live player
+ * slots, formatting toolbar); stack hubs get a live player
  * preview driven by the same draft. Whole-draft undo/redo history and a
  * debounced autosave, matching the page this feature replaces.
  */
 export default function HubEditor({
   hub,
   user,
+  calendarUrl = null,
   initialSeg,
   onSave,
   onExit,
@@ -45,6 +46,8 @@ export default function HubEditor({
 }: {
   hub: Hub
   user: User | null
+  /** The creator's sanitized "Meet me" link (Account → Meet me), if any. */
+  calendarUrl?: string | null
   initialSeg: EditorSeg
   onSave: (patch: HubPatch) => Promise<void>
   onExit: () => void
@@ -58,6 +61,8 @@ export default function HubEditor({
   const [sel, setSel] = useState<string | null>(null)
   const [focusTopic, setFocusTopic] = useState<{ id: string; nonce: number } | null>(null)
   const [picker, setPicker] = useState<{ open: boolean; topicId: string | null }>({ open: false, topicId: null })
+  // CTA slot currently picking a library asset as its link target (null = closed).
+  const [assetPick, setAssetPick] = useState<string | null>(null)
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved')
 
   // ── Draft + history (refs drive the data; state drives re-render) ──────────
@@ -194,7 +199,8 @@ export default function HubEditor({
 
   // ── Content / brand / page mutations ───────────────────────────────────────
   const setBrand = useCallback(
-    (patch: Partial<HubBrand>) => commitDraft((d) => ({ ...d, brand: { ...d.brand, ...patch } })),
+    (patch: Partial<HubBrand>, opts?: { coalesceKey?: string }) =>
+      commitDraft((d) => ({ ...d, brand: { ...d.brand, ...patch } }), opts),
     [commitDraft],
   )
 
@@ -266,17 +272,10 @@ export default function HubEditor({
         setOverride(slot, { hidden: true })
         setSel(null)
       },
+      calendarUrl,
+      calendarEnabled: draft.brand?.use_profile_calendar !== false,
+      pickAsset: (slot) => setAssetPick(slot),
       stats,
-      statStep: (i, dir) => {
-        commitDraft(
-          (d) => {
-            const cur = d.page?.stats ?? defaultStats(t)
-            const next = cur.map((s, j) => (j === i ? { ...s, value: stepStatValue(s.value, dir) } : s))
-            return { ...d, page: { ...d.page, stats: next } }
-          },
-          { coalesceKey: `stat-${i}` },
-        )
-      },
       commitStatText: (i, field, text) => {
         commitDraft((d) => {
           const cur = d.page?.stats ?? defaultStats(t)
@@ -303,7 +302,7 @@ export default function HubEditor({
       },
       openPicker: () => setPicker({ open: true, topicId: null }),
     }),
-    [sel, draft, stats, setOverride, commitDraft, t],
+    [sel, draft, stats, setOverride, commitDraft, calendarUrl, t],
   )
 
   const snapshot = toHubSnapshot(draft)
@@ -409,6 +408,16 @@ export default function HubEditor({
           itemCount={(draft.content?.topics ?? []).reduce((n, tp) => n + tp.videos.length, 0)}
           onAdd={addItem}
           onClose={() => setPicker({ open: false, topicId: null })}
+        />
+      )}
+      {assetPick !== null && (
+        <CtaLinkAssetPicker
+          user={user}
+          onPick={(url) => {
+            setOverride(assetPick, { href: url })
+            setAssetPick(null)
+          }}
+          onClose={() => setAssetPick(null)}
         />
       )}
     </div>
