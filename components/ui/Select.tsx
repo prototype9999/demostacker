@@ -1,10 +1,15 @@
 'use client'
 
+import type { CSSProperties } from 'react'
 import * as RSelect from '@radix-ui/react-select'
 
 export interface SelectOption {
   value: string
   label: string
+  /** Optional style for the option label (also shown in the trigger when selected). */
+  style?: CSSProperties
+  /** Optional dim tag shown after the label in the open list only. */
+  hint?: string
 }
 
 /**
@@ -68,7 +73,12 @@ export default function Select({
                   color: 'var(--text)', cursor: 'pointer', outline: 'none', userSelect: 'none',
                 }}
               >
-                <RSelect.ItemText>{o.label}</RSelect.ItemText>
+                <RSelect.ItemText>
+                  {o.style ? <span style={o.style}>{o.label}</span> : o.label}
+                </RSelect.ItemText>
+                {o.hint && (
+                  <span style={{ marginLeft: 'auto', fontSize: 11.5, color: 'var(--text-dim)', fontWeight: 500 }}>{o.hint}</span>
+                )}
               </RSelect.Item>
             ))}
           </RSelect.Viewport>

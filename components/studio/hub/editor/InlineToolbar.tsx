@@ -17,7 +17,6 @@ export default function InlineToolbar({
   below = false,
   right = false,
   calendarUrl = null,
-  calendarEnabled = false,
   onPickAsset,
   onFlag,
   onSize,
@@ -32,8 +31,6 @@ export default function InlineToolbar({
   right?: boolean
   /** The creator's sanitized "Meet me" URL, offered as a one-click CTA target. */
   calendarUrl?: string | null
-  /** Brand toggle: show the calendar row in the link menu at all. */
-  calendarEnabled?: boolean
   /** Open the library-asset picker for this slot. */
   onPickAsset?: () => void
   onFlag: (flag: 'bold' | 'italic' | 'underline') => void
@@ -103,25 +100,24 @@ export default function InlineToolbar({
                   {t('contentHub.editor.linkLibraryOption')}
                 </button>
               )}
-              {calendarEnabled &&
-                (calendarUrl ? (
-                  <button
-                    className="elrow"
-                    onClick={() => {
-                      setHref(calendarUrl)
-                      onHref(calendarUrl)
-                      setLinkOpen(false)
-                    }}
-                  >
-                    {I.calendar(13)}
-                    {t('contentHub.editor.linkCalendarOption')}
-                  </button>
-                ) : (
-                  <div className="elrow off">
-                    {I.calendar(13)}
-                    {t('contentHub.editor.linkCalendarMissing')}
-                  </div>
-                ))}
+              {calendarUrl ? (
+                <button
+                  className="elrow"
+                  onClick={() => {
+                    setHref(calendarUrl)
+                    onHref(calendarUrl)
+                    setLinkOpen(false)
+                  }}
+                >
+                  {I.calendar(13)}
+                  {t('contentHub.editor.linkCalendarOption')}
+                </button>
+              ) : (
+                <div className="elrow off">
+                  {I.calendar(13)}
+                  {t('contentHub.editor.linkCalendarMissing')}
+                </div>
+              )}
             </div>
           )}
         </>

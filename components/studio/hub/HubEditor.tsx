@@ -273,7 +273,6 @@ export default function HubEditor({
         setSel(null)
       },
       calendarUrl,
-      calendarEnabled: draft.brand?.use_profile_calendar !== false,
       pickAsset: (slot) => setAssetPick(slot),
       stats,
       commitStatText: (i, field, text) => {

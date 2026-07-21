@@ -24,7 +24,7 @@ A **Stack** groups content for one engagement — a customer meeting, a campaign
 - **Logo**: drop an image in the Brand panel, then choose how it sits in its mark — *Fill* crops to cover, *Fit* shows the whole image — and drag the size slider to scale it.
 - **Colour palette**: pick a preset (the *Strategy* orange palette is the default) or open the custom swatch for a full color picker.
 - **Typeface**: choose from the predefined families (Plus Jakarta Sans, Inter, Space Grotesk, DM Sans, Lora, IBM Plex Serif); the whole branded page — editor, preview and share — renders in your pick.
-- **Page options**: show or hide the progress bar, autoplay videos, stats band, footer and "Powered by" line, and choose whether to offer your "Meet me" calendar as a button target.
+- **Page options**: show or hide the progress bar, autoplay videos, stats band, footer and "Powered by" line.
 - Headings, intro copy, stats band values and CTAs are edited inline right on the preview — stats are plain text, so any value works.
 - **CTA button links**: select a button and use the link menu to point it at a web address, a file from your Library, or your "Meet me" calendar link from Account → Meet me. The calendar link is copied into the button when you pick it, so later profile changes don't rewrite pages you already shared.
 - Everything is saved to the hub's brand settings, so the editor canvas, in-studio preview and the public share all render identically.

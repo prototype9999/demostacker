@@ -62,8 +62,6 @@ export interface HubBrand {
   show_footer?: boolean
   /** How collection content opens: an on-page popup (default) or a new browser tab. */
   content_open_mode?: 'overlay' | 'newtab'
-  /** Offer the creator's profile "Meet me" calendar in the CTA link menu (default true). */
-  use_profile_calendar?: boolean
   /** Stack layout — which side the topic rail sits on (default 'left'). */
   stack_topics?: 'left' | 'right' | 'bottom'
   /** Stack items — 'split' keeps the separate current-topic card (default, and what

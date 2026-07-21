@@ -885,11 +885,6 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .kchip.mono{text-transform:none;font-family:var(--font-mono)}
 .hub-app .hexin{width:84px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-family:var(--font-mono);font-size:12px;font-weight:600;padding:5px 8px;border-radius:7px;outline:none}
 .hub-app .hexin:focus{border-color:var(--primary-border)}
-.hub-app .fontrow{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:9px 11px;border:2px solid var(--border);border-radius:var(--r-lg);background:var(--panel);cursor:pointer;font-family:var(--font-sans)}
-.hub-app .fontrow.on{border-color:var(--primary);background:var(--primary-softer)}
-.hub-app .fontrow .aa{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--surface-hover);font-weight:800;font-size:15px;color:var(--text);flex-shrink:0}
-.hub-app .fontrow .fn{font-size:13px;font-weight:700;color:var(--text)}
-.hub-app .fontrow .fd{font-size:11.5px;color:var(--text-dim)}
 .hub-app .crow{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-md);padding:8px 10px}
 .hub-app .crow.dragging{opacity:.45}
 .hub-app .crow.drag-over{border-color:var(--primary);box-shadow:var(--sh-sm)}

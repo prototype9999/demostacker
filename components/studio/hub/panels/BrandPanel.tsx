@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import type { HubBrand, HubLayout, HubPage } from '@/lib/studio/hub-types'
 import { DELETABLE_SLOTS, PALETTES, SLOT_LABEL_KEYS, accentOf, brandInitial } from '../hub-theme'
 import { DEFAULT_TYPEFACE, HUB_TYPEFACES, typefaceDef, useHubTypefacePreviews } from '../hub-fonts'
+import Select from '@/components/ui/Select'
 import { HubIcons as I } from '../hub-icons'
 
 async function uploadHubLogo(user: User, file: File): Promise<string> {
@@ -183,25 +184,22 @@ export default function BrandPanel({
       </div>
 
       <span className="edsec">{t('contentHub.editor.typefaceSection')}</span>
-      {HUB_TYPEFACES.map((f) => {
-        const on = typeface === f.key
-        return (
-          <button key={f.key} className={`fontrow ${on ? 'on' : ''}`} onClick={() => onBrand({ typeface: f.key })}>
-            <span className="aa" style={{ fontFamily: f.stack }}>Aa</span>
-            <div style={{ flex: 1, lineHeight: 1.3 }}>
-              <div className="fn">{f.label}</div>
-              <div className="fd">
-                {f.key === DEFAULT_TYPEFACE
-                  ? t('contentHub.editor.typefaceDefaultTag')
-                  : f.serif
-                    ? t('contentHub.editor.typefaceSerifTag')
-                    : t('contentHub.editor.typefaceSansTag')}
-              </div>
-            </div>
-            {on && <span style={{ color: 'var(--primary)' }}>{I.check(15)}</span>}
-          </button>
-        )
-      })}
+      <Select
+        value={typeface}
+        onValueChange={(v) => onBrand({ typeface: v })}
+        ariaLabel={t('contentHub.editor.typefaceSection')}
+        options={HUB_TYPEFACES.map((f) => ({
+          value: f.key,
+          label: f.label,
+          style: { fontFamily: f.stack },
+          hint:
+            f.key === DEFAULT_TYPEFACE
+              ? t('contentHub.editor.typefaceDefaultTag')
+              : f.serif
+                ? t('contentHub.editor.typefaceSerifTag')
+                : t('contentHub.editor.typefaceSansTag'),
+        }))}
+      />
 
       <span className="edsec">{t('contentHub.editor.pageOptions')}</span>
       {layout === 'stack' && (
@@ -227,26 +225,15 @@ export default function BrandPanel({
         </>
       )}
       {layout === 'collection' && (
-        <>
-          <div className="crow">
-            <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showStatsBand')}</span>
-            <span
-              className={`tglsm ${brand.show_stats !== false ? 'on' : ''}`}
-              role="switch"
-              aria-checked={brand.show_stats !== false}
-              onClick={() => onBrand({ show_stats: brand.show_stats === false })}
-            />
-          </div>
-          <div className="crow">
-            <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.useProfileCalendar')}</span>
-            <span
-              className={`tglsm ${brand.use_profile_calendar !== false ? 'on' : ''}`}
-              role="switch"
-              aria-checked={brand.use_profile_calendar !== false}
-              onClick={() => onBrand({ use_profile_calendar: brand.use_profile_calendar === false })}
-            />
-          </div>
-        </>
+        <div className="crow">
+          <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showStatsBand')}</span>
+          <span
+            className={`tglsm ${brand.show_stats !== false ? 'on' : ''}`}
+            role="switch"
+            aria-checked={brand.show_stats !== false}
+            onClick={() => onBrand({ show_stats: brand.show_stats === false })}
+          />
+        </div>
       )}
       <div className="crow">
         <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showFooter')}</span>
