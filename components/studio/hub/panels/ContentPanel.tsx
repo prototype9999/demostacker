@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { HubContent, HubItem, HubLayout, HubTopic } from '@/lib/studio/hub-types'
+import type { HubContent, HubItem, HubTopic } from '@/lib/studio/hub-types'
 import { flattenItems } from '@/lib/studio/hub-types'
 import { kindLabel } from '../hub-theme'
 import { HubIcons as I } from '../hub-icons'
@@ -12,20 +12,18 @@ function generateId() {
 }
 
 /**
- * The Content segment of the editor sidebar. Collection hubs get the mock's
- * flat, drag-reorderable item list; stack hubs get a topic accordion (one
- * expanded at a time) — rename / reorder / delete topics, reorder items within
- * a topic, add content per topic — since topics drive the buyer-facing rail.
- * Expanding a topic also focuses it in the live preview via onFocusTopic.
+ * The Content segment of the editor sidebar: a topic accordion (one expanded
+ * at a time) — rename / reorder / delete topics, reorder items within a topic,
+ * add content per topic. Topics drive the stack rail and the collection page's
+ * topic tab row. Expanding a topic also focuses it in the live preview via
+ * onFocusTopic.
  */
 export default function ContentPanel({
-  layout,
   content,
   onContent,
   onAddContent,
   onFocusTopic,
 }: {
-  layout: HubLayout
   content: HubContent
   onContent: (next: HubContent) => void
   onAddContent: (topicId: string | null) => void
@@ -46,11 +44,7 @@ export default function ContentPanel({
   const openId = openIdState && topics.some((tp) => tp.id === openIdState) ? openIdState : topics[0]?.id ?? null
 
   const removeItem = (itemId: string) => {
-    onContent({
-      topics: topics
-        .map((tp) => ({ ...tp, videos: tp.videos.filter((v) => v.id !== itemId) }))
-        .filter((tp) => layout === 'stack' || tp.videos.length > 0),
-    })
+    onContent({ topics: topics.map((tp) => ({ ...tp, videos: tp.videos.filter((v) => v.id !== itemId) })) })
   }
 
   const reorderItem = (topicId: string, fromId: string, toId: string) => {
@@ -93,54 +87,6 @@ export default function ContentPanel({
     onContent({ topics: [...topics, { id, name: t('contentHub.editor.newTopicName'), videos: [] }] })
     setOpenId(id)
     onFocusTopic?.(id)
-  }
-
-  const itemRow = (item: HubItem, topic: HubTopic) => (
-    <div
-      key={item.id}
-      className={`crow ${dragItem?.itemId === item.id ? 'dragging' : ''} ${dragOverItem === item.id ? 'drag-over' : ''}`}
-      draggable
-      onDragStart={() => setDragItem({ topicId: topic.id, itemId: item.id })}
-      onDragOver={(e) => {
-        if (dragItem && dragItem.topicId === topic.id) {
-          e.preventDefault()
-          setDragOverItem(item.id)
-        }
-      }}
-      onDragLeave={() => setDragOverItem((cur) => (cur === item.id ? null : cur))}
-      onDrop={(e) => {
-        e.preventDefault()
-        if (dragItem && dragItem.topicId === topic.id) reorderItem(topic.id, dragItem.itemId, item.id)
-        setDragItem(null)
-        setDragOverItem(null)
-      }}
-      onDragEnd={() => {
-        setDragItem(null)
-        setDragOverItem(null)
-      }}
-    >
-      <span className="hnd" title={t('content.dragToReorder')}>{I.drag()}</span>
-      <span className="cn">{item.title}</span>
-      <span className="kchip">{kindLabel(item, t)}</span>
-      <button className="crm" title={t('contentHub.editor.removeFromHub')} onClick={() => removeItem(item.id)}>
-        {I.close(12)}
-      </button>
-    </div>
-  )
-
-  if (layout === 'collection') {
-    const topic = topics.find((tp) => tp.videos.length > 0) ?? topics[0]
-    return (
-      <>
-        <span className="edsec">{t('contentHub.editor.contentCount', { count: items.length })}</span>
-        {topic && topic.videos.map((item) => itemRow(item, topic))}
-        <button className="addc" onClick={() => onAddContent(null)}>
-          {I.plus(14)}
-          {t('contentHub.editor.addContent')}
-        </button>
-        <p className="edhint">{t('contentHub.editor.contentHint')}</p>
-      </>
-    )
   }
 
   const stackItemRow = (item: HubItem, topic: HubTopic) => {

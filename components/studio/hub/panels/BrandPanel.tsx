@@ -225,15 +225,26 @@ export default function BrandPanel({
         </>
       )}
       {layout === 'collection' && (
-        <div className="crow">
-          <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showStatsBand')}</span>
-          <span
-            className={`tglsm ${brand.show_stats !== false ? 'on' : ''}`}
-            role="switch"
-            aria-checked={brand.show_stats !== false}
-            onClick={() => onBrand({ show_stats: brand.show_stats === false })}
-          />
-        </div>
+        <>
+          <div className="crow">
+            <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showStatsBand')}</span>
+            <span
+              className={`tglsm ${brand.show_stats !== false ? 'on' : ''}`}
+              role="switch"
+              aria-checked={brand.show_stats !== false}
+              onClick={() => onBrand({ show_stats: brand.show_stats === false })}
+            />
+          </div>
+          <div className="crow">
+            <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showAllTab')}</span>
+            <span
+              className={`tglsm ${brand.show_all_tab !== false ? 'on' : ''}`}
+              role="switch"
+              aria-checked={brand.show_all_tab !== false}
+              onClick={() => onBrand({ show_all_tab: brand.show_all_tab === false })}
+            />
+          </div>
+        </>
       )}
       <div className="crow">
         <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showFooter')}</span>

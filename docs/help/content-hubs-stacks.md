@@ -13,7 +13,8 @@ A **Stack** groups content for one engagement — a customer meeting, a campaign
 
 ## Build a hub
 
-- The **Content panel**'s topic tree is an accordion — one topic open at a time, with item counts and colored type badges. Expanding a topic focuses it in the live preview.
+- The **Content panel**'s topic tree is an accordion — one topic open at a time, with item counts and colored type badges. Expanding a topic focuses it in the live preview. Topics work on both Stacks and Collections.
+- On a Collection's branded page, a hub with two or more topics shows a **topic tab row** above the content grid — viewers click tabs to filter by topic. An "All" tab shows everything and can be switched off under Page options. Topics without content are hidden from viewers; fill them in the editor first.
 - The **Add content** picker pulls from your Demos, Library, External links — and a **Certified** tab when your org uses the [Org Library](/help/?article=certify-content).
 - Pasted external links are typed automatically: known video hosts become playable video, everything else embeds as a website (with a toggle to override).
 

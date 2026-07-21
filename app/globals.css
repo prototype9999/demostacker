@@ -706,6 +706,13 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .gcontent{padding:46px 34px}
 .hub-app .gtitle{font-size:22px;font-weight:800;letter-spacing:-.02em;color:#101623;margin:0 0 4px}
 .hub-app .gcsub{font-size:14px;color:#8792a4;margin:0 0 24px}
+/* topic tab row on the branded collection page (accent + document grays, not app tokens) */
+.hub-app .gtabs{display:flex;gap:6px;margin:0 0 22px;flex-wrap:wrap}
+.hub-app .gtab{display:inline-flex;align-items:center;gap:7px;border:1px solid #eceef2;background:#fff;color:#5a6478;border-radius:999px;padding:7px 14px;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:-.01em;cursor:pointer}
+.hub-app .gtab:hover{border-color:var(--acc);color:var(--acc)}
+.hub-app .gtab.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.hub-app .gtab .gtcount{font-family:var(--font-mono);font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#f1f3f7;color:#8792a4}
+.hub-app .gtab.on .gtcount{background:rgba(255,255,255,.22);color:#fff}
 .hub-app .ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 .hub-app .frame.mobile .ggrid{grid-template-columns:1fr}
 @media (max-width: 860px){.hub-app .ggrid{grid-template-columns:repeat(2,1fr)}}
