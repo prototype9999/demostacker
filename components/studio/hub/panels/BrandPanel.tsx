@@ -6,6 +6,8 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { HubBrand, HubLayout, HubPage } from '@/lib/studio/hub-types'
 import { DELETABLE_SLOTS, PALETTES, SLOT_LABEL_KEYS, accentOf, brandInitial } from '../hub-theme'
+import { DEFAULT_TYPEFACE, HUB_TYPEFACES, typefaceDef, useHubTypefacePreviews } from '../hub-fonts'
+import Select from '@/components/ui/Select'
 import { HubIcons as I } from '../hub-icons'
 
 async function uploadHubLogo(user: User, file: File): Promise<string> {
@@ -34,7 +36,7 @@ export default function BrandPanel({
   brandName: string
   page: HubPage
   user: User | null
-  onBrand: (patch: Partial<HubBrand>) => void
+  onBrand: (patch: Partial<HubBrand>, opts?: { coalesceKey?: string }) => void
   onRestoreSlot: (slot: string) => void
 }) {
   const { t } = useTranslation()
@@ -43,8 +45,11 @@ export default function BrandPanel({
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState(false)
   const [hex, setHex] = useState(brand.custom_hex ?? '')
-  const palette = brand.palette ?? 'indigo'
+  const palette = brand.palette ?? 'demostacker'
   const { acc } = accentOf(brand)
+  const logoSize = brand.logo_size ?? (layout === 'stack' ? 32 : 30)
+  const typeface = typefaceDef(brand.typeface).key
+  useHubTypefacePreviews()
 
   // Keep the hex text field in sync when the colour picker updates the brand.
   useEffect(() => {
@@ -86,7 +91,11 @@ export default function BrandPanel({
         }}
       >
         <span className="logocur" style={{ background: acc }}>
-          {brand.logo_url ? <img src={brand.logo_url} alt="" /> : brandInitial(brandName)}
+          {brand.logo_url ? (
+            <img src={brand.logo_url} alt="" style={brand.logo_fit === 'contain' ? { objectFit: 'contain' } : undefined} />
+          ) : (
+            brandInitial(brandName)
+          )}
         </span>
         <div className="logometa">
           <div className="n">{brand.logo_name || t('contentHub.editor.logoNone')}</div>
@@ -108,6 +117,34 @@ export default function BrandPanel({
           }}
         />
       </div>
+      {brand.logo_url && (
+        <div className="logoctl">
+          <div className="lrow">
+            <span className="ln">{t('contentHub.editor.logoFitLabel')}</span>
+            <div className="pvseg">
+              <button className={`mode ${brand.logo_fit !== 'contain' ? 'on' : ''}`} onClick={() => onBrand({ logo_fit: 'cover' })}>
+                {t('contentHub.editor.logoFitFill')}
+              </button>
+              <button className={`mode ${brand.logo_fit === 'contain' ? 'on' : ''}`} onClick={() => onBrand({ logo_fit: 'contain' })}>
+                {t('contentHub.editor.logoFitContain')}
+              </button>
+            </div>
+          </div>
+          <div className="lrow">
+            <span className="ln">{t('contentHub.editor.logoSizeLabel')}</span>
+            <input
+              type="range"
+              min={20}
+              max={56}
+              step={2}
+              value={logoSize}
+              aria-label={t('contentHub.editor.logoSizeLabel')}
+              onChange={(e) => onBrand({ logo_size: Number(e.target.value) }, { coalesceKey: 'logo-size' })}
+            />
+            <span className="lv">{logoSize}px</span>
+          </div>
+        </div>
+      )}
 
       <span className="edsec">{t('contentHub.editor.paletteSection')}</span>
       {PALETTES.map((p) => {
@@ -147,13 +184,22 @@ export default function BrandPanel({
       </div>
 
       <span className="edsec">{t('contentHub.editor.typefaceSection')}</span>
-      <div className="fontrow" title={t('contentHub.editor.typefaceSoon')}>
-        <span className="aa">Aa</span>
-        <div style={{ flex: 1, lineHeight: 1.3 }}>
-          <div className="fn">{t('contentHub.editor.typefaceDefault')}</div>
-          <div className="fd">{t('contentHub.editor.typefaceDefaultSub')}</div>
-        </div>
-      </div>
+      <Select
+        value={typeface}
+        onValueChange={(v) => onBrand({ typeface: v })}
+        ariaLabel={t('contentHub.editor.typefaceSection')}
+        options={HUB_TYPEFACES.map((f) => ({
+          value: f.key,
+          label: f.label,
+          style: { fontFamily: f.stack },
+          hint:
+            f.key === DEFAULT_TYPEFACE
+              ? t('contentHub.editor.typefaceDefaultTag')
+              : f.serif
+                ? t('contentHub.editor.typefaceSerifTag')
+                : t('contentHub.editor.typefaceSansTag'),
+        }))}
+      />
 
       <span className="edsec">{t('contentHub.editor.pageOptions')}</span>
       {layout === 'stack' && (

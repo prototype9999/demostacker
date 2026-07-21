@@ -6,15 +6,17 @@ import type { HubItem, HubSnapshot, HubStat } from '@/lib/studio/hub-types'
 import { flattenItems } from '@/lib/studio/hub-types'
 import { itemThumbUrl } from '@/lib/studio/item-thumb'
 import { accentStyle, brandInitial, defaultStats, kindLabel, resolveSlot, templateDef } from './hub-theme'
+import { typefaceStyle, useHubTypeface } from './hub-fonts'
 import { HubIcons as I } from './hub-icons'
 import ItemCover from './ItemCover'
 import InlineText, { type InlineEditingApi } from './editor/InlineText'
-import StatStepper, { isSteppable } from './editor/StatStepper'
 
 export interface CollectionEditing extends InlineEditingApi {
   stats: HubStat[]
-  statStep: (i: number, dir: 1 | -1) => void
   commitStatText: (i: number, field: 'value' | 'label', text: string) => void
+  addStat: () => void
+  removeStat: (i: number) => void
+  moveStat: (i: number, dir: 1 | -1) => void
   commitItemText: (itemId: string, field: 'title' | 'description', text: string) => void
   removeItem: (itemId: string) => void
   openPicker: () => void
@@ -22,8 +24,8 @@ export interface CollectionEditing extends InlineEditingApi {
 
 /**
  * The customer-branded collection landing page. One renderer for all three
- * surfaces: the editor canvas (editing set — inline text slots, stat steppers,
- * card tools), the in-studio preview, and the public /s share view (onOpenItem).
+ * surfaces: the editor canvas (editing set — inline text slots and card
+ * tools), the in-studio preview, and the public /s share view (onOpenItem).
  * Deliberately a light, customer-branded document regardless of app theme.
  */
 export default function CollectionPage({
@@ -48,6 +50,7 @@ export default function CollectionPage({
   const brandName = brand.brand_name || snapshot.name
   const stats: HubStat[] = editing?.stats ?? page.stats ?? defaultStats(t)
   const gridRef = useRef<HTMLDivElement | null>(null)
+  useHubTypeface(brand.typeface)
 
   const showStats = tpl.showStats && brand.show_stats !== false
   const showPoweredBy = brand.show_powered_by !== false
@@ -97,22 +100,40 @@ export default function CollectionPage({
   }
 
   const statCell = (stat: HubStat, i: number) => {
-    const valueSlot = `stat.${i}.value`
-    const selected = editing?.sel === valueSlot
     return (
       <div className="gstat" key={i}>
-        {editing && selected && isSteppable(stat.value) ? (
-          <StatStepper value={stat.value} onStep={(dir) => editing.statStep(i, dir)} />
-        ) : (
-          <InlineText
-            slot={valueSlot}
-            fallback={stat.value}
-            page={page}
-            editing={editing}
-            as="b"
-            commitOverride={editing ? (v) => editing.commitStatText(i, 'value', v) : undefined}
-          />
+        {editing && (
+          <div className="stattools">
+            <button
+              title={t('contentHub.editor.moveStatLeft')}
+              disabled={i === 0}
+              onClick={(e) => { e.stopPropagation(); editing.moveStat(i, -1) }}
+            >
+              {I.chevronLeft(12)}
+            </button>
+            <button
+              title={t('contentHub.editor.moveStatRight')}
+              disabled={i === stats.length - 1}
+              onClick={(e) => { e.stopPropagation(); editing.moveStat(i, 1) }}
+            >
+              {I.chevronRight(12)}
+            </button>
+            <button
+              title={t('contentHub.editor.removeStat')}
+              onClick={(e) => { e.stopPropagation(); editing.removeStat(i) }}
+            >
+              {I.close(11)}
+            </button>
+          </div>
         )}
+        <InlineText
+          slot={`stat.${i}.value`}
+          fallback={stat.value}
+          page={page}
+          editing={editing}
+          as="b"
+          commitOverride={editing ? (v) => editing.commitStatText(i, 'value', v) : undefined}
+        />
         <InlineText
           slot={`stat.${i}.label`}
           fallback={stat.label}
@@ -275,7 +296,7 @@ export default function CollectionPage({
   )
 
   return (
-    <div className="gal" style={accentStyle(brand)} onClick={editing ? () => editing.select(null) : undefined}>
+    <div className="gal" style={{ ...accentStyle(brand), ...typefaceStyle(brand) }} onClick={editing ? () => editing.select(null) : undefined}>
       <div className="gnav">
         <div className="glogo">
           <span className="glmark">
@@ -307,6 +328,15 @@ export default function CollectionPage({
       {showStats && (
         <div className="gband">
           {stats.map(statCell)}
+          {editing && stats.length < 6 && (
+            <button
+              className="gstatadd"
+              title={t('contentHub.editor.addStat')}
+              onClick={(e) => { e.stopPropagation(); editing.addStat() }}
+            >
+              {I.plus(14)}
+            </button>
+          )}
           <div className="f1" />
           <span style={{ fontSize: 12, color: '#9aa4b6', fontFamily: 'var(--font-mono)' }}>
             {updatedAt ? t('contentHub.canvas.updatedLabel', { date: new Date(updatedAt).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric' }) }) : null}

@@ -47,8 +47,13 @@ export interface HubBrand {
   custom_hex?: string
   logo_url?: string | null
   logo_name?: string | null
+  /** How the logo image fills its mark: crop to fill (default) or letterbox to fit. */
+  logo_fit?: 'cover' | 'contain'
+  /** Logo mark size in px (default 30 on collections, 32 on stacks). */
+  logo_size?: number
   /** Customer/brand display name on the buyer-facing pages (defaults to hub name). */
   brand_name?: string | null
+  /** Typeface key from HUB_TYPEFACES (default 'plus-jakarta-sans'). */
   typeface?: string | null
   /** Collection page options (all default true / 'overlay'). */
   show_powered_by?: boolean

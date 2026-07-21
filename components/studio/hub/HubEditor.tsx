@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
-import type { Hub, HubBrand, HubContent, HubStat, HubTemplate } from '@/lib/studio/hub-types'
+import type { Hub, HubBrand, HubContent, HubStat, HubTemplate, HubTextOverride } from '@/lib/studio/hub-types'
 import { toHubSnapshot } from '@/lib/studio/hub-types'
 import type { HubPatch } from '@/lib/studio/hub-service'
 import { defaultStats } from './hub-theme'
@@ -11,32 +11,57 @@ import { HubIcons as I } from './hub-icons'
 import PreviewChrome, { type PreviewDevice } from './PreviewChrome'
 import CollectionPage, { type CollectionEditing } from './CollectionPage'
 import StackPlayerPage from './StackPlayerPage'
-import { stepStatValue } from './editor/StatStepper'
 import StackLayoutBar from './editor/StackLayoutBar'
 import TemplatePanel from './panels/TemplatePanel'
 import BrandPanel from './panels/BrandPanel'
 import ContentPanel from './panels/ContentPanel'
 import AddContentPicker, { type NewHubItem } from './AddContentPicker'
+import CtaLinkAssetPicker from './editor/CtaLinkAssetPicker'
 
 export type EditorSeg = 'template' | 'brand' | 'content'
 
 const HISTORY_CAP = 50
 const AUTOSAVE_MS = 900
+const MAX_STATS = 6
 
 function generateId() {
   return Math.random().toString(36).slice(2, 10)
 }
 
 /**
+ * Stat formatting flags live in page.overrides keyed by index ('stat.2.value'),
+ * so adding/removing/reordering stats must re-key them. `map` returns the new
+ * index for an old one, or null to drop that stat's overrides.
+ */
+function remapStatOverrides(
+  overrides: Record<string, HubTextOverride> | undefined,
+  map: (i: number) => number | null,
+): Record<string, HubTextOverride> | undefined {
+  if (!overrides) return overrides
+  const out: Record<string, HubTextOverride> = {}
+  for (const [key, value] of Object.entries(overrides)) {
+    const m = /^stat\.(\d+)\.(value|label)$/.exec(key)
+    if (!m) {
+      out[key] = value
+      continue
+    }
+    const next = map(Number(m[1]))
+    if (next !== null) out[`stat.${next}.${m[2]}`] = value
+  }
+  return out
+}
+
+/**
  * The hub editor: sidebar segments (Template / Brand / Content) + a live
  * canvas. Collection hubs get the inline-editable branded page (click-to-edit
- * slots, formatting toolbar, stat steppers); stack hubs get a live player
+ * slots, formatting toolbar); stack hubs get a live player
  * preview driven by the same draft. Whole-draft undo/redo history and a
  * debounced autosave, matching the page this feature replaces.
  */
 export default function HubEditor({
   hub,
   user,
+  calendarUrl = null,
   initialSeg,
   onSave,
   onExit,
@@ -45,6 +70,8 @@ export default function HubEditor({
 }: {
   hub: Hub
   user: User | null
+  /** The creator's sanitized "Meet me" link (Account → Meet me), if any. */
+  calendarUrl?: string | null
   initialSeg: EditorSeg
   onSave: (patch: HubPatch) => Promise<void>
   onExit: () => void
@@ -58,6 +85,8 @@ export default function HubEditor({
   const [sel, setSel] = useState<string | null>(null)
   const [focusTopic, setFocusTopic] = useState<{ id: string; nonce: number } | null>(null)
   const [picker, setPicker] = useState<{ open: boolean; topicId: string | null }>({ open: false, topicId: null })
+  // CTA slot currently picking a library asset as its link target (null = closed).
+  const [assetPick, setAssetPick] = useState<string | null>(null)
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved')
 
   // ── Draft + history (refs drive the data; state drives re-render) ──────────
@@ -194,7 +223,8 @@ export default function HubEditor({
 
   // ── Content / brand / page mutations ───────────────────────────────────────
   const setBrand = useCallback(
-    (patch: Partial<HubBrand>) => commitDraft((d) => ({ ...d, brand: { ...d.brand, ...patch } })),
+    (patch: Partial<HubBrand>, opts?: { coalesceKey?: string }) =>
+      commitDraft((d) => ({ ...d, brand: { ...d.brand, ...patch } }), opts),
     [commitDraft],
   )
 
@@ -266,22 +296,42 @@ export default function HubEditor({
         setOverride(slot, { hidden: true })
         setSel(null)
       },
+      calendarUrl,
+      pickAsset: (slot) => setAssetPick(slot),
       stats,
-      statStep: (i, dir) => {
-        commitDraft(
-          (d) => {
-            const cur = d.page?.stats ?? defaultStats(t)
-            const next = cur.map((s, j) => (j === i ? { ...s, value: stepStatValue(s.value, dir) } : s))
-            return { ...d, page: { ...d.page, stats: next } }
-          },
-          { coalesceKey: `stat-${i}` },
-        )
-      },
       commitStatText: (i, field, text) => {
         commitDraft((d) => {
           const cur = d.page?.stats ?? defaultStats(t)
           const next = cur.map((s, j) => (j === i ? { ...s, [field]: text } : s))
           return { ...d, page: { ...d.page, stats: next } }
+        })
+      },
+      addStat: () => {
+        commitDraft((d) => {
+          const cur = d.page?.stats ?? defaultStats(t)
+          if (cur.length >= MAX_STATS) return d
+          return { ...d, page: { ...d.page, stats: [...cur, { value: '0%', label: t('contentHub.canvas.newStatLabel') }] } }
+        })
+      },
+      removeStat: (i) => {
+        setSel(null)
+        commitDraft((d) => {
+          const cur = d.page?.stats ?? defaultStats(t)
+          const next = cur.filter((_, j) => j !== i)
+          const overrides = remapStatOverrides(d.page?.overrides, (j) => (j === i ? null : j > i ? j - 1 : j))
+          return { ...d, page: { ...d.page, stats: next, overrides } }
+        })
+      },
+      moveStat: (i, dir) => {
+        setSel(null)
+        commitDraft((d) => {
+          const cur = d.page?.stats ?? defaultStats(t)
+          const j = i + dir
+          if (j < 0 || j >= cur.length) return d
+          const next = [...cur]
+          ;[next[i], next[j]] = [next[j], next[i]]
+          const overrides = remapStatOverrides(d.page?.overrides, (k) => (k === i ? j : k === j ? i : k))
+          return { ...d, page: { ...d.page, stats: next, overrides } }
         })
       },
       commitItemText: (itemId, field, text) => {
@@ -303,7 +353,7 @@ export default function HubEditor({
       },
       openPicker: () => setPicker({ open: true, topicId: null }),
     }),
-    [sel, draft, stats, setOverride, commitDraft, t],
+    [sel, draft, stats, setOverride, commitDraft, calendarUrl, t],
   )
 
   const snapshot = toHubSnapshot(draft)
@@ -409,6 +459,16 @@ export default function HubEditor({
           itemCount={(draft.content?.topics ?? []).reduce((n, tp) => n + tp.videos.length, 0)}
           onAdd={addItem}
           onClose={() => setPicker({ open: false, topicId: null })}
+        />
+      )}
+      {assetPick !== null && (
+        <CtaLinkAssetPicker
+          user={user}
+          onPick={(url) => {
+            setOverride(assetPick, { href: url })
+            setAssetPick(null)
+          }}
+          onClose={() => setAssetPick(null)}
         />
       )}
     </div>

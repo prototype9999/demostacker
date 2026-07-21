@@ -56,6 +56,7 @@ export const HubIcons = {
   globe: (size = 15) => <S size={size} sw={1.9}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></S>,
   upload: (size = 20) => <S size={size} sw={1.9}><path d="M12 16V4m0 0-4 4m4-4 4 4" /><path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3" /></S>,
   mail: (size = 15) => <S size={size}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></S>,
+  calendar: (size = 15) => <S size={size} sw={1.9}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 11h18" /></S>,
   layers: (size = 14, sw = 1.9) => <S size={size} sw={sw}><path d="M12 3 3 8l9 5 9-5-9-5Z" /><path d="m3 13 9 5 9-5" /></S>,
   slides: (size = 16) => <S size={size}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" /></S>,
   usb: (size = 15) => <S size={size} sw={1.9}><path d="M12 2v13" /><circle cx="12" cy="19" r="2.6" /><path d="m12 5 3 3M12 8 8.5 11.5" /><circle cx="16" cy="7" r="1.4" /><rect x="6.6" y="10" width="3.4" height="3.4" rx="0.6" /></S>,

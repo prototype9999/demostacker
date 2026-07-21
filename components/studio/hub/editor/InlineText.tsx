@@ -15,6 +15,10 @@ export interface InlineEditingApi {
   stepSize: (slot: string, dir: 1 | -1) => void
   setHref: (slot: string, href: string) => void
   hideSlot: (slot: string) => void
+  /** CTA link menu — the creator's sanitized "Meet me" URL, when set. */
+  calendarUrl?: string | null
+  /** Open the library-asset picker for a CTA slot's link target. */
+  pickAsset?: (slot: string) => void
 }
 
 /**
@@ -134,6 +138,8 @@ export default function InlineText({
         right={flipRight}
         override={page?.overrides?.[slot]}
         showLink={CTA_SLOTS.has(slot)}
+        calendarUrl={editing.calendarUrl}
+        onPickAsset={editing.pickAsset ? () => editing.pickAsset?.(slot) : undefined}
         onFlag={(flag) => editing.toggleFlag(slot, flag)}
         onSize={(dir) => editing.stepSize(slot, dir)}
         onHref={(href) => editing.setHref(slot, href)}
