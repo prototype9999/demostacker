@@ -1087,6 +1087,10 @@
       "removeTopic": "Supprimer le sujet",
       "contentHint": "Faites glisser pour réordonner. Ajoutez des démos interactives, des ressources de la bibliothèque d’équipe ou n’importe quel lien.",
       "removeFromHub": "Retirer du hub",
+      "addStat": "Ajouter un chiffre",
+      "removeStat": "Supprimer le chiffre",
+      "moveStatLeft": "Déplacer à gauche",
+      "moveStatRight": "Déplacer à droite",
       "bold": "Gras",
       "italic": "Italique",
       "underline": "Souligné",
@@ -1143,7 +1147,8 @@
       "heroMediaPlaceholder": "média principal — ajoutez un contenu avec visuel",
       "stat1Label": "Intégration plus rapide",
       "stat2Label": "Économies projetées",
-      "stat3Label": "Délai de valeur"
+      "stat3Label": "Délai de valeur",
+      "newStatLabel": "Nouvelle métrique"
     },
     "picker": {
       "title": "Ajouter du contenu",

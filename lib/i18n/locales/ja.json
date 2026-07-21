@@ -1087,6 +1087,10 @@
       "removeTopic": "トピックを削除",
       "contentHint": "ドラッグで並べ替え。インタラクティブデモ、チームライブラリの素材、任意のリンクを追加できます。",
       "removeFromHub": "ハブから削除",
+      "addStat": "数値を追加",
+      "removeStat": "数値を削除",
+      "moveStatLeft": "左へ移動",
+      "moveStatRight": "右へ移動",
       "bold": "太字",
       "italic": "斜体",
       "underline": "下線",
@@ -1143,7 +1147,8 @@
       "heroMediaPlaceholder": "ヒーローメディア — カバー付きコンテンツを追加",
       "stat1Label": "オンボーディングの短縮",
       "stat2Label": "想定コスト削減",
-      "stat3Label": "価値実現までの期間"
+      "stat3Label": "価値実現までの期間",
+      "newStatLabel": "新しい指標"
     },
     "picker": {
       "title": "コンテンツを追加",

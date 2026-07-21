@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
-import type { Hub, HubBrand, HubContent, HubStat, HubTemplate } from '@/lib/studio/hub-types'
+import type { Hub, HubBrand, HubContent, HubStat, HubTemplate, HubTextOverride } from '@/lib/studio/hub-types'
 import { toHubSnapshot } from '@/lib/studio/hub-types'
 import type { HubPatch } from '@/lib/studio/hub-service'
 import { defaultStats } from './hub-theme'
@@ -22,9 +22,33 @@ export type EditorSeg = 'template' | 'brand' | 'content'
 
 const HISTORY_CAP = 50
 const AUTOSAVE_MS = 900
+const MAX_STATS = 6
 
 function generateId() {
   return Math.random().toString(36).slice(2, 10)
+}
+
+/**
+ * Stat formatting flags live in page.overrides keyed by index ('stat.2.value'),
+ * so adding/removing/reordering stats must re-key them. `map` returns the new
+ * index for an old one, or null to drop that stat's overrides.
+ */
+function remapStatOverrides(
+  overrides: Record<string, HubTextOverride> | undefined,
+  map: (i: number) => number | null,
+): Record<string, HubTextOverride> | undefined {
+  if (!overrides) return overrides
+  const out: Record<string, HubTextOverride> = {}
+  for (const [key, value] of Object.entries(overrides)) {
+    const m = /^stat\.(\d+)\.(value|label)$/.exec(key)
+    if (!m) {
+      out[key] = value
+      continue
+    }
+    const next = map(Number(m[1]))
+    if (next !== null) out[`stat.${next}.${m[2]}`] = value
+  }
+  return out
 }
 
 /**
@@ -280,6 +304,34 @@ export default function HubEditor({
           const cur = d.page?.stats ?? defaultStats(t)
           const next = cur.map((s, j) => (j === i ? { ...s, [field]: text } : s))
           return { ...d, page: { ...d.page, stats: next } }
+        })
+      },
+      addStat: () => {
+        commitDraft((d) => {
+          const cur = d.page?.stats ?? defaultStats(t)
+          if (cur.length >= MAX_STATS) return d
+          return { ...d, page: { ...d.page, stats: [...cur, { value: '0%', label: t('contentHub.canvas.newStatLabel') }] } }
+        })
+      },
+      removeStat: (i) => {
+        setSel(null)
+        commitDraft((d) => {
+          const cur = d.page?.stats ?? defaultStats(t)
+          const next = cur.filter((_, j) => j !== i)
+          const overrides = remapStatOverrides(d.page?.overrides, (j) => (j === i ? null : j > i ? j - 1 : j))
+          return { ...d, page: { ...d.page, stats: next, overrides } }
+        })
+      },
+      moveStat: (i, dir) => {
+        setSel(null)
+        commitDraft((d) => {
+          const cur = d.page?.stats ?? defaultStats(t)
+          const j = i + dir
+          if (j < 0 || j >= cur.length) return d
+          const next = [...cur]
+          ;[next[i], next[j]] = [next[j], next[i]]
+          const overrides = remapStatOverrides(d.page?.overrides, (k) => (k === i ? j : k === j ? i : k))
+          return { ...d, page: { ...d.page, stats: next, overrides } }
         })
       },
       commitItemText: (itemId, field, text) => {

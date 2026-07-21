@@ -1087,6 +1087,10 @@
       "removeTopic": "Rimuovi argomento",
       "contentHint": "Trascina per riordinare. Aggiungi demo interattive, risorse della libreria del team o qualsiasi link.",
       "removeFromHub": "Rimuovi dall’hub",
+      "addStat": "Aggiungi un numero",
+      "removeStat": "Rimuovi il numero",
+      "moveStatLeft": "Sposta a sinistra",
+      "moveStatRight": "Sposta a destra",
       "bold": "Grassetto",
       "italic": "Corsivo",
       "underline": "Sottolineato",
@@ -1143,7 +1147,8 @@
       "heroMediaPlaceholder": "media principale: aggiungi un contenuto con copertina",
       "stat1Label": "Onboarding più rapido",
       "stat2Label": "Risparmio previsto",
-      "stat3Label": "Tempo al valore"
+      "stat3Label": "Tempo al valore",
+      "newStatLabel": "Nuova metrica"
     },
     "picker": {
       "title": "Aggiungi contenuti",

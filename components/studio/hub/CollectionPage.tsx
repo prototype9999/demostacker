@@ -14,6 +14,9 @@ import InlineText, { type InlineEditingApi } from './editor/InlineText'
 export interface CollectionEditing extends InlineEditingApi {
   stats: HubStat[]
   commitStatText: (i: number, field: 'value' | 'label', text: string) => void
+  addStat: () => void
+  removeStat: (i: number) => void
+  moveStat: (i: number, dir: 1 | -1) => void
   commitItemText: (itemId: string, field: 'title' | 'description', text: string) => void
   removeItem: (itemId: string) => void
   openPicker: () => void
@@ -99,6 +102,30 @@ export default function CollectionPage({
   const statCell = (stat: HubStat, i: number) => {
     return (
       <div className="gstat" key={i}>
+        {editing && (
+          <div className="stattools">
+            <button
+              title={t('contentHub.editor.moveStatLeft')}
+              disabled={i === 0}
+              onClick={(e) => { e.stopPropagation(); editing.moveStat(i, -1) }}
+            >
+              {I.chevronLeft(12)}
+            </button>
+            <button
+              title={t('contentHub.editor.moveStatRight')}
+              disabled={i === stats.length - 1}
+              onClick={(e) => { e.stopPropagation(); editing.moveStat(i, 1) }}
+            >
+              {I.chevronRight(12)}
+            </button>
+            <button
+              title={t('contentHub.editor.removeStat')}
+              onClick={(e) => { e.stopPropagation(); editing.removeStat(i) }}
+            >
+              {I.close(11)}
+            </button>
+          </div>
+        )}
         <InlineText
           slot={`stat.${i}.value`}
           fallback={stat.value}
@@ -301,6 +328,15 @@ export default function CollectionPage({
       {showStats && (
         <div className="gband">
           {stats.map(statCell)}
+          {editing && stats.length < 6 && (
+            <button
+              className="gstatadd"
+              title={t('contentHub.editor.addStat')}
+              onClick={(e) => { e.stopPropagation(); editing.addStat() }}
+            >
+              {I.plus(14)}
+            </button>
+          )}
           <div className="f1" />
           <span style={{ fontSize: 12, color: '#9aa4b6', fontFamily: 'var(--font-mono)' }}>
             {updatedAt ? t('contentHub.canvas.updatedLabel', { date: new Date(updatedAt).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric' }) }) : null}
