@@ -82,8 +82,10 @@ export default function Banner() {
         <span className="banner-wordmark text-white font-semibold tracking-wide text-xl">DemoStacker</span>
       </Link>
 
-      {/* Mobile — the centered tab strip collapses into this menu (hidden on desktop) */}
-      <div className="banner-menu z-10">
+      {/* Mobile — the centered tab strip collapses into this menu (hidden on desktop).
+          z-40: the banner's dropdowns must clear page chrome (editor .pvchrome is
+          sticky z-10) while staying under scrims/toasts/modals (55+). */}
+      <div className="banner-menu z-40">
         <Menu
           align="start"
           trigger={
@@ -109,8 +111,10 @@ export default function Banner() {
         <SegmentedNav size="sm" tone="dark" items={tabs} activeKey={activeTab} ariaLabel="DemoStacker" />
       </nav>
 
-      {/* Right — language selector + theme toggle + fullscreen + account avatar */}
-      <div className="banner-controls flex items-center gap-3 z-10">
+      {/* Right — language selector + theme toggle + fullscreen + account avatar.
+          z-40 for the same reason as the mobile menu: popovers (notifications,
+          language, avatar) must paint above the page's sticky chrome. */}
+      <div className="banner-controls flex items-center gap-3 z-40">
         <SearchPalette />
         <NotificationBell />
         <LanguageSelector />
