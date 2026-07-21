@@ -86,6 +86,8 @@ export default function HubEditor({
   const [picker, setPicker] = useState<{ open: boolean; topicId: string | null }>({ open: false, topicId: null })
   // CTA slot currently picking a library asset as its link target (null = closed).
   const [assetPick, setAssetPick] = useState<string | null>(null)
+  // Q&A entry currently picking an attached asset (null = closed).
+  const [qaPick, setQaPick] = useState<string | null>(null)
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved')
 
   // ── Draft + history (refs drive the data; state drives re-render) ──────────
@@ -257,6 +259,41 @@ export default function HubEditor({
     [commitDraft, picker.topicId, t],
   )
 
+  const addQaEntry = useCallback(
+    (topicId: string) => {
+      commitDraft((d) => ({
+        ...d,
+        content: {
+          topics: (d.content?.topics ?? []).map((tp) =>
+            tp.id === topicId
+              ? {
+                  ...tp,
+                  qa: [...(tp.qa ?? []), { id: generateId(), q: t('contentHub.canvas.qaDefaultQ'), a: t('contentHub.canvas.qaDefaultA') }],
+                }
+              : tp,
+          ),
+        },
+      }))
+    },
+    [commitDraft, t],
+  )
+
+  const attachQaItem = useCallback(
+    (entryId: string, item: NewHubItem) => {
+      const withId = { ...item, id: generateId() }
+      commitDraft((d) => ({
+        ...d,
+        content: {
+          topics: (d.content?.topics ?? []).map((tp) => ({
+            ...tp,
+            qa: (tp.qa ?? []).map((e) => (e.id === entryId ? { ...e, item: withId } : e)),
+          })),
+        },
+      }))
+    },
+    [commitDraft],
+  )
+
   // ── Inline-editing API for the collection canvas ────────────────────────────
   const stats: HubStat[] = draft.page?.stats ?? defaultStats(t)
 
@@ -351,8 +388,57 @@ export default function HubEditor({
         }))
       },
       openPicker: (topicId = null) => setPicker({ open: true, topicId }),
+      addQaEntry,
+      removeQaEntry: (entryId) => {
+        setSel(null)
+        commitDraft((d) => ({
+          ...d,
+          content: {
+            topics: (d.content?.topics ?? []).map((tp) => ({ ...tp, qa: (tp.qa ?? []).filter((e) => e.id !== entryId) })),
+          },
+        }))
+      },
+      moveQaEntry: (topicId, entryId, dir) => {
+        commitDraft((d) => ({
+          ...d,
+          content: {
+            topics: (d.content?.topics ?? []).map((tp) => {
+              if (tp.id !== topicId) return tp
+              const qa = [...(tp.qa ?? [])]
+              const i = qa.findIndex((e) => e.id === entryId)
+              const j = i + dir
+              if (i < 0 || j < 0 || j >= qa.length) return tp
+              ;[qa[i], qa[j]] = [qa[j], qa[i]]
+              return { ...tp, qa }
+            }),
+          },
+        }))
+      },
+      commitQaText: (entryId, field, text) => {
+        commitDraft((d) => ({
+          ...d,
+          content: {
+            topics: (d.content?.topics ?? []).map((tp) => ({
+              ...tp,
+              qa: (tp.qa ?? []).map((e) => (e.id === entryId ? { ...e, [field]: text } : e)),
+            })),
+          },
+        }))
+      },
+      attachQaAsset: (entryId) => setQaPick(entryId),
+      detachQaAsset: (entryId) => {
+        commitDraft((d) => ({
+          ...d,
+          content: {
+            topics: (d.content?.topics ?? []).map((tp) => ({
+              ...tp,
+              qa: (tp.qa ?? []).map((e) => (e.id === entryId ? { ...e, item: undefined } : e)),
+            })),
+          },
+        }))
+      },
     }),
-    [sel, draft, stats, setOverride, commitDraft, calendarUrl, t],
+    [sel, draft, stats, setOverride, commitDraft, calendarUrl, t, addQaEntry],
   )
 
   const snapshot = toHubSnapshot(draft)
@@ -425,6 +511,9 @@ export default function HubEditor({
                 onContent={setContent}
                 onAddContent={(topicId) => setPicker({ open: true, topicId })}
                 onFocusTopic={(id) => setFocusTopic({ id, nonce: Date.now() })}
+                qaEnabled={isCollection}
+                onAddQuestion={addQaEntry}
+                onAttachQa={(entryId) => setQaPick(entryId)}
               />
             )}
           </div>
@@ -467,6 +556,18 @@ export default function HubEditor({
             setAssetPick(null)
           }}
           onClose={() => setAssetPick(null)}
+        />
+      )}
+      {qaPick !== null && (
+        <AddContentPicker
+          user={user}
+          title={t('contentHub.editor.qaAssetTitle')}
+          subtitle={t('contentHub.editor.qaAssetSubtitle')}
+          onAdd={(item) => {
+            attachQaItem(qaPick, item)
+            setQaPick(null)
+          }}
+          onClose={() => setQaPick(null)}
         />
       )}
     </div>

@@ -37,6 +37,20 @@ function TemplateMock({ template }: { template: HubTemplate }) {
           <span className="fxr"><i style={{ width: 9, height: 9, background: '#c9cdf0' }} /><i style={{ flex: 1, height: 9 }} /></span>
         </span>
       )
+    case 'qa':
+      return (
+        <span className="tmock">
+          <i style={{ height: 4, width: '50%' }} />
+          <span className="fxr" style={{ alignItems: 'center' }}>
+            <i style={{ flex: 1, height: 7, background: '#c9cdf0' }} /><i style={{ width: 5, height: 5, borderRadius: 99 }} />
+          </span>
+          <i style={{ height: 3, width: '85%' }} />
+          <i style={{ height: 3, width: '65%' }} />
+          <span className="fxr" style={{ alignItems: 'center' }}>
+            <i style={{ flex: 1, height: 7, background: '#c9cdf0' }} /><i style={{ width: 5, height: 5, borderRadius: 99 }} />
+          </span>
+        </span>
+      )
     default:
       return (
         <span className="tmock">

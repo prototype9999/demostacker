@@ -39,6 +39,7 @@ export const HubIcons = {
   chevronRight: (size = 16) => <S size={size} sw={2}><path d="m9 6 6 6-6 6" /></S>,
   chevronLeft: (size = 16) => <S size={size} sw={2}><path d="m15 18-6-6 6-6" /></S>,
   chevronDown: (size = 13) => <S size={size} sw={2.2}><path d="m6 9 6 6 6-6" /></S>,
+  chevronUp: (size = 13) => <S size={size} sw={2.2}><path d="m6 15 6-6 6 6" /></S>,
   arrowRight: (size = 15) => <S size={size} sw={2.2}><path d="M5 12h14M13 6l6 6-6 6" /></S>,
   play: (size = 16) => (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg>

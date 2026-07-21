@@ -8,7 +8,7 @@ import type { DemoEvent, Video } from '@/lib/types'
 
 export type HubLayout = 'stack' | 'collection'
 export type HubStatus = 'draft' | 'live'
-export type HubTemplate = 'eval' | 'event' | 'exec' | 'onboarding'
+export type HubTemplate = 'eval' | 'event' | 'exec' | 'onboarding' | 'qa'
 export type HubPaletteKey = 'demostacker' | 'indigo' | 'emerald' | 'rose' | 'amber' | 'custom'
 
 /** A content item inside a hub. Extends the booth player's Video shape so a
@@ -30,11 +30,26 @@ export interface HubItem extends Video {
   thumbnail_url?: string
 }
 
+/** One Q&A accordion entry ('qa' template). Question/answer text lives here
+ *  (like HubItem.title/description); formatting flags land in
+ *  page.overrides['qa.<id>.q' / '.a']. */
+export interface HubQaEntry {
+  id: string
+  /** The question — the accordion row title. */
+  q: string
+  /** The answer body, shown when the row is expanded. */
+  a: string
+  /** Optional attached asset, rendered beside the answer; opens like any hub item. */
+  item?: HubItem
+}
+
 /** Topics keep the `videos` key on purpose — DemoEvent compatibility. */
 export interface HubTopic {
   id: string
   name: string
   videos: HubItem[]
+  /** Q&A entries for the 'qa' template; dormant everywhere else. */
+  qa?: HubQaEntry[]
 }
 
 export interface HubContent {
@@ -172,6 +187,17 @@ export function flattenItems(content: HubContent | null | undefined): HubItem[] 
  */
 export function visibleTopics(content: HubContent | null | undefined): HubTopic[] {
   return (content?.topics ?? []).filter((t) => (t.videos ?? []).length > 0)
+}
+
+/** Topics that render on the Q&A page — same policy as visibleTopics: the
+ *  editor shows every topic, viewers only ones with at least one entry. */
+export function visibleQaTopics(content: HubContent | null | undefined): HubTopic[] {
+  return (content?.topics ?? []).filter((t) => (t.qa ?? []).length > 0)
+}
+
+/** Assets attached to Q&A answers — part of the share-completion denominator. */
+export function flattenQaItems(content: HubContent | null | undefined): HubItem[] {
+  return (content?.topics ?? []).flatMap((t) => (t.qa ?? []).flatMap((e) => (e.item ? [e.item] : [])))
 }
 
 export function hubItemCount(hub: Pick<Hub, 'content'>): number {

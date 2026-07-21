@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import type { HubItem } from '@/lib/studio/hub-types'
-import { flattenItems } from '@/lib/studio/hub-types'
+import { flattenItems, flattenQaItems } from '@/lib/studio/hub-types'
 import { logShareEvent } from '@/lib/studio/share-service'
 import type { ResolvedShare } from '@/lib/studio/share-types'
 import type { ShareTracker } from '@/lib/studio/use-share-tracker'
@@ -35,7 +35,10 @@ export default function HubShareView({
   const snapshot = resolved.share.hub_snapshot!
   const [openItem, setOpenItem] = useState<HubItem | null>(null)
   const seenItems = useRef<Set<string>>(new Set())
-  const totalItems = useMemo(() => flattenItems(snapshot.content).length, [snapshot])
+  const totalItems = useMemo(
+    () => flattenItems(snapshot.content).length + flattenQaItems(snapshot.content).length,
+    [snapshot],
+  )
 
   // Collections have no linear "end" — completion = having opened every item.
   const markSeen = (item: HubItem) => {
