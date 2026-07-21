@@ -16,7 +16,6 @@ import TemplatePanel from './panels/TemplatePanel'
 import BrandPanel from './panels/BrandPanel'
 import ContentPanel from './panels/ContentPanel'
 import AddContentPicker, { type NewHubItem } from './AddContentPicker'
-import CtaLinkAssetPicker from './editor/CtaLinkAssetPicker'
 
 export type EditorSeg = 'template' | 'brand' | 'content'
 
@@ -244,11 +243,11 @@ export default function HubEditor({
         const topics = [...(d.content?.topics ?? [])]
         let idx = picker.topicId ? topics.findIndex((tp) => tp.id === picker.topicId) : -1
         if (idx < 0) {
-          // Collections keep one implicit topic; stacks fall back to the last one.
+          // No target topic: fall back to the last one, creating it if needed.
           if (topics.length === 0) {
             topics.push({ id: generateId(), name: t('contentHub.editor.newTopicName'), videos: [] })
           }
-          idx = d.layout === 'collection' ? 0 : topics.length - 1
+          idx = topics.length - 1
         }
         const withId = { ...item, id: generateId() }
         topics[idx] = { ...topics[idx], videos: [...topics[idx].videos, withId] }
@@ -351,7 +350,7 @@ export default function HubEditor({
           content: { topics: (d.content?.topics ?? []).map((tp) => ({ ...tp, videos: tp.videos.filter((v) => v.id !== itemId) })) },
         }))
       },
-      openPicker: () => setPicker({ open: true, topicId: null }),
+      openPicker: (topicId = null) => setPicker({ open: true, topicId }),
     }),
     [sel, draft, stats, setOverride, commitDraft, calendarUrl, t],
   )
@@ -422,7 +421,6 @@ export default function HubEditor({
             )}
             {seg === 'content' && (
               <ContentPanel
-                layout={draft.layout}
                 content={draft.content ?? { topics: [] }}
                 onContent={setContent}
                 onAddContent={(topicId) => setPicker({ open: true, topicId })}
@@ -438,7 +436,7 @@ export default function HubEditor({
           <div className="edcanvas" onClick={() => setSel(null)}>
             <div className={`frame ${device === 'mobile' ? 'mobile' : ''}`}>
               {isCollection ? (
-                <CollectionPage snapshot={snapshot} editing={editing} updatedAt={draft.updated_at} />
+                <CollectionPage snapshot={snapshot} editing={editing} updatedAt={draft.updated_at} focusTopic={focusTopic} />
               ) : (
                 <StackPlayerPage
                   snapshot={snapshot}
@@ -462,9 +460,9 @@ export default function HubEditor({
         />
       )}
       {assetPick !== null && (
-        <CtaLinkAssetPicker
+        <AddContentPicker
           user={user}
-          onPick={(url) => {
+          pickUrl={(url) => {
             setOverride(assetPick, { href: url })
             setAssetPick(null)
           }}

@@ -62,6 +62,8 @@ export interface HubBrand {
   show_footer?: boolean
   /** How collection content opens: an on-page popup (default) or a new browser tab. */
   content_open_mode?: 'overlay' | 'newtab'
+  /** Show the "All" tab before topic tabs on collection pages (default true). */
+  show_all_tab?: boolean
   /** Stack layout — which side the topic rail sits on (default 'left'). */
   stack_topics?: 'left' | 'right' | 'bottom'
   /** Stack items — 'split' keeps the separate current-topic card (default, and what
@@ -161,6 +163,15 @@ export function toDemoEvent(hub: Hub): DemoEvent {
 
 export function flattenItems(content: HubContent | null | undefined): HubItem[] {
   return (content?.topics ?? []).flatMap((t) => t.videos ?? [])
+}
+
+/**
+ * Topics that surface on buyer-facing collection pages: only nonempty ones.
+ * The editor shows every topic (so creators can fill empty ones); share and
+ * preview hide empties so a half-built hub never shows a dead tab.
+ */
+export function visibleTopics(content: HubContent | null | undefined): HubTopic[] {
+  return (content?.topics ?? []).filter((t) => (t.videos ?? []).length > 0)
 }
 
 export function hubItemCount(hub: Pick<Hub, 'content'>): number {

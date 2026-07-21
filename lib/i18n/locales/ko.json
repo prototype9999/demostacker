@@ -1078,6 +1078,7 @@
       "pageOptions": "페이지 옵션",
       "showPoweredBy": "“Powered by DemoStacker” 표시",
       "showStatsBand": "수치 밴드 표시",
+      "showAllTab": "“전체” 탭 표시",
       "contentCount_one": "이 허브 · 항목 {{count}}개",
       "contentCount_other": "이 허브 · 항목 {{count}}개",
       "addContent": "콘텐츠 추가",
@@ -1103,7 +1104,7 @@
       "linkCalendarMissing": "계정 → 미팅 예약에서 캘린더 링크를 추가하세요",
       "ctaAssetTitle": "라이브러리 콘텐츠에 연결",
       "ctaAssetSubtitle": "버튼을 누르면 이 자산이 열립니다.",
-      "ctaAssetEmpty": "라이브러리에 자산이 아직 없습니다.",
+      "ctaAssetSelect": "선택",
       "paletteStrategy": "Strategy",
       "openInNewTab": "콘텐츠를 새 탭에서 열기",
       "stackLayout": "스택 레이아웃",
@@ -1148,7 +1149,8 @@
       "stat1Label": "온보딩 단축",
       "stat2Label": "예상 절감액",
       "stat3Label": "가치 실현 기간",
-      "newStatLabel": "새 지표"
+      "newStatLabel": "새 지표",
+      "allTab": "전체"
     },
     "picker": {
       "title": "콘텐츠 추가",

@@ -1078,6 +1078,7 @@
       "pageOptions": "Page options",
       "showPoweredBy": "Show “Powered by DemoStacker”",
       "showStatsBand": "Show stats band",
+      "showAllTab": "Show “All” tab",
       "contentCount_one": "In this hub · {{count}} item",
       "contentCount_other": "In this hub · {{count}} items",
       "addContent": "Add content",
@@ -1103,7 +1104,7 @@
       "linkCalendarMissing": "Add your calendar link under Account → Meet me",
       "ctaAssetTitle": "Link to library content",
       "ctaAssetSubtitle": "The button will open this asset.",
-      "ctaAssetEmpty": "No library assets yet.",
+      "ctaAssetSelect": "Select",
       "paletteStrategy": "Strategy",
       "openInNewTab": "Open content in a new tab",
       "stackLayout": "Stack layout",
@@ -1148,7 +1149,8 @@
       "stat1Label": "Faster onboarding",
       "stat2Label": "Projected savings",
       "stat3Label": "Time to value",
-      "newStatLabel": "New metric"
+      "newStatLabel": "New metric",
+      "allTab": "All"
     },
     "picker": {
       "title": "Add content",

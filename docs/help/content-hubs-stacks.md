@@ -13,7 +13,8 @@ A **Stack** groups content for one engagement — a customer meeting, a campaign
 
 ## Build a hub
 
-- The **Content panel**'s topic tree is an accordion — one topic open at a time, with item counts and colored type badges. Expanding a topic focuses it in the live preview.
+- The **Content panel**'s topic tree is an accordion — one topic open at a time, with item counts and colored type badges. Expanding a topic focuses it in the live preview. Topics work on both Stacks and Collections.
+- On a Collection's branded page, a hub with two or more topics shows a **topic tab row** above the content grid — viewers click tabs to filter by topic. An "All" tab shows everything and can be switched off under Page options. Topics without content are hidden from viewers; fill them in the editor first.
 - The **Add content** picker pulls from your Demos, Library, External links — and a **Certified** tab when your org uses the [Org Library](/help/?article=certify-content).
 - Pasted external links are typed automatically: known video hosts become playable video, everything else embeds as a website (with a toggle to override).
 
@@ -26,7 +27,7 @@ A **Stack** groups content for one engagement — a customer meeting, a campaign
 - **Typeface**: choose from the predefined families (Plus Jakarta Sans, Inter, Space Grotesk, DM Sans, Lora, IBM Plex Serif); the whole branded page — editor, preview and share — renders in your pick.
 - **Page options**: show or hide the progress bar, autoplay videos, stats band, footer and "Powered by" line.
 - Headings, intro copy, stats band values and CTAs are edited inline right on the preview — stats are plain text, so any value works. Hover a stat for controls to reorder or remove it, and use the dashed **+** at the end of the band to add a KPI (up to six).
-- **CTA button links**: select a button and use the link menu to point it at a web address, a file from your Library, or your "Meet me" calendar link from Account → Meet me. The calendar link is copied into the button when you pick it, so later profile changes don't rewrite pages you already shared.
+- **CTA button links**: select a button and use the link menu to point it at a web address, content picked through the same picker as **Add content** (Certified, Demos, Library, or an external link/upload), or your "Meet me" calendar link from Account → Meet me. The calendar link is copied into the button when you pick it, so later profile changes don't rewrite pages you already shared.
 - Everything is saved to the hub's brand settings, so the editor canvas, in-studio preview and the public share all render identically.
 
 ## Stacks at a glance

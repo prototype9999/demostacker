@@ -1078,6 +1078,7 @@
       "pageOptions": "ページオプション",
       "showPoweredBy": "「Powered by DemoStacker」を表示",
       "showStatsBand": "数値バンドを表示",
+      "showAllTab": "「すべて」タブを表示",
       "contentCount_one": "このハブ · {{count}}件のアイテム",
       "contentCount_other": "このハブ · {{count}}件のアイテム",
       "addContent": "コンテンツを追加",
@@ -1103,7 +1104,7 @@
       "linkCalendarMissing": "アカウント → ミーティング予約 でカレンダーリンクを追加してください",
       "ctaAssetTitle": "ライブラリのコンテンツにリンク",
       "ctaAssetSubtitle": "ボタンをクリックするとこのアセットが開きます。",
-      "ctaAssetEmpty": "ライブラリにアセットがまだありません。",
+      "ctaAssetSelect": "選択",
       "paletteStrategy": "Strategy",
       "openInNewTab": "コンテンツを新しいタブで開く",
       "stackLayout": "スタックレイアウト",
@@ -1148,7 +1149,8 @@
       "stat1Label": "オンボーディングの短縮",
       "stat2Label": "想定コスト削減",
       "stat3Label": "価値実現までの期間",
-      "newStatLabel": "新しい指標"
+      "newStatLabel": "新しい指標",
+      "allTab": "すべて"
     },
     "picker": {
       "title": "コンテンツを追加",

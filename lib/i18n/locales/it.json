@@ -1078,6 +1078,7 @@
       "pageOptions": "Opzioni pagina",
       "showPoweredBy": "Mostra “Powered by DemoStacker”",
       "showStatsBand": "Mostra la fascia dei numeri",
+      "showAllTab": "Mostra la scheda “Tutti”",
       "contentCount_one": "In questo hub · {{count}} elemento",
       "contentCount_other": "In questo hub · {{count}} elementi",
       "addContent": "Aggiungi contenuti",
@@ -1103,7 +1104,7 @@
       "linkCalendarMissing": "Aggiungi il link del calendario in Account → Incontrami",
       "ctaAssetTitle": "Collega un contenuto della libreria",
       "ctaAssetSubtitle": "Il pulsante aprirà questa risorsa.",
-      "ctaAssetEmpty": "Nessuna risorsa nella tua libreria.",
+      "ctaAssetSelect": "Seleziona",
       "paletteStrategy": "Strategy",
       "openInNewTab": "Apri i contenuti in una nuova scheda",
       "stackLayout": "Layout dello stack",
@@ -1148,7 +1149,8 @@
       "stat1Label": "Onboarding più rapido",
       "stat2Label": "Risparmio previsto",
       "stat3Label": "Tempo al valore",
-      "newStatLabel": "Nuova metrica"
+      "newStatLabel": "Nuova metrica",
+      "allTab": "Tutti"
     },
     "picker": {
       "title": "Aggiungi contenuti",

@@ -1078,6 +1078,7 @@
       "pageOptions": "Opciones de página",
       "showPoweredBy": "Mostrar «Powered by DemoStacker»",
       "showStatsBand": "Mostrar banda de cifras",
+      "showAllTab": "Mostrar la pestaña «Todos»",
       "contentCount_one": "En este hub · {{count}} elemento",
       "contentCount_other": "En este hub · {{count}} elementos",
       "addContent": "Añadir contenido",
@@ -1103,7 +1104,7 @@
       "linkCalendarMissing": "Añade tu enlace de calendario en Cuenta → Agenda conmigo",
       "ctaAssetTitle": "Enlazar contenido de la biblioteca",
       "ctaAssetSubtitle": "El botón abrirá este recurso.",
-      "ctaAssetEmpty": "Aún no hay recursos en tu biblioteca.",
+      "ctaAssetSelect": "Seleccionar",
       "paletteStrategy": "Strategy",
       "openInNewTab": "Abrir el contenido en una pestaña nueva",
       "stackLayout": "Diseño de la pila",
@@ -1148,7 +1149,8 @@
       "stat1Label": "Incorporación más rápida",
       "stat2Label": "Ahorro proyectado",
       "stat3Label": "Tiempo hasta el valor",
-      "newStatLabel": "Nueva métrica"
+      "newStatLabel": "Nueva métrica",
+      "allTab": "Todos"
     },
     "picker": {
       "title": "Añadir contenido",

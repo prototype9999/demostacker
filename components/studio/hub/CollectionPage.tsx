@@ -1,9 +1,9 @@
 'use client'
 
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { HubItem, HubSnapshot, HubStat } from '@/lib/studio/hub-types'
-import { flattenItems } from '@/lib/studio/hub-types'
+import { flattenItems, visibleTopics } from '@/lib/studio/hub-types'
 import { itemThumbUrl } from '@/lib/studio/item-thumb'
 import { accentStyle, brandInitial, defaultStats, kindLabel, resolveSlot, templateDef } from './hub-theme'
 import { typefaceStyle, useHubTypeface } from './hub-fonts'
@@ -19,7 +19,7 @@ export interface CollectionEditing extends InlineEditingApi {
   moveStat: (i: number, dir: 1 | -1) => void
   commitItemText: (itemId: string, field: 'title' | 'description', text: string) => void
   removeItem: (itemId: string) => void
-  openPicker: () => void
+  openPicker: (topicId?: string | null) => void
 }
 
 /**
@@ -34,6 +34,7 @@ export default function CollectionPage({
   onOpenItem,
   onCtaClick,
   updatedAt,
+  focusTopic,
 }: {
   snapshot: HubSnapshot
   editing?: CollectionEditing | null
@@ -41,6 +42,8 @@ export default function CollectionPage({
   /** Share-view analytics: a CTA slot was clicked (href set when it opens a link). */
   onCtaClick?: (slot: string, href?: string) => void
   updatedAt?: string | null
+  /** Editor-controlled focus: the sidebar accordion switches the active topic tab. */
+  focusTopic?: { id: string; nonce: number } | null
 }) {
   const { t, i18n } = useTranslation()
   const tpl = templateDef(snapshot.template)
@@ -51,6 +54,33 @@ export default function CollectionPage({
   const stats: HubStat[] = editing?.stats ?? page.stats ?? defaultStats(t)
   const gridRef = useRef<HTMLDivElement | null>(null)
   useHubTypeface(brand.typeface)
+
+  // Topic tabs: creators see every topic (so empty ones can be filled from the
+  // canvas); viewers only see nonempty ones. With fewer than two tabs the page
+  // renders exactly as it did before topics existed on collections.
+  const allTopics = snapshot.content?.topics ?? []
+  const tabTopics = editing ? allTopics : visibleTopics(snapshot.content)
+  const showTabs = tpl.showGrid && tabTopics.length >= 2
+  const showAllTab = brand.show_all_tab !== false
+  // null = the "All" tab when enabled; stale/removed ids fall back gracefully.
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const activeTopic =
+    showAllTab && activeId === null
+      ? null
+      : tabTopics.find((tp) => tp.id === activeId) ?? (showAllTab ? null : tabTopics[0] ?? null)
+  const gridItems = showTabs && activeTopic ? activeTopic.videos ?? [] : items
+
+  // Expanding a topic in the editor sidebar switches the canvas tab (nonce
+  // dedupes so re-renders don't re-fire; mirrors StackPlayerPage).
+  const focusHandled = useRef(0)
+  useEffect(() => {
+    if (!focusTopic || focusTopic.nonce === focusHandled.current) return
+    focusHandled.current = focusTopic.nonce
+    if (allTopics.some((tp) => tp.id === focusTopic.id)) {
+      setActiveId(focusTopic.id)
+      gridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [focusTopic, allTopics])
 
   const showStats = tpl.showStats && brand.show_stats !== false
   const showPoweredBy = brand.show_powered_by !== false
@@ -348,11 +378,40 @@ export default function CollectionPage({
         <div className="gcontent" ref={gridRef}>
           {text('grid.title', t('contentHub.canvas.gridTitle'), { as: 'h3', className: 'gtitle', block: true })}
           {text('grid.subtitle', t('contentHub.canvas.gridSubtitle', { count: items.length }), { as: 'p', className: 'gcsub', block: true })}
+          {showTabs && (
+            <div className="gtabs" role="tablist">
+              {showAllTab && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!activeTopic}
+                  className={`gtab ${!activeTopic ? 'on' : ''}`}
+                  onClick={(e) => { e.stopPropagation(); setActiveId(null) }}
+                >
+                  {t('contentHub.canvas.allTab')}
+                  <span className="gtcount">{items.length}</span>
+                </button>
+              )}
+              {tabTopics.map((tp) => (
+                <button
+                  type="button"
+                  role="tab"
+                  key={tp.id}
+                  aria-selected={activeTopic?.id === tp.id}
+                  className={`gtab ${activeTopic?.id === tp.id ? 'on' : ''}`}
+                  onClick={(e) => { e.stopPropagation(); setActiveId(tp.id) }}
+                >
+                  {tp.name}
+                  <span className="gtcount">{tp.videos.length}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {tpl.gridAsList ? (
             <div className="glist">
-              {items.map(listRow)}
+              {gridItems.map(listRow)}
               {editing && (
-                <button className="addtile" style={{ minHeight: 64, flexDirection: 'row' }} onClick={(e) => { e.stopPropagation(); editing.openPicker() }}>
+                <button className="addtile" style={{ minHeight: 64, flexDirection: 'row' }} onClick={(e) => { e.stopPropagation(); editing.openPicker(activeTopic?.id ?? null) }}>
                   {I.plus(16)}
                   {t('contentHub.editor.addContent')}
                 </button>
@@ -360,9 +419,9 @@ export default function CollectionPage({
             </div>
           ) : (
             <div className="ggrid">
-              {items.map(card)}
+              {gridItems.map(card)}
               {editing && (
-                <button className="addtile" onClick={(e) => { e.stopPropagation(); editing.openPicker() }}>
+                <button className="addtile" onClick={(e) => { e.stopPropagation(); editing.openPicker(activeTopic?.id ?? null) }}>
                   {I.plus(20)}
                   {t('contentHub.editor.addContent')}
                 </button>

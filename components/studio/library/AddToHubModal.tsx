@@ -84,7 +84,7 @@ export default function AddToHubModal({
       if (topics.length === 0) {
         topics.push({ id: generateId(), name: t('contentHub.editor.newTopicName'), videos: [] })
       }
-      const idx = hub.layout === 'collection' ? 0 : topics.length - 1
+      const idx = topics.length - 1
       const withId: HubItem = { ...orgItemToHubItem(item), id: generateId() }
       topics[idx] = { ...topics[idx], videos: [...topics[idx].videos, withId] }
       await updateHub(client, user, hub.id, { content: { topics } })

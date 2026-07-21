@@ -25,18 +25,24 @@ export type NewHubItem = Omit<HubItem, 'id'>
  * "Add content" picker — pull in the user's published interactive demos, team
  * library assets, or anything with a link (plus direct file upload). Rows show
  * an Added state when the hub already contains the entry.
+ *
+ * With `pickUrl` set the same modal runs in link mode: rows resolve to a URL
+ * (for CTA buttons) instead of adding a hub item, keeping every tab available.
  */
 export default function AddContentPicker({
   user,
-  existing,
-  itemCount,
+  existing = [],
+  itemCount = 0,
   onAdd,
+  pickUrl,
   onClose,
 }: {
   user: User | null
-  existing: HubItem[]
-  itemCount: number
-  onAdd: (item: NewHubItem) => void
+  existing?: HubItem[]
+  itemCount?: number
+  onAdd?: (item: NewHubItem) => void
+  /** Link mode — called with the picked entry's URL instead of onAdd. */
+  pickUrl?: (url: string) => void
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -125,8 +131,9 @@ export default function AddContentPicker({
 
   const addCertified = (item: OrgLibraryItem) => {
     const probe = orgItemToHubItem(item)
+    if (pickUrl) return pickUrl(probe.url)
     if (inHub(probe)) return
-    onAdd(probe)
+    onAdd?.(probe)
   }
 
   // Certified rows render from the frozen snapshot only — members can't read
@@ -146,8 +153,9 @@ export default function AddContentPicker({
   }
 
   const addDemo = (demo: DemoListItem) => {
+    if (pickUrl) return pickUrl(shareUrl(demo.share_token))
     if (inHub({ demo_id: demo.id })) return
-    onAdd({
+    onAdd?.({
       title: demo.title,
       url: shareUrl(demo.share_token),
       content_type: 'embed',
@@ -159,8 +167,9 @@ export default function AddContentPicker({
   }
 
   const addAsset = (asset: LibraryAsset) => {
+    if (pickUrl) return pickUrl(asset.url)
     if (inHub({ url: asset.url })) return
-    onAdd({
+    onAdd?.({
       title: asset.name,
       url: asset.url,
       content_type: asset.kind,
@@ -179,13 +188,17 @@ export default function AddContentPicker({
     } catch {
       return
     }
+    if (pickUrl) {
+      pickUrl(value)
+      return
+    }
     if (inHub({ url: value })) return
     // File extensions win (image/pdf/slides); otherwise the user's Video|Website
     // choice, defaulting to known-video-host detection so plain sites embed.
     const ext = detectContentType(value)
     const extIsFile = ext === 'image' || ext === 'pdf' || ext === 'slides'
     const content_type = extIsFile ? ext : linkKind ?? (isVideoUrl(value) ? 'video' : 'embed')
-    onAdd({
+    onAdd?.({
       title,
       url: value,
       content_type,
@@ -222,8 +235,8 @@ export default function AddContentPicker({
             <div className="n">{row.title}</div>
             <div className="m">{row.meta}</div>
           </div>
-          <button className={`padd ${row.added ? 'done' : ''}`} onClick={row.add} disabled={row.added}>
-            {row.added ? t('contentHub.picker.added') : t('contentHub.picker.add')}
+          <button className={`padd ${!pickUrl && row.added ? 'done' : ''}`} onClick={row.add} disabled={!pickUrl && row.added}>
+            {pickUrl ? t('contentHub.editor.ctaAssetSelect') : row.added ? t('contentHub.picker.added') : t('contentHub.picker.add')}
           </button>
         </div>
       ))}
@@ -231,7 +244,13 @@ export default function AddContentPicker({
   )
 
   return (
-    <Modal open onClose={onClose} maxWidth={620} title={t('contentHub.picker.title')} subtitle={t('contentHub.picker.subtitle')}>
+    <Modal
+      open
+      onClose={onClose}
+      maxWidth={620}
+      title={t(pickUrl ? 'contentHub.editor.ctaAssetTitle' : 'contentHub.picker.title')}
+      subtitle={t(pickUrl ? 'contentHub.editor.ctaAssetSubtitle' : 'contentHub.picker.subtitle')}
+    >
       <div className="hub-app">
         <div className="shrtabs">
           {certOn && (
@@ -364,9 +383,14 @@ export default function AddContentPicker({
                   onKeyDown={(e) => { if (e.key === 'Enter') addLink() }}
                   placeholder={t('contentHub.picker.pasteLink')}
                 />
-                <button className="padd" onClick={addLink}>{t('contentHub.picker.addLink')}</button>
+                <button className="padd" onClick={addLink}>
+                  {t(pickUrl ? 'contentHub.editor.ctaAssetSelect' : 'contentHub.picker.addLink')}
+                </button>
               </div>
               {(() => {
+                // Video|Website only matters when creating a hub item — a CTA
+                // href has no content type.
+                if (pickUrl) return null
                 const value = url.trim()
                 if (!value) return null
                 const ext = detectContentType(value)
@@ -419,9 +443,11 @@ export default function AddContentPicker({
         </div>
 
         <div className="mfoot">
-          <span style={{ fontSize: 12.5, color: 'var(--text-muted)', fontWeight: 600 }}>
-            {t('contentHub.picker.itemsInHub', { count: itemCount })}
-          </span>
+          {!pickUrl && (
+            <span style={{ fontSize: 12.5, color: 'var(--text-muted)', fontWeight: 600 }}>
+              {t('contentHub.picker.itemsInHub', { count: itemCount })}
+            </span>
+          )}
           <div className="f1" />
           <button className="btn btnp" onClick={onClose}>{t('contentHub.picker.done')}</button>
         </div>
