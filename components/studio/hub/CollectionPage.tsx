@@ -62,12 +62,15 @@ export default function CollectionPage({
   const gridRef = useRef<HTMLDivElement | null>(null)
   useHubTypeface(brand.typeface)
 
-  // Topic tabs: creators see every topic (so empty ones can be filled from the
-  // canvas); viewers only see nonempty ones. With fewer than two tabs the page
-  // renders exactly as it did before topics existed on collections.
+  // Topic tabs — shared by the grid templates and the Q&A template (they are
+  // mutually exclusive, so one activeId serves both). Creators see every topic
+  // (so empty ones can be filled from the canvas); viewers only nonempty ones —
+  // "nonempty" meaning videos for the grid, questions for Q&A. With fewer than
+  // two tabs the page renders as a single untabbed stream.
   const allTopics = snapshot.content?.topics ?? []
-  const tabTopics = editing ? allTopics : visibleTopics(snapshot.content)
-  const showTabs = tpl.showGrid && tabTopics.length >= 2
+  const qaTopics = editing ? allTopics : visibleQaTopics(snapshot.content)
+  const tabTopics = tpl.showQa ? qaTopics : editing ? allTopics : visibleTopics(snapshot.content)
+  const showTabs = (tpl.showGrid || tpl.showQa) && tabTopics.length >= 2
   const showAllTab = brand.show_all_tab !== false
   // null = the "All" tab when enabled; stale/removed ids fall back gracefully.
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -76,12 +79,14 @@ export default function CollectionPage({
       ? null
       : tabTopics.find((tp) => tp.id === activeId) ?? (showAllTab ? null : tabTopics[0] ?? null)
   const gridItems = showTabs && activeTopic ? activeTopic.videos ?? [] : items
+  // Q&A: a selected pill filters to one topic (its heading would be redundant);
+  // the "All" pill keeps the grouped view with section headings.
+  const qaFiltered = showTabs && activeTopic !== null
+  const qaSections = qaFiltered && activeTopic ? [activeTopic] : qaTopics
 
-  // Q&A template: topics render as accordion sections. Same visibility policy
-  // as tabs — creators see every topic, viewers only nonempty ones. The
-  // inverted set makes the editor default-expanded (so new entries open) and
-  // the viewer default-collapsed, with one piece of state.
-  const qaTopics = editing ? allTopics : visibleQaTopics(snapshot.content)
+  // Q&A accordion state: the inverted set makes the editor default-expanded
+  // (so new entries open) and the viewer default-collapsed, with one piece of
+  // state. Entry-id keyed, so it survives tab switches.
   const [qaToggled, setQaToggled] = useState<Set<string>>(new Set())
   const qaOpen = (id: string) => (editing ? !qaToggled.has(id) : qaToggled.has(id))
   const qaToggle = (id: string) =>
@@ -93,21 +98,16 @@ export default function CollectionPage({
     })
 
   // Expanding a topic in the editor sidebar switches the canvas tab (nonce
-  // dedupes so re-renders don't re-fire; mirrors StackPlayerPage). On the Q&A
-  // template there are no tabs — scroll to the topic's accordion section.
+  // dedupes so re-renders don't re-fire; mirrors StackPlayerPage). With fewer
+  // than two topics showTabs is false and this degrades to a plain scroll.
   const focusHandled = useRef(0)
   useEffect(() => {
     if (!focusTopic || focusTopic.nonce === focusHandled.current) return
     focusHandled.current = focusTopic.nonce
     if (!allTopics.some((tp) => tp.id === focusTopic.id)) return
-    if (tpl.showQa) {
-      const sec = gridRef.current?.querySelector(`[data-qa-sec="${focusTopic.id}"]`)
-      ;(sec ?? gridRef.current)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      return
-    }
     setActiveId(focusTopic.id)
     gridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [focusTopic, allTopics, tpl.showQa])
+  }, [focusTopic, allTopics])
 
   const showStats = tpl.showStats && brand.show_stats !== false
   const showPoweredBy = brand.show_powered_by !== false
@@ -416,6 +416,39 @@ export default function CollectionPage({
     )
   }
 
+  // The topic pill row, shared by the grid and Q&A templates — identical
+  // markup, only the count source differs (videos vs questions).
+  const tabRow = (countOf: (tp: HubTopic) => number, totalCount: number) =>
+    showTabs ? (
+      <div className="gtabs" role="tablist">
+        {showAllTab && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!activeTopic}
+            className={`gtab ${!activeTopic ? 'on' : ''}`}
+            onClick={(e) => { e.stopPropagation(); setActiveId(null) }}
+          >
+            {t('contentHub.canvas.allTab')}
+            <span className="gtcount">{totalCount}</span>
+          </button>
+        )}
+        {tabTopics.map((tp) => (
+          <button
+            type="button"
+            role="tab"
+            key={tp.id}
+            aria-selected={activeTopic?.id === tp.id}
+            className={`gtab ${activeTopic?.id === tp.id ? 'on' : ''}`}
+            onClick={(e) => { e.stopPropagation(); setActiveId(tp.id) }}
+          >
+            {tp.name}
+            <span className="gtcount">{countOf(tp)}</span>
+          </button>
+        ))}
+      </div>
+    ) : null
+
   const heroText = (
     <div>
       {text('hero.eyebrow', t('contentHub.canvas.heroEyebrow', { name: brandName }), { as: 'div', className: 'gheyebrow', block: true })}
@@ -508,35 +541,7 @@ export default function CollectionPage({
         <div className="gcontent" ref={gridRef}>
           {text('grid.title', t('contentHub.canvas.gridTitle'), { as: 'h3', className: 'gtitle', block: true })}
           {text('grid.subtitle', t('contentHub.canvas.gridSubtitle', { count: items.length }), { as: 'p', className: 'gcsub', block: true })}
-          {showTabs && (
-            <div className="gtabs" role="tablist">
-              {showAllTab && (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!activeTopic}
-                  className={`gtab ${!activeTopic ? 'on' : ''}`}
-                  onClick={(e) => { e.stopPropagation(); setActiveId(null) }}
-                >
-                  {t('contentHub.canvas.allTab')}
-                  <span className="gtcount">{items.length}</span>
-                </button>
-              )}
-              {tabTopics.map((tp) => (
-                <button
-                  type="button"
-                  role="tab"
-                  key={tp.id}
-                  aria-selected={activeTopic?.id === tp.id}
-                  className={`gtab ${activeTopic?.id === tp.id ? 'on' : ''}`}
-                  onClick={(e) => { e.stopPropagation(); setActiveId(tp.id) }}
-                >
-                  {tp.name}
-                  <span className="gtcount">{tp.videos.length}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          {tabRow((tp) => tp.videos.length, items.length)}
           {tpl.gridAsList ? (
             <div className="glist">
               {gridItems.map(listRow)}
@@ -565,9 +570,10 @@ export default function CollectionPage({
         <div className="gcontent" ref={gridRef}>
           {text('qa.title', t('contentHub.canvas.qaTitle'), { as: 'h3', className: 'gtitle', block: true })}
           {text('qa.subtitle', t('contentHub.canvas.qaSubtitle'), { as: 'p', className: 'gcsub', block: true })}
-          {qaTopics.map((tp) => (
-            <div className="gqa-sec" key={tp.id} data-qa-sec={tp.id}>
-              <h4 className="gqa-secname">{tp.name}</h4>
+          {tabRow((tp) => tp.qa?.length ?? 0, qaTopics.reduce((n, tp) => n + (tp.qa?.length ?? 0), 0))}
+          {qaSections.map((tp) => (
+            <div className="gqa-sec" key={tp.id}>
+              {!qaFiltered && <h4 className="gqa-secname">{tp.name}</h4>}
               {(tp.qa ?? []).map((entry, i) => qaRow(tp, entry, i))}
               {editing && (
                 <button

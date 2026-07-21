@@ -737,6 +737,8 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 /* q&a-template accordion (topics as sections; document grays + customer accent) */
 .hub-app .gqa-sec{margin-top:28px}
 .hub-app .gqa-sec:first-of-type{margin-top:0}
+/* with the topic pill row above, its own bottom margin governs the gap */
+.hub-app .gtabs+.gqa-sec{margin-top:0}
 .hub-app .gqa-secname{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
 .hub-app .gqa-item{border:1px solid #eceef2;border-radius:12px;background:#fff;position:relative}
 .hub-app .gqa-item+.gqa-item{margin-top:10px}
