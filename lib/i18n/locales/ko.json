@@ -1103,7 +1103,7 @@
       "linkCalendarMissing": "계정 → 미팅 예약에서 캘린더 링크를 추가하세요",
       "ctaAssetTitle": "라이브러리 콘텐츠에 연결",
       "ctaAssetSubtitle": "버튼을 누르면 이 자산이 열립니다.",
-      "ctaAssetEmpty": "라이브러리에 자산이 아직 없습니다.",
+      "ctaAssetSelect": "선택",
       "paletteStrategy": "Strategy",
       "openInNewTab": "콘텐츠를 새 탭에서 열기",
       "stackLayout": "스택 레이아웃",

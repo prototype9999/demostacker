@@ -1103,7 +1103,7 @@
       "linkCalendarMissing": "Ajoutez votre lien de calendrier dans Compte → Me rencontrer",
       "ctaAssetTitle": "Lier un contenu de la bibliothèque",
       "ctaAssetSubtitle": "Le bouton ouvrira cette ressource.",
-      "ctaAssetEmpty": "Pas encore de ressource dans votre bibliothèque.",
+      "ctaAssetSelect": "Sélectionner",
       "paletteStrategy": "Strategy",
       "openInNewTab": "Ouvrir le contenu dans un nouvel onglet",
       "stackLayout": "Disposition de la pile",

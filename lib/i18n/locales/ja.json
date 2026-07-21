@@ -1103,7 +1103,7 @@
       "linkCalendarMissing": "アカウント → ミーティング予約 でカレンダーリンクを追加してください",
       "ctaAssetTitle": "ライブラリのコンテンツにリンク",
       "ctaAssetSubtitle": "ボタンをクリックするとこのアセットが開きます。",
-      "ctaAssetEmpty": "ライブラリにアセットがまだありません。",
+      "ctaAssetSelect": "選択",
       "paletteStrategy": "Strategy",
       "openInNewTab": "コンテンツを新しいタブで開く",
       "stackLayout": "スタックレイアウト",

@@ -1103,7 +1103,7 @@
       "linkCalendarMissing": "Añade tu enlace de calendario en Cuenta → Agenda conmigo",
       "ctaAssetTitle": "Enlazar contenido de la biblioteca",
       "ctaAssetSubtitle": "El botón abrirá este recurso.",
-      "ctaAssetEmpty": "Aún no hay recursos en tu biblioteca.",
+      "ctaAssetSelect": "Seleccionar",
       "paletteStrategy": "Strategy",
       "openInNewTab": "Abrir el contenido en una pestaña nueva",
       "stackLayout": "Diseño de la pila",

@@ -16,7 +16,6 @@ import TemplatePanel from './panels/TemplatePanel'
 import BrandPanel from './panels/BrandPanel'
 import ContentPanel from './panels/ContentPanel'
 import AddContentPicker, { type NewHubItem } from './AddContentPicker'
-import CtaLinkAssetPicker from './editor/CtaLinkAssetPicker'
 
 export type EditorSeg = 'template' | 'brand' | 'content'
 
@@ -462,9 +461,9 @@ export default function HubEditor({
         />
       )}
       {assetPick !== null && (
-        <CtaLinkAssetPicker
+        <AddContentPicker
           user={user}
-          onPick={(url) => {
+          pickUrl={(url) => {
             setOverride(assetPick, { href: url })
             setAssetPick(null)
           }}

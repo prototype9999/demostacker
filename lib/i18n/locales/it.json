@@ -1103,7 +1103,7 @@
       "linkCalendarMissing": "Aggiungi il link del calendario in Account → Incontrami",
       "ctaAssetTitle": "Collega un contenuto della libreria",
       "ctaAssetSubtitle": "Il pulsante aprirà questa risorsa.",
-      "ctaAssetEmpty": "Nessuna risorsa nella tua libreria.",
+      "ctaAssetSelect": "Seleziona",
       "paletteStrategy": "Strategy",
       "openInNewTab": "Apri i contenuti in una nuova scheda",
       "stackLayout": "Layout dello stack",
