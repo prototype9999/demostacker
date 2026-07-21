@@ -734,6 +734,52 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .glist{display:flex;flex-direction:column;gap:12px}
 .hub-app .glrow{display:flex;align-items:center;gap:14px;border:1px solid #eceef2;border-radius:12px;background:#fff;padding:12px 14px;text-align:left}
 .hub-app .glnum{width:30px;height:30px;border-radius:9px;flex-shrink:0;display:grid;place-items:center;font-family:var(--font-mono);font-size:13px;font-weight:800;background:var(--acc-soft);color:var(--acc)}
+/* q&a-template accordion (topics as sections; document grays + customer accent) */
+.hub-app .gqa-sec{margin-top:28px}
+.hub-app .gqa-sec:first-of-type{margin-top:0}
+/* with the topic pill row above, its own bottom margin governs the gap */
+.hub-app .gtabs+.gqa-sec{margin-top:0}
+.hub-app .gqa-secname{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.hub-app .gqa-item{border:1px solid #eceef2;border-radius:12px;background:#fff;position:relative}
+.hub-app .gqa-item+.gqa-item{margin-top:10px}
+.hub-app .gqa-item+.addtile{margin-top:10px}
+.hub-app .gqa-q{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.hub-app .gqa-qt{flex:1;min-width:0;margin:0;font-size:14.5px;font-weight:700;letter-spacing:-.01em;color:#101623}
+.hub-app .gqa-chev{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--acc-soft);color:var(--acc);flex-shrink:0;cursor:pointer;transition:transform .18s var(--ease)}
+.hub-app .gqa-chev.dn{transform:rotate(180deg)}
+.hub-app .gqa-a{padding:13px 16px 16px;border-top:1px solid #eceef2}
+.hub-app .gqa-a.split{display:flex;gap:16px;align-items:flex-start}
+.hub-app .gqa-at{flex:1;min-width:0;margin:0;font-size:13.5px;line-height:1.6;color:#5a6478}
+/* q&a answers are rich text (p/ul/ol/li/a/b) — branded-document grays + accent */
+.hub-app .gqa-at p{margin:0}
+.hub-app .gqa-at p+p,.hub-app .gqa-at p+ul,.hub-app .gqa-at p+ol,.hub-app .gqa-at ul+p,.hub-app .gqa-at ol+p,.hub-app .gqa-at ul+ul,.hub-app .gqa-at ol+ol,.hub-app .gqa-at ul+ol,.hub-app .gqa-at ol+ul{margin-top:8px}
+/* tailwind preflight strips list markers (ol,ul,menu{list-style:none}) — restore them */
+.hub-app .gqa-at ul,.hub-app .gqa-at ol{margin:0;padding-left:20px}
+.hub-app .gqa-at ul{list-style:disc outside}
+.hub-app .gqa-at ol{list-style:decimal outside}
+.hub-app .gqa-at li{margin:3px 0}
+.hub-app .gqa-at li::marker{color:var(--acc);font-weight:700}
+.hub-app .gqa-at b,.hub-app .gqa-at strong{font-weight:700;color:#3f4759}
+.hub-app .gqa-at a{color:var(--acc);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.hub-app .gqa-at a:hover{opacity:.85}
+/* an emptied answer must stay clickable while editing */
+.hub-app .gqa-at.edt{min-height:22px}
+.hub-app .gqa-card{width:210px;flex-shrink:0;border:1px solid #eceef2;border-radius:12px;overflow:hidden;background:#fff;padding:0;text-align:left;font-family:inherit;position:relative}
+.hub-app button.gqa-card{cursor:pointer}
+.hub-app .gqa-card .gcthumb{height:88px}
+.hub-app .gqa-card .gcbody{padding:9px 12px}
+.hub-app .gqa-card .gcbody h5{font-size:12.5px}
+.hub-app .gqa-card .gplay span{width:32px;height:32px}
+.hub-app .frame.mobile .gqa-a.split{flex-direction:column}
+.hub-app .frame.mobile .gqa-card{width:100%}
+@media (max-width: 860px){.hub-app .gqa-a.split{flex-direction:column}.hub-app .gqa-card{width:100%}}
+/* q&a entry hover controls (mirrors .cardtools / .stattools) */
+.hub-app .qatools{position:absolute;top:-13px;right:12px;display:none;gap:4px;z-index:4}
+.hub-app .gqa-item:hover .qatools{display:flex}
+.hub-app .gqa-item:has(.sel) .qatools{display:none}
+.hub-app .qatools button{display:grid;place-items:center;width:24px;height:24px;border:none;border-radius:7px;background:rgba(16,22,35,.85);color:#fff;cursor:pointer}
+.hub-app .qatools button:hover{background:#101623}
+.hub-app .qatools button:disabled{opacity:.4;cursor:default}
 /* ===== STACK PLAYER (buyer-facing; theme-token surfaces + customer accent) ===== */
 .hub-app .sv{--acc:#FA7A05;--acc-soft:rgba(250,122,5,.1);background:var(--bg);color:var(--text);font-family:var(--font-sans);position:relative}
 .hub-app .svtop{display:flex;align-items:center;gap:12px;padding:15px 24px;border-bottom:1px solid var(--border)}

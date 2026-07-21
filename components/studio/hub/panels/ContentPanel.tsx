@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { HubContent, HubItem, HubTopic } from '@/lib/studio/hub-types'
+import type { HubContent, HubItem, HubQaEntry, HubTopic } from '@/lib/studio/hub-types'
 import { flattenItems } from '@/lib/studio/hub-types'
 import { kindLabel } from '../hub-theme'
 import { HubIcons as I } from '../hub-icons'
@@ -23,17 +23,26 @@ export default function ContentPanel({
   onContent,
   onAddContent,
   onFocusTopic,
+  qaEnabled = false,
+  onAddQuestion,
+  onAttachQa,
 }: {
   content: HubContent
   onContent: (next: HubContent) => void
   onAddContent: (topicId: string | null) => void
   onFocusTopic?: (topicId: string) => void
+  /** Collection hubs only — show the per-topic Q&A question list ('qa' template). */
+  qaEnabled?: boolean
+  onAddQuestion?: (topicId: string) => void
+  onAttachQa?: (entryId: string) => void
 }) {
   const { t } = useTranslation()
   const [dragItem, setDragItem] = useState<{ topicId: string; itemId: string } | null>(null)
   const [dragOverItem, setDragOverItem] = useState<string | null>(null)
   const [dragTopic, setDragTopic] = useState<string | null>(null)
   const [dragOverTopic, setDragOverTopic] = useState<string | null>(null)
+  const [dragQa, setDragQa] = useState<{ topicId: string; entryId: string } | null>(null)
+  const [dragOverQa, setDragOverQa] = useState<string | null>(null)
 
   const topics = content.topics ?? []
   const items = flattenItems(content)
@@ -87,6 +96,83 @@ export default function ContentPanel({
     onContent({ topics: [...topics, { id, name: t('contentHub.editor.newTopicName'), videos: [] }] })
     setOpenId(id)
     onFocusTopic?.(id)
+  }
+
+  const removeQa = (entryId: string) => {
+    onContent({ topics: topics.map((tp) => ({ ...tp, qa: (tp.qa ?? []).filter((e) => e.id !== entryId) })) })
+  }
+
+  const detachQa = (entryId: string) => {
+    onContent({
+      topics: topics.map((tp) => ({
+        ...tp,
+        qa: (tp.qa ?? []).map((e) => (e.id === entryId ? { ...e, item: undefined } : e)),
+      })),
+    })
+  }
+
+  const reorderQa = (topicId: string, fromId: string, toId: string) => {
+    if (fromId === toId) return
+    onContent({
+      topics: topics.map((tp) => {
+        if (tp.id !== topicId) return tp
+        const qa = [...(tp.qa ?? [])]
+        const from = qa.findIndex((e) => e.id === fromId)
+        const to = qa.findIndex((e) => e.id === toId)
+        if (from < 0 || to < 0) return tp
+        const [moved] = qa.splice(from, 1)
+        qa.splice(to, 0, moved)
+        return { ...tp, qa }
+      }),
+    })
+  }
+
+  const qaRow = (entry: HubQaEntry, topic: HubTopic) => {
+    const isVideo = entry.item?.content_type === 'video'
+    return (
+      <div
+        key={entry.id}
+        className={`titem ${dragQa?.entryId === entry.id ? 'dragging' : ''} ${dragOverQa === entry.id ? 'drag-over' : ''}`}
+        draggable
+        onDragStart={() => setDragQa({ topicId: topic.id, entryId: entry.id })}
+        onDragOver={(e) => {
+          if (dragQa && dragQa.topicId === topic.id) {
+            e.preventDefault()
+            setDragOverQa(entry.id)
+          }
+        }}
+        onDragLeave={() => setDragOverQa((cur) => (cur === entry.id ? null : cur))}
+        onDrop={(e) => {
+          e.preventDefault()
+          if (dragQa && dragQa.topicId === topic.id) reorderQa(topic.id, dragQa.entryId, entry.id)
+          setDragQa(null)
+          setDragOverQa(null)
+        }}
+        onDragEnd={() => {
+          setDragQa(null)
+          setDragOverQa(null)
+        }}
+      >
+        <span className="hnd" title={t('content.dragToReorder')}>{I.drag()}</span>
+        <span className="cn">{entry.q}</span>
+        {entry.item && (
+          <span className={`tv ${isVideo ? 'video' : entry.item.content_type === 'embed' ? 'link' : 'story'}`}>
+            {isVideo ? I.video() : I.link(12)}
+            {kindLabel(entry.item, t)}
+          </span>
+        )}
+        <button
+          className="crm"
+          title={t(entry.item ? 'contentHub.editor.detachAnswerAsset' : 'contentHub.editor.attachAnswerAsset')}
+          onClick={() => (entry.item ? detachQa(entry.id) : onAttachQa?.(entry.id))}
+        >
+          {I.library(12)}
+        </button>
+        <button className="crm" title={t('contentHub.editor.removeQuestion')} onClick={() => removeQa(entry.id)}>
+          {I.close(12)}
+        </button>
+      </div>
+    )
   }
 
   const stackItemRow = (item: HubItem, topic: HubTopic) => {
@@ -200,6 +286,16 @@ export default function ContentPanel({
                   {I.plus(12)}
                   {t('contentHub.editor.addContent')}
                 </button>
+                {qaEnabled && (
+                  <>
+                    <span className="edsec" style={{ marginTop: 10 }}>{t('contentHub.editor.questionsLabel')}</span>
+                    {(topic.qa ?? []).map((entry) => qaRow(entry, topic))}
+                    <button className="addc" style={{ padding: 9, fontSize: 12.5, marginTop: 0 }} onClick={() => onAddQuestion?.(topic.id)}>
+                      {I.plus(12)}
+                      {t('contentHub.editor.addQuestion')}
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>

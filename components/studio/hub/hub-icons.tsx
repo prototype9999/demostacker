@@ -17,6 +17,7 @@ export const HubIcons = {
   filter: (size = 17) => <S size={size}><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z" /></S>,
   sort: (size = 17) => <S size={size}><path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3" /></S>,
   list: (size = 16) => <S size={size} sw={1.9}><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></S>,
+  listOrdered: (size = 16) => <S size={size} sw={1.9}><path d="M10 6h11M10 12h11M10 18h11" /><path d="M4 5.5 5.5 4.5V10M4 10h3" /><path d="M4 14.5c0-.8.7-1.4 1.5-1.4s1.5.6 1.5 1.4c0 1.5-3 2.2-3 4h3" /></S>,
   grid: (size = 16) => <S size={size} sw={1.9}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></S>,
   stack: (size = 22) => <S size={size}><rect x="4" y="4" width="16" height="5" rx="1.5" /><rect x="4" y="11" width="16" height="4" rx="1.5" /><rect x="4" y="17" width="16" height="3" rx="1.5" /></S>,
   views: (size = 14) => <S size={size} sw={1.9}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></S>,
@@ -39,6 +40,7 @@ export const HubIcons = {
   chevronRight: (size = 16) => <S size={size} sw={2}><path d="m9 6 6 6-6 6" /></S>,
   chevronLeft: (size = 16) => <S size={size} sw={2}><path d="m15 18-6-6 6-6" /></S>,
   chevronDown: (size = 13) => <S size={size} sw={2.2}><path d="m6 9 6 6 6-6" /></S>,
+  chevronUp: (size = 13) => <S size={size} sw={2.2}><path d="m6 15 6-6 6 6" /></S>,
   arrowRight: (size = 15) => <S size={size} sw={2.2}><path d="M5 12h14M13 6l6 6-6 6" /></S>,
   play: (size = 16) => (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg>

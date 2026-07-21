@@ -35,6 +35,8 @@ export default function AddContentPicker({
   itemCount = 0,
   onAdd,
   pickUrl,
+  title,
+  subtitle,
   onClose,
 }: {
   user: User | null
@@ -43,6 +45,9 @@ export default function AddContentPicker({
   onAdd?: (item: NewHubItem) => void
   /** Link mode — called with the picked entry's URL instead of onAdd. */
   pickUrl?: (url: string) => void
+  /** Override the modal header copy (e.g. attaching to a Q&A answer). */
+  title?: string
+  subtitle?: string
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -248,8 +253,8 @@ export default function AddContentPicker({
       open
       onClose={onClose}
       maxWidth={620}
-      title={t(pickUrl ? 'contentHub.editor.ctaAssetTitle' : 'contentHub.picker.title')}
-      subtitle={t(pickUrl ? 'contentHub.editor.ctaAssetSubtitle' : 'contentHub.picker.subtitle')}
+      title={title ?? t(pickUrl ? 'contentHub.editor.ctaAssetTitle' : 'contentHub.picker.title')}
+      subtitle={subtitle ?? t(pickUrl ? 'contentHub.editor.ctaAssetSubtitle' : 'contentHub.picker.subtitle')}
     >
       <div className="hub-app">
         <div className="shrtabs">

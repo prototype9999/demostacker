@@ -63,13 +63,16 @@ export interface HubTemplateDef {
   showClosing: boolean
   /** Render the content grid as a numbered step list (onboarding). */
   gridAsList: boolean
+  /** Render the Q&A accordion (topics as sections) instead of the content grid. */
+  showQa: boolean
 }
 
 export const TEMPLATES: HubTemplateDef[] = [
-  { key: 'eval', nameKey: 'tplEvalName', descKey: 'tplEvalDesc', heroMediaFirst: false, compactHero: false, showStats: true, showGrid: true, showClosing: true, gridAsList: false },
-  { key: 'event', nameKey: 'tplEventName', descKey: 'tplEventDesc', heroMediaFirst: true, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: false },
-  { key: 'exec', nameKey: 'tplExecName', descKey: 'tplExecDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false },
-  { key: 'onboarding', nameKey: 'tplOnbName', descKey: 'tplOnbDesc', heroMediaFirst: false, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: true },
+  { key: 'eval', nameKey: 'tplEvalName', descKey: 'tplEvalDesc', heroMediaFirst: false, compactHero: false, showStats: true, showGrid: true, showClosing: true, gridAsList: false, showQa: false },
+  { key: 'event', nameKey: 'tplEventName', descKey: 'tplEventDesc', heroMediaFirst: true, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: false, showQa: false },
+  { key: 'exec', nameKey: 'tplExecName', descKey: 'tplExecDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: false },
+  { key: 'onboarding', nameKey: 'tplOnbName', descKey: 'tplOnbDesc', heroMediaFirst: false, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: true, showQa: false },
+  { key: 'qa', nameKey: 'tplQaName', descKey: 'tplQaDesc', heroMediaFirst: false, compactHero: true, showStats: false, showGrid: false, showClosing: true, gridAsList: false, showQa: true },
 ]
 
 export function templateDef(key: HubTemplate | undefined): HubTemplateDef {
@@ -127,6 +130,7 @@ export const DELETABLE_SLOTS = new Set([
   'hero.ctaSecondary',
   'nav.cta',
   'grid.subtitle',
+  'qa.subtitle',
   'closing.p',
   'closing.cta',
 ])
@@ -139,6 +143,7 @@ export const SLOT_LABEL_KEYS: Record<string, string> = {
   'hero.ctaSecondary': 'slotCtaSecondary',
   'nav.cta': 'slotNavCta',
   'grid.subtitle': 'slotGridSubtitle',
+  'qa.subtitle': 'slotQaSubtitle',
   'closing.p': 'slotClosingP',
   'closing.cta': 'slotClosingCta',
 }

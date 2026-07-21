@@ -5,11 +5,27 @@ import { useTranslation } from 'react-i18next'
 import type { HubTextOverride } from '@/lib/studio/hub-types'
 import { HubIcons as I } from '../hub-icons'
 
+export type RichCmd = 'bold' | 'italic' | 'underline' | 'insertUnorderedList' | 'insertOrderedList'
+
+export interface RichActiveState {
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  ul?: boolean
+  ol?: boolean
+  link?: boolean
+}
+
 /**
  * The floating dark formatting toolbar shown above the selected canvas slot:
  * whole-element bold / italic / underline, font-size steps, and (on CTA slots)
  * a link menu — web address, library asset, or the creator's "Meet me"
  * calendar. Positioned by the .eanchor wrapper in InlineText.
+ *
+ * With `rich` set (Q&A answer bodies) the B/I/U and list buttons run
+ * execCommand on the text SELECTION instead of toggling whole-slot flags, and
+ * the link menu wraps the saved selection in an inline <a> — the owner saves
+ * the selection in onLinkOpen before the popover's autoFocus input steals it.
  */
 export default function InlineToolbar({
   override,
@@ -22,6 +38,11 @@ export default function InlineToolbar({
   onSize,
   onHref,
   onDelete,
+  rich = false,
+  active,
+  onExec,
+  onLinkOpen,
+  onLink,
 }: {
   override: HubTextOverride | undefined
   showLink: boolean
@@ -33,11 +54,20 @@ export default function InlineToolbar({
   calendarUrl?: string | null
   /** Open the library-asset picker for this slot. */
   onPickAsset?: () => void
-  onFlag: (flag: 'bold' | 'italic' | 'underline') => void
+  onFlag?: (flag: 'bold' | 'italic' | 'underline') => void
   onSize: (dir: 1 | -1) => void
-  onHref: (href: string) => void
+  onHref?: (href: string) => void
   /** When set, show a delete button that removes the slot from the page. */
   onDelete?: () => void
+  /** Selection-level rich-text mode (Q&A answers). */
+  rich?: boolean
+  /** Live selection states (queryCommandState) driving .on styling in rich mode. */
+  active?: RichActiveState
+  onExec?: (cmd: RichCmd) => void
+  /** Rich mode: the link popover is opening — the owner must save the DOM selection NOW. */
+  onLinkOpen?: () => void
+  /** Rich mode: apply an inline link to the saved selection (null = unlink). */
+  onLink?: (url: string | null) => void
 }) {
   const { t } = useTranslation()
   const [linkOpen, setLinkOpen] = useState(false)
@@ -47,20 +77,46 @@ export default function InlineToolbar({
 
   return (
     <div className={`etool ${below ? 'below' : ''} ${right ? 'right' : ''}`} onClick={stop} onMouseDown={(e) => e.preventDefault()}>
-      <button className={override?.bold ? 'on' : ''} title={t('contentHub.editor.bold')} onClick={() => onFlag('bold')}>B</button>
-      <button className={override?.italic ? 'on' : ''} style={{ fontStyle: 'italic' }} title={t('contentHub.editor.italic')} onClick={() => onFlag('italic')}>I</button>
-      <button className={override?.underline ? 'on' : ''} style={{ textDecoration: 'underline' }} title={t('contentHub.editor.underline')} onClick={() => onFlag('underline')}>U</button>
+      <button
+        className={(rich ? active?.bold : override?.bold) ? 'on' : ''}
+        title={t('contentHub.editor.bold')}
+        onClick={() => (rich ? onExec?.('bold') : onFlag?.('bold'))}
+      >B</button>
+      <button
+        className={(rich ? active?.italic : override?.italic) ? 'on' : ''}
+        style={{ fontStyle: 'italic' }}
+        title={t('contentHub.editor.italic')}
+        onClick={() => (rich ? onExec?.('italic') : onFlag?.('italic'))}
+      >I</button>
+      <button
+        className={(rich ? active?.underline : override?.underline) ? 'on' : ''}
+        style={{ textDecoration: 'underline' }}
+        title={t('contentHub.editor.underline')}
+        onClick={() => (rich ? onExec?.('underline') : onFlag?.('underline'))}
+      >U</button>
       <span className="dv" />
       <button title={t('contentHub.editor.smaller')} onClick={() => onSize(-1)}>A−</button>
       <button title={t('contentHub.editor.larger')} onClick={() => onSize(1)}>A+</button>
+      {rich && (
+        <>
+          <span className="dv" />
+          <button className={active?.ul ? 'on' : ''} title={t('contentHub.editor.bulletList')} onClick={() => onExec?.('insertUnorderedList')}>
+            {I.list(14)}
+          </button>
+          <button className={active?.ol ? 'on' : ''} title={t('contentHub.editor.numberedList')} onClick={() => onExec?.('insertOrderedList')}>
+            {I.listOrdered(14)}
+          </button>
+        </>
+      )}
       {showLink && (
         <>
           <span className="dv" />
           <button
-            className={override?.href ? 'on' : ''}
+            className={(rich ? active?.link : !!override?.href) ? 'on' : ''}
             title={t('contentHub.editor.link')}
             onClick={() => {
-              setHref(override?.href ?? '')
+              if (rich && !linkOpen) onLinkOpen?.()
+              setHref(rich ? '' : override?.href ?? '')
               setLinkOpen((o) => !o)
             }}
           >
@@ -78,17 +134,37 @@ export default function InlineToolbar({
                   onChange={(e) => setHref(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
-                      onHref(href.trim())
+                      // preventDefault matters in rich mode: onLink refocuses the
+                      // editable mid-keystroke, and the browser would otherwise
+                      // apply Enter's default action to it — deleting the
+                      // restored selection and splitting the paragraph.
+                      e.preventDefault()
+                      if (rich) onLink?.(href.trim())
+                      else onHref?.(href.trim())
                       setLinkOpen(false)
                     }
                   }}
                   onBlur={() => {
-                    onHref(href.trim())
+                    // Rich mode applies on Enter only — apply-on-blur would
+                    // steal focus back from wherever the user just clicked.
+                    if (!rich) onHref?.(href.trim())
                     setLinkOpen(false)
                   }}
                 />
               </div>
-              {onPickAsset && (
+              {rich && active?.link && (
+                <button
+                  className="elrow"
+                  onClick={() => {
+                    onLink?.(null)
+                    setLinkOpen(false)
+                  }}
+                >
+                  {I.close(13)}
+                  {t('contentHub.editor.removeLink')}
+                </button>
+              )}
+              {!rich && onPickAsset && (
                 <button
                   className="elrow"
                   onClick={() => {
@@ -104,8 +180,12 @@ export default function InlineToolbar({
                 <button
                   className="elrow"
                   onClick={() => {
-                    setHref(calendarUrl)
-                    onHref(calendarUrl)
+                    if (rich) {
+                      onLink?.(calendarUrl)
+                    } else {
+                      setHref(calendarUrl)
+                      onHref?.(calendarUrl)
+                    }
                     setLinkOpen(false)
                   }}
                 >
