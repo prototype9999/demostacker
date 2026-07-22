@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ArrowDir, ArrowLook, StepElement, IntroCard, ExitCard, DemoStyle, ElementCard, ElementMedia, ElementModal, CtaConfig, SectionMeta } from '@/lib/studio/types'
+import type { ArrowDir, ArrowLook, StepElement, IntroCard, ExitCard, DemoStyle, ElementCard, ElementMedia, ElementModal, CtaConfig, CardTextSize, SectionMeta } from '@/lib/studio/types'
 import { elementKind, isRegionElement, kindFromFile } from '@/lib/studio/types'
 import type { CardAlign, CardSide } from '@/lib/studio/placement'
 import { CARD_OFFSET, DOT_SIZE, EDGE_GAP, cardTransform, isPointRegion, resolvePlacement, rotatePlacement } from '@/lib/studio/placement'
@@ -39,6 +39,17 @@ export function ctaStyle(
     fontSize: cta?.size ?? base.size ?? 14,
     fontWeight: (cta?.bold ?? true) ? 700 : 500,
   }
+}
+
+/**
+ * Title/body classes + default card width per text size. 'small' is the
+ * historical 14/12px look; the max-width steps with the font so the line
+ * length stays roughly constant across sizes.
+ */
+const CARD_TEXT_SIZES: Record<CardTextSize, { title: string; body: string; maxW: number }> = {
+  small: { title: 'text-sm', body: 'text-xs', maxW: 260 },
+  medium: { title: 'text-base', body: 'text-sm', maxW: 300 },
+  large: { title: 'text-lg', body: 'text-base', maxW: 340 },
 }
 
 /**
@@ -395,6 +406,7 @@ export function ElementCardView({
   const cardRef = useRef<HTMLDivElement>(null)
   const [ctaOpen, setCtaOpen] = useState(false)
   const card = element.card
+  const sz = CARD_TEXT_SIZES[card?.textSize ?? 'medium']
 
   // Hover state machine for hide-on-mouse-out: expanded while the pointer is
   // over the dot, the card or the region; a 150ms grace timer lets it travel
@@ -586,7 +598,7 @@ export function ElementCardView({
         top: `${ay * 100}%`,
         transform: `${manual ? '' : cardTransform(side, align, offset)} translate(${nudge.dx}px, ${nudge.dy}px)`.trim(),
         width: hasWidth ? `${card.w! * 100}%` : undefined,
-        maxWidth: hasWidth ? 'none' : 260,
+        maxWidth: hasWidth ? 'none' : sz.maxW,
         background: bubble,
         color: '#fff',
         animation: editable ? 'none' : 'studio-card-breathe 2.6s ease-in-out infinite',
@@ -658,10 +670,10 @@ export function ElementCardView({
           onChange={(v) => onChange?.({ title: v })}
           placeholder={t('studio.cardTitle')}
           ariaLabel={t('studio.cardTitle')}
-          className="font-semibold text-sm mb-1"
+          className={`font-semibold ${sz.title} mb-1`}
         />
       ) : (
-        card.title && <div className="font-semibold text-sm mb-1">{card.title}</div>
+        card.title && <div className={`font-semibold ${sz.title} mb-1`}>{card.title}</div>
       )}
       {editable ? (
         <div style={{ color: 'rgba(255,255,255,0.8)' }}>
@@ -671,11 +683,11 @@ export function ElementCardView({
             placeholder={t('studio.cardBody')}
             ariaLabel={t('studio.cardBody')}
             multiline
-            className="text-xs leading-relaxed"
+            className={`${sz.body} leading-relaxed`}
           />
         </div>
       ) : (
-        card.body && <div className="text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.8)' }}>{card.body}</div>
+        card.body && <div className={`${sz.body} leading-relaxed`} style={{ color: 'rgba(255,255,255,0.8)' }}>{card.body}</div>
       )}
       {(card.backArrow || card.stepNumber || card.showNext) && (
         <div className="mt-2.5 flex items-center gap-2.5">

@@ -55,6 +55,9 @@ export type CardPlacement =
   | 'bottom-start' | 'bottom' | 'bottom-end'
   | 'left-start' | 'left' | 'left-end'
 
+/** Callout-card text size. 'small' is the app's historical 14/12px look. */
+export type CardTextSize = 'small' | 'medium' | 'large'
+
 /** A callout card attached to an on-screen element. */
 export interface ElementCard {
   title?: string
@@ -73,6 +76,11 @@ export interface ElementCard {
   w?: number
   /** Where the card sits relative to its element. Absent means `'auto'`. */
   placement?: CardPlacement
+  /**
+   * Title/body text size. Absent = 'medium' — intentionally one step larger
+   * than the app's historical look; 'small' is the pre-feature size.
+   */
+  textSize?: CardTextSize
   /** Hide the tail/beak pointing from the card at its beacon dot. */
   hidePointer?: boolean
   /** Show the "current/total" step counter inside the card. */
