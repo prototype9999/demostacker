@@ -51,7 +51,7 @@ export default function CollectionPreview({
       />
       <div className="pvstage">
         <div className={`frame ${device === 'mobile' ? 'mobile' : ''}`}>
-          <CollectionPage snapshot={toHubSnapshot(hub)} updatedAt={hub.updated_at} onOpenItem={openItemHandler} />
+          <CollectionPage snapshot={toHubSnapshot(hub)} onOpenItem={openItemHandler} />
         </div>
       </div>
       {openItem && <ItemOverlay item={openItem} onClose={() => setOpenItem(null)} />}

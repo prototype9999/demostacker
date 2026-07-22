@@ -27,6 +27,7 @@ export default function BrandPanel({
   brand,
   brandName,
   page,
+  bandAvailable,
   user,
   onBrand,
   onRestoreSlot,
@@ -35,6 +36,8 @@ export default function BrandPanel({
   brand: HubBrand
   brandName: string
   page: HubPage
+  /** Whether the current template renders the content band (hides the toggle when it can't). */
+  bandAvailable: boolean
   user: User | null
   onBrand: (patch: Partial<HubBrand>, opts?: { coalesceKey?: string }) => void
   onRestoreSlot: (slot: string) => void
@@ -226,15 +229,17 @@ export default function BrandPanel({
       )}
       {layout === 'collection' && (
         <>
-          <div className="crow">
-            <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showStatsBand')}</span>
-            <span
-              className={`tglsm ${brand.show_stats !== false ? 'on' : ''}`}
-              role="switch"
-              aria-checked={brand.show_stats !== false}
-              onClick={() => onBrand({ show_stats: brand.show_stats === false })}
-            />
-          </div>
+          {bandAvailable && (
+            <div className="crow">
+              <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showStatsBand')}</span>
+              <span
+                className={`tglsm ${brand.show_stats !== false ? 'on' : ''}`}
+                role="switch"
+                aria-checked={brand.show_stats !== false}
+                onClick={() => onBrand({ show_stats: brand.show_stats === false })}
+              />
+            </div>
+          )}
           <div className="crow">
             <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showAllTab')}</span>
             <span

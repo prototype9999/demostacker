@@ -41,6 +41,9 @@ export interface HubQaEntry {
   a: string
   /** Optional attached asset, rendered beside the answer; opens like any hub item. */
   item?: HubItem
+  /** Answer panel's fraction of the split row (clamped 0.2–0.8; default 0.5).
+   *  Editor-set via the divider drag; rides the JSONB content blob. */
+  split?: number
 }
 
 /** Topics keep the `videos` key on purpose — DemoEvent compatibility. */

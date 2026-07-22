@@ -6,7 +6,7 @@ import type { User } from '@supabase/supabase-js'
 import type { Hub, HubBrand, HubContent, HubStat, HubTemplate, HubTextOverride } from '@/lib/studio/hub-types'
 import { toHubSnapshot } from '@/lib/studio/hub-types'
 import type { HubPatch } from '@/lib/studio/hub-service'
-import { defaultStats, MAX_BAND_ITEMS } from './hub-theme'
+import { defaultStats, MAX_BAND_ITEMS, templateDef } from './hub-theme'
 import { HubIcons as I } from './hub-icons'
 import PreviewChrome, { type PreviewDevice } from './PreviewChrome'
 import CollectionPage, { type CollectionEditing } from './CollectionPage'
@@ -368,15 +368,17 @@ export default function HubEditor({
           return { ...d, page: { ...d.page, stats: next, overrides } }
         })
       },
-      moveStat: (i, dir) => {
+      moveStat: (from, to) => {
         setSel(null)
         commitDraft((d) => {
           const cur = d.page?.stats ?? defaultStats(t)
-          const j = i + dir
-          if (j < 0 || j >= cur.length) return d
+          if (from === to || from < 0 || to < 0 || from >= cur.length || to >= cur.length) return d
           const next = [...cur]
-          ;[next[i], next[j]] = [next[j], next[i]]
-          const overrides = remapStatOverrides(d.page?.overrides, (k) => (k === i ? j : k === j ? i : k))
+          const [moved] = next.splice(from, 1)
+          next.splice(to, 0, moved)
+          const overrides = remapStatOverrides(d.page?.overrides, (k) =>
+            k === from ? to : from < to && k > from && k <= to ? k - 1 : from > to && k >= to && k < from ? k + 1 : k,
+          )
           return { ...d, page: { ...d.page, stats: next, overrides } }
         })
       },
@@ -434,6 +436,20 @@ export default function HubEditor({
             })),
           },
         }))
+      },
+      setQaSplit: (entryId, ratio) => {
+        commitDraft(
+          (d) => ({
+            ...d,
+            content: {
+              topics: (d.content?.topics ?? []).map((tp) => ({
+                ...tp,
+                qa: (tp.qa ?? []).map((e) => (e.id === entryId ? { ...e, split: ratio } : e)),
+              })),
+            },
+          }),
+          { coalesceKey: `qa-split-${entryId}` },
+        )
       },
       attachQaAsset: (entryId) => setQaPick(entryId),
       detachQaAsset: (entryId) => {
@@ -510,6 +526,7 @@ export default function HubEditor({
                 brand={draft.brand ?? {}}
                 brandName={draft.brand?.brand_name || draft.name}
                 page={draft.page ?? {}}
+                bandAvailable={templateDef(draft.template).showStats}
                 user={user}
                 onBrand={setBrand}
                 onRestoreSlot={(slot) => setOverride(slot, { hidden: false })}
@@ -535,7 +552,7 @@ export default function HubEditor({
           <div className="edcanvas" onClick={() => setSel(null)}>
             <div className={`frame ${device === 'mobile' ? 'mobile' : ''}`}>
               {isCollection ? (
-                <CollectionPage snapshot={snapshot} editing={editing} updatedAt={draft.updated_at} focusTopic={focusTopic} />
+                <CollectionPage snapshot={snapshot} editing={editing} focusTopic={focusTopic} />
               ) : (
                 <StackPlayerPage
                   snapshot={snapshot}
