@@ -693,6 +693,8 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .ghero-media img{width:100%;height:100%;object-fit:cover}
 .hub-app .gband{padding:14px 34px;background:#fafbfc;border-top:1px solid #eceef2;border-bottom:1px solid #eceef2;display:flex;align-items:center;gap:34px;flex-wrap:wrap}
 .hub-app .gstat{position:relative;display:flex;align-items:baseline;gap:8px}
+.hub-app .gstat.gbtn{align-items:center}
+.hub-app .gstat.gbtn .eanchor{font-size:inherit;color:inherit}
 .hub-app .gstat b{font-family:var(--font-mono);font-size:20px;font-weight:800;color:#101623}
 .hub-app .gstat span{font-size:12px;color:#8792a4;display:block}
 .hub-app .stattools{position:absolute;top:100%;padding-top:5px;left:0;display:none;gap:3px;z-index:4}
@@ -701,6 +703,10 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .stattools button{display:grid;place-items:center;width:20px;height:20px;border:none;border-radius:6px;background:rgba(16,22,35,.85);color:#fff;cursor:pointer}
 .hub-app .stattools button:hover{background:#101623}
 .hub-app .stattools button:disabled{opacity:.4;cursor:default}
+.hub-app .stattools .hnd{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:rgba(16,22,35,.85);color:#fff;cursor:grab}
+.hub-app .stattools .hnd:hover{background:#101623}
+.hub-app .gstat.dragging{opacity:.45}
+.hub-app .gstat.drag-over{outline:2px dashed var(--acc);outline-offset:6px;border-radius:6px}
 .hub-app .gstatadd{display:grid;place-items:center;width:26px;height:26px;border:1.5px dashed #d3d8e2;border-radius:8px;background:none;color:#8792a4;cursor:pointer}
 .hub-app .gstatadd:hover{border-color:var(--acc);color:var(--acc)}
 .hub-app .gcontent{padding:46px 34px}
@@ -748,7 +754,7 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .gqa-chev{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--acc-soft);color:var(--acc);flex-shrink:0;cursor:pointer;transition:transform .18s var(--ease)}
 .hub-app .gqa-chev.dn{transform:rotate(180deg)}
 .hub-app .gqa-a{padding:13px 16px 16px;border-top:1px solid #eceef2}
-.hub-app .gqa-a.split{display:flex;gap:16px;align-items:flex-start}
+.hub-app .gqa-a.split{display:flex;align-items:stretch}
 .hub-app .gqa-at{flex:1;min-width:0;margin:0;font-size:13.5px;line-height:1.6;color:#5a6478}
 /* q&a answers are rich text (p/ul/ol/li/a/b) — branded-document grays + accent */
 .hub-app .gqa-at p{margin:0}
@@ -764,15 +770,36 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .gqa-at a:hover{opacity:.85}
 /* an emptied answer must stay clickable while editing */
 .hub-app .gqa-at.edt{min-height:22px}
-.hub-app .gqa-card{width:210px;flex-shrink:0;border:1px solid #eceef2;border-radius:12px;overflow:hidden;background:#fff;padding:0;text-align:left;font-family:inherit;position:relative}
+.hub-app .gqa-card{width:min(100%,320px);flex-shrink:0;border:1px solid #eceef2;border-radius:12px;overflow:hidden;background:#fff;padding:0;text-align:left;font-family:inherit;position:relative}
 .hub-app button.gqa-card{cursor:pointer}
-.hub-app .gqa-card .gcthumb{height:88px}
+.hub-app .gqa-card .gcthumb{height:auto;aspect-ratio:16/9}
 .hub-app .gqa-card .gcbody{padding:9px 12px}
 .hub-app .gqa-card .gcbody h5{font-size:12.5px}
 .hub-app .gqa-card .gplay span{width:32px;height:32px}
-.hub-app .frame.mobile .gqa-a.split{flex-direction:column}
+/* Answer/content split: --qa-split (set inline on the row) is the answer
+   panel's width; the 16px divider is in-flow on every surface so editor and
+   share render identically — only the editor's .edit divider is interactive. */
+/* while editing, RichInlineText wraps .gqa-at in an .eanchor — size whichever
+   is the row's direct child */
+.hub-app .gqa-a.split > .gqa-at,
+.hub-app .gqa-a.split > .eanchor{flex:0 1 calc(var(--qa-split,50%) - 8px);min-width:0}
+.hub-app .gqa-media{flex:1 1 0;min-width:0;align-self:stretch;display:flex;align-items:center;justify-content:center}
+.hub-app .gqa-div{flex:0 0 16px;align-self:stretch;position:relative}
+.hub-app .gqa-div.edit{cursor:ew-resize}
+.hub-app .gqa-div.edit::after{content:'';position:absolute;left:7px;top:2px;bottom:2px;width:2px;border-radius:99px;background:#eceef2}
+.hub-app .gqa-div.edit:hover::after{background:var(--acc)}
+.hub-app .frame.mobile .gqa-a.split{flex-direction:column;gap:12px}
+.hub-app .frame.mobile .gqa-a.split > .gqa-at,
+.hub-app .frame.mobile .gqa-a.split > .eanchor{flex:1 1 auto}
+.hub-app .frame.mobile .gqa-div{display:none}
 .hub-app .frame.mobile .gqa-card{width:100%}
-@media (max-width: 860px){.hub-app .gqa-a.split{flex-direction:column}.hub-app .gqa-card{width:100%}}
+@media (max-width: 860px){
+  .hub-app .gqa-a.split{flex-direction:column;gap:12px}
+  .hub-app .gqa-a.split > .gqa-at,
+  .hub-app .gqa-a.split > .eanchor{flex:1 1 auto}
+  .hub-app .gqa-div{display:none}
+  .hub-app .gqa-card{width:100%}
+}
 /* q&a entry hover controls (mirrors .cardtools / .stattools) */
 .hub-app .qatools{position:absolute;top:-13px;right:12px;display:none;gap:4px;z-index:4}
 .hub-app .gqa-item:hover .qatools{display:flex}

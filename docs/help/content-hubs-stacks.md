@@ -4,7 +4,7 @@ title: Content Hubs & Stacks
 section: present
 order: 1
 summary: Package Topics of content into branded, presentable and shareable hubs.
-updated: 2026-07-21
+updated: 2026-07-22
 roles: creator
 ---
 A **Stack** groups content for one engagement — a customer meeting, a campaign, a trade show. Inside a Stack, **Topics** (like *Customer Stories* or *AI Agents*) hold the individual **content items**: demos, videos, PDFs, images, slides, embeds. The **Content Hub** editor turns a Stack into a branded page you can present from or share.
@@ -14,7 +14,7 @@ A **Stack** groups content for one engagement — a customer meeting, a campaign
 ## Build a hub
 
 - **Page templates** (Collections): the Template panel sets the page structure — *Evaluation hub*, *Event follow-up*, *Executive brief*, *Onboarding kit* or *Q&A page*. Your brand, copy and content carry over when you switch.
-- The **Q&A page** template renders your topics as accordion sections of questions and answers. Add, reorder and remove questions per topic in the Content panel, and click question or answer text on the preview to edit it. Answer text supports formatting — select text to make it **bold**, *italic* or underlined, add bulleted or numbered lists, and link to web pages. Attach a demo, doc or video to an answer and it appears beside the text — viewers open it full-screen like any other hub content. Topics without questions are hidden from viewers.
+- The **Q&A page** template renders your topics as accordion sections of questions and answers. Add, reorder and remove questions per topic in the Content panel, and click question or answer text on the preview to edit it. Answer text supports formatting — select text to make it **bold**, *italic* or underlined, add bulleted or numbered lists, and link to web pages. Attach a demo, doc or video to an answer and it appears beside the text in an even split — drag the divider between them to give either side more room; viewers open the content in a pop-up viewer like any other hub content. The Q&A page also includes the content band (toggleable under Page options). Topics without questions are hidden from viewers.
 - The **Content panel**'s topic tree is an accordion — one topic open at a time, with item counts and colored type badges. Expanding a topic focuses it in the live preview. Topics work on both Stacks and Collections.
 - On a Collection's branded page, a hub with two or more topics shows a **topic tab row** above the content grid — viewers click tabs to filter by topic. An "All" tab shows everything and can be switched off under Page options. Topics without content are hidden from viewers; fill them in the editor first. The same tab row appears on the *Q&A page* template, filtering the question sections so viewers can jump straight to the topic they care about.
 - The **Add content** picker pulls from your Demos, Library, External links — and a **Certified** tab when your org uses the [Org Library](/help/?article=certify-content).
@@ -24,11 +24,11 @@ A **Stack** groups content for one engagement — a customer meeting, a campaign
 
 - **Topics placement**: left rail (default), right rail, or a horizontal bottom bar for taller media.
 - **Items mode**: *split* (a separate current-topic card) or *nested* (items expand under the active topic card).
-- **Logo**: drop an image in the Brand panel, then choose how it sits in its mark — *Fill* crops to cover, *Fit* shows the whole image — and drag the size slider to scale it.
+- **Logo**: drop an image in the Design panel, then choose how it sits in its mark — *Fill* crops to cover, *Fit* shows the whole image — and drag the size slider to scale it.
 - **Colour palette**: pick a preset (the *Strategy* orange palette is the default) or open the custom swatch for a full color picker.
 - **Typeface**: choose from the predefined families (Plus Jakarta Sans, Inter, Space Grotesk, DM Sans, Lora, IBM Plex Serif); the whole branded page — editor, preview and share — renders in your pick.
-- **Page options**: show or hide the progress bar, autoplay videos, stats band, footer and "Powered by" line.
-- Headings, intro copy, stats band values and CTAs are edited inline right on the preview — stats are plain text, so any value works. Hover a stat for controls to reorder or remove it, and use the dashed **+** at the end of the band to add a KPI (up to six).
+- **Page options**: show or hide the progress bar, autoplay videos, content band, footer and "Powered by" line.
+- Headings, intro copy, content band values and CTAs are edited inline right on the preview — metrics are plain text, so any value works. Hover a band item for controls to reorder or remove it — or grab the drag handle to drop it anywhere in the band — and use the dashed **+** at the end of the band to add a **metric** or a **button** (up to six items). Band buttons are brand-colored pills edited like any other CTA: click the label to rename it, and use the link menu to point it at a web page or a library/certified asset — perfect for pinning a few customer stories. Links open in a new tab.
 - **CTA button links**: select a button and use the link menu to point it at a web address, content picked through the same picker as **Add content** (Certified, Demos, Library, or an external link/upload), or your "Meet me" calendar link from Account → Meet me. The calendar link is copied into the button when you pick it, so later profile changes don't rewrite pages you already shared.
 - Everything is saved to the hub's brand settings, so the editor canvas, in-studio preview and the public share all render identically.
 

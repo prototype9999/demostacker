@@ -4,7 +4,7 @@ title: Library & shared assets
 section: build-content
 order: 5
 summary: One home for your demos and the reusable clips, images and slides that feed the editors.
-updated: 2026-07-14
+updated: 2026-07-22
 roles: creator
 ---
 The **Library** is the single home for everything you create: your demos on one tab, your reusable assets — clips, images, slides — on another, plus anything colleagues have shared with you. Assets picked up here flow directly into the Standard and Video Mix editors.
@@ -20,7 +20,7 @@ The **Library** is the single home for everything you create: your demos on one 
 ## My Assets
 
 - **Auto covers** — uploaded videos get a real thumbnail automatically; PDFs get a first-page cover.
-- **Preview popup** — click any thumbnail to preview full-screen (video player, image, PDF, slides) without leaving the page.
+- **Preview popup** — click any thumbnail to preview in a pop-up viewer (video player, image, PDF, slides) without leaving the page.
 - **Edit details** — give assets a description and **tags** (searched along with names), so the right clip is findable months later.
 - **Used in N demos** — each asset shows where it is used, with a tooltip listing the demos.
 - **Folders and star ratings** keep large libraries organized.

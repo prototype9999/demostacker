@@ -72,7 +72,7 @@ export const TEMPLATES: HubTemplateDef[] = [
   { key: 'event', nameKey: 'tplEventName', descKey: 'tplEventDesc', heroMediaFirst: true, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: false, showQa: false },
   { key: 'exec', nameKey: 'tplExecName', descKey: 'tplExecDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: false },
   { key: 'onboarding', nameKey: 'tplOnbName', descKey: 'tplOnbDesc', heroMediaFirst: false, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: true, showQa: false },
-  { key: 'qa', nameKey: 'tplQaName', descKey: 'tplQaDesc', heroMediaFirst: false, compactHero: true, showStats: false, showGrid: false, showClosing: true, gridAsList: false, showQa: true },
+  { key: 'qa', nameKey: 'tplQaName', descKey: 'tplQaDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: true },
 ]
 
 export function templateDef(key: HubTemplate | undefined): HubTemplateDef {
@@ -80,6 +80,9 @@ export function templateDef(key: HubTemplate | undefined): HubTemplateDef {
 }
 
 // ─── Inline-edit slot resolution ─────────────────────────────────────────────
+
+/** Content band capacity — metrics and buttons combined. */
+export const MAX_BAND_ITEMS = 6
 
 /** Default stats shown until the user edits them (values stay literal). */
 export function defaultStats(t: (k: string) => string): HubStat[] {

@@ -38,6 +38,7 @@ export default function InlineText({
   style,
   block,
   singleLine = true,
+  showLink,
   commitOverride,
 }: {
   slot: string
@@ -52,6 +53,8 @@ export default function InlineText({
   /** Wrap in a block anchor (headings/paragraphs) vs inline (spans/buttons). */
   block?: boolean
   singleLine?: boolean
+  /** Show the toolbar link menu; defaults to CTA_SLOTS membership (dynamic slots like band buttons opt in). */
+  showLink?: boolean
   /** Route the committed text somewhere other than page.overrides (item fields). */
   commitOverride?: (text: string) => void
 }) {
@@ -118,7 +121,7 @@ export default function InlineText({
         below={flipBelow}
         right={flipRight}
         override={page?.overrides?.[slot]}
-        showLink={CTA_SLOTS.has(slot)}
+        showLink={showLink ?? CTA_SLOTS.has(slot)}
         calendarUrl={editing.calendarUrl}
         onPickAsset={editing.pickAsset ? () => editing.pickAsset?.(slot) : undefined}
         onFlag={(flag) => editing.toggleFlag(slot, flag)}

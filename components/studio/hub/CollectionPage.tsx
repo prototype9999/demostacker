@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { HubItem, HubQaEntry, HubSnapshot, HubStat, HubTopic } from '@/lib/studio/hub-types'
 import { flattenItems, visibleQaTopics, visibleTopics } from '@/lib/studio/hub-types'
 import { itemThumbUrl } from '@/lib/studio/item-thumb'
-import { accentStyle, brandInitial, defaultStats, kindLabel, resolveSlot, templateDef } from './hub-theme'
+import { accentStyle, brandInitial, defaultStats, kindLabel, MAX_BAND_ITEMS, resolveSlot, templateDef } from './hub-theme'
 import { typefaceStyle, useHubTypeface } from './hub-fonts'
 import { HubIcons as I } from './hub-icons'
 import ItemCover from './ItemCover'
@@ -15,9 +15,9 @@ import RichInlineText from './editor/RichInlineText'
 export interface CollectionEditing extends InlineEditingApi {
   stats: HubStat[]
   commitStatText: (i: number, field: 'value' | 'label', text: string) => void
-  addStat: () => void
+  addStat: (kind?: 'stat' | 'button') => void
   removeStat: (i: number) => void
-  moveStat: (i: number, dir: 1 | -1) => void
+  moveStat: (from: number, to: number) => void
   commitItemText: (itemId: string, field: 'title' | 'description', text: string) => void
   removeItem: (itemId: string) => void
   openPicker: (topicId?: string | null) => void
@@ -25,6 +25,7 @@ export interface CollectionEditing extends InlineEditingApi {
   removeQaEntry: (entryId: string) => void
   moveQaEntry: (topicId: string, entryId: string, dir: 1 | -1) => void
   commitQaText: (entryId: string, field: 'q' | 'a', text: string) => void
+  setQaSplit: (entryId: string, ratio: number) => void
   attachQaAsset: (entryId: string) => void
   detachQaAsset: (entryId: string) => void
 }
@@ -40,7 +41,6 @@ export default function CollectionPage({
   editing = null,
   onOpenItem,
   onCtaClick,
-  updatedAt,
   focusTopic,
 }: {
   snapshot: HubSnapshot
@@ -48,11 +48,10 @@ export default function CollectionPage({
   onOpenItem?: (item: HubItem) => void
   /** Share-view analytics: a CTA slot was clicked (href set when it opens a link). */
   onCtaClick?: (slot: string, href?: string) => void
-  updatedAt?: string | null
   /** Editor-controlled focus: the sidebar accordion switches the active topic tab. */
   focusTopic?: { id: string; nonce: number } | null
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const tpl = templateDef(snapshot.template)
   const brand = snapshot.brand ?? {}
   const page = snapshot.page ?? {}
@@ -74,6 +73,10 @@ export default function CollectionPage({
   const showAllTab = brand.show_all_tab !== false
   // null = the "All" tab when enabled; stale/removed ids fall back gracefully.
   const [activeId, setActiveId] = useState<string | null>(null)
+  // Editor only: the band's "+" menu (metric vs button) and drag-reorder state.
+  const [addOpen, setAddOpen] = useState(false)
+  const [statDrag, setStatDrag] = useState<number | null>(null)
+  const [statOver, setStatOver] = useState<number | null>(null)
   const activeTopic =
     showAllTab && activeId === null
       ? null
@@ -157,48 +160,86 @@ export default function CollectionPage({
   }
 
   const statCell = (stat: HubStat, i: number) => {
+    const isButton = stat.kind === 'button'
+    const dragClasses = `${statDrag === i ? ' dragging' : ''}${statOver === i && statDrag !== null && statDrag !== i ? ' drag-over' : ''}`
     return (
-      <div className="gstat" key={i}>
+      <div
+        className={`${isButton ? 'gstat gbtn' : 'gstat'}${dragClasses}`}
+        key={i}
+        onDragOver={editing ? (e) => { if (statDrag !== null && statDrag !== i) { e.preventDefault(); setStatOver(i) } } : undefined}
+        onDragLeave={editing ? () => setStatOver((cur) => (cur === i ? null : cur)) : undefined}
+        onDrop={editing ? (e) => { e.preventDefault(); if (statDrag !== null && statDrag !== i) editing.moveStat(statDrag, i); setStatDrag(null); setStatOver(null) } : undefined}
+      >
         {editing && (
           <div className="stattools">
+            <span
+              className="hnd"
+              draggable
+              title={t('content.dragToReorder')}
+              onDragStart={(e) => { setStatDrag(i); e.dataTransfer.effectAllowed = 'move' }}
+              onDragEnd={() => { setStatDrag(null); setStatOver(null) }}
+            >
+              {I.drag()}
+            </span>
             <button
               title={t('contentHub.editor.moveStatLeft')}
               disabled={i === 0}
-              onClick={(e) => { e.stopPropagation(); editing.moveStat(i, -1) }}
+              onClick={(e) => { e.stopPropagation(); editing.moveStat(i, i - 1) }}
             >
               {I.chevronLeft(12)}
             </button>
             <button
               title={t('contentHub.editor.moveStatRight')}
               disabled={i === stats.length - 1}
-              onClick={(e) => { e.stopPropagation(); editing.moveStat(i, 1) }}
+              onClick={(e) => { e.stopPropagation(); editing.moveStat(i, i + 1) }}
             >
               {I.chevronRight(12)}
             </button>
             <button
-              title={t('contentHub.editor.removeStat')}
+              title={t(isButton ? 'contentHub.editor.removeButton' : 'contentHub.editor.removeStat')}
               onClick={(e) => { e.stopPropagation(); editing.removeStat(i) }}
             >
               {I.close(11)}
             </button>
           </div>
         )}
-        <InlineText
-          slot={`stat.${i}.value`}
-          fallback={stat.value}
-          page={page}
-          editing={editing}
-          as="b"
-          commitOverride={editing ? (v) => editing.commitStatText(i, 'value', v) : undefined}
-        />
-        <InlineText
-          slot={`stat.${i}.label`}
-          fallback={stat.label}
-          page={page}
-          editing={editing}
-          as="span"
-          commitOverride={editing ? (v) => editing.commitStatText(i, 'label', v) : undefined}
-        />
+        {isButton ? (
+          editing ? (
+            <InlineText
+              slot={`stat.${i}.label`}
+              fallback={stat.label}
+              page={page}
+              editing={editing}
+              as="button"
+              className="gcta"
+              showLink
+              commitOverride={(v) => editing.commitStatText(i, 'label', v)}
+            />
+          ) : (
+            <button className="gcta" onClick={() => openHref(`stat.${i}.label`)}>
+              {slotText(`stat.${i}.label`, stat.label).text}
+            </button>
+          )
+        ) : (
+          <>
+            <InlineText
+              slot={`stat.${i}.value`}
+              fallback={stat.value}
+              page={page}
+              editing={editing}
+              as="b"
+              commitOverride={editing ? (v) => editing.commitStatText(i, 'value', v) : undefined}
+            />
+            <InlineText
+              slot={`stat.${i}.label`}
+              fallback={stat.label}
+              page={page}
+              editing={editing}
+              as="span"
+              commitOverride={editing ? (v) => editing.commitStatText(i, 'label', v) : undefined}
+            />
+          </>
+        )}
       </div>
     )
   }
@@ -336,6 +377,28 @@ export default function CollectionPage({
     return <div className="gqa-card">{inner}</div>
   }
 
+  // Q&A split divider drag (editor only): clamped fraction of the row width,
+  // committed per mousemove; HubEditor coalesces the burst into one undo entry.
+  const clampSplit = (r: number) => Math.min(0.8, Math.max(0.2, r))
+  const beginQaSplit = (entryId: string, e: React.MouseEvent) => {
+    if (!editing) return
+    e.preventDefault()
+    e.stopPropagation()
+    const row = (e.currentTarget as HTMLElement).parentElement
+    if (!row) return
+    const rect = row.getBoundingClientRect()
+    const move = (ev: MouseEvent) => {
+      const r = clampSplit((ev.clientX - rect.left) / rect.width)
+      editing.setQaSplit(entryId, Math.round(r * 100) / 100)
+    }
+    const up = () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+
   const qaRow = (tp: HubTopic, entry: HubQaEntry, i: number) => {
     const open = qaOpen(entry.id)
     const count = tp.qa?.length ?? 0
@@ -400,7 +463,10 @@ export default function CollectionPage({
           </span>
         </div>
         {open && (
-          <div className={`gqa-a ${entry.item ? 'split' : ''}`}>
+          <div
+            className={`gqa-a ${entry.item ? 'split' : ''}`}
+            style={entry.item ? ({ '--qa-split': `${Math.round(clampSplit(entry.split ?? 0.5) * 100)}%` } as React.CSSProperties) : undefined}
+          >
             <RichInlineText
               slot={`qa.${entry.id}.a`}
               value={entry.a}
@@ -409,7 +475,24 @@ export default function CollectionPage({
               className="gqa-at"
               commit={editing ? (v) => editing.commitQaText(entry.id, 'a', v) : undefined}
             />
-            {entry.item && qaCard(entry.item)}
+            {entry.item && (
+              <>
+                {editing ? (
+                  <div
+                    className="gqa-div edit"
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label={t('contentHub.editor.resizeSplit')}
+                    title={t('contentHub.editor.resizeSplit')}
+                    onMouseDown={(e) => beginQaSplit(entry.id, e)}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                ) : (
+                  <div className="gqa-div" aria-hidden="true" />
+                )}
+                <div className="gqa-media">{qaCard(entry.item)}</div>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -489,7 +572,7 @@ export default function CollectionPage({
   )
 
   return (
-    <div className="gal" style={{ ...accentStyle(brand), ...typefaceStyle(brand) }} onClick={editing ? () => editing.select(null) : undefined}>
+    <div className="gal" style={{ ...accentStyle(brand), ...typefaceStyle(brand) }} onClick={editing ? () => { editing.select(null); setAddOpen(false) } : undefined}>
       <div className="gnav">
         <div className="glogo">
           <span className="glmark">
@@ -521,19 +604,39 @@ export default function CollectionPage({
       {showStats && (
         <div className="gband">
           {stats.map(statCell)}
-          {editing && stats.length < 6 && (
-            <button
-              className="gstatadd"
-              title={t('contentHub.editor.addStat')}
-              onClick={(e) => { e.stopPropagation(); editing.addStat() }}
-            >
-              {I.plus(14)}
-            </button>
+          {editing && stats.length < MAX_BAND_ITEMS && (
+            <span style={{ position: 'relative' }}>
+              <button
+                className="gstatadd"
+                title={t('contentHub.editor.addBandItem')}
+                aria-haspopup="menu"
+                aria-expanded={addOpen}
+                onClick={(e) => { e.stopPropagation(); setAddOpen((o) => !o) }}
+              >
+                {I.plus(14)}
+              </button>
+              {addOpen && (
+                <div className="elinkpop" role="menu" onClick={(e) => e.stopPropagation()}>
+                  <button
+                    className="elrow"
+                    role="menuitem"
+                    onClick={() => { editing.addStat('stat'); setAddOpen(false) }}
+                  >
+                    {I.views(13)}
+                    {t('contentHub.editor.addMetricOption')}
+                  </button>
+                  <button
+                    className="elrow"
+                    role="menuitem"
+                    onClick={() => { editing.addStat('button'); setAddOpen(false) }}
+                  >
+                    {I.link2(13)}
+                    {t('contentHub.editor.addButtonOption')}
+                  </button>
+                </div>
+              )}
+            </span>
           )}
-          <div className="f1" />
-          <span style={{ fontSize: 12, color: '#9aa4b6', fontFamily: 'var(--font-mono)' }}>
-            {updatedAt ? t('contentHub.canvas.updatedLabel', { date: new Date(updatedAt).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric' }) }) : null}
-          </span>
         </div>
       )}
 

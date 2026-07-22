@@ -96,27 +96,37 @@ function ContentHubInner() {
   const hubId = searchParams.get('hub')
   const screen = searchParams.get('screen')
   const previewMode = searchParams.get('mode') === 'booth' ? 'booth' : 'guided'
-  const editorSeg = (searchParams.get('seg') as EditorSeg | null) ?? 'template'
+  const rawSeg = searchParams.get('seg')
+  const segParam: EditorSeg | null =
+    rawSeg === 'template' || rawSeg === 'brand' || rawSeg === 'content' ? rawSeg : null
+  const editorSeg: EditorSeg = segParam ?? 'template'
 
   const goto = useCallback(
-    (params: Record<string, string> | null) => {
+    (params: Record<string, string> | null, opts?: { scroll?: boolean }) => {
       if (!params) {
         router.replace('/studio/content')
         return
       }
       const qs = new URLSearchParams(params).toString()
-      router.replace(`/studio/content?${qs}`)
+      router.replace(`/studio/content?${qs}`, opts)
     },
     [router],
   )
 
+  // Carrying `seg` through the preview URL lets "Edit" bring the user back to
+  // the tab they left, not a hardcoded default.
   const gotoPreview = useCallback(
-    (hub: Hub) => {
+    (hub: Hub, seg?: EditorSeg) => {
       let saved: string | null = null
       try {
         saved = window.localStorage.getItem(PREVIEW_MODE_KEY)
       } catch {}
-      goto({ hub: hub.id, screen: 'preview', ...(hub.layout === 'stack' && saved === 'booth' ? { mode: 'booth' } : {}) })
+      goto({
+        hub: hub.id,
+        screen: 'preview',
+        ...(seg ? { seg } : {}),
+        ...(hub.layout === 'stack' && saved === 'booth' ? { mode: 'booth' } : {}),
+      })
     },
     [goto],
   )
@@ -126,9 +136,14 @@ function ContentHubInner() {
       try {
         window.localStorage.setItem(PREVIEW_MODE_KEY, m)
       } catch {}
-      goto({ hub: hub.id, screen: 'preview', ...(m === 'booth' ? { mode: 'booth' } : {}) })
+      goto({
+        hub: hub.id,
+        screen: 'preview',
+        ...(segParam ? { seg: segParam } : {}),
+        ...(m === 'booth' ? { mode: 'booth' } : {}),
+      })
     },
-    [goto],
+    [goto, segParam],
   )
 
   // Auth (same pattern as the page this replaces).
@@ -434,7 +449,8 @@ function ContentHubInner() {
           patchLocal(activeHub.id, { ...patch, updated_at: new Date().toISOString() })
         }}
         onExit={() => goto(null)}
-        onPreview={() => gotoPreview(activeHub)}
+        onPreview={(seg) => gotoPreview(activeHub, seg)}
+        onSegChange={(s) => goto({ hub: activeHub.id, screen: 'editor', seg: s }, { scroll: false })}
         onSaveShare={() => openShare(activeHub, 'external', true)}
       />
     )
@@ -445,7 +461,7 @@ function ContentHubInner() {
           hub={activeHub}
           canEdit={isOwn}
           onBack={() => goto(null)}
-          onEditBranding={() => goto({ hub: activeHub.id, screen: 'editor', seg: 'brand' })}
+          onEditBranding={() => goto({ hub: activeHub.id, screen: 'editor', seg: segParam ?? 'brand' })}
           onSaveShare={() => openShare(activeHub, 'external', true)}
         />
       ) : (
@@ -456,7 +472,7 @@ function ContentHubInner() {
           presenterName={ownerName(activeHub)}
           onMode={(m) => setPreviewMode(activeHub, m)}
           onBack={() => goto(null)}
-          onEdit={() => goto({ hub: activeHub.id, screen: 'editor', seg: 'content' })}
+          onEdit={() => goto({ hub: activeHub.id, screen: 'editor', seg: segParam ?? 'content' })}
           onSaveShare={() => openShare(activeHub, 'external', true)}
         />
       )

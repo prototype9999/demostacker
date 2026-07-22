@@ -50,7 +50,7 @@ function CollectionHeroShot({ hub }: { hub: Hub }) {
           }}
           style={{ width: SHOT_WIDTH, transform: `scale(${scale}) translateY(-${crop}px)` }}
         >
-          <CollectionPage snapshot={toHubSnapshot(hub)} updatedAt={hub.updated_at} />
+          <CollectionPage snapshot={toHubSnapshot(hub)} />
         </div>
       </div>
     </div>
