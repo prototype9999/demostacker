@@ -112,7 +112,7 @@ export function normalizeSlug(slug: string | null | undefined): string | null {
   return clean || null
 }
 
-/** ' John@Mail.QBE.com.au ' → 'mail.qbe.com.au'; null when there is no domain part. */
+/** ' John@Mail.Example.org ' → 'mail.example.org'; null when there is no domain part. */
 export function emailDomain(email: string | null | undefined): string | null {
   if (!email) return null
   const at = email.lastIndexOf('@')

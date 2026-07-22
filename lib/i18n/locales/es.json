@@ -1474,7 +1474,7 @@
     "gateEmail": "Solo email",
     "gateNameEmail": "Nombre + email",
     "gateDomainsLabel": "Dominios de correo permitidos",
-    "gateDomainsPlaceholder": "p. ej. acme.com, qbe.com.au",
+    "gateDomainsPlaceholder": "p. ej. acme.com, example.org",
     "gateDomainsHint": "Solo estos dominios de correo pueden abrir el enlace. Tu dominio ({{domain}}) siempre está incluido.",
     "gateDomainsHintNoDomain": "Solo estos dominios de correo pueden abrir el enlace.",
     "embedTitle": "Insertar en un sitio web",
