@@ -519,7 +519,7 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
    orange — and the collection page is intentionally a light,
    customer-branded document regardless of app theme.
    ============================================================ */
-.hub-app { color: var(--text); font-family: var(--font-sans); }
+.hub-app { --hub-content-max: 1200px; color: var(--text); font-family: var(--font-sans); }
 .hub-app .fx{display:flex}.hub-app .ac{align-items:center}.hub-app .jb{justify-content:space-between}
 .hub-app .gap8{gap:8px}.hub-app .gap12{gap:12px}.hub-app .gap16{gap:16px}.hub-app .f1{flex:1}
 .hub-app .page{min-height:100%;display:flex;flex-direction:column;background:var(--bg)}
@@ -667,7 +667,7 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .pvseg .mode{width:auto;padding:0 13px;font-family:var(--font-sans);font-size:12.5px;font-weight:700}
 .hub-app .pvtag{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim)}
 .hub-app .pvstage{flex:1;overflow:auto;background:var(--surface);padding:26px}
-.hub-app .frame{max-width:1080px;margin:0 auto;background:#fff;border-radius:16px;box-shadow:var(--sh-lg);overflow:hidden}
+.hub-app .frame{max-width:calc(var(--hub-content-max) + 68px);margin:0 auto;background:#fff;border-radius:16px;box-shadow:var(--sh-lg);overflow:hidden}
 .hub-app .frame.mobile{max-width:390px}
 /* ===== COLLECTION PAGE (customer-branded; intentionally light) ===== */
 .hub-app .gal{--acc:#FA7A05;--acc-soft:rgba(250,122,5,.1);color:#1c2333;font-family:var(--font-sans);background:#fff}
@@ -756,6 +756,10 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .gclose h3{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em}
 .hub-app .gclose p{margin:10px auto 0;font-size:14.5px;color:rgba(255,255,255,.6);max-width:400px}
 .hub-app .gfoot{padding:18px 34px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:#9aa4b6;border-top:1px solid #eceef2;flex-wrap:wrap}
+/* wide screens: cap each section's content to a centered column while its
+   background/borders stay full-bleed (inside the ≤1268px .frame this resolves
+   back to the plain 34px gutter) */
+.hub-app .gnav,.hub-app .glogos,.hub-app .ghero,.hub-app .gband,.hub-app .gcontent,.hub-app .gclose,.hub-app .gfoot{padding-inline:max(34px,calc((100% - var(--hub-content-max))/2))}
 .hub-app .pw{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#5a6478}
 /* onboarding-template list variant */
 .hub-app .glist{display:flex;flex-direction:column;gap:12px}
@@ -932,6 +936,8 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .sv.booth .svsubitem{padding:11px 12px}
 /* footer */
 .hub-app .svfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;border-top:1px solid var(--border);font-size:12px;color:var(--text-dim);flex-wrap:wrap}
+/* wide screens: same centered content column as the collection page */
+.hub-app .svtop,.hub-app .svbody,.hub-app .svfoot{padding-inline:max(24px,calc((100% - var(--hub-content-max))/2))}
 /* placement variants on small screens (both the editor frame and the frameless /s share) */
 .hub-app .frame.mobile .svbody.flip{grid-template-columns:1fr}
 .hub-app .frame.mobile .svbody.flip .svrail{order:0}

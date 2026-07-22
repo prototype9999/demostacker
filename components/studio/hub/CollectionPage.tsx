@@ -608,7 +608,7 @@ export default function CollectionPage({
         </div>
       )}
 
-      <div className="ghero" style={tpl.compactHero ? { padding: '38px 34px 30px' } : undefined}>
+      <div className="ghero" style={tpl.compactHero ? { paddingTop: 38, paddingBottom: 30 } : undefined}>
         {tpl.heroMediaFirst ? (
           <>
             {heroMediaBox}
