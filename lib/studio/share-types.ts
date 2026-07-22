@@ -81,6 +81,9 @@ export type ShareEventType =
   | 'download'
   /** Viewer clicked a CTA/link on the hub page; meta.slot/href describe it. */
   | 'cta_click'
+  /** Viewer sent a question via the ask-a-question popup (content delivered
+   *  through notify-hub-question, not stored on the event). */
+  | 'question_submit'
 
 /** Small jsonb payload on share_events (20260710000001_share_activity_analytics.sql). */
 export interface ShareEventMeta {

@@ -1025,7 +1025,12 @@
       "nowViewing": "en cours",
       "empty": "Ce hub n’a pas encore de contenu.",
       "closeItem": "Fermer",
-      "openExternal": "Ouvrir dans un nouvel onglet"
+      "openExternal": "Ouvrir dans un nouvel onglet",
+      "qformQuestionRequired": "Saisissez d'abord votre question",
+      "qformSendError": "Échec de l'envoi — veuillez réessayer",
+      "qformClose": "Fermer",
+      "qformAskingAs": "Question envoyée en tant que {{email}}",
+      "qformAnonymous": "Votre question est envoyée anonymement"
     },
     "booth": {
       "welcome": "Bienvenue — explorez à votre rythme. Touchez un sujet pour commencer.",
@@ -1109,6 +1114,10 @@
       "detachAnswerAsset": "Retirer le contenu",
       "qaAssetTitle": "Joindre du contenu à cette réponse",
       "qaAssetSubtitle": "La ressource s’affiche à côté de la réponse et s’ouvre dans la visionneuse.",
+      "addQaAsset": "Ajouter une ressource",
+      "removeQaAsset": "Retirer la ressource",
+      "qaAssetsPickerTitle": "Ajouter une ressource",
+      "qaAssetsPickerSubtitle": "Affichée sous la section Q&R sous forme de vignette",
       "qaEmptyHint": "Ajoutez des sujets dans l’onglet Contenu : chaque sujet devient une section de questions-réponses.",
       "addBandItem": "Ajouter à la bande",
       "addMetricOption": "Ajouter un chiffre",
@@ -1131,6 +1140,13 @@
       "linkLibraryOption": "Lier un contenu de la bibliothèque",
       "linkCalendarOption": "Mon calendrier « Me rencontrer »",
       "linkCalendarMissing": "Ajoutez votre lien de calendrier dans Compte → Me rencontrer",
+      "linkQuestionOption": "Formulaire de question",
+      "linkQuestionRemove": "Retirer l'action de formulaire",
+      "qformSection": "Formulaire de question",
+      "qformEdit": "Aperçu et édition du formulaire",
+      "qformHint": "S'ouvre quand un visiteur clique sur un bouton qui y est lié — liez n'importe quel bouton depuis le menu de lien de la barre d'outils.",
+      "qformThanksPreview": "Aperçu de l'écran de remerciement",
+      "qformBackToForm": "Retour au formulaire",
       "ctaAssetTitle": "Lier un contenu de la bibliothèque",
       "ctaAssetSubtitle": "Le bouton ouvrira cette ressource.",
       "ctaAssetSelect": "Sélectionner",
@@ -1158,6 +1174,8 @@
       "slotNavCta": "Bouton de navigation",
       "slotGridSubtitle": "Sous-titre de la grille",
       "slotQaSubtitle": "Sous-titre des questions-réponses",
+      "slotQaAssetsTitle": "Titre des ressources",
+      "slotQformSubtitle": "Sous-titre du formulaire de question",
       "slotClosingP": "Paragraphe de clôture",
       "slotClosingCta": "Bouton de clôture"
     },
@@ -1185,6 +1203,13 @@
       "qaSubtitle": "Des réponses directes de notre équipe, avec les documents d’appui joints.",
       "qaDefaultQ": "Nouvelle question",
       "qaDefaultA": "Rédigez la réponse ici. Joignez une démo, un document ou une vidéo pour l’afficher à côté.",
+      "qaAssetsTitle": "Ressources utiles",
+      "qformTitle": "Vous avez une question ?",
+      "qformSubtitle": "Envoyez-la-nous — notre équipe y répondra.",
+      "qformMsgPh": "Saisissez votre question…",
+      "qformSubmit": "Envoyer la question",
+      "qformThanksTitle": "Merci — votre question est en route !",
+      "qformThanksBody": "Notre équipe a bien reçu votre question.",
       "allTab": "Tous"
     },
     "picker": {
@@ -1586,6 +1611,7 @@
     "tlDownloaded": "A téléchargé {{title}}",
     "tlCtaClick": "A cliqué sur {{label}}",
     "tlLeadCapture": "A laissé son e-mail",
+    "tlQuestionSubmit": "A posé une question",
     "tlCompleted": "Est arrivé au bout",
     "tlViewedStep": "A vu l'étape {{n}}",
     "tlLeft": "A quitté la session",
@@ -1651,7 +1677,10 @@
     "daysAgo": "il y a {{count}} j",
     "firstOpen": "{{viewer}} a ouvert « {{title}} » pour la première fois",
     "firstOpenAnon": "Quelqu'un a ouvert « {{title}} » pour la première fois",
-    "viewAnalytics": "Voir les analyses"
+    "viewAnalytics": "Voir les analyses",
+    "hubQuestion": "{{viewer}} a posé une question sur « {{title}} »",
+    "hubQuestionAnon": "Un visiteur a posé une question sur « {{title}} »",
+    "reply": "Répondre par e-mail"
   },
   "teams": {
     "title": "Équipes",

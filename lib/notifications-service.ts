@@ -20,6 +20,9 @@ export interface NotificationPayload {
   viewer_label?: string | null
   /** recipient_id or the anonymous session id — the alert dedupe key. */
   viewer_key?: string
+  /** hub_question (notify-hub-question edge fn): reply address when the share
+   *  gate captured one; absent = anonymous question. */
+  viewer_email?: string | null
   /** org_cert_submitted / org_cert_reviewed (notify-org-library edge fn). */
   item_id?: string
   /** Review outcome on org_cert_reviewed: 'certified' | 'rejected'. */

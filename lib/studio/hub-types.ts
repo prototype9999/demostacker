@@ -57,6 +57,10 @@ export interface HubTopic {
 
 export interface HubContent {
   topics: HubTopic[]
+  /** Section-level resource tiles rendered under the Q&A accordion ('qa'
+   *  template; capped at MAX_QA_ASSETS). Hidden for viewers when empty.
+   *  Rides the JSONB content blob like everything else — no migration. */
+  qaAssets?: HubItem[]
 }
 
 export interface HubBrand {
@@ -107,6 +111,10 @@ export interface HubTextOverride {
   sizeDelta?: number
   /** CTA slots and band buttons only — where the button points. */
   href?: string
+  /** CTA slots and band buttons only — a built-in page action instead of a
+   *  link: 'question-form' opens the ask-a-question popup. Mutually exclusive
+   *  with href (the editor clears one when setting the other). */
+  action?: 'question-form'
   /** Deletable slots only — hide the element from the page (restorable). */
   hidden?: boolean
 }
@@ -210,6 +218,11 @@ export function visibleQaTopics(content: HubContent | null | undefined): HubTopi
 /** Assets attached to Q&A answers — part of the share-completion denominator. */
 export function flattenQaItems(content: HubContent | null | undefined): HubItem[] {
   return (content?.topics ?? []).flatMap((t) => (t.qa ?? []).flatMap((e) => (e.item ? [e.item] : [])))
+}
+
+/** Section-level resources under the Q&A accordion — also counted toward completion. */
+export function flattenQaAssets(content: HubContent | null | undefined): HubItem[] {
+  return content?.qaAssets ?? []
 }
 
 export function hubItemCount(hub: Pick<Hub, 'content'>): number {

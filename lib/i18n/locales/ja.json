@@ -1025,7 +1025,12 @@
       "nowViewing": "閲覧中",
       "empty": "このハブにはまだコンテンツがありません。",
       "closeItem": "閉じる",
-      "openExternal": "新しいタブで開く"
+      "openExternal": "新しいタブで開く",
+      "qformQuestionRequired": "先に質問を入力してください",
+      "qformSendError": "送信できませんでした。もう一度お試しください",
+      "qformClose": "閉じる",
+      "qformAskingAs": "{{email}} として質問します",
+      "qformAnonymous": "質問は匿名で送信されます"
     },
     "booth": {
       "welcome": "ようこそ — 自分のペースでご覧ください。トピックをタップして開始します。",
@@ -1109,6 +1114,10 @@
       "detachAnswerAsset": "添付を解除",
       "qaAssetTitle": "この回答にコンテンツを添付",
       "qaAssetSubtitle": "アセットは回答の横に表示され、ビューアで開きます。",
+      "addQaAsset": "資料を追加",
+      "removeQaAsset": "資料を削除",
+      "qaAssetsPickerTitle": "資料を追加",
+      "qaAssetsPickerSubtitle": "Q&Aセクションの下にタイルとして表示されます",
       "qaEmptyHint": "コンテンツタブでトピックを追加してください。各トピックがQ&Aのセクションになります。",
       "addBandItem": "バンドに追加",
       "addMetricOption": "数値を追加",
@@ -1131,6 +1140,13 @@
       "linkLibraryOption": "ライブラリのコンテンツにリンク",
       "linkCalendarOption": "「ミーティング予約」カレンダー",
       "linkCalendarMissing": "アカウント → ミーティング予約 でカレンダーリンクを追加してください",
+      "linkQuestionOption": "質問フォーム",
+      "linkQuestionRemove": "フォームの割り当てを解除",
+      "qformSection": "質問フォーム",
+      "qformEdit": "フォームをプレビュー・編集",
+      "qformHint": "リンクされたボタンをクリックすると開きます。ツールバーのリンクメニューから任意のボタンに割り当てられます。",
+      "qformThanksPreview": "サンクス画面をプレビュー",
+      "qformBackToForm": "フォームに戻る",
       "ctaAssetTitle": "ライブラリのコンテンツにリンク",
       "ctaAssetSubtitle": "ボタンをクリックするとこのアセットが開きます。",
       "ctaAssetSelect": "選択",
@@ -1158,6 +1174,8 @@
       "slotNavCta": "ナビゲーションボタン",
       "slotGridSubtitle": "グリッドのサブタイトル",
       "slotQaSubtitle": "Q&Aのサブタイトル",
+      "slotQaAssetsTitle": "資料の見出し",
+      "slotQformSubtitle": "質問フォームのサブタイトル",
       "slotClosingP": "締めの段落",
       "slotClosingCta": "締めのボタン"
     },
@@ -1185,6 +1203,13 @@
       "qaSubtitle": "チームからの率直な回答を、参考資料と併せてご覧いただけます。",
       "qaDefaultQ": "新しい質問",
       "qaDefaultA": "ここに回答を入力します。デモや資料、動画を添付すると回答の横に表示されます。",
+      "qaAssetsTitle": "お役立ち資料",
+      "qformTitle": "ご質問はありますか？",
+      "qformSubtitle": "送信いただければ、担当チームが確認します。",
+      "qformMsgPh": "質問を入力…",
+      "qformSubmit": "質問を送信",
+      "qformThanksTitle": "ありがとうございます。質問を送信しました！",
+      "qformThanksBody": "担当チームが質問を受け取りました。",
       "allTab": "すべて"
     },
     "picker": {
@@ -1586,6 +1611,7 @@
     "tlDownloaded": "「{{title}}」をダウンロード",
     "tlCtaClick": "「{{label}}」をクリック",
     "tlLeadCapture": "メールアドレスを送信しました",
+    "tlQuestionSubmit": "質問を送信しました",
     "tlCompleted": "最後まで到達しました",
     "tlViewedStep": "ステップ {{n}} を表示",
     "tlLeft": "セッションを終了しました",
@@ -1651,7 +1677,10 @@
     "daysAgo": "{{count}} 日前",
     "firstOpen": "{{viewer}} が「{{title}}」を初めて開きました",
     "firstOpenAnon": "誰かが「{{title}}」を初めて開きました",
-    "viewAnalytics": "分析を見る"
+    "viewAnalytics": "分析を見る",
+    "hubQuestion": "{{viewer}} が「{{title}}」で質問しました",
+    "hubQuestionAnon": "訪問者が「{{title}}」で質問しました",
+    "reply": "メールで返信"
   },
   "teams": {
     "title": "チーム",

@@ -1025,7 +1025,12 @@
       "nowViewing": "now viewing",
       "empty": "This hub has no content yet.",
       "closeItem": "Close",
-      "openExternal": "Open in new tab"
+      "openExternal": "Open in new tab",
+      "qformQuestionRequired": "Type your question first",
+      "qformSendError": "Couldn't send — please try again",
+      "qformClose": "Close",
+      "qformAskingAs": "Asking as {{email}}",
+      "qformAnonymous": "Your question is sent anonymously"
     },
     "booth": {
       "welcome": "Welcome — explore at your own pace. Tap any topic to begin.",
@@ -1109,6 +1114,10 @@
       "detachAnswerAsset": "Detach content",
       "qaAssetTitle": "Attach content to this answer",
       "qaAssetSubtitle": "The asset appears beside the answer and opens in the viewer.",
+      "addQaAsset": "Add asset",
+      "removeQaAsset": "Remove asset",
+      "qaAssetsPickerTitle": "Add a resource",
+      "qaAssetsPickerSubtitle": "Shown as a tile under the Q&A section",
       "qaEmptyHint": "Add topics in the Content tab — each topic becomes a Q&A section.",
       "addBandItem": "Add to band",
       "addMetricOption": "Add metric",
@@ -1131,6 +1140,13 @@
       "linkLibraryOption": "Link to library content",
       "linkCalendarOption": "My “Meet me” calendar",
       "linkCalendarMissing": "Add your calendar link under Account → Meet me",
+      "linkQuestionOption": "Ask-a-question form",
+      "linkQuestionRemove": "Remove form action",
+      "qformSection": "Question form",
+      "qformEdit": "Preview & edit form",
+      "qformHint": "Opens when a viewer clicks a button linked to it — link any button from the toolbar's link menu.",
+      "qformThanksPreview": "Preview thank-you state",
+      "qformBackToForm": "Back to form",
       "ctaAssetTitle": "Link to library content",
       "ctaAssetSubtitle": "The button will open this asset.",
       "ctaAssetSelect": "Select",
@@ -1158,6 +1174,8 @@
       "slotNavCta": "Nav button",
       "slotGridSubtitle": "Grid subtitle",
       "slotQaSubtitle": "Q&A subtitle",
+      "slotQaAssetsTitle": "Resources heading",
+      "slotQformSubtitle": "Question form subtitle",
       "slotClosingP": "Closing paragraph",
       "slotClosingCta": "Closing button"
     },
@@ -1185,6 +1203,13 @@
       "qaSubtitle": "Straight answers from our team — supporting material attached.",
       "qaDefaultQ": "New question",
       "qaDefaultA": "Write the answer here. Attach a demo, doc or video to show it side by side.",
+      "qaAssetsTitle": "Helpful resources",
+      "qformTitle": "Do you have a question?",
+      "qformSubtitle": "Send it over — our team will take a look.",
+      "qformMsgPh": "Type your question…",
+      "qformSubmit": "Send question",
+      "qformThanksTitle": "Thanks — your question is on its way!",
+      "qformThanksBody": "Our team has received your question.",
       "allTab": "All"
     },
     "picker": {
@@ -1586,6 +1611,7 @@
     "tlDownloaded": "Downloaded {{title}}",
     "tlCtaClick": "Clicked {{label}}",
     "tlLeadCapture": "Submitted their email",
+    "tlQuestionSubmit": "Asked a question",
     "tlCompleted": "Reached the end",
     "tlViewedStep": "Viewed step {{n}}",
     "tlLeft": "Left the session",
@@ -1651,7 +1677,10 @@
     "daysAgo": "{{count}}d ago",
     "firstOpen": "{{viewer}} opened “{{title}}” for the first time",
     "firstOpenAnon": "Someone opened “{{title}}” for the first time",
-    "viewAnalytics": "View analytics"
+    "viewAnalytics": "View analytics",
+    "hubQuestion": "{{viewer}} asked a question on “{{title}}”",
+    "hubQuestionAnon": "A visitor asked a question on “{{title}}”",
+    "reply": "Reply by email"
   },
   "teams": {
     "title": "Teams",

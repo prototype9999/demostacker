@@ -92,6 +92,9 @@ export const MAX_BAND_ITEMS = 6
 /** Partner logo row capacity (partner template). */
 export const MAX_PARTNER_LOGOS = 4
 
+/** Resource tiles under the Q&A accordion — one clean row of the 3-col grid. */
+export const MAX_QA_ASSETS = 3
+
 /** Default stats shown until the user edits them (values stay literal). */
 export function defaultStats(t: (k: string) => string): HubStat[] {
   return [
@@ -142,6 +145,7 @@ export const DELETABLE_SLOTS = new Set([
   'nav.cta',
   'grid.subtitle',
   'qa.subtitle',
+  'qaAssets.title',
   'closing.p',
   'closing.cta',
 ])
@@ -155,6 +159,7 @@ export const SLOT_LABEL_KEYS: Record<string, string> = {
   'nav.cta': 'slotNavCta',
   'grid.subtitle': 'slotGridSubtitle',
   'qa.subtitle': 'slotQaSubtitle',
+  'qaAssets.title': 'slotQaAssetsTitle',
   'closing.p': 'slotClosingP',
   'closing.cta': 'slotClosingCta',
 }

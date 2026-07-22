@@ -1025,7 +1025,12 @@
       "nowViewing": "in corso",
       "empty": "Questo hub non ha ancora contenuti.",
       "closeItem": "Chiudi",
-      "openExternal": "Apri in una nuova scheda"
+      "openExternal": "Apri in una nuova scheda",
+      "qformQuestionRequired": "Scrivi prima la tua domanda",
+      "qformSendError": "Invio non riuscito: riprova",
+      "qformClose": "Chiudi",
+      "qformAskingAs": "Stai chiedendo come {{email}}",
+      "qformAnonymous": "La tua domanda viene inviata in forma anonima"
     },
     "booth": {
       "welcome": "Benvenuto: esplora al tuo ritmo. Tocca un argomento per iniziare.",
@@ -1109,6 +1114,10 @@
       "detachAnswerAsset": "Rimuovi contenuto",
       "qaAssetTitle": "Allega contenuto a questa risposta",
       "qaAssetSubtitle": "La risorsa appare accanto alla risposta e si apre nel visualizzatore.",
+      "addQaAsset": "Aggiungi risorsa",
+      "removeQaAsset": "Rimuovi risorsa",
+      "qaAssetsPickerTitle": "Aggiungi una risorsa",
+      "qaAssetsPickerSubtitle": "Mostrata come riquadro sotto la sezione Q&A",
       "qaEmptyHint": "Aggiungi argomenti nella scheda Contenuti: ogni argomento diventa una sezione di domande e risposte.",
       "addBandItem": "Aggiungi alla fascia",
       "addMetricOption": "Aggiungi un numero",
@@ -1131,6 +1140,13 @@
       "linkLibraryOption": "Collega un contenuto della libreria",
       "linkCalendarOption": "Il mio calendario “Incontrami”",
       "linkCalendarMissing": "Aggiungi il link del calendario in Account → Incontrami",
+      "linkQuestionOption": "Modulo per domande",
+      "linkQuestionRemove": "Rimuovi azione modulo",
+      "qformSection": "Modulo domande",
+      "qformEdit": "Anteprima e modifica del modulo",
+      "qformHint": "Si apre quando un visitatore clicca un pulsante collegato: collega qualsiasi pulsante dal menu link della barra degli strumenti.",
+      "qformThanksPreview": "Anteprima schermata di ringraziamento",
+      "qformBackToForm": "Torna al modulo",
       "ctaAssetTitle": "Collega un contenuto della libreria",
       "ctaAssetSubtitle": "Il pulsante aprirà questa risorsa.",
       "ctaAssetSelect": "Seleziona",
@@ -1158,6 +1174,8 @@
       "slotNavCta": "Pulsante di navigazione",
       "slotGridSubtitle": "Sottotitolo della griglia",
       "slotQaSubtitle": "Sottotitolo delle domande e risposte",
+      "slotQaAssetsTitle": "Titolo delle risorse",
+      "slotQformSubtitle": "Sottotitolo del modulo domande",
       "slotClosingP": "Paragrafo di chiusura",
       "slotClosingCta": "Pulsante di chiusura"
     },
@@ -1185,6 +1203,13 @@
       "qaSubtitle": "Risposte dirette dal nostro team, con materiale di supporto allegato.",
       "qaDefaultQ": "Nuova domanda",
       "qaDefaultA": "Scrivi qui la risposta. Allega una demo, un documento o un video per mostrarlo accanto.",
+      "qaAssetsTitle": "Risorse utili",
+      "qformTitle": "Hai una domanda?",
+      "qformSubtitle": "Inviacela e il nostro team la esaminerà.",
+      "qformMsgPh": "Scrivi la tua domanda…",
+      "qformSubmit": "Invia domanda",
+      "qformThanksTitle": "Grazie — la tua domanda è in arrivo!",
+      "qformThanksBody": "Il nostro team ha ricevuto la tua domanda.",
       "allTab": "Tutti"
     },
     "picker": {
@@ -1586,6 +1611,7 @@
     "tlDownloaded": "Ha scaricato {{title}}",
     "tlCtaClick": "Ha cliccato su {{label}}",
     "tlLeadCapture": "Ha lasciato la sua email",
+    "tlQuestionSubmit": "Ha fatto una domanda",
     "tlCompleted": "È arrivato alla fine",
     "tlViewedStep": "Ha visto il passo {{n}}",
     "tlLeft": "Ha lasciato la sessione",
@@ -1651,7 +1677,10 @@
     "daysAgo": "{{count}} g fa",
     "firstOpen": "{{viewer}} ha aperto “{{title}}” per la prima volta",
     "firstOpenAnon": "Qualcuno ha aperto “{{title}}” per la prima volta",
-    "viewAnalytics": "Vedi analisi"
+    "viewAnalytics": "Vedi analisi",
+    "hubQuestion": "{{viewer}} ha fatto una domanda su “{{title}}”",
+    "hubQuestionAnon": "Un visitatore ha fatto una domanda su “{{title}}”",
+    "reply": "Rispondi via email"
   },
   "teams": {
     "title": "Team",

@@ -1025,7 +1025,12 @@
       "nowViewing": "viendo ahora",
       "empty": "Este hub aún no tiene contenido.",
       "closeItem": "Cerrar",
-      "openExternal": "Abrir en una pestaña nueva"
+      "openExternal": "Abrir en una pestaña nueva",
+      "qformQuestionRequired": "Escribe primero tu pregunta",
+      "qformSendError": "No se pudo enviar; inténtalo de nuevo",
+      "qformClose": "Cerrar",
+      "qformAskingAs": "Preguntas como {{email}}",
+      "qformAnonymous": "Tu pregunta se envía de forma anónima"
     },
     "booth": {
       "welcome": "Bienvenido: explora a tu ritmo. Toca cualquier tema para empezar.",
@@ -1109,6 +1114,10 @@
       "detachAnswerAsset": "Quitar contenido",
       "qaAssetTitle": "Adjuntar contenido a esta respuesta",
       "qaAssetSubtitle": "El recurso aparece junto a la respuesta y se abre en el visor.",
+      "addQaAsset": "Añadir recurso",
+      "removeQaAsset": "Quitar recurso",
+      "qaAssetsPickerTitle": "Añadir un recurso",
+      "qaAssetsPickerSubtitle": "Se muestra como una tarjeta bajo la sección de preguntas",
       "qaEmptyHint": "Añade temas en la pestaña Contenido: cada tema se convierte en una sección de preguntas y respuestas.",
       "addBandItem": "Añadir a la banda",
       "addMetricOption": "Añadir cifra",
@@ -1131,6 +1140,13 @@
       "linkLibraryOption": "Enlazar contenido de la biblioteca",
       "linkCalendarOption": "Mi calendario «Agenda conmigo»",
       "linkCalendarMissing": "Añade tu enlace de calendario en Cuenta → Agenda conmigo",
+      "linkQuestionOption": "Formulario de preguntas",
+      "linkQuestionRemove": "Quitar acción de formulario",
+      "qformSection": "Formulario de preguntas",
+      "qformEdit": "Vista previa y edición del formulario",
+      "qformHint": "Se abre cuando un visitante pulsa un botón vinculado: vincula cualquier botón desde el menú de enlaces de la barra de herramientas.",
+      "qformThanksPreview": "Ver estado de agradecimiento",
+      "qformBackToForm": "Volver al formulario",
       "ctaAssetTitle": "Enlazar contenido de la biblioteca",
       "ctaAssetSubtitle": "El botón abrirá este recurso.",
       "ctaAssetSelect": "Seleccionar",
@@ -1158,6 +1174,8 @@
       "slotNavCta": "Botón de navegación",
       "slotGridSubtitle": "Subtítulo de la cuadrícula",
       "slotQaSubtitle": "Subtítulo de preguntas y respuestas",
+      "slotQaAssetsTitle": "Título de recursos",
+      "slotQformSubtitle": "Subtítulo del formulario de preguntas",
       "slotClosingP": "Párrafo de cierre",
       "slotClosingCta": "Botón de cierre"
     },
@@ -1185,6 +1203,13 @@
       "qaSubtitle": "Respuestas directas de nuestro equipo, con material de apoyo adjunto.",
       "qaDefaultQ": "Nueva pregunta",
       "qaDefaultA": "Escribe aquí la respuesta. Adjunta una demo, un documento o un vídeo para mostrarlo al lado.",
+      "qaAssetsTitle": "Recursos útiles",
+      "qformTitle": "¿Tienes alguna pregunta?",
+      "qformSubtitle": "Envíanosla y nuestro equipo la revisará.",
+      "qformMsgPh": "Escribe tu pregunta…",
+      "qformSubmit": "Enviar pregunta",
+      "qformThanksTitle": "¡Gracias! Tu pregunta va de camino.",
+      "qformThanksBody": "Nuestro equipo ha recibido tu pregunta.",
       "allTab": "Todos"
     },
     "picker": {
@@ -1586,6 +1611,7 @@
     "tlDownloaded": "Descargó {{title}}",
     "tlCtaClick": "Hizo clic en {{label}}",
     "tlLeadCapture": "Dejó su email",
+    "tlQuestionSubmit": "Hizo una pregunta",
     "tlCompleted": "Llegó al final",
     "tlViewedStep": "Vio el paso {{n}}",
     "tlLeft": "Salió de la sesión",
@@ -1651,7 +1677,10 @@
     "daysAgo": "hace {{count}} d",
     "firstOpen": "{{viewer}} abrió “{{title}}” por primera vez",
     "firstOpenAnon": "Alguien abrió “{{title}}” por primera vez",
-    "viewAnalytics": "Ver analíticas"
+    "viewAnalytics": "Ver analíticas",
+    "hubQuestion": "{{viewer}} hizo una pregunta en “{{title}}”",
+    "hubQuestionAnon": "Un visitante hizo una pregunta en “{{title}}”",
+    "reply": "Responder por correo"
   },
   "teams": {
     "title": "Equipos",

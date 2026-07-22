@@ -88,6 +88,9 @@ export function buildTimeline(
       case 'lead_capture':
         entries.push({ offsetMs: offset(e), kind: 'lead', text: t('share.tlLeadCapture') })
         break
+      case 'question_submit':
+        entries.push({ offsetMs: offset(e), kind: 'cta', text: t('share.tlQuestionSubmit') })
+        break
       case 'complete':
         entries.push({ offsetMs: offset(e), kind: 'complete', text: t('share.tlCompleted') })
         break
