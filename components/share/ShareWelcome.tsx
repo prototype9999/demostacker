@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
+import { emailMatchesDomains } from '@/lib/studio/share-service'
 import type { ResolvedShare, ShareGateMode } from '@/lib/studio/share-types'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -36,8 +37,10 @@ export default function ShareWelcome({
   const [touched, setTouched] = useState(false)
 
   const emailValid = EMAIL_RE.test(email.trim())
+  const domains = resolved.share.allowed_email_domains ?? null
+  const emailAllowed = emailMatchesDomains(email.trim(), domains)
   const nameValid = !wantsName || name.trim().length > 1
-  const canContinue = emailValid && nameValid
+  const canContinue = emailValid && emailAllowed && nameValid
 
   const submit = () => {
     setTouched(true)
@@ -94,6 +97,12 @@ export default function ShareWelcome({
         />
         {touched && !emailValid && (
           <p className="text-left text-xs mb-2" style={{ color: '#dc2626' }}>{t('share.emailInvalid')}</p>
+        )}
+        {/* Not gated on `touched`: Continue is disabled, so this is the only feedback path. */}
+        {emailValid && !emailAllowed && (
+          <p className="text-left text-xs mb-2" style={{ color: '#dc2626' }}>
+            {t('share.emailDomainInvalid', { domains: (domains ?? []).map((d) => `@${d}`).join(', ') })}
+          </p>
         )}
 
         <button

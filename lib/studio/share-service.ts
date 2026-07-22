@@ -49,6 +49,8 @@ interface CreateShareInput {
   requireEmail?: boolean
   /** Viewer gate mode; when set it also drives require_email (kept in sync). */
   gateMode?: ShareGateMode
+  /** Gate allowlist of email domains; null/empty = any domain. */
+  allowedEmailDomains?: string[] | null
 }
 
 /** Thrown when a chosen custom slug collides with an existing one. */
@@ -89,6 +91,8 @@ export async function createShare(
     row.gate_mode = input.gateMode
     row.require_email = input.gateMode !== 'none'
   }
+  if (input.allowedEmailDomains !== undefined)
+    row.allowed_email_domains = input.allowedEmailDomains?.length ? input.allowedEmailDomains : null
   const { data, error } = await client.from('shares').insert(row).select('*').single()
   if (error) {
     if (error.code === UNIQUE_VIOLATION) throw new SlugTakenError()
@@ -108,11 +112,45 @@ export function normalizeSlug(slug: string | null | undefined): string | null {
   return clean || null
 }
 
+/** ' John@Mail.QBE.com.au ' → 'mail.qbe.com.au'; null when there is no domain part. */
+export function emailDomain(email: string | null | undefined): string | null {
+  if (!email) return null
+  const at = email.lastIndexOf('@')
+  const domain = at >= 0 ? email.slice(at + 1).trim().toLowerCase() : ''
+  return domain.includes('.') ? domain : null
+}
+
+/**
+ * Owner-typed allowlist → clean domains: split on commas/semicolons/whitespace,
+ * keep the part after the last '@' (tolerates '@acme.com' and pasted full
+ * emails), lowercase, drop empty/dot-less tokens and duplicates.
+ */
+export function normalizeEmailDomains(raw: string): string[] {
+  const out: string[] = []
+  for (const token of raw.split(/[\s,;]+/)) {
+    const domain = emailDomain(token.includes('@') ? token : `@${token}`)
+    if (domain && !out.includes(domain)) out.push(domain)
+  }
+  return out
+}
+
+/** True when the list is empty/null, or the email's domain equals an entry or is a subdomain of one. */
+export function emailMatchesDomains(email: string, domains: string[] | null | undefined): boolean {
+  if (!domains || domains.length === 0) return true
+  const domain = emailDomain(email)
+  if (!domain) return false
+  return domains.some((d) => {
+    const allowed = d.toLowerCase()
+    return domain === allowed || domain.endsWith(`.${allowed}`)
+  })
+}
+
 interface ShareSettings {
   slug?: string | null
   expiresAt?: string | null
   requireEmail?: boolean
   gateMode?: ShareGateMode
+  allowedEmailDomains?: string[] | null
 }
 
 /** Patch the external-control columns on an existing share (owner-scoped via RLS). */
@@ -129,6 +167,8 @@ export async function updateShareSettings(
     patch.gate_mode = settings.gateMode
     patch.require_email = settings.gateMode !== 'none'
   }
+  if (settings.allowedEmailDomains !== undefined)
+    patch.allowed_email_domains = settings.allowedEmailDomains?.length ? settings.allowedEmailDomains : null
   const { error } = await client.from('shares').update(patch).eq('id', id)
   if (error) {
     if (error.code === UNIQUE_VIOLATION) throw new SlugTakenError()
@@ -304,6 +344,7 @@ export async function getShareByToken(
     slug: row.slug ?? null,
     require_email: row.require_email ?? false,
     gate_mode: (row.gate_mode as ShareGateMode | null) ?? (row.require_email ? 'email' : 'none'),
+    allowed_email_domains: (row.allowed_email_domains as string[] | null) ?? null,
     // Fields not exposed to viewers (kept for type-compatibility only).
     user_id: '',
     share_token: token,

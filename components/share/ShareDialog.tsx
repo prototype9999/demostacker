@@ -25,6 +25,8 @@ import {
   updateShareSettings,
   updateHubShareSnapshot,
   findPublicShare,
+  emailDomain,
+  normalizeEmailDomains,
   SlugTakenError,
 } from '@/lib/studio/share-service'
 import type { Share, ShareGateMode } from '@/lib/studio/share-types'
@@ -491,6 +493,7 @@ function ExternalTab({
   const [slug, setSlug] = useState('')
   const [expiresAt, setExpiresAt] = useState<string | null>(null)
   const [gateMode, setGateMode] = useState<ShareGateMode>('none')
+  const [domainsText, setDomainsText] = useState('')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
   const [embedCopied, setEmbedCopied] = useState(false)
@@ -534,6 +537,7 @@ function ExternalTab({
         setSlug(s.slug ?? '')
         setExpiresAt(s.expires_at ?? null)
         setGateMode(s.gate_mode ?? (s.require_email ? 'email' : 'none'))
+        setDomainsText((s.allowed_email_domains ?? []).join(', '))
         // Hub links stay live-ish: re-freeze the snapshot each time the owner
         // opens the dialog so the public page reflects the latest edits.
         if (target.kind === 'hub') {
@@ -544,6 +548,14 @@ function ExternalTab({
   }, [user, target])
 
   const publicOn = !!share
+  const ownerDomain = emailDomain(user.email)
+
+  /** Typed domains + the owner's own domain (always allowed once a list exists). */
+  const buildDomainList = () => {
+    const parsed = normalizeEmailDomains(domainsText)
+    if (parsed.length && ownerDomain && !parsed.includes(ownerDomain)) parsed.push(ownerDomain)
+    return parsed
+  }
 
   const togglePublic = async () => {
     if (!supabase || target.kind === 'brand' || target.kind === 'library_asset') return
@@ -565,6 +577,7 @@ function ExternalTab({
           slug: slug || null,
           expiresAt,
           gateMode,
+          allowedEmailDomains: buildDomainList(),
         })
         setShare(created)
         setSlug(created.slug ?? '')
@@ -585,7 +598,7 @@ function ExternalTab({
     setTimeout(() => setCopied(false), 1500)
   }
 
-  const persist = async (patch: { slug?: string | null; expiresAt?: string | null; gateMode?: ShareGateMode }) => {
+  const persist = async (patch: { slug?: string | null; expiresAt?: string | null; gateMode?: ShareGateMode; allowedEmailDomains?: string[] | null }) => {
     if (!supabase || !share) return
     setError(null)
     try {
@@ -598,6 +611,8 @@ function ExternalTab({
               expires_at: patch.expiresAt !== undefined ? patch.expiresAt : prev.expires_at,
               gate_mode: patch.gateMode !== undefined ? patch.gateMode : prev.gate_mode,
               require_email: patch.gateMode !== undefined ? patch.gateMode !== 'none' : prev.require_email,
+              allowed_email_domains:
+                patch.allowedEmailDomains !== undefined ? patch.allowedEmailDomains : prev.allowed_email_domains,
             }
           : prev,
       )
@@ -633,6 +648,14 @@ function ExternalTab({
   const setGate = (mode: ShareGateMode) => {
     setGateMode(mode)
     persist({ gateMode: mode })
+  }
+
+  const commitDomains = () => {
+    const next = buildDomainList()
+    setDomainsText(next.join(', '))
+    const prev = share?.allowed_email_domains ?? []
+    if (prev.join(',') === next.join(',')) return
+    persist({ allowedEmailDomains: next.length ? next : null })
   }
 
   const embedSnippet = share
@@ -730,6 +753,25 @@ function ExternalTab({
                 </select>
               }
             />
+            {gateMode !== 'none' && (
+              <div style={{ padding: '0 4px 11px 46px' }}>
+                <input
+                  value={domainsText}
+                  onChange={(e) => setDomainsText(e.target.value)}
+                  onBlur={commitDomains}
+                  onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                  placeholder={t('share.gateDomainsPlaceholder')}
+                  aria-label={t('share.gateDomainsLabel')}
+                  className="input"
+                  style={{ width: '100%', fontSize: 12.5 }}
+                />
+                <p style={{ margin: '5px 1px 0', fontSize: 11.5, color: 'var(--text-dim)' }}>
+                  {ownerDomain
+                    ? t('share.gateDomainsHint', { domain: ownerDomain })
+                    : t('share.gateDomainsHintNoDomain')}
+                </p>
+              </div>
+            )}
             <ControlRow
               on={!!expiresAt}
               border
