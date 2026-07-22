@@ -1475,7 +1475,7 @@
     "gateNameEmail": "Nombre + email",
     "gateDomainsLabel": "Dominios de correo permitidos",
     "gateDomainsPlaceholder": "p. ej. acme.com, example.org",
-    "gateDomainsHint": "Solo estos dominios de correo pueden abrir el enlace. Tu dominio ({{domain}}) siempre está incluido.",
+    "gateDomainsHint": "Solo estos dominios de correo pueden abrir el enlace. Tu dominio ({{domain}}) siempre tiene acceso, pero los visitantes nunca lo ven.",
     "gateDomainsHintNoDomain": "Solo estos dominios de correo pueden abrir el enlace.",
     "embedTitle": "Insertar en un sitio web",
     "embedDesc": "Pega este iframe en cualquier página para insertar el contenido compartido.",

@@ -1475,7 +1475,7 @@
     "gateNameEmail": "이름 + 이메일",
     "gateDomainsLabel": "허용된 이메일 도메인",
     "gateDomainsPlaceholder": "예: acme.com, example.org",
-    "gateDomainsHint": "이 이메일 도메인만 링크를 열 수 있습니다. 내 도메인({{domain}})은 항상 포함됩니다.",
+    "gateDomainsHint": "이 이메일 도메인만 링크를 열 수 있습니다. 내 도메인({{domain}})은 항상 접근할 수 있지만 뷰어에게는 표시되지 않습니다.",
     "gateDomainsHintNoDomain": "이 이메일 도메인만 링크를 열 수 있습니다.",
     "embedTitle": "웹사이트에 삽입",
     "embedDesc": "이 iframe을 원하는 페이지에 붙여넣으면 공유 콘텐츠가 삽입됩니다.",

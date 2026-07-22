@@ -51,6 +51,8 @@ interface CreateShareInput {
   gateMode?: ShareGateMode
   /** Gate allowlist of email domains; null/empty = any domain. */
   allowedEmailDomains?: string[] | null
+  /** Creator's own domain: always passes the gate, never shown to viewers. */
+  ownerEmailDomain?: string | null
 }
 
 /** Thrown when a chosen custom slug collides with an existing one. */
@@ -93,6 +95,7 @@ export async function createShare(
   }
   if (input.allowedEmailDomains !== undefined)
     row.allowed_email_domains = input.allowedEmailDomains?.length ? input.allowedEmailDomains : null
+  if (input.ownerEmailDomain !== undefined) row.owner_email_domain = input.ownerEmailDomain
   const { data, error } = await client.from('shares').insert(row).select('*').single()
   if (error) {
     if (error.code === UNIQUE_VIOLATION) throw new SlugTakenError()
@@ -151,6 +154,7 @@ interface ShareSettings {
   requireEmail?: boolean
   gateMode?: ShareGateMode
   allowedEmailDomains?: string[] | null
+  ownerEmailDomain?: string | null
 }
 
 /** Patch the external-control columns on an existing share (owner-scoped via RLS). */
@@ -169,6 +173,7 @@ export async function updateShareSettings(
   }
   if (settings.allowedEmailDomains !== undefined)
     patch.allowed_email_domains = settings.allowedEmailDomains?.length ? settings.allowedEmailDomains : null
+  if (settings.ownerEmailDomain !== undefined) patch.owner_email_domain = settings.ownerEmailDomain
   const { error } = await client.from('shares').update(patch).eq('id', id)
   if (error) {
     if (error.code === UNIQUE_VIOLATION) throw new SlugTakenError()
@@ -345,6 +350,7 @@ export async function getShareByToken(
     require_email: row.require_email ?? false,
     gate_mode: (row.gate_mode as ShareGateMode | null) ?? (row.require_email ? 'email' : 'none'),
     allowed_email_domains: (row.allowed_email_domains as string[] | null) ?? null,
+    owner_email_domain: (row.owner_email_domain as string | null) ?? null,
     // Fields not exposed to viewers (kept for type-compatibility only).
     user_id: '',
     share_token: token,

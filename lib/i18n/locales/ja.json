@@ -1475,7 +1475,7 @@
     "gateNameEmail": "氏名 + メール",
     "gateDomainsLabel": "許可するメールドメイン",
     "gateDomainsPlaceholder": "例: acme.com, example.org",
-    "gateDomainsHint": "これらのメールドメインのみリンクを開けます。自分のドメイン（{{domain}}）は常に含まれます。",
+    "gateDomainsHint": "これらのメールドメインのみリンクを開けます。自分のドメイン（{{domain}}）は常にアクセスできますが、閲覧者には表示されません。",
     "gateDomainsHintNoDomain": "これらのメールドメインのみリンクを開けます。",
     "embedTitle": "ウェブサイトに埋め込む",
     "embedDesc": "このiframeを任意のページに貼り付けると、共有コンテンツを埋め込めます。",

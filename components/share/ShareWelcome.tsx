@@ -38,7 +38,10 @@ export default function ShareWelcome({
 
   const emailValid = EMAIL_RE.test(email.trim())
   const domains = resolved.share.allowed_email_domains ?? null
-  const emailAllowed = emailMatchesDomains(email.trim(), domains)
+  // The owner's domain passes too, but only the typed list is ever displayed.
+  const ownerDomain = resolved.share.owner_email_domain
+  const allowList = domains?.length ? [...domains, ...(ownerDomain ? [ownerDomain] : [])] : domains
+  const emailAllowed = emailMatchesDomains(email.trim(), allowList)
   const nameValid = !wantsName || name.trim().length > 1
   const canContinue = emailValid && emailAllowed && nameValid
 
