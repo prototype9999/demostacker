@@ -65,14 +65,19 @@ export interface HubTemplateDef {
   gridAsList: boolean
   /** Render the Q&A accordion (topics as sections) instead of the content grid. */
   showQa: boolean
+  /** Partner logo row ("logo + logo") between the nav and the hero (partner). */
+  showLogos: boolean
+  /** Render the content grid as a bento — spanning cells in a fixed repeating pattern. */
+  bentoGrid: boolean
 }
 
 export const TEMPLATES: HubTemplateDef[] = [
-  { key: 'eval', nameKey: 'tplEvalName', descKey: 'tplEvalDesc', heroMediaFirst: false, compactHero: false, showStats: true, showGrid: true, showClosing: true, gridAsList: false, showQa: false },
-  { key: 'event', nameKey: 'tplEventName', descKey: 'tplEventDesc', heroMediaFirst: true, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: false, showQa: false },
-  { key: 'exec', nameKey: 'tplExecName', descKey: 'tplExecDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: false },
-  { key: 'onboarding', nameKey: 'tplOnbName', descKey: 'tplOnbDesc', heroMediaFirst: false, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: true, showQa: false },
-  { key: 'qa', nameKey: 'tplQaName', descKey: 'tplQaDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: true },
+  { key: 'eval', nameKey: 'tplEvalName', descKey: 'tplEvalDesc', heroMediaFirst: false, compactHero: false, showStats: true, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false },
+  { key: 'event', nameKey: 'tplEventName', descKey: 'tplEventDesc', heroMediaFirst: true, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false },
+  { key: 'partner', nameKey: 'tplPartnerName', descKey: 'tplPartnerDesc', heroMediaFirst: false, compactHero: false, showStats: true, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: true, bentoGrid: true },
+  { key: 'exec', nameKey: 'tplExecName', descKey: 'tplExecDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false },
+  { key: 'onboarding', nameKey: 'tplOnbName', descKey: 'tplOnbDesc', heroMediaFirst: false, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: true, showQa: false, showLogos: false, bentoGrid: false },
+  { key: 'qa', nameKey: 'tplQaName', descKey: 'tplQaDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: true, showLogos: false, bentoGrid: false },
 ]
 
 export function templateDef(key: HubTemplate | undefined): HubTemplateDef {
@@ -83,6 +88,9 @@ export function templateDef(key: HubTemplate | undefined): HubTemplateDef {
 
 /** Content band capacity — metrics and buttons combined. */
 export const MAX_BAND_ITEMS = 6
+
+/** Partner logo row capacity (partner template). */
+export const MAX_PARTNER_LOGOS = 4
 
 /** Default stats shown until the user edits them (values stay literal). */
 export function defaultStats(t: (k: string) => string): HubStat[] {

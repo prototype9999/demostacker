@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { HubItem, HubQaEntry, HubSnapshot, HubStat, HubTopic } from '@/lib/studio/hub-types'
 import { flattenItems, visibleQaTopics, visibleTopics } from '@/lib/studio/hub-types'
@@ -113,6 +113,12 @@ export default function CollectionPage({
   }, [focusTopic, allTopics])
 
   const showStats = tpl.showStats && brand.show_stats !== false
+  // Partner logo row: uploaded partner logos, else the single brand mark alone.
+  const partnerLogos = brand.logos?.length
+    ? brand.logos
+    : brand.logo_url
+      ? [{ url: brand.logo_url, name: brand.logo_name ?? undefined }]
+      : []
   const showPoweredBy = brand.show_powered_by !== false
   const showFooter = brand.show_footer !== false
   // Hero: first item with a real (stored or derivable) cover; on the read-only
@@ -587,6 +593,21 @@ export default function CollectionPage({
         )}
       </div>
 
+      {tpl.showLogos && (partnerLogos.length > 0 || editing) && (
+        <div className="glogos">
+          {partnerLogos.length > 0 ? (
+            partnerLogos.map((l, i) => (
+              <Fragment key={i}>
+                {i > 0 && <span className="glplus" aria-hidden="true">+</span>}
+                <span className="glimg"><img src={l.url} alt={l.name ?? ''} /></span>
+              </Fragment>
+            ))
+          ) : (
+            <span className="glempty">{t('contentHub.canvas.logoRowPlaceholder')}</span>
+          )}
+        </div>
+      )}
+
       <div className="ghero" style={tpl.compactHero ? { padding: '38px 34px 30px' } : undefined}>
         {tpl.heroMediaFirst ? (
           <>
@@ -656,7 +677,7 @@ export default function CollectionPage({
               )}
             </div>
           ) : (
-            <div className="ggrid">
+            <div className={tpl.bentoGrid ? 'ggrid bento' : 'ggrid'}>
               {gridItems.map(card)}
               {editing && (
                 <button className="addtile" onClick={(e) => { e.stopPropagation(); editing.openPicker(activeTopic?.id ?? null) }}>

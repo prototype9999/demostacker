@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { HubBrand, HubLayout, HubPage } from '@/lib/studio/hub-types'
-import { DELETABLE_SLOTS, PALETTES, SLOT_LABEL_KEYS, accentOf, brandInitial } from '../hub-theme'
+import { DELETABLE_SLOTS, MAX_PARTNER_LOGOS, PALETTES, SLOT_LABEL_KEYS, accentOf, brandInitial } from '../hub-theme'
 import { DEFAULT_TYPEFACE, HUB_TYPEFACES, typefaceDef, useHubTypefacePreviews } from '../hub-fonts'
 import Select from '@/components/ui/Select'
 import { HubIcons as I } from '../hub-icons'
@@ -28,6 +28,7 @@ export default function BrandPanel({
   brandName,
   page,
   bandAvailable,
+  logosAvailable,
   user,
   onBrand,
   onRestoreSlot,
@@ -38,15 +39,19 @@ export default function BrandPanel({
   page: HubPage
   /** Whether the current template renders the content band (hides the toggle when it can't). */
   bandAvailable: boolean
+  /** Whether the current template renders the partner logo row (hides the uploader when it can't). */
+  logosAvailable: boolean
   user: User | null
   onBrand: (patch: Partial<HubBrand>, opts?: { coalesceKey?: string }) => void
   onRestoreSlot: (slot: string) => void
 }) {
   const { t } = useTranslation()
   const fileInput = useRef<HTMLInputElement | null>(null)
+  const partnerInput = useRef<HTMLInputElement | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState(false)
+  const [partnerUploading, setPartnerUploading] = useState(false)
   const [hex, setHex] = useState(brand.custom_hex ?? '')
   const palette = brand.palette ?? 'demostacker'
   const { acc } = accentOf(brand)
@@ -72,6 +77,19 @@ export default function BrandPanel({
       setUploadError(true)
     } finally {
       setUploading(false)
+    }
+  }
+
+  const handlePartnerLogo = async (file: File | undefined) => {
+    if (!file || !file.type.startsWith('image/') || !user) return
+    setPartnerUploading(true)
+    try {
+      const url = await uploadHubLogo(user, file)
+      onBrand({ logos: [...(brand.logos ?? []), { url, name: file.name }] })
+    } catch {
+      // swallow — the row simply doesn't appear; the main uploader surfaces storage errors
+    } finally {
+      setPartnerUploading(false)
     }
   }
 
@@ -147,6 +165,40 @@ export default function BrandPanel({
             <span className="lv">{logoSize}px</span>
           </div>
         </div>
+      )}
+
+      {logosAvailable && (
+        <>
+          <span className="edsec">{t('contentHub.editor.partnerLogosSection')}</span>
+          <p className="edhint">{t('contentHub.editor.partnerLogosHint')}</p>
+          {(brand.logos ?? []).map((l, i) => (
+            <div className="crow" key={i}>
+              <span className="pllogo"><img src={l.url} alt="" /></span>
+              <span className="cn">{l.name ?? ''}</span>
+              <button
+                className="minib"
+                onClick={() => onBrand({ logos: (brand.logos ?? []).filter((_, j) => j !== i) })}
+              >
+                {t('contentHub.editor.partnerLogoRemove')}
+              </button>
+            </div>
+          ))}
+          {(brand.logos ?? []).length < MAX_PARTNER_LOGOS && (
+            <button className="minib" disabled={partnerUploading || !user} onClick={() => partnerInput.current?.click()}>
+              {t('contentHub.editor.partnerLogoAdd')}
+            </button>
+          )}
+          <input
+            ref={partnerInput}
+            type="file"
+            accept="image/*"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              handlePartnerLogo(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+        </>
       )}
 
       <span className="edsec">{t('contentHub.editor.paletteSection')}</span>
