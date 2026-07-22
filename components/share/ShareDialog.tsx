@@ -550,12 +550,9 @@ function ExternalTab({
   const publicOn = !!share
   const ownerDomain = emailDomain(user.email)
 
-  /** Typed domains + the owner's own domain (always allowed once a list exists). */
-  const buildDomainList = () => {
-    const parsed = normalizeEmailDomains(domainsText)
-    if (parsed.length && ownerDomain && !parsed.includes(ownerDomain)) parsed.push(ownerDomain)
-    return parsed
-  }
+  // Only the typed domains are stored in the visible allowlist; the owner's own
+  // domain travels separately (owner_email_domain) so viewers never see it.
+  const buildDomainList = () => normalizeEmailDomains(domainsText)
 
   const togglePublic = async () => {
     if (!supabase || target.kind === 'brand' || target.kind === 'library_asset') return
@@ -578,6 +575,7 @@ function ExternalTab({
           expiresAt,
           gateMode,
           allowedEmailDomains: buildDomainList(),
+          ownerEmailDomain: ownerDomain,
         })
         setShare(created)
         setSlug(created.slug ?? '')
@@ -598,7 +596,7 @@ function ExternalTab({
     setTimeout(() => setCopied(false), 1500)
   }
 
-  const persist = async (patch: { slug?: string | null; expiresAt?: string | null; gateMode?: ShareGateMode; allowedEmailDomains?: string[] | null }) => {
+  const persist = async (patch: { slug?: string | null; expiresAt?: string | null; gateMode?: ShareGateMode; allowedEmailDomains?: string[] | null; ownerEmailDomain?: string | null }) => {
     if (!supabase || !share) return
     setError(null)
     try {
@@ -613,6 +611,8 @@ function ExternalTab({
               require_email: patch.gateMode !== undefined ? patch.gateMode !== 'none' : prev.require_email,
               allowed_email_domains:
                 patch.allowedEmailDomains !== undefined ? patch.allowedEmailDomains : prev.allowed_email_domains,
+              owner_email_domain:
+                patch.ownerEmailDomain !== undefined ? patch.ownerEmailDomain : prev.owner_email_domain,
             }
           : prev,
       )
@@ -655,7 +655,7 @@ function ExternalTab({
     setDomainsText(next.join(', '))
     const prev = share?.allowed_email_domains ?? []
     if (prev.join(',') === next.join(',')) return
-    persist({ allowedEmailDomains: next.length ? next : null })
+    persist({ allowedEmailDomains: next.length ? next : null, ownerEmailDomain: ownerDomain })
   }
 
   const embedSnippet = share

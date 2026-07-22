@@ -23,7 +23,7 @@ Everything shareable in DemoStacker — demos, Stacks, hubs, even Library assets
 External links use an unguessable token by default, or a **custom slug** when you want a friendly URL.
 
 ### Protect it
-Optionally set an **expiry date** and require the viewer to **verify their email address** before the content opens — verification is the access control, so there are no shared passwords to leak. When an email gate is on, you can also restrict it to specific **allowed email domains** (comma-separated, e.g. `acme.com`) so only your prospect's team gets past the gate with a work address — your own domain is always allowed.
+Optionally set an **expiry date** and require the viewer to **verify their email address** before the content opens — verification is the access control, so there are no shared passwords to leak. When an email gate is on, you can also restrict it to specific **allowed email domains** (comma-separated, e.g. `acme.com`) so only your prospect's team gets past the gate with a work address — your own domain always has access too, but viewers are never shown it.
 
 ### Send it anywhere
 Links unfurl with a branded preview card in Teams, Slack and LinkedIn. The viewer opens straight into a clean, branded player — no account needed — dressed by the demo's appearance settings: its theme colors, optional browser frame, share page background, and chosen player navigation (see the Style tab in [Create a Standard demo](/help/?article=create-standard-demo)).
