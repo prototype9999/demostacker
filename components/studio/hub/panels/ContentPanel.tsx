@@ -53,12 +53,13 @@ export default function ContentPanel({
   const openId = openIdState && topics.some((tp) => tp.id === openIdState) ? openIdState : topics[0]?.id ?? null
 
   const removeItem = (itemId: string) => {
-    onContent({ topics: topics.map((tp) => ({ ...tp, videos: tp.videos.filter((v) => v.id !== itemId) })) })
+    onContent({ ...content, topics: topics.map((tp) => ({ ...tp, videos: tp.videos.filter((v) => v.id !== itemId) })) })
   }
 
   const reorderItem = (topicId: string, fromId: string, toId: string) => {
     if (fromId === toId) return
     onContent({
+      ...content,
       topics: topics.map((tp) => {
         if (tp.id !== topicId) return tp
         const vids = [...tp.videos]
@@ -80,30 +81,31 @@ export default function ContentPanel({
     if (from < 0 || to < 0) return
     const [moved] = next.splice(from, 1)
     next.splice(to, 0, moved)
-    onContent({ topics: next })
+    onContent({ ...content, topics: next })
   }
 
   const renameTopic = (topicId: string, name: string) => {
-    onContent({ topics: topics.map((tp) => (tp.id === topicId ? { ...tp, name } : tp)) })
+    onContent({ ...content, topics: topics.map((tp) => (tp.id === topicId ? { ...tp, name } : tp)) })
   }
 
   const removeTopic = (topicId: string) => {
-    onContent({ topics: topics.filter((tp) => tp.id !== topicId) })
+    onContent({ ...content, topics: topics.filter((tp) => tp.id !== topicId) })
   }
 
   const addTopic = () => {
     const id = generateId()
-    onContent({ topics: [...topics, { id, name: t('contentHub.editor.newTopicName'), videos: [] }] })
+    onContent({ ...content, topics: [...topics, { id, name: t('contentHub.editor.newTopicName'), videos: [] }] })
     setOpenId(id)
     onFocusTopic?.(id)
   }
 
   const removeQa = (entryId: string) => {
-    onContent({ topics: topics.map((tp) => ({ ...tp, qa: (tp.qa ?? []).filter((e) => e.id !== entryId) })) })
+    onContent({ ...content, topics: topics.map((tp) => ({ ...tp, qa: (tp.qa ?? []).filter((e) => e.id !== entryId) })) })
   }
 
   const detachQa = (entryId: string) => {
     onContent({
+      ...content,
       topics: topics.map((tp) => ({
         ...tp,
         qa: (tp.qa ?? []).map((e) => (e.id === entryId ? { ...e, item: undefined } : e)),
@@ -114,6 +116,7 @@ export default function ContentPanel({
   const reorderQa = (topicId: string, fromId: string, toId: string) => {
     if (fromId === toId) return
     onContent({
+      ...content,
       topics: topics.map((tp) => {
         if (tp.id !== topicId) return tp
         const qa = [...(tp.qa ?? [])]

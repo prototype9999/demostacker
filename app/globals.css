@@ -771,14 +771,28 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 /* with the topic pill row above, its own bottom margin governs the gap */
 .hub-app .gtabs+.gqa-sec{margin-top:0}
 .hub-app .gqa-secname{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
-.hub-app .gqa-item{border:1px solid #eceef2;border-radius:12px;background:#fff;position:relative}
+/* accent-tinted question header: the soft palette wash + accent border make the
+   rows read as openable controls (question text stays #101623 — the tint is
+   10% alpha, so contrast holds for any palette/custom hex). No overflow:hidden
+   here — it would clip the editor's .qatools hover controls at top:-13px. */
+.hub-app .gqa-item{border:1px solid #e3e7ee;border-radius:12px;background:#fff;position:relative;transition:border-color .15s var(--ease)}
+.hub-app .gqa-item:hover{border-color:var(--acc)}
+.hub-app .gqa-item.on{border-color:var(--acc);border-left:3px solid var(--acc)}
 .hub-app .gqa-item+.gqa-item{margin-top:10px}
 .hub-app .gqa-item+.addtile{margin-top:10px}
-.hub-app .gqa-q{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.hub-app .gqa-q{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--acc-soft);border-radius:11px;transition:background .15s var(--ease)}
+.hub-app .gqa-item.on .gqa-q{border-radius:9px 11px 0 0;padding-left:14px}
+/* hover deepens the wash without color-mix: stack the 10%-alpha soft twice */
+.hub-app .gqa-item:not(.on) .gqa-q:hover{background-image:linear-gradient(var(--acc-soft),var(--acc-soft))}
+.hub-app .gqa-q:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .hub-app .gqa-qt{flex:1;min-width:0;margin:0;font-size:14.5px;font-weight:700;letter-spacing:-.01em;color:#101623}
-.hub-app .gqa-chev{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--acc-soft);color:var(--acc);flex-shrink:0;cursor:pointer;transition:transform .18s var(--ease)}
+.hub-app .gqa-chev{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(20,33,61,.1);flex-shrink:0;cursor:pointer;transition:transform .18s var(--ease),background .15s var(--ease),color .15s var(--ease)}
 .hub-app .gqa-chev.dn{transform:rotate(180deg)}
+/* expanded: solid-accent chevron — unmistakable open state */
+.hub-app .gqa-item.on .gqa-chev{background:var(--acc);color:#fff;box-shadow:none}
 .hub-app .gqa-a{padding:13px 16px 16px;border-top:1px solid #eceef2}
+/* keep text aligned under the 3px open-state accent border (border-box) */
+.hub-app .gqa-item.on .gqa-a{padding-left:14px}
 .hub-app .gqa-a.split{display:flex;align-items:stretch}
 .hub-app .gqa-at{flex:1;min-width:0;margin:0;font-size:13.5px;line-height:1.6;color:#5a6478}
 /* q&a answers are rich text (p/ul/ol/li/a/b) — branded-document grays + accent */
@@ -825,6 +839,10 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
   .hub-app .gqa-div{display:none}
   .hub-app .gqa-card{width:100%}
 }
+/* resource tile row under the q&a accordion (content.qaAssets) */
+.hub-app .gqa-assets{margin-top:30px;padding-top:22px;border-top:1px solid #eceef2}
+.hub-app .gqa-assets .gqa-secname{margin-bottom:12px}
+.hub-app .addtile.qat{min-height:140px}
 /* q&a entry hover controls (mirrors .cardtools / .stattools) */
 .hub-app .qatools{position:absolute;top:-13px;right:12px;display:none;gap:4px;z-index:4}
 .hub-app .gqa-item:hover .qatools{display:flex}
@@ -832,6 +850,28 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .qatools button{display:grid;place-items:center;width:24px;height:24px;border:none;border-radius:7px;background:rgba(16,22,35,.85);color:#fff;cursor:pointer}
 .hub-app .qatools button:hover{background:#101623}
 .hub-app .qatools button:disabled{opacity:.4;cursor:default}
+/* ===== ASK-A-QUESTION POPUP (branded surface; viewer + editor preview) ===== */
+.hub-app.qform-ov{position:fixed;inset:0;z-index:140;background:rgba(6,10,18,.62);backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px}
+.hub-app .qform{position:relative;width:min(440px,100%);border-radius:16px;padding:28px;box-shadow:0 24px 64px rgba(6,10,18,.35)}
+.hub-app .qform-x{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:30px;height:30px;border:none;border-radius:9px;background:#f1f3f7;color:#5a6478;cursor:pointer}
+.hub-app .qform-x:hover{background:#e7eaf0;color:#101623}
+.hub-app .qform-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--acc-soft);color:var(--acc);margin-bottom:14px}
+.hub-app .qform-h{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;color:#101623}
+.hub-app .qform-sub{margin:8px 0 0;font-size:13.5px;line-height:1.55;color:#5a6478}
+.hub-app .qform-ta{display:block;width:100%;margin-top:16px;min-height:110px;resize:vertical;border:1px solid #e3e7ee;border-radius:10px;padding:11px 12px;font:inherit;font-size:13.5px;line-height:1.5;color:#1c2333;background:#fff}
+.hub-app .qform-ta:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+.hub-app .qform-ta::placeholder{color:#9aa4b6}
+/* editor field shell: the placeholder text as an editable slot */
+.hub-app .qform-ta.shell{color:#9aa4b6;cursor:text}
+.hub-app .qform-err{margin:10px 0 0;font-size:12.5px;font-weight:600;color:#be123c}
+.hub-app .qform .gctabig{width:100%;margin-top:16px}
+.hub-app .qform .gctabig:disabled{opacity:.6;cursor:default}
+.hub-app .qform-id{margin:12px 0 0;font-size:12px;color:#8792a4;text-align:center}
+.hub-app .qform-thanks{text-align:center;padding:10px 0 2px}
+.hub-app .qform-thanks .qform-sub{max-width:320px;margin-left:auto;margin-right:auto}
+.hub-app .qform-check{display:grid;place-items:center;width:56px;height:56px;border-radius:999px;background:var(--acc-soft);color:var(--acc);margin:4px auto 16px}
+.hub-app .qform-flip{display:block;margin:16px auto 0;border:1px dashed #d3d8e2;background:none;border-radius:999px;padding:6px 14px;font-family:var(--font-sans);font-size:12px;font-weight:700;color:#8792a4;cursor:pointer}
+.hub-app .qform-flip:hover{border-color:var(--acc);color:var(--acc)}
 /* ===== STACK PLAYER (buyer-facing; theme-token surfaces + customer accent) ===== */
 .hub-app .sv{--acc:#FA7A05;--acc-soft:rgba(250,122,5,.1);background:var(--bg);color:var(--text);font-family:var(--font-sans);position:relative}
 .hub-app .svtop{display:flex;align-items:center;gap:12px;padding:15px 24px;border-bottom:1px solid var(--border)}

@@ -3,13 +3,14 @@
 import { useMemo, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import type { HubItem } from '@/lib/studio/hub-types'
-import { flattenItems, flattenQaItems } from '@/lib/studio/hub-types'
+import { flattenItems, flattenQaAssets, flattenQaItems } from '@/lib/studio/hub-types'
 import { logShareEvent } from '@/lib/studio/share-service'
 import type { ResolvedShare } from '@/lib/studio/share-types'
 import type { ShareTracker } from '@/lib/studio/use-share-tracker'
 import CollectionPage from './CollectionPage'
 import StackPlayerPage from './StackPlayerPage'
 import ItemOverlay, { opensExternally } from './ItemOverlay'
+import QuestionForm from './QuestionForm'
 
 /** Content kinds that count as a "download" for analytics purposes. */
 const DOWNLOAD_KINDS = new Set(['pdf', 'slides'])
@@ -27,16 +28,28 @@ export default function HubShareView({
   resolved,
   boothParam,
   tracker,
+  urlToken = null,
+  viewerEmail = null,
+  viewerName = null,
 }: {
   resolved: ResolvedShare
   boothParam: boolean
   tracker: ShareTracker
+  /** Raw /s?token= value — proves the share to the notify-hub-question function. */
+  urlToken?: string | null
+  /** Gate/invite identity, when the share collects it (never re-asked for). */
+  viewerEmail?: string | null
+  viewerName?: string | null
 }) {
   const snapshot = resolved.share.hub_snapshot!
   const [openItem, setOpenItem] = useState<HubItem | null>(null)
+  const [qformOpen, setQformOpen] = useState(false)
   const seenItems = useRef<Set<string>>(new Set())
   const totalItems = useMemo(
-    () => flattenItems(snapshot.content).length + flattenQaItems(snapshot.content).length,
+    () =>
+      flattenItems(snapshot.content).length +
+      flattenQaItems(snapshot.content).length +
+      flattenQaAssets(snapshot.content).length,
     [snapshot],
   )
 
@@ -62,6 +75,39 @@ export default function HubShareView({
     return 'ok'
   }
 
+  // Deliver an ask-a-question submission to the creator (email + notification
+  // centre) via the edge function; the share token authorizes the call. The
+  // analytics event afterwards is best-effort, like every other tracker write.
+  const submitQuestion = async (question: string): Promise<boolean> => {
+    if (!supabase || !urlToken) return false
+    let sessionId: string | null = null
+    try {
+      sessionId = localStorage.getItem(`demostacker_share_session_${resolved.share.id}`)
+    } catch {}
+    try {
+      const { error } = await supabase.functions.invoke('notify-hub-question', {
+        body: {
+          token: urlToken,
+          sessionId,
+          name: viewerName ?? resolved.recipient?.name ?? null,
+          email: viewerEmail ?? resolved.recipient?.email ?? null,
+          question,
+        },
+      })
+      if (error) return false
+    } catch {
+      return false
+    }
+    await logShareEvent(supabase, {
+      share_id: resolved.share.id,
+      recipient_id: resolved.recipient?.id ?? null,
+      session_id: sessionId ?? 'anon',
+      email: viewerEmail ?? resolved.recipient?.email ?? null,
+      event_type: 'question_submit',
+    })
+    return true
+  }
+
   if (snapshot.layout === 'collection') {
     const newTab = snapshot.brand?.content_open_mode === 'newtab'
     const open = (item: HubItem) => {
@@ -79,12 +125,27 @@ export default function HubShareView({
     }
     return (
       <div className="hub-app" style={{ minHeight: '100vh', background: '#fff' }}>
-        <CollectionPage snapshot={snapshot} onOpenItem={open} onCtaClick={tracker.trackCta} />
+        <CollectionPage
+          snapshot={snapshot}
+          onOpenItem={open}
+          onCtaClick={tracker.trackCta}
+          onOpenQuestionForm={() => setQformOpen(true)}
+        />
         {openItem && (
           <ItemOverlay
             item={openItem}
             onClose={close}
             onProgress={(fraction) => tracker.trackItemProgress(openItem, fraction)}
+          />
+        )}
+        {qformOpen && (
+          <QuestionForm
+            brand={snapshot.brand ?? {}}
+            page={snapshot.page ?? {}}
+            viewerEmail={viewerEmail ?? resolved.recipient?.email ?? null}
+            viewerName={viewerName ?? resolved.recipient?.name ?? null}
+            onSubmit={submitQuestion}
+            onClose={() => setQformOpen(false)}
           />
         )}
       </div>

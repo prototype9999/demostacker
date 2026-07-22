@@ -87,7 +87,7 @@ export default function AddToHubModal({
       const idx = topics.length - 1
       const withId: HubItem = { ...orgItemToHubItem(item), id: generateId() }
       topics[idx] = { ...topics[idx], videos: [...topics[idx].videos, withId] }
-      await updateHub(client, user, hub.id, { content: { topics } })
+      await updateHub(client, user, hub.id, { content: { ...hub.content, topics } })
       onAdded(hub)
     } catch (err) {
       onError(err)

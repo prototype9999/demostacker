@@ -15,6 +15,8 @@ export interface InlineEditingApi {
   toggleFlag: (slot: string, flag: 'bold' | 'italic' | 'underline') => void
   stepSize: (slot: string, dir: 1 | -1) => void
   setHref: (slot: string, href: string) => void
+  /** Set/clear a built-in button action ('question-form'); clears the href. */
+  setAction?: (slot: string, action: 'question-form' | null) => void
   hideSlot: (slot: string) => void
   /** CTA link menu — the creator's sanitized "Meet me" URL, when set. */
   calendarUrl?: string | null
@@ -127,6 +129,7 @@ export default function InlineText({
         onFlag={(flag) => editing.toggleFlag(slot, flag)}
         onSize={(dir) => editing.stepSize(slot, dir)}
         onHref={(href) => editing.setHref(slot, href)}
+        onAction={editing.setAction ? (action) => editing.setAction?.(slot, action) : undefined}
         onDelete={DELETABLE_SLOTS.has(slot) ? () => editing.hideSlot(slot) : undefined}
       />
     ) : null,

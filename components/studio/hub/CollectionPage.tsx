@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { HubItem, HubQaEntry, HubSnapshot, HubStat, HubTopic } from '@/lib/studio/hub-types'
 import { flattenItems, visibleQaTopics, visibleTopics } from '@/lib/studio/hub-types'
 import { itemThumbUrl } from '@/lib/studio/item-thumb'
-import { accentStyle, brandInitial, defaultStats, kindLabel, MAX_BAND_ITEMS, resolveSlot, templateDef } from './hub-theme'
+import { accentStyle, brandInitial, defaultStats, kindLabel, MAX_BAND_ITEMS, MAX_QA_ASSETS, resolveSlot, templateDef } from './hub-theme'
 import { typefaceStyle, useHubTypeface } from './hub-fonts'
 import { HubIcons as I } from './hub-icons'
 import ItemCover from './ItemCover'
@@ -28,6 +28,10 @@ export interface CollectionEditing extends InlineEditingApi {
   setQaSplit: (entryId: string, ratio: number) => void
   attachQaAsset: (entryId: string) => void
   detachQaAsset: (entryId: string) => void
+  /** Resource tiles in the row under the Q&A accordion (content.qaAssets). */
+  addQaSectionAsset: () => void
+  removeQaSectionAsset: (itemId: string) => void
+  moveQaSectionAsset: (from: number, to: number) => void
 }
 
 /**
@@ -41,6 +45,7 @@ export default function CollectionPage({
   editing = null,
   onOpenItem,
   onCtaClick,
+  onOpenQuestionForm,
   focusTopic,
 }: {
   snapshot: HubSnapshot
@@ -48,6 +53,8 @@ export default function CollectionPage({
   onOpenItem?: (item: HubItem) => void
   /** Share-view analytics: a CTA slot was clicked (href set when it opens a link). */
   onCtaClick?: (slot: string, href?: string) => void
+  /** A button with action 'question-form' was clicked — open the popup. */
+  onOpenQuestionForm?: () => void
   /** Editor-controlled focus: the sidebar accordion switches the active topic tab. */
   focusTopic?: { id: string; nonce: number } | null
 }) {
@@ -133,15 +140,17 @@ export default function CollectionPage({
   const isHidden = (slot: string) => page.overrides?.[slot]?.hidden === true
 
   const openHref = (slot: string) => {
-    const href = page.overrides?.[slot]?.href
-    onCtaClick?.(slot, href ?? undefined)
-    if (href) window.open(href, '_blank', 'noopener')
+    const o = page.overrides?.[slot]
+    onCtaClick?.(slot, o?.href ?? undefined)
+    if (o?.action === 'question-form') onOpenQuestionForm?.()
+    else if (o?.href) window.open(o.href, '_blank', 'noopener')
   }
 
   const startTour = () => {
-    const href = page.overrides?.['hero.ctaPrimary']?.href
-    onCtaClick?.('hero.ctaPrimary', href ?? undefined)
-    if (href) window.open(href, '_blank', 'noopener')
+    const o = page.overrides?.['hero.ctaPrimary']
+    onCtaClick?.('hero.ctaPrimary', o?.href ?? undefined)
+    if (o?.action === 'question-form') onOpenQuestionForm?.()
+    else if (o?.href) window.open(o.href, '_blank', 'noopener')
     else gridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
@@ -250,21 +259,25 @@ export default function CollectionPage({
     )
   }
 
-  const card = (item: HubItem) => {
+  // `tools` swaps the editor hover controls (default: remove-from-topic) so the
+  // Q&A resource row can reuse the exact same card markup with its own actions.
+  const card = (item: HubItem, tools?: React.ReactNode) => {
     const isVideo = item.content_type === 'video'
     const body = (
       <>
         {editing && (
           <div className="cardtools">
-            <button
-              title={t('contentHub.editor.removeFromHub')}
-              onClick={(e) => {
-                e.stopPropagation()
-                editing.removeItem(item.id)
-              }}
-            >
-              {I.close(12)}
-            </button>
+            {tools ?? (
+              <button
+                title={t('contentHub.editor.removeFromHub')}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  editing.removeItem(item.id)
+                }}
+              >
+                {I.close(12)}
+              </button>
+            )}
           </div>
         )}
         <div className="gcthumb">
@@ -383,6 +396,37 @@ export default function CollectionPage({
     return <div className="gqa-card">{inner}</div>
   }
 
+  // Resource tiles under the Q&A accordion — the shared card markup with
+  // reorder/remove controls scoped to content.qaAssets.
+  const qaAssetCard = (item: HubItem, i: number, total: number) =>
+    card(
+      item,
+      editing ? (
+        <>
+          <button
+            title={t('contentHub.editor.moveStatLeft')}
+            disabled={i === 0}
+            onClick={(e) => { e.stopPropagation(); editing.moveQaSectionAsset(i, i - 1) }}
+          >
+            {I.chevronLeft(12)}
+          </button>
+          <button
+            title={t('contentHub.editor.moveStatRight')}
+            disabled={i === total - 1}
+            onClick={(e) => { e.stopPropagation(); editing.moveQaSectionAsset(i, i + 1) }}
+          >
+            {I.chevronRight(12)}
+          </button>
+          <button
+            title={t('contentHub.editor.removeQaAsset')}
+            onClick={(e) => { e.stopPropagation(); editing.removeQaSectionAsset(item.id) }}
+          >
+            {I.close(12)}
+          </button>
+        </>
+      ) : undefined,
+    )
+
   // Q&A split divider drag (editor only): clamped fraction of the row width,
   // committed per mousemove; HubEditor coalesces the burst into one undo entry.
   const clampSplit = (r: number) => Math.min(0.8, Math.max(0.2, r))
@@ -414,8 +458,10 @@ export default function CollectionPage({
           className="gqa-q"
           role={!editing ? 'button' : undefined}
           aria-expanded={open}
+          tabIndex={!editing ? 0 : undefined}
           style={!editing ? { cursor: 'pointer' } : undefined}
           onClick={!editing ? () => qaToggle(entry.id) : undefined}
+          onKeyDown={!editing ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); qaToggle(entry.id) } } : undefined}
         >
           {editing && (
             <div className="qatools">
@@ -678,7 +724,7 @@ export default function CollectionPage({
             </div>
           ) : (
             <div className={tpl.bentoGrid ? 'ggrid bento' : 'ggrid'}>
-              {gridItems.map(card)}
+              {gridItems.map((it) => card(it))}
               {editing && (
                 <button className="addtile" onClick={(e) => { e.stopPropagation(); editing.openPicker(activeTopic?.id ?? null) }}>
                   {I.plus(20)}
@@ -712,6 +758,20 @@ export default function CollectionPage({
             </div>
           ))}
           {editing && allTopics.length === 0 && <p className="gcsub">{t('contentHub.editor.qaEmptyHint')}</p>}
+          {(editing || (snapshot.content?.qaAssets?.length ?? 0) > 0) && (
+            <div className="gqa-assets">
+              {text('qaAssets.title', t('contentHub.canvas.qaAssetsTitle'), { as: 'h4', className: 'gqa-secname', block: true })}
+              <div className="ggrid qassets">
+                {(snapshot.content?.qaAssets ?? []).map((item, i, arr) => qaAssetCard(item, i, arr.length))}
+                {editing && (snapshot.content?.qaAssets?.length ?? 0) < MAX_QA_ASSETS && (
+                  <button className="addtile qat" onClick={(e) => { e.stopPropagation(); editing.addQaSectionAsset() }}>
+                    {I.plus(18)}
+                    {t('contentHub.editor.addQaAsset')}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

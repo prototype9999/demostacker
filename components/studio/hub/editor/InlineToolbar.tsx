@@ -37,6 +37,7 @@ export default function InlineToolbar({
   onFlag,
   onSize,
   onHref,
+  onAction,
   onDelete,
   rich = false,
   active,
@@ -57,6 +58,8 @@ export default function InlineToolbar({
   onFlag?: (flag: 'bold' | 'italic' | 'underline') => void
   onSize: (dir: 1 | -1) => void
   onHref?: (href: string) => void
+  /** Set/clear the slot's built-in action ('question-form' popup). */
+  onAction?: (action: 'question-form' | null) => void
   /** When set, show a delete button that removes the slot from the page. */
   onDelete?: () => void
   /** Selection-level rich-text mode (Q&A answers). */
@@ -112,7 +115,7 @@ export default function InlineToolbar({
         <>
           <span className="dv" />
           <button
-            className={(rich ? active?.link : !!override?.href) ? 'on' : ''}
+            className={(rich ? active?.link : !!override?.href || !!override?.action) ? 'on' : ''}
             title={t('contentHub.editor.link')}
             onClick={() => {
               if (rich && !linkOpen) onLinkOpen?.()
@@ -197,6 +200,32 @@ export default function InlineToolbar({
                   {I.calendar(13)}
                   {t('contentHub.editor.linkCalendarMissing')}
                 </div>
+              )}
+              {!rich && onAction && (
+                override?.action === 'question-form' ? (
+                  <button
+                    className="elrow"
+                    onClick={() => {
+                      onAction(null)
+                      setLinkOpen(false)
+                    }}
+                  >
+                    {I.close(13)}
+                    {t('contentHub.editor.linkQuestionRemove')}
+                  </button>
+                ) : (
+                  <button
+                    className="elrow"
+                    onClick={() => {
+                      setHref('')
+                      onAction('question-form')
+                      setLinkOpen(false)
+                    }}
+                  >
+                    {I.chat(13)}
+                    {t('contentHub.editor.linkQuestionOption')}
+                  </button>
+                )
               )}
             </div>
           )}

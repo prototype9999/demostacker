@@ -32,6 +32,7 @@ export default function BrandPanel({
   user,
   onBrand,
   onRestoreSlot,
+  onPreviewQform,
 }: {
   layout: HubLayout
   brand: HubBrand
@@ -44,6 +45,8 @@ export default function BrandPanel({
   user: User | null
   onBrand: (patch: Partial<HubBrand>, opts?: { coalesceKey?: string }) => void
   onRestoreSlot: (slot: string) => void
+  /** Open the ask-a-question form preview over the canvas (collections only). */
+  onPreviewQform?: () => void
 }) {
   const { t } = useTranslation()
   const fileInput = useRef<HTMLInputElement | null>(null)
@@ -331,6 +334,24 @@ export default function BrandPanel({
             onClick={() => onBrand({ content_open_mode: brand.content_open_mode === 'newtab' ? 'overlay' : 'newtab' })}
           />
         </div>
+      )}
+
+      {layout === 'collection' && onPreviewQform && (
+        <>
+          <span className="edsec">{t('contentHub.editor.qformSection')}</span>
+          <div className="crow">
+            <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.qformEdit')}</span>
+            <button
+              className="minib"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              onClick={onPreviewQform}
+            >
+              {I.chat(14)}
+              {t('contentHub.editor.preview')}
+            </button>
+          </div>
+          <p className="edhint">{t('contentHub.editor.qformHint')}</p>
+        </>
       )}
 
       {layout === 'collection' && hiddenSlots.length > 0 && (

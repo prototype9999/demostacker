@@ -1025,7 +1025,12 @@
       "nowViewing": "보는 중",
       "empty": "이 허브에는 아직 콘텐츠가 없습니다.",
       "closeItem": "닫기",
-      "openExternal": "새 탭에서 열기"
+      "openExternal": "새 탭에서 열기",
+      "qformQuestionRequired": "먼저 질문을 입력해 주세요",
+      "qformSendError": "전송하지 못했습니다. 다시 시도해 주세요",
+      "qformClose": "닫기",
+      "qformAskingAs": "{{email}} (으)로 질문합니다",
+      "qformAnonymous": "질문은 익명으로 전송됩니다"
     },
     "booth": {
       "welcome": "환영합니다 — 원하는 속도로 둘러보세요. 주제를 탭하면 시작됩니다.",
@@ -1109,6 +1114,10 @@
       "detachAnswerAsset": "첨부 해제",
       "qaAssetTitle": "이 답변에 콘텐츠 첨부",
       "qaAssetSubtitle": "자산은 답변 옆에 표시되며 뷰어에서 열립니다.",
+      "addQaAsset": "자료 추가",
+      "removeQaAsset": "자료 제거",
+      "qaAssetsPickerTitle": "자료 추가",
+      "qaAssetsPickerSubtitle": "Q&A 섹션 아래에 타일로 표시됩니다",
       "qaEmptyHint": "콘텐츠 탭에서 주제를 추가하세요. 각 주제가 Q&A 섹션이 됩니다.",
       "addBandItem": "밴드에 추가",
       "addMetricOption": "수치 추가",
@@ -1131,6 +1140,13 @@
       "linkLibraryOption": "라이브러리 콘텐츠에 연결",
       "linkCalendarOption": "“미팅 예약” 캘린더",
       "linkCalendarMissing": "계정 → 미팅 예약에서 캘린더 링크를 추가하세요",
+      "linkQuestionOption": "질문 양식",
+      "linkQuestionRemove": "양식 동작 제거",
+      "qformSection": "질문 양식",
+      "qformEdit": "양식 미리보기 및 편집",
+      "qformHint": "연결된 버튼을 클릭하면 열립니다. 툴바의 링크 메뉴에서 아무 버튼에나 연결할 수 있습니다.",
+      "qformThanksPreview": "감사 화면 미리보기",
+      "qformBackToForm": "양식으로 돌아가기",
       "ctaAssetTitle": "라이브러리 콘텐츠에 연결",
       "ctaAssetSubtitle": "버튼을 누르면 이 자산이 열립니다.",
       "ctaAssetSelect": "선택",
@@ -1158,6 +1174,8 @@
       "slotNavCta": "내비게이션 버튼",
       "slotGridSubtitle": "그리드 부제목",
       "slotQaSubtitle": "Q&A 부제목",
+      "slotQaAssetsTitle": "자료 제목",
+      "slotQformSubtitle": "질문 양식 부제목",
       "slotClosingP": "마무리 문단",
       "slotClosingCta": "마무리 버튼"
     },
@@ -1185,6 +1203,13 @@
       "qaSubtitle": "팀이 드리는 솔직한 답변과 참고 자료를 함께 확인하세요.",
       "qaDefaultQ": "새 질문",
       "qaDefaultA": "여기에 답변을 작성하세요. 데모, 문서, 동영상을 첨부하면 답변 옆에 표시됩니다.",
+      "qaAssetsTitle": "유용한 자료",
+      "qformTitle": "질문이 있으신가요?",
+      "qformSubtitle": "보내주시면 저희 팀이 확인하겠습니다.",
+      "qformMsgPh": "질문을 입력하세요…",
+      "qformSubmit": "질문 보내기",
+      "qformThanksTitle": "감사합니다. 질문이 전송되었습니다!",
+      "qformThanksBody": "저희 팀이 질문을 접수했습니다.",
       "allTab": "전체"
     },
     "picker": {
@@ -1586,6 +1611,7 @@
     "tlDownloaded": "{{title}} 다운로드",
     "tlCtaClick": "{{label}} 클릭",
     "tlLeadCapture": "이메일을 제출했습니다",
+    "tlQuestionSubmit": "질문을 보냈습니다",
     "tlCompleted": "끝까지 봤습니다",
     "tlViewedStep": "단계 {{n}} 조회",
     "tlLeft": "세션을 종료했습니다",
@@ -1651,7 +1677,10 @@
     "daysAgo": "{{count}}일 전",
     "firstOpen": "{{viewer}}님이 “{{title}}”을(를) 처음 열었습니다",
     "firstOpenAnon": "누군가 “{{title}}”을(를) 처음 열었습니다",
-    "viewAnalytics": "분석 보기"
+    "viewAnalytics": "분석 보기",
+    "hubQuestion": "{{viewer}}님이 “{{title}}”에서 질문했습니다",
+    "hubQuestionAnon": "방문자가 “{{title}}”에서 질문했습니다",
+    "reply": "이메일로 답장"
   },
   "teams": {
     "title": "팀",

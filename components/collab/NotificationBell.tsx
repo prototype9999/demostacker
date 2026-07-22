@@ -72,6 +72,11 @@ export default function NotificationBell() {
         : t('notifications.certRejected', { title })
     }
     if (n.type === 'org_folder_request') return t('notifications.folderRequested', { actor, title })
+    if (n.type === 'hub_question') {
+      return n.payload.viewer_label
+        ? t('notifications.hubQuestion', { viewer: n.payload.viewer_label, title })
+        : t('notifications.hubQuestionAnon', { title })
+    }
     if (n.payload.target_kind === 'stack') return t('notifications.sharedStack', { actor, title })
     if (n.payload.target_kind === 'demo') return t('notifications.sharedDemo', { actor, title })
     if (n.payload.target_kind === 'brand') return t('notifications.sharedTemplate', { actor, title })
@@ -221,6 +226,22 @@ export default function NotificationBell() {
                       )}
                       {isFirstOpen && (
                         <button onClick={() => viewAnalytics(n)} className="btn btn-soft btn-sm">{t('notifications.viewAnalytics')}</button>
+                      )}
+                      {n.type === 'hub_question' && (
+                        <>
+                          {n.payload.viewer_email && (
+                            <button
+                              onClick={() => {
+                                markRead(n.id)
+                                window.open(
+                                  `mailto:${n.payload.viewer_email}?subject=${encodeURIComponent(`Re: your question on "${n.payload.title ?? ''}"`)}`,
+                                )
+                              }}
+                              className="btn btn-primary btn-sm"
+                            >{t('notifications.reply')}</button>
+                          )}
+                          <button onClick={() => viewAnalytics(n)} className="btn btn-soft btn-sm">{t('notifications.viewAnalytics')}</button>
+                        </>
                       )}
                       <span style={{ fontSize: 11, color: 'var(--text-dim)', marginLeft: 'auto' }}>{timeAgo(n.created_at, t)}</span>
                     </div>

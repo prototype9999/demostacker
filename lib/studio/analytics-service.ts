@@ -73,7 +73,7 @@ interface FirstOpenAlert {
   viewerKey: string
 }
 
-const ACTION_TYPES = new Set(['download', 'cta_click', 'lead_capture'])
+const ACTION_TYPES = new Set(['download', 'cta_click', 'lead_capture', 'question_submit'])
 
 // ─── Item catalog (share snapshot → item metadata) ───────────────────────────
 
@@ -102,6 +102,33 @@ function itemCatalog(share: Share): Map<string, ItemInfo> {
         order: order++,
       })
     }
+  }
+  // Q&A surfaces ('qa' template) open like any item: answer attachments and
+  // the section resource row need catalog rows so attention/coverage see them.
+  for (const tp of share.hub_snapshot?.content?.topics ?? []) {
+    for (const entry of tp.qa ?? []) {
+      const v = entry.item
+      if (!v || map.has(v.id)) continue
+      map.set(v.id, {
+        title: v.title,
+        topic: tp.name,
+        topicId: tp.id,
+        kind: v.content_type ?? null,
+        thumbnailUrl: itemThumbUrl(v as CoverItem),
+        order: order++,
+      })
+    }
+  }
+  for (const v of share.hub_snapshot?.content?.qaAssets ?? []) {
+    if (map.has(v.id)) continue
+    map.set(v.id, {
+      title: v.title,
+      topic: null,
+      topicId: null,
+      kind: v.content_type ?? null,
+      thumbnailUrl: itemThumbUrl(v as CoverItem),
+      order: order++,
+    })
   }
   return map
 }

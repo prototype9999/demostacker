@@ -6,7 +6,7 @@ import type { User } from '@supabase/supabase-js'
 import type { Hub, HubBrand, HubContent, HubStat, HubTemplate, HubTextOverride } from '@/lib/studio/hub-types'
 import { toHubSnapshot } from '@/lib/studio/hub-types'
 import type { HubPatch } from '@/lib/studio/hub-service'
-import { defaultStats, MAX_BAND_ITEMS, templateDef } from './hub-theme'
+import { defaultStats, MAX_BAND_ITEMS, MAX_QA_ASSETS, templateDef } from './hub-theme'
 import { HubIcons as I } from './hub-icons'
 import PreviewChrome, { type PreviewDevice } from './PreviewChrome'
 import CollectionPage, { type CollectionEditing } from './CollectionPage'
@@ -16,6 +16,7 @@ import TemplatePanel from './panels/TemplatePanel'
 import BrandPanel from './panels/BrandPanel'
 import ContentPanel from './panels/ContentPanel'
 import AddContentPicker, { type NewHubItem } from './AddContentPicker'
+import QuestionForm from './QuestionForm'
 
 export type EditorSeg = 'template' | 'brand' | 'content'
 
@@ -94,6 +95,10 @@ export default function HubEditor({
   const [assetPick, setAssetPick] = useState<string | null>(null)
   // Q&A entry currently picking an attached asset (null = closed).
   const [qaPick, setQaPick] = useState<string | null>(null)
+  // Picking a resource tile for the row under the Q&A accordion.
+  const [qaAssetAdd, setQaAssetAdd] = useState(false)
+  // Ask-a-question form preview over the canvas (slots editable inside it).
+  const [qformOpen, setQformOpen] = useState(false)
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved')
 
   // ── Draft + history (refs drive the data; state drives re-render) ──────────
@@ -259,7 +264,7 @@ export default function HubEditor({
         }
         const withId = { ...item, id: generateId() }
         topics[idx] = { ...topics[idx], videos: [...topics[idx].videos, withId] }
-        return { ...d, content: { topics } }
+        return { ...d, content: { ...d.content, topics } }
       })
     },
     [commitDraft, picker.topicId, t],
@@ -270,6 +275,7 @@ export default function HubEditor({
       commitDraft((d) => ({
         ...d,
         content: {
+          ...d.content,
           topics: (d.content?.topics ?? []).map((tp) =>
             tp.id === topicId
               ? {
@@ -290,12 +296,27 @@ export default function HubEditor({
       commitDraft((d) => ({
         ...d,
         content: {
+          ...d.content,
           topics: (d.content?.topics ?? []).map((tp) => ({
             ...tp,
             qa: (tp.qa ?? []).map((e) => (e.id === entryId ? { ...e, item: withId } : e)),
           })),
         },
       }))
+    },
+    [commitDraft],
+  )
+
+  const addQaSectionAssetItem = useCallback(
+    (item: NewHubItem) => {
+      commitDraft((d) => {
+        const cur = d.content?.qaAssets ?? []
+        if (cur.length >= MAX_QA_ASSETS) return d
+        return {
+          ...d,
+          content: { ...d.content, topics: d.content?.topics ?? [], qaAssets: [...cur, { ...item, id: generateId() }] },
+        }
+      })
     },
     [commitDraft],
   )
@@ -333,7 +354,15 @@ export default function HubEditor({
         const cur = draft.page?.overrides?.[slot]?.sizeDelta ?? 0
         setOverride(slot, { sizeDelta: Math.max(-3, Math.min(3, cur + dir)) }, `size-${slot}`)
       },
-      setHref: (slot, href) => setOverride(slot, { href: href || undefined }),
+      // href and action are mutually exclusive: committing a real link clears
+      // the action; an empty commit (blurring the untouched link input) only
+      // clears the href so it can't silently drop a configured action.
+      setHref: (slot, href) => setOverride(slot, href ? { href, action: undefined } : { href: undefined }),
+      setAction: (slot, action) => {
+        setOverride(slot, action ? { action, href: undefined } : { action: undefined })
+        // Show the creator what they just wired the button to.
+        if (action === 'question-form') setQformOpen(true)
+      },
       hideSlot: (slot) => {
         setOverride(slot, { hidden: true })
         setSel(null)
@@ -386,17 +415,19 @@ export default function HubEditor({
         commitDraft((d) => ({
           ...d,
           content: {
+            ...d.content,
             topics: (d.content?.topics ?? []).map((tp) => ({
               ...tp,
               videos: tp.videos.map((v) => (v.id === itemId ? { ...v, [field === 'title' ? 'title' : 'description']: text } : v)),
             })),
+            qaAssets: d.content?.qaAssets?.map((v) => (v.id === itemId ? { ...v, [field === 'title' ? 'title' : 'description']: text } : v)),
           },
         }))
       },
       removeItem: (itemId) => {
         commitDraft((d) => ({
           ...d,
-          content: { topics: (d.content?.topics ?? []).map((tp) => ({ ...tp, videos: tp.videos.filter((v) => v.id !== itemId) })) },
+          content: { ...d.content, topics: (d.content?.topics ?? []).map((tp) => ({ ...tp, videos: tp.videos.filter((v) => v.id !== itemId) })) },
         }))
       },
       openPicker: (topicId = null) => setPicker({ open: true, topicId }),
@@ -406,6 +437,7 @@ export default function HubEditor({
         commitDraft((d) => ({
           ...d,
           content: {
+            ...d.content,
             topics: (d.content?.topics ?? []).map((tp) => ({ ...tp, qa: (tp.qa ?? []).filter((e) => e.id !== entryId) })),
           },
         }))
@@ -414,6 +446,7 @@ export default function HubEditor({
         commitDraft((d) => ({
           ...d,
           content: {
+            ...d.content,
             topics: (d.content?.topics ?? []).map((tp) => {
               if (tp.id !== topicId) return tp
               const qa = [...(tp.qa ?? [])]
@@ -430,6 +463,7 @@ export default function HubEditor({
         commitDraft((d) => ({
           ...d,
           content: {
+            ...d.content,
             topics: (d.content?.topics ?? []).map((tp) => ({
               ...tp,
               qa: (tp.qa ?? []).map((e) => (e.id === entryId ? { ...e, [field]: text } : e)),
@@ -442,6 +476,7 @@ export default function HubEditor({
           (d) => ({
             ...d,
             content: {
+              ...d.content,
               topics: (d.content?.topics ?? []).map((tp) => ({
                 ...tp,
                 qa: (tp.qa ?? []).map((e) => (e.id === entryId ? { ...e, split: ratio } : e)),
@@ -451,11 +486,33 @@ export default function HubEditor({
           { coalesceKey: `qa-split-${entryId}` },
         )
       },
+      addQaSectionAsset: () => setQaAssetAdd(true),
+      removeQaSectionAsset: (itemId) => {
+        commitDraft((d) => ({
+          ...d,
+          content: {
+            ...d.content,
+            topics: d.content?.topics ?? [],
+            qaAssets: (d.content?.qaAssets ?? []).filter((v) => v.id !== itemId),
+          },
+        }))
+      },
+      moveQaSectionAsset: (from, to) => {
+        commitDraft((d) => {
+          const cur = d.content?.qaAssets ?? []
+          if (from === to || from < 0 || to < 0 || from >= cur.length || to >= cur.length) return d
+          const next = [...cur]
+          const [moved] = next.splice(from, 1)
+          next.splice(to, 0, moved)
+          return { ...d, content: { ...d.content, topics: d.content?.topics ?? [], qaAssets: next } }
+        })
+      },
       attachQaAsset: (entryId) => setQaPick(entryId),
       detachQaAsset: (entryId) => {
         commitDraft((d) => ({
           ...d,
           content: {
+            ...d.content,
             topics: (d.content?.topics ?? []).map((tp) => ({
               ...tp,
               qa: (tp.qa ?? []).map((e) => (e.id === entryId ? { ...e, item: undefined } : e)),
@@ -464,7 +521,7 @@ export default function HubEditor({
         }))
       },
     }),
-    [sel, draft, stats, setOverride, commitDraft, calendarUrl, t, addQaEntry],
+    [sel, draft, stats, setOverride, commitDraft, calendarUrl, t, addQaEntry, addQaSectionAssetItem],
   )
 
   const snapshot = toHubSnapshot(draft)
@@ -531,6 +588,7 @@ export default function HubEditor({
                 user={user}
                 onBrand={setBrand}
                 onRestoreSlot={(slot) => setOverride(slot, { hidden: false })}
+                onPreviewQform={isCollection ? () => setQformOpen(true) : undefined}
               />
             )}
             {seg === 'content' && (
@@ -580,7 +638,7 @@ export default function HubEditor({
         <AddContentPicker
           user={user}
           pickUrl={(url) => {
-            setOverride(assetPick, { href: url })
+            setOverride(assetPick, { href: url, action: undefined })
             setAssetPick(null)
           }}
           onClose={() => setAssetPick(null)}
@@ -596,6 +654,29 @@ export default function HubEditor({
             setQaPick(null)
           }}
           onClose={() => setQaPick(null)}
+        />
+      )}
+      {qformOpen && (
+        <QuestionForm
+          brand={draft.brand ?? {}}
+          page={draft.page ?? {}}
+          editing={editing}
+          onClose={() => setQformOpen(false)}
+        />
+      )}
+      {qaAssetAdd && (
+        <AddContentPicker
+          user={user}
+          existing={draft.content?.qaAssets ?? []}
+          itemCount={draft.content?.qaAssets?.length ?? 0}
+          title={t('contentHub.editor.qaAssetsPickerTitle')}
+          subtitle={t('contentHub.editor.qaAssetsPickerSubtitle')}
+          onAdd={(item) => {
+            addQaSectionAssetItem(item)
+            // Multi-add until the row is full, then close.
+            if ((draftRef.current.content?.qaAssets?.length ?? 0) >= MAX_QA_ASSETS) setQaAssetAdd(false)
+          }}
+          onClose={() => setQaAssetAdd(false)}
         />
       )}
     </div>

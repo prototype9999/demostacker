@@ -81,7 +81,16 @@ function SharedContent() {
   // Hub shares are fully branded pages — they carry their own chrome, so no
   // navy header. Booth mode on a kiosk display via ?booth=1.
   if (resolved.share.target_kind === 'hub' && resolved.share.hub_snapshot) {
-    return <HubShareView resolved={resolved} boothParam={params.get('booth') === '1'} tracker={tracker} />
+    return (
+      <HubShareView
+        resolved={resolved}
+        boothParam={params.get('booth') === '1'}
+        tracker={tracker}
+        urlToken={token}
+        viewerEmail={email}
+        viewerName={viewerName}
+      />
+    )
   }
 
   const brand = resolved.share.brand_snapshot
