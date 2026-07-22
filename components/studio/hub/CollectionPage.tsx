@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { HubItem, HubQaEntry, HubSnapshot, HubStat, HubTopic } from '@/lib/studio/hub-types'
 import { flattenItems, visibleQaTopics, visibleTopics } from '@/lib/studio/hub-types'
 import { itemThumbUrl } from '@/lib/studio/item-thumb'
-import { accentStyle, brandInitial, defaultStats, kindLabel, resolveSlot, templateDef } from './hub-theme'
+import { accentStyle, brandInitial, defaultStats, kindLabel, MAX_BAND_ITEMS, resolveSlot, templateDef } from './hub-theme'
 import { typefaceStyle, useHubTypeface } from './hub-fonts'
 import { HubIcons as I } from './hub-icons'
 import ItemCover from './ItemCover'
@@ -15,7 +15,7 @@ import RichInlineText from './editor/RichInlineText'
 export interface CollectionEditing extends InlineEditingApi {
   stats: HubStat[]
   commitStatText: (i: number, field: 'value' | 'label', text: string) => void
-  addStat: () => void
+  addStat: (kind?: 'stat' | 'button') => void
   removeStat: (i: number) => void
   moveStat: (i: number, dir: 1 | -1) => void
   commitItemText: (itemId: string, field: 'title' | 'description', text: string) => void
@@ -74,6 +74,8 @@ export default function CollectionPage({
   const showAllTab = brand.show_all_tab !== false
   // null = the "All" tab when enabled; stale/removed ids fall back gracefully.
   const [activeId, setActiveId] = useState<string | null>(null)
+  // Editor only: the band's "+" menu (metric vs button).
+  const [addOpen, setAddOpen] = useState(false)
   const activeTopic =
     showAllTab && activeId === null
       ? null
@@ -157,8 +159,9 @@ export default function CollectionPage({
   }
 
   const statCell = (stat: HubStat, i: number) => {
+    const isButton = stat.kind === 'button'
     return (
-      <div className="gstat" key={i}>
+      <div className={isButton ? 'gstat gbtn' : 'gstat'} key={i}>
         {editing && (
           <div className="stattools">
             <button
@@ -176,29 +179,50 @@ export default function CollectionPage({
               {I.chevronRight(12)}
             </button>
             <button
-              title={t('contentHub.editor.removeStat')}
+              title={t(isButton ? 'contentHub.editor.removeButton' : 'contentHub.editor.removeStat')}
               onClick={(e) => { e.stopPropagation(); editing.removeStat(i) }}
             >
               {I.close(11)}
             </button>
           </div>
         )}
-        <InlineText
-          slot={`stat.${i}.value`}
-          fallback={stat.value}
-          page={page}
-          editing={editing}
-          as="b"
-          commitOverride={editing ? (v) => editing.commitStatText(i, 'value', v) : undefined}
-        />
-        <InlineText
-          slot={`stat.${i}.label`}
-          fallback={stat.label}
-          page={page}
-          editing={editing}
-          as="span"
-          commitOverride={editing ? (v) => editing.commitStatText(i, 'label', v) : undefined}
-        />
+        {isButton ? (
+          editing ? (
+            <InlineText
+              slot={`stat.${i}.label`}
+              fallback={stat.label}
+              page={page}
+              editing={editing}
+              as="button"
+              className="gcta"
+              showLink
+              commitOverride={(v) => editing.commitStatText(i, 'label', v)}
+            />
+          ) : (
+            <button className="gcta" onClick={() => openHref(`stat.${i}.label`)}>
+              {slotText(`stat.${i}.label`, stat.label).text}
+            </button>
+          )
+        ) : (
+          <>
+            <InlineText
+              slot={`stat.${i}.value`}
+              fallback={stat.value}
+              page={page}
+              editing={editing}
+              as="b"
+              commitOverride={editing ? (v) => editing.commitStatText(i, 'value', v) : undefined}
+            />
+            <InlineText
+              slot={`stat.${i}.label`}
+              fallback={stat.label}
+              page={page}
+              editing={editing}
+              as="span"
+              commitOverride={editing ? (v) => editing.commitStatText(i, 'label', v) : undefined}
+            />
+          </>
+        )}
       </div>
     )
   }
@@ -489,7 +513,7 @@ export default function CollectionPage({
   )
 
   return (
-    <div className="gal" style={{ ...accentStyle(brand), ...typefaceStyle(brand) }} onClick={editing ? () => editing.select(null) : undefined}>
+    <div className="gal" style={{ ...accentStyle(brand), ...typefaceStyle(brand) }} onClick={editing ? () => { editing.select(null); setAddOpen(false) } : undefined}>
       <div className="gnav">
         <div className="glogo">
           <span className="glmark">
@@ -521,14 +545,38 @@ export default function CollectionPage({
       {showStats && (
         <div className="gband">
           {stats.map(statCell)}
-          {editing && stats.length < 6 && (
-            <button
-              className="gstatadd"
-              title={t('contentHub.editor.addStat')}
-              onClick={(e) => { e.stopPropagation(); editing.addStat() }}
-            >
-              {I.plus(14)}
-            </button>
+          {editing && stats.length < MAX_BAND_ITEMS && (
+            <span style={{ position: 'relative' }}>
+              <button
+                className="gstatadd"
+                title={t('contentHub.editor.addBandItem')}
+                aria-haspopup="menu"
+                aria-expanded={addOpen}
+                onClick={(e) => { e.stopPropagation(); setAddOpen((o) => !o) }}
+              >
+                {I.plus(14)}
+              </button>
+              {addOpen && (
+                <div className="elinkpop" role="menu" onClick={(e) => e.stopPropagation()}>
+                  <button
+                    className="elrow"
+                    role="menuitem"
+                    onClick={() => { editing.addStat('stat'); setAddOpen(false) }}
+                  >
+                    {I.views(13)}
+                    {t('contentHub.editor.addMetricOption')}
+                  </button>
+                  <button
+                    className="elrow"
+                    role="menuitem"
+                    onClick={() => { editing.addStat('button'); setAddOpen(false) }}
+                  >
+                    {I.link2(13)}
+                    {t('contentHub.editor.addButtonOption')}
+                  </button>
+                </div>
+              )}
+            </span>
           )}
           <div className="f1" />
           <span style={{ fontSize: 12, color: '#9aa4b6', fontFamily: 'var(--font-mono)' }}>

@@ -81,6 +81,9 @@ export function templateDef(key: HubTemplate | undefined): HubTemplateDef {
 
 // ─── Inline-edit slot resolution ─────────────────────────────────────────────
 
+/** Content band capacity — metrics and buttons combined. */
+export const MAX_BAND_ITEMS = 6
+
 /** Default stats shown until the user edits them (values stay literal). */
 export function defaultStats(t: (k: string) => string): HubStat[] {
   return [

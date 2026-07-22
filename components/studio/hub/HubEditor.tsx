@@ -6,7 +6,7 @@ import type { User } from '@supabase/supabase-js'
 import type { Hub, HubBrand, HubContent, HubStat, HubTemplate, HubTextOverride } from '@/lib/studio/hub-types'
 import { toHubSnapshot } from '@/lib/studio/hub-types'
 import type { HubPatch } from '@/lib/studio/hub-service'
-import { defaultStats } from './hub-theme'
+import { defaultStats, MAX_BAND_ITEMS } from './hub-theme'
 import { HubIcons as I } from './hub-icons'
 import PreviewChrome, { type PreviewDevice } from './PreviewChrome'
 import CollectionPage, { type CollectionEditing } from './CollectionPage'
@@ -21,7 +21,6 @@ export type EditorSeg = 'template' | 'brand' | 'content'
 
 const HISTORY_CAP = 50
 const AUTOSAVE_MS = 900
-const MAX_STATS = 6
 
 function generateId() {
   return Math.random().toString(36).slice(2, 10)
@@ -65,6 +64,7 @@ export default function HubEditor({
   onSave,
   onExit,
   onPreview,
+  onSegChange,
   onSaveShare,
 }: {
   hub: Hub
@@ -74,12 +74,18 @@ export default function HubEditor({
   initialSeg: EditorSeg
   onSave: (patch: HubPatch) => Promise<void>
   onExit: () => void
-  onPreview: () => void
+  onPreview: (seg: EditorSeg) => void
+  /** Mirrors the selected tab into the URL so it survives the preview round-trip. */
+  onSegChange?: (seg: EditorSeg) => void
   onSaveShare: () => void
 }) {
   const { t } = useTranslation()
   const isCollection = hub.layout === 'collection'
   const [seg, setSeg] = useState<EditorSeg>(initialSeg === 'template' && !isCollection ? 'brand' : initialSeg)
+  const changeSeg = (s: EditorSeg) => {
+    setSeg(s)
+    onSegChange?.(s)
+  }
   const [device, setDevice] = useState<PreviewDevice>('desktop')
   const [sel, setSel] = useState<string | null>(null)
   const [focusTopic, setFocusTopic] = useState<{ id: string; nonce: number } | null>(null)
@@ -342,11 +348,15 @@ export default function HubEditor({
           return { ...d, page: { ...d.page, stats: next } }
         })
       },
-      addStat: () => {
+      addStat: (kind = 'stat') => {
         commitDraft((d) => {
           const cur = d.page?.stats ?? defaultStats(t)
-          if (cur.length >= MAX_STATS) return d
-          return { ...d, page: { ...d.page, stats: [...cur, { value: '0%', label: t('contentHub.canvas.newStatLabel') }] } }
+          if (cur.length >= MAX_BAND_ITEMS) return d
+          const item: HubStat =
+            kind === 'button'
+              ? { value: '', label: t('contentHub.canvas.newButtonLabel'), kind: 'button' }
+              : { value: '0%', label: t('contentHub.canvas.newStatLabel') }
+          return { ...d, page: { ...d.page, stats: [...cur, item] } }
         })
       },
       removeStat: (i) => {
@@ -472,7 +482,7 @@ export default function HubEditor({
             </span>
             <button className="icsm" title={t('contentHub.editor.undo')} disabled={!canUndo} onClick={undo}>{I.undo()}</button>
             <button className="icsm" title={t('contentHub.editor.redo')} disabled={!canRedo} onClick={redo}>{I.redo()}</button>
-            <button className="btn btns" onClick={exitWith(onPreview)}>{t('contentHub.editor.preview')}</button>
+            <button className="btn btns" onClick={exitWith(() => onPreview(seg))}>{t('contentHub.editor.preview')}</button>
             <button className="btn btnp" onClick={exitWith(onSaveShare)}>{t('contentHub.editor.saveShare')}</button>
           </>
         }
@@ -481,14 +491,14 @@ export default function HubEditor({
         <aside className="edside">
           <div className="edseg">
             {isCollection && (
-              <button className={seg === 'template' ? 'on' : ''} onClick={() => setSeg('template')}>
+              <button className={seg === 'template' ? 'on' : ''} onClick={() => changeSeg('template')}>
                 {t('contentHub.editor.segTemplate')}
               </button>
             )}
-            <button className={seg === 'brand' ? 'on' : ''} onClick={() => setSeg('brand')}>
+            <button className={seg === 'brand' ? 'on' : ''} onClick={() => changeSeg('brand')}>
               {t('contentHub.editor.segBrand')}
             </button>
-            <button className={seg === 'content' ? 'on' : ''} onClick={() => setSeg('content')}>
+            <button className={seg === 'content' ? 'on' : ''} onClick={() => changeSeg('content')}>
               {t('contentHub.editor.segContent')}
             </button>
           </div>

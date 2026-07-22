@@ -99,7 +99,7 @@ export interface HubTextOverride {
   underline?: boolean
   /** Font-size steps, clamped to [-3, +3]; applied as calc(1em * (1 + .08*d)). */
   sizeDelta?: number
-  /** CTA slots only — where the button points. */
+  /** CTA slots and band buttons only — where the button points. */
   href?: string
   /** Deletable slots only — hide the element from the page (restorable). */
   hidden?: boolean
@@ -108,12 +108,18 @@ export interface HubTextOverride {
 export interface HubStat {
   value: string
   label: string
+  /**
+   * Band item kind: 'stat' (value + label metric; default, and what every
+   * pre-existing saved hub has) or 'button' (CTA pill — `label` is the button
+   * text, `value` unused, link stored in overrides['stat.<i>.label'].href).
+   */
+  kind?: 'stat' | 'button'
 }
 
 export interface HubPage {
   /** Keyed by slot id, e.g. 'hero.h1', 'closing.cta', 'item.<itemId>.title'. */
   overrides?: Record<string, HubTextOverride>
-  /** Stats band values; defaults come from the template copy. */
+  /** Content band items (metrics/buttons); defaults come from the template copy. */
   stats?: HubStat[]
 }
 
