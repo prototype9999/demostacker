@@ -291,8 +291,11 @@ demostacker/
 ├── public/                     # Static assets (config.json, logos, offline.html)
 ├── scripts/                    # generate-html.js, package-usb.js
 └── supabase/
-    ├── functions/              # Edge Functions: send-roi-report, invite-user,
-    │                           #   notify-colleague, send-share-invite, generate-demo-steps
+    ├── functions/              # Edge Functions: send-roi-report, invite-user, notify-colleague,
+    │                           #   send-share-invite, generate-demo-steps, notify-first-open,
+    │                           #   notify-hub-question, notify-org-library
+    │                           # NOTE: sources here are NOT auto-deployed — each function must be
+    │                           #   deployed to the Supabase project when added or changed
     └── migrations/             # Postgres schema, RLS policies, and SECURITY DEFINER RPCs
 ```
 
