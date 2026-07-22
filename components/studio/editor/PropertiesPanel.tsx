@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ArrowDir, ArrowLook, Demo, DemoStep, StepElement, ElementCard, ElementType } from '@/lib/studio/types'
+import type { ArrowDir, ArrowLook, CardTextSize, Demo, DemoStep, StepElement, ElementCard, ElementType } from '@/lib/studio/types'
 import { elementKind, isRegionElement } from '@/lib/studio/types'
 import PositionPicker from './PositionPicker'
 
@@ -269,6 +269,17 @@ export default function PropertiesPanel({
                   value={element.card?.placement ?? 'auto'}
                   manual={element.card?.x != null && element.card?.y != null}
                   onChange={(p) => updateCard({ placement: p === 'auto' ? undefined : p, x: undefined, y: undefined })}
+                />
+              </Field>
+              <Field label={t('studio.cardTextSize')}>
+                <Segmented
+                  value={element.card?.textSize ?? 'medium'}
+                  options={[
+                    { value: 'small', label: t('studio.sizeSmall') },
+                    { value: 'medium', label: t('studio.sizeMedium') },
+                    { value: 'large', label: t('studio.sizeLarge') },
+                  ]}
+                  onChange={(v) => updateCard({ textSize: v === 'medium' ? undefined : (v as CardTextSize) })}
                 />
               </Field>
               {/* One stack for every on/off behaviour so nothing is scattered.
