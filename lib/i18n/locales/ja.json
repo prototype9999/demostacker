@@ -1474,7 +1474,7 @@
     "gateEmail": "メールのみ",
     "gateNameEmail": "氏名 + メール",
     "gateDomainsLabel": "許可するメールドメイン",
-    "gateDomainsPlaceholder": "例: acme.com, qbe.com.au",
+    "gateDomainsPlaceholder": "例: acme.com, example.org",
     "gateDomainsHint": "これらのメールドメインのみリンクを開けます。自分のドメイン（{{domain}}）は常に含まれます。",
     "gateDomainsHintNoDomain": "これらのメールドメインのみリンクを開けます。",
     "embedTitle": "ウェブサイトに埋め込む",
