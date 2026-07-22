@@ -527,6 +527,7 @@ export default function HubEditor({
                 brandName={draft.brand?.brand_name || draft.name}
                 page={draft.page ?? {}}
                 bandAvailable={templateDef(draft.template).showStats}
+                logosAvailable={isCollection && templateDef(draft.template).showLogos}
                 user={user}
                 onBrand={setBrand}
                 onRestoreSlot={(slot) => setOverride(slot, { hidden: false })}

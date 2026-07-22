@@ -8,7 +8,7 @@ import type { DemoEvent, Video } from '@/lib/types'
 
 export type HubLayout = 'stack' | 'collection'
 export type HubStatus = 'draft' | 'live'
-export type HubTemplate = 'eval' | 'event' | 'exec' | 'onboarding' | 'qa'
+export type HubTemplate = 'eval' | 'event' | 'partner' | 'exec' | 'onboarding' | 'qa'
 export type HubPaletteKey = 'demostacker' | 'indigo' | 'emerald' | 'rose' | 'amber' | 'custom'
 
 /** A content item inside a hub. Extends the booth player's Video shape so a
@@ -69,6 +69,9 @@ export interface HubBrand {
   logo_fit?: 'cover' | 'contain'
   /** Logo mark size in px (default 30 on collections, 32 on stacks). */
   logo_size?: number
+  /** Partner logo row ('partner' template) — rendered "logo + logo" above the
+   *  hero headline. Falls back to logo_url when empty; capped at MAX_PARTNER_LOGOS. */
+  logos?: { url: string; name?: string }[]
   /** Customer/brand display name on the buyer-facing pages (defaults to hub name). */
   brand_name?: string | null
   /** Typeface key from HUB_TYPEFACES (default 'plus-jakarta-sans'). */
