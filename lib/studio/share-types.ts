@@ -39,6 +39,10 @@ export interface Share {
   require_email?: boolean
   /** Viewer gate: nothing, email only, or name + email. */
   gate_mode?: ShareGateMode
+  /** Gate allowlist: the viewer's email must be on one of these domains (or a
+   *  subdomain) to pass. Null/empty = any domain. The Share dialog auto-appends
+   *  the owner's own email domain whenever the list is non-empty. */
+  allowed_email_domains?: string[] | null
   /** Send the owner an in-app + email alert when a viewer first opens this share. */
   notify_on_first_open?: boolean
   status: ShareStatus
