@@ -698,6 +698,25 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app button.ghero-media:hover .gplay span{transform:scale(1.06)}
 .hub-app .ghero-media .gplay span{width:56px;height:56px;transition:transform .15s var(--ease)}
 .hub-app .ghero-media img{width:100%;height:100%;object-fit:cover}
+/* partner logo-hero: centered logos + supporting line + big headline (no
+   eyebrow/CTAs/media; the logo row moves inside the hero) */
+.hub-app .ghero.logohero{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:48px}
+.hub-app .ghero.logohero .glogos{padding:0}
+.hub-app .ghero.logohero .glogos .glimg{height:44px}
+.hub-app .ghero.logohero .glogos .glimg img{max-height:44px;max-width:190px}
+.hub-app .ghero.logohero .ghp{margin:20px 0 0;max-width:560px}
+.hub-app .ghero.logohero .gh1{margin:14px 0 0;font-size:46px;max-width:800px}
+.hub-app .frame.mobile .ghero.logohero{padding:34px 24px}
+.hub-app .frame.mobile .ghero.logohero .gh1{font-size:30px}
+/* phone widths: shrink the paired logos so "logo + logo" stays on one line */
+@media (max-width: 520px){
+  .hub-app .ghero.logohero .glogos{gap:12px}
+  .hub-app .ghero.logohero .glogos .glimg{height:30px}
+  .hub-app .ghero.logohero .glogos .glimg img{max-height:30px;max-width:120px}
+}
+.hub-app .frame.mobile .ghero.logohero .glogos{gap:12px}
+.hub-app .frame.mobile .ghero.logohero .glimg{height:30px}
+.hub-app .frame.mobile .ghero.logohero .glimg img{max-height:30px;max-width:120px}
 .hub-app .gband{padding:14px 34px;background:#fafbfc;border-top:1px solid #eceef2;border-bottom:1px solid #eceef2;display:flex;align-items:center;gap:34px;flex-wrap:wrap}
 .hub-app .gstat{position:relative;display:flex;align-items:baseline;gap:8px}
 .hub-app .gstat.gbtn{align-items:center}
@@ -765,6 +784,31 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .glist{display:flex;flex-direction:column;gap:12px}
 .hub-app .glrow{display:flex;align-items:center;gap:14px;border:1px solid #eceef2;border-radius:12px;background:#fff;padding:12px 14px;text-align:left}
 .hub-app .glnum{width:30px;height:30px;border-radius:9px;flex-shrink:0;display:grid;place-items:center;font-family:var(--font-mono);font-size:13px;font-weight:800;background:var(--acc-soft);color:var(--acc)}
+/* partner-template alternating split sections (copy / media per item) */
+.hub-app .gsecs{display:flex;flex-direction:column;gap:44px}
+.hub-app .gsplit{position:relative;display:flex;align-items:center;gap:40px}
+.hub-app .gsplit.rev{flex-direction:row-reverse}
+.hub-app .gsplit:hover .cardtools{display:flex}
+.hub-app .gsplit:has(.sel) .cardtools{display:none}
+.hub-app .gsplit-copy{flex:1 1 0;min-width:0}
+.hub-app .gsplit-kind{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.hub-app .gsplit-t{margin:8px 0 0;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:#101623}
+.hub-app .gsplit-d{margin:10px 0 0;font-size:14.5px;line-height:1.65;color:#5a6478}
+/* an emptied body must stay clickable while editing */
+.hub-app .gsplit-d.edt{min-height:22px}
+.hub-app .gsplit-media{position:relative;flex:1 1 0;min-width:0;aspect-ratio:16/10;border:1px solid #e7eaf0;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(135deg,#f1f3f7 0 10px,#e7eaf0 10px 20px);padding:0}
+.hub-app button.gsplit-media{cursor:pointer;font:inherit}
+.hub-app button.gsplit-media:hover .gplay span{transform:scale(1.06)}
+.hub-app .gsplit-media .gplay span{width:48px;height:48px;transition:transform .15s var(--ease)}
+/* stacked: media first; flex-basis must go back to auto so aspect-ratio can
+   derive the tile's height from its full width (flex:1 1 0 would collapse it —
+   the cover inside is absolutely positioned and contributes no height) */
+@media (max-width: 860px){
+  .hub-app .gsplit,.hub-app .gsplit.rev{flex-direction:column;align-items:stretch;gap:16px}
+  .hub-app .gsplit .gsplit-media{order:-1;flex:0 0 auto;width:100%}
+}
+.hub-app .frame.mobile .gsplit,.hub-app .frame.mobile .gsplit.rev{flex-direction:column;align-items:stretch;gap:16px}
+.hub-app .frame.mobile .gsplit .gsplit-media{order:-1;flex:0 0 auto;width:100%}
 /* q&a-template accordion (topics as sections; document grays + customer accent) */
 .hub-app .gqa-sec{margin-top:28px}
 .hub-app .gqa-sec:first-of-type{margin-top:0}

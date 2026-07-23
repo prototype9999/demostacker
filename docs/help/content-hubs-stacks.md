@@ -4,7 +4,7 @@ title: Content Hubs & Stacks
 section: present
 order: 1
 summary: Package Topics of content into branded, presentable and shareable hubs.
-updated: 2026-07-22
+updated: 2026-07-23
 roles: creator
 ---
 A **Stack** groups content for one engagement — a customer meeting, a campaign, a trade show. Inside a Stack, **Topics** (like *Customer Stories* or *AI Agents*) hold the individual **content items**: demos, videos, PDFs, images, slides, embeds. The **Content Hub** editor turns a Stack into a branded page you can present from or share.
@@ -14,7 +14,7 @@ A **Stack** groups content for one engagement — a customer meeting, a campaign
 ## Build a hub
 
 - **Page templates** (Collections): the Template panel sets the page structure — *Evaluation hub*, *Event follow-up*, *Partner page*, *Executive brief*, *Onboarding kit* or *Q&A page*. Your brand, copy and content carry over when you switch.
-- The **Partner page** template is a co-marketing landing page: a "logo + logo" partner row above the headline (upload up to 4 logos in the Design panel; without partner logos the row shows your main logo), then the content band and a **bento-style grid** where the first card in each group of six renders large and one renders wide.
+- The **Partner page** template is a co-marketing landing page whose hero is the partnership itself: your partner logos side by side as a "logo + logo" pair (upload up to 4 in the Design panel; without partner logos the pair shows your main logo), a short supporting line, and a large centered headline. Below the content band, each content item becomes a full-width **feature section** — title and description on one side, the asset on the other, alternating sides down the page. Click a section's title or body text on the preview to edit it; on phones the sections stack with the asset on top.
 - The **Q&A page** template renders your topics as accordion sections of questions and answers. Add, reorder and remove questions per topic in the Content panel, and click question or answer text on the preview to edit it. Answer text supports formatting — select text to make it **bold**, *italic* or underlined, add bulleted or numbered lists, and link to web pages. Attach a demo, doc or video to an answer and it appears beside the text in an even split — drag the divider between them to give either side more room; viewers open the content in a pop-up viewer like any other hub content. The Q&A page also includes the content band (toggleable under Page options). Topics without questions are hidden from viewers.
 - The **Content panel**'s topic tree is an accordion — one topic open at a time, with item counts and colored type badges. Expanding a topic focuses it in the live preview. Topics work on both Stacks and Collections.
 - On a Collection's branded page, a hub with two or more topics shows a **topic tab row** above the content grid — viewers click tabs to filter by topic. An "All" tab shows everything and can be switched off under Page options. Topics without content are hidden from viewers; fill them in the editor first. The same tab row appears on the *Q&A page* template, filtering the question sections so viewers can jump straight to the topic they care about.

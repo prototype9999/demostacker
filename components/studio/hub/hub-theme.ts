@@ -69,15 +69,21 @@ export interface HubTemplateDef {
   showLogos: boolean
   /** Render the content grid as a bento — spanning cells in a fixed repeating pattern. */
   bentoGrid: boolean
+  /** Hero = centered partner logos + supporting line + big headline; no eyebrow,
+   *  CTAs or hero media. Moves the showLogos row inside the hero (partner). */
+  logoHero: boolean
+  /** Render content items as alternating full-width copy/media split sections
+   *  instead of the card grid (partner). */
+  splitSections: boolean
 }
 
 export const TEMPLATES: HubTemplateDef[] = [
-  { key: 'eval', nameKey: 'tplEvalName', descKey: 'tplEvalDesc', heroMediaFirst: false, compactHero: false, showStats: true, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false },
-  { key: 'event', nameKey: 'tplEventName', descKey: 'tplEventDesc', heroMediaFirst: true, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false },
-  { key: 'partner', nameKey: 'tplPartnerName', descKey: 'tplPartnerDesc', heroMediaFirst: false, compactHero: false, showStats: true, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: true, bentoGrid: true },
-  { key: 'exec', nameKey: 'tplExecName', descKey: 'tplExecDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false },
-  { key: 'onboarding', nameKey: 'tplOnbName', descKey: 'tplOnbDesc', heroMediaFirst: false, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: true, showQa: false, showLogos: false, bentoGrid: false },
-  { key: 'qa', nameKey: 'tplQaName', descKey: 'tplQaDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: true, showLogos: false, bentoGrid: false },
+  { key: 'eval', nameKey: 'tplEvalName', descKey: 'tplEvalDesc', heroMediaFirst: false, compactHero: false, showStats: true, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false, logoHero: false, splitSections: false },
+  { key: 'event', nameKey: 'tplEventName', descKey: 'tplEventDesc', heroMediaFirst: true, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false, logoHero: false, splitSections: false },
+  { key: 'partner', nameKey: 'tplPartnerName', descKey: 'tplPartnerDesc', heroMediaFirst: false, compactHero: false, showStats: true, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: true, bentoGrid: false, logoHero: true, splitSections: true },
+  { key: 'exec', nameKey: 'tplExecName', descKey: 'tplExecDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false, logoHero: false, splitSections: false },
+  { key: 'onboarding', nameKey: 'tplOnbName', descKey: 'tplOnbDesc', heroMediaFirst: false, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: true, showQa: false, showLogos: false, bentoGrid: false, logoHero: false, splitSections: false },
+  { key: 'qa', nameKey: 'tplQaName', descKey: 'tplQaDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: true, showLogos: false, bentoGrid: false, logoHero: false, splitSections: false },
 ]
 
 export function templateDef(key: HubTemplate | undefined): HubTemplateDef {
