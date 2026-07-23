@@ -45,6 +45,8 @@ export function accentStyle(brand: HubBrand | null | undefined): Record<string, 
   const style: Record<string, string> = { '--acc': acc, '--acc-soft': accSoft }
   if (brand?.logo_size) style['--logo-size'] = `${brand.logo_size}px`
   if (brand?.logo_fit === 'contain') style['--logo-fit'] = 'contain'
+  // Partner logo row scale; the CSS fallback is 2 (lg), so absent = Large.
+  if (brand?.logos_size) style['--plogo-scale'] = { sm: '1', md: '1.5', lg: '2' }[brand.logos_size]
   return style
 }
 
@@ -132,6 +134,7 @@ export function resolveSlot(
   if (o?.italic) style.fontStyle = 'italic'
   if (o?.underline) style.textDecoration = 'underline'
   if (o?.sizeDelta) style.fontSize = `calc(1em * ${1 + 0.08 * o.sizeDelta})`
+  if (o?.align) style.textAlign = o.align
   return { text: o?.text ?? fallback, style, href: o?.href }
 }
 

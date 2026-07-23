@@ -903,6 +903,16 @@
     "copyOf": "{{name}}（コピー）",
     "dragToReorder": "ドラッグして並べ替え"
   },
+  "fmt": {
+    "bold": "太字",
+    "italic": "斜体",
+    "underline": "下線",
+    "smaller": "文字を小さく",
+    "larger": "文字を大きく",
+    "alignLeft": "左揃え",
+    "alignCenter": "中央揃え",
+    "alignRight": "右揃え"
+  },
   "contentHub": {
     "list": {
       "eyebrow": "ベストなコンテンツを共有",

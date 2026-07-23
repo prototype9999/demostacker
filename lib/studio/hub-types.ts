@@ -76,6 +76,9 @@ export interface HubBrand {
   /** Partner logo row ('partner' template) — rendered "logo + logo" above the
    *  hero headline. Falls back to logo_url when empty; capped at MAX_PARTNER_LOGOS. */
   logos?: { url: string; name?: string }[]
+  /** Partner logo row size — applies to every logo in the row. Absent = 'lg'
+   *  (sm ×1 / md ×1.5 / lg ×2 of the base row heights). */
+  logos_size?: 'sm' | 'md' | 'lg'
   /** Customer/brand display name on the buyer-facing pages (defaults to hub name). */
   brand_name?: string | null
   /** Typeface key from HUB_TYPEFACES (default 'plus-jakarta-sans'). */
@@ -107,8 +110,10 @@ export interface HubTextOverride {
   bold?: boolean
   italic?: boolean
   underline?: boolean
-  /** Font-size steps, clamped to [-3, +3]; applied as calc(1em * (1 + .08*d)). */
+  /** Font-size steps, clamped to [-6, +6]; applied as calc(1em * (1 + .08*d)). */
   sizeDelta?: number
+  /** Block slots only — paragraph alignment (absent = the slot's CSS default). */
+  align?: 'left' | 'center' | 'right'
   /** CTA slots and band buttons only — where the button points. */
   href?: string
   /** CTA slots and band buttons only — a built-in page action instead of a

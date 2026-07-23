@@ -58,10 +58,24 @@ export type CardPlacement =
 /** Callout-card text size. 'small' is the app's historical 14/12px look. */
 export type CardTextSize = 'small' | 'medium' | 'large'
 
+/** Whole-element text formatting for inline-edited demo text (callout cards,
+ *  modals, intro/outro pages). Mirrors the hub editor's whole-slot flags;
+ *  absent = today's look, so legacy demos render pixel-identically. */
+export interface TextFormat {
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  /** Font-size steps in ±8% increments of the surface's base size, clamped [-6, +6]. */
+  sizeDelta?: number
+  align?: 'left' | 'center' | 'right'
+}
+
 /** A callout card attached to an on-screen element. */
 export interface ElementCard {
   title?: string
   body?: string
+  titleFmt?: TextFormat
+  bodyFmt?: TextFormat
   /** Render a "Next" button inside the card that advances the step. */
   showNext?: boolean
   /**
@@ -143,6 +157,8 @@ export interface ElementMedia {
 export interface ElementModal {
   title?: string
   body?: string
+  titleFmt?: TextFormat
+  bodyFmt?: TextFormat
   /** Legacy button label; `cta.label` wins when set. */
   button?: string
   /** Behaviour + styling of the modal's button. */
@@ -224,6 +240,10 @@ export interface IntroCard {
   eyebrow?: string
   title?: string
   body?: string
+  titleFmt?: TextFormat
+  bodyFmt?: TextFormat
+  /** Formatting for the start button's label. */
+  buttonFmt?: TextFormat
   layout?: PageLayout
   /** CSS color or gradient applied to the text panel / card. */
   background?: string
@@ -247,6 +267,7 @@ export interface IntroCard {
 /** Call-to-action on the exit card: a URL or a link to another demo. */
 export interface ExitCardCta {
   label?: string
+  labelFmt?: TextFormat
   type?: 'url' | 'demo' | 'none'
   url?: string // when type === 'url'
   demoToken?: string // when type === 'demo' → links to /d/?token=<demoToken>
@@ -258,6 +279,8 @@ export interface ExitCard {
   eyebrow?: string
   title?: string
   body?: string
+  titleFmt?: TextFormat
+  bodyFmt?: TextFormat
   cta?: ExitCardCta
   layout?: PageLayout
   background?: string

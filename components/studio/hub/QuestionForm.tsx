@@ -102,6 +102,7 @@ export default function QuestionForm({
               as="h3"
               className="qform-h"
               block
+              defaultAlign="center"
             />
             <InlineText
               slot="qform.thanksBody"
@@ -112,6 +113,7 @@ export default function QuestionForm({
               className="qform-sub"
               block
               singleLine={false}
+              defaultAlign="center"
             />
             {!editing && (
               <button className="gctabig" onClick={onClose}>

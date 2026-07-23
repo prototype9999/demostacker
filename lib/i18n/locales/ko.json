@@ -903,6 +903,16 @@
     "copyOf": "{{name}} (사본)",
     "dragToReorder": "드래그하여 순서 변경"
   },
+  "fmt": {
+    "bold": "굵게",
+    "italic": "기울임꼴",
+    "underline": "밑줄",
+    "smaller": "글자 작게",
+    "larger": "글자 크게",
+    "alignLeft": "왼쪽 정렬",
+    "alignCenter": "가운데 정렬",
+    "alignRight": "오른쪽 정렬"
+  },
   "contentHub": {
     "list": {
       "eyebrow": "최고의 콘텐츠를 공유하세요",

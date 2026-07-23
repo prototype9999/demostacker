@@ -352,8 +352,9 @@ export default function HubEditor({
       },
       stepSize: (slot, dir) => {
         const cur = draft.page?.overrides?.[slot]?.sizeDelta ?? 0
-        setOverride(slot, { sizeDelta: Math.max(-3, Math.min(3, cur + dir)) }, `size-${slot}`)
+        setOverride(slot, { sizeDelta: Math.max(-6, Math.min(6, cur + dir)) }, `size-${slot}`)
       },
+      setAlign: (slot, align) => setOverride(slot, { align }),
       // href and action are mutually exclusive: committing a real link clears
       // the action; an empty commit (blurring the untouched link input) only
       // clears the href so it can't silently drop a configured action.

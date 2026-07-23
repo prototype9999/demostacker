@@ -8,7 +8,8 @@ import type { CardAlign, CardSide } from '@/lib/studio/placement'
 import { CARD_OFFSET, DOT_SIZE, EDGE_GAP, cardTransform, isPointRegion, resolvePlacement, rotatePlacement } from '@/lib/studio/placement'
 import { videoEmbedUrl } from '@/lib/studio/item-thumb'
 import ButtonOptionsPopover from '@/components/studio/editor/ButtonOptionsPopover'
-import EditableText from '@/components/studio/EditableText'
+import FormattedText from '@/components/studio/FormattedText'
+import { textFormatStyle } from '@/lib/studio/text-format'
 import PageHero, { isLightBg } from './PageHero'
 
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
@@ -46,10 +47,10 @@ export function ctaStyle(
  * historical 14/12px look; the max-width steps with the font so the line
  * length stays roughly constant across sizes.
  */
-const CARD_TEXT_SIZES: Record<CardTextSize, { title: string; body: string; maxW: number }> = {
-  small: { title: 'text-sm', body: 'text-xs', maxW: 260 },
-  medium: { title: 'text-base', body: 'text-sm', maxW: 300 },
-  large: { title: 'text-lg', body: 'text-base', maxW: 340 },
+const CARD_TEXT_SIZES: Record<CardTextSize, { title: string; body: string; maxW: number; titlePx: number; bodyPx: number }> = {
+  small: { title: 'text-sm', body: 'text-xs', maxW: 260, titlePx: 14, bodyPx: 12 },
+  medium: { title: 'text-base', body: 'text-sm', maxW: 300, titlePx: 16, bodyPx: 14 },
+  large: { title: 'text-lg', body: 'text-base', maxW: 340, titlePx: 18, bodyPx: 16 },
 }
 
 /**
@@ -665,21 +666,27 @@ export function ElementCardView({
       )}
 
       {editable ? (
-        <EditableText
+        <FormattedText
           value={card.title ?? ''}
           onChange={(v) => onChange?.({ title: v })}
+          fmt={card.titleFmt}
+          onFmt={(p) => onChange?.({ titleFmt: { ...card.titleFmt, ...p } })}
+          basePx={sz.titlePx}
           placeholder={t('studio.cardTitle')}
           ariaLabel={t('studio.cardTitle')}
           className={`font-semibold ${sz.title} mb-1`}
         />
       ) : (
-        card.title && <div className={`font-semibold ${sz.title} mb-1`}>{card.title}</div>
+        card.title && <div className={`font-semibold ${sz.title} mb-1`} style={textFormatStyle(card.titleFmt, sz.titlePx)}>{card.title}</div>
       )}
       {editable ? (
         <div style={{ color: 'rgba(255,255,255,0.8)' }}>
-          <EditableText
+          <FormattedText
             value={card.body ?? ''}
             onChange={(v) => onChange?.({ body: v })}
+            fmt={card.bodyFmt}
+            onFmt={(p) => onChange?.({ bodyFmt: { ...card.bodyFmt, ...p } })}
+            basePx={sz.bodyPx}
             placeholder={t('studio.cardBody')}
             ariaLabel={t('studio.cardBody')}
             multiline
@@ -687,7 +694,7 @@ export function ElementCardView({
           />
         </div>
       ) : (
-        card.body && <div className={`${sz.body} leading-relaxed`} style={{ color: 'rgba(255,255,255,0.8)' }}>{card.body}</div>
+        card.body && <div className={`${sz.body} leading-relaxed`} style={{ color: 'rgba(255,255,255,0.8)', ...textFormatStyle(card.bodyFmt, sz.bodyPx) }}>{card.body}</div>
       )}
       {(card.backArrow || card.stepNumber || card.showNext) && (
         <div className="mt-2.5 flex items-center gap-2.5">
@@ -931,17 +938,38 @@ export function ModalView({
   )
   const editableTitle = (className: string) =>
     editable ? (
-      <EditableText value={modal.title ?? ''} onChange={(v) => onChangeModal?.({ title: v })} placeholder={t('studio.yourTitleHere')} ariaLabel={t('studio.cardTitle')} className={className} />
+      <FormattedText
+        value={modal.title ?? ''}
+        onChange={(v) => onChangeModal?.({ title: v })}
+        fmt={modal.titleFmt}
+        onFmt={(p) => onChangeModal?.({ titleFmt: { ...modal.titleFmt, ...p } })}
+        basePx={20}
+        defaultAlign="center"
+        placeholder={t('studio.yourTitleHere')}
+        ariaLabel={t('studio.cardTitle')}
+        className={className}
+      />
     ) : (
-      <div className={className}>{title}</div>
+      <div className={className} style={textFormatStyle(modal.titleFmt, 20)}>{title}</div>
     )
   const editableBody = (className: string, color: string) =>
     editable ? (
       <div style={{ color }}>
-        <EditableText value={modal.body ?? ''} onChange={(v) => onChangeModal?.({ body: v })} placeholder={t('studio.explainBenefit')} ariaLabel={t('studio.cardContent')} multiline className={className} />
+        <FormattedText
+          value={modal.body ?? ''}
+          onChange={(v) => onChangeModal?.({ body: v })}
+          fmt={modal.bodyFmt}
+          onFmt={(p) => onChangeModal?.({ bodyFmt: { ...modal.bodyFmt, ...p } })}
+          basePx={14}
+          defaultAlign="center"
+          placeholder={t('studio.explainBenefit')}
+          ariaLabel={t('studio.cardContent')}
+          multiline
+          className={className}
+        />
       </div>
     ) : (
-      <div className={className} style={{ color }}>{body}</div>
+      <div className={className} style={{ color, ...textFormatStyle(modal.bodyFmt, 14) }}>{body}</div>
     )
 
   if (kind === 'textModal') {
@@ -1081,7 +1109,7 @@ export function IntroOverlay({
         accent={accent}
         button={
           <button onClick={onStart} className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ background: accent || '#FA7A05' }}>
-            {intro.buttonLabel?.trim() || t('studio.startTour')} →
+            <span style={textFormatStyle(intro.buttonFmt, 14)}>{intro.buttonLabel?.trim() || t('studio.startTour')} →</span>
           </button>
         }
       />
@@ -1133,7 +1161,7 @@ export function ExitOverlay({
                 className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white inline-block"
                 style={{ background: accent || '#FA7A05' }}
               >
-                {ctaLabel} →
+                <span style={textFormatStyle(cta?.labelFmt, 14)}>{ctaLabel} →</span>
               </a>
             )}
             <button onClick={onReplay} className="text-xs underline" style={{ color: replayColor }}>

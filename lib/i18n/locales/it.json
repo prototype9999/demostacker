@@ -903,6 +903,16 @@
     "copyOf": "{{name}} (copia)",
     "dragToReorder": "Trascina per riordinare"
   },
+  "fmt": {
+    "bold": "Grassetto",
+    "italic": "Corsivo",
+    "underline": "Sottolineato",
+    "smaller": "Testo più piccolo",
+    "larger": "Testo più grande",
+    "alignLeft": "Allinea a sinistra",
+    "alignCenter": "Allinea al centro",
+    "alignRight": "Allinea a destra"
+  },
   "contentHub": {
     "list": {
       "eyebrow": "Condividi i tuoi contenuti migliori",

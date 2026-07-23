@@ -678,8 +678,11 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .gcta{background:var(--acc);color:#fff;border:none;font-family:var(--font-sans);font-weight:700;font-size:13.5px;padding:9px 16px;border-radius:9px;cursor:pointer;white-space:nowrap}
 /* partner-template logo row ("logo + logo") between the nav and the hero */
 .hub-app .glogos{display:flex;align-items:center;justify-content:center;gap:18px;padding:34px 34px 0;flex-wrap:wrap}
-.hub-app .glogos .glimg{height:34px;display:flex;align-items:center}
-.hub-app .glogos .glimg img{max-height:34px;max-width:150px;object-fit:contain}
+/* --plogo-scale: brand.logos_size (sm 1 / md 1.5 / lg 2); fallback 2 = Large.
+   The width cap sits on .glimg (a flex item of a definite-width row, so the %
+   holds inside the editor's device frame too); the img just fills it. */
+.hub-app .glogos .glimg{height:calc(34px*var(--plogo-scale,2));max-width:min(calc(150px*var(--plogo-scale,2)),38%);display:flex;align-items:center;justify-content:center}
+.hub-app .glogos .glimg img{max-height:100%;max-width:100%;object-fit:contain}
 .hub-app .glplus{font-size:20px;font-weight:300;color:#8792a4}
 .hub-app .glempty{font-family:var(--font-mono);font-size:12px;color:#9aa4b6;border:1.5px dashed #d3d8e2;border-radius:10px;padding:8px 14px}
 .hub-app .frame.mobile .glogos{padding:24px 24px 0}
@@ -702,8 +705,7 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
    eyebrow/CTAs/media; the logo row moves inside the hero) */
 .hub-app .ghero.logohero{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:48px}
 .hub-app .ghero.logohero .glogos{padding:0}
-.hub-app .ghero.logohero .glogos .glimg{height:44px}
-.hub-app .ghero.logohero .glogos .glimg img{max-height:44px;max-width:190px}
+.hub-app .ghero.logohero .glogos .glimg{height:calc(44px*var(--plogo-scale,2));max-width:min(calc(190px*var(--plogo-scale,2)),38%)}
 .hub-app .ghero.logohero .ghp{margin:20px 0 0;max-width:560px}
 .hub-app .ghero.logohero .gh1{margin:14px 0 0;font-size:46px;max-width:800px}
 .hub-app .frame.mobile .ghero.logohero{padding:34px 24px}
@@ -711,12 +713,10 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 /* phone widths: shrink the paired logos so "logo + logo" stays on one line */
 @media (max-width: 520px){
   .hub-app .ghero.logohero .glogos{gap:12px}
-  .hub-app .ghero.logohero .glogos .glimg{height:30px}
-  .hub-app .ghero.logohero .glogos .glimg img{max-height:30px;max-width:120px}
+  .hub-app .ghero.logohero .glogos .glimg{height:calc(30px*var(--plogo-scale,2));max-width:min(calc(120px*var(--plogo-scale,2)),38%)}
 }
 .hub-app .frame.mobile .ghero.logohero .glogos{gap:12px}
-.hub-app .frame.mobile .ghero.logohero .glimg{height:30px}
-.hub-app .frame.mobile .ghero.logohero .glimg img{max-height:30px;max-width:120px}
+.hub-app .frame.mobile .ghero.logohero .glimg{height:calc(30px*var(--plogo-scale,2));max-width:min(calc(120px*var(--plogo-scale,2)),38%)}
 .hub-app .gband{padding:14px 34px;background:#fafbfc;border-top:1px solid #eceef2;border-bottom:1px solid #eceef2;display:flex;align-items:center;gap:34px;flex-wrap:wrap}
 .hub-app .gstat{position:relative;display:flex;align-items:baseline;gap:8px}
 .hub-app .gstat.gbtn{align-items:center}
@@ -1155,6 +1155,13 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .cardtools{position:absolute;top:8px;right:8px;display:none;gap:4px;z-index:4}
 .hub-app .gcard:hover .cardtools{display:flex}
 .hub-app .cardtools button{display:grid;place-items:center;width:26px;height:26px;border:none;border-radius:7px;background:rgba(16,22,35,.85);color:#fff;cursor:pointer}
+/* Floating text-format toolbar on demo-editor text fields (mirrors .etool,
+   unscoped — the demo editor never sits under .hub-app) */
+.dstool{position:absolute;top:-44px;left:0;display:flex;align-items:center;gap:2px;background:#101623;border-radius:10px;padding:4px;box-shadow:var(--sh-lg);z-index:40;white-space:nowrap}
+.dstool.below{top:calc(100% + 8px)}
+.dstool button{display:grid;place-items:center;min-width:28px;height:28px;border:none;background:none;border-radius:7px;color:rgba(255,255,255,.75);cursor:pointer;font-family:var(--font-sans);font-size:12.5px;font-weight:800;padding:0 6px}
+.dstool button.on{background:rgba(255,255,255,.18);color:#fff}
+.dstool .dv{width:1px;height:16px;background:rgba(255,255,255,.22);margin:0 3px}
 .hub-app .addtile{border:1.5px dashed #d3d8e2;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:180px;background:none;cursor:pointer;color:#8792a4;font-family:var(--font-sans);font-size:13px;font-weight:700}
 .hub-app .addtile:hover{border-color:var(--acc);color:var(--acc)}
 /* add-content picker */

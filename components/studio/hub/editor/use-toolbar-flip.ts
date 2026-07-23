@@ -21,7 +21,7 @@ export function useToolbarFlip(anchorRef: RefObject<HTMLElement | null>, selecte
     const frameRect = frame?.getBoundingClientRect()
     const nearFrameTop = frameRect ? rect.top - frameRect.top < 56 : false
     setFlipBelow(nearFrameTop || rect.top < 120)
-    setFlipRight(!!frameRect && frameRect.right - rect.left < 240)
+    setFlipRight(!!frameRect && frameRect.right - rect.left < 320)
   }, [selected, anchorRef])
   return { flipBelow, flipRight }
 }

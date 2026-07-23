@@ -1,9 +1,11 @@
 // Rich-text model for Q&A answer bodies. Stored values are either legacy plain
 // text or sanitizer-normalized HTML restricted to: p, br, ul, ol, li, b/strong,
-// i/em, u, and http(s) <a>. sanitizeRichHtml is the ONLY producer of HTML that
-// reaches innerHTML / dangerouslySetInnerHTML anywhere in the feature — it runs
-// at commit time AND again at every render, so stored or snapshot content that
-// predates (or bypasses) the editor can never inject markup.
+// i/em, u, and http(s) <a> — plus an enum-checked text-align (center|right) on
+// block tags, the output of the toolbar's justify commands. sanitizeRichHtml is
+// the ONLY producer of HTML that reaches innerHTML / dangerouslySetInnerHTML
+// anywhere in the feature — it runs at commit time AND again at every render,
+// so stored or snapshot content that predates (or bypasses) the editor can
+// never inject markup.
 
 const RICH_TAGS = new Set(['P', 'BR', 'UL', 'OL', 'LI', 'B', 'STRONG', 'I', 'EM', 'U', 'A'])
 const INLINE_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'A', 'BR'])
@@ -79,6 +81,14 @@ function rebuildChildren(src: Node, dst: HTMLElement, inList: boolean) {
       return
     }
     const fresh = document.createElement(tag.toLowerCase()) // fresh node → zero attributes survive
+    // Preserve block alignment (justifyLeft/Center/Right output) through the
+    // rebuild: only the two non-default values, strictly enum-checked, written
+    // back via the CSSOM property — raw attribute text never survives. `tag`
+    // is the rebased tag, so DIV→P conversions keep their alignment too.
+    if (tag === 'P' || tag === 'LI' || tag === 'UL' || tag === 'OL') {
+      const a = (((el as HTMLElement).style?.textAlign || el.getAttribute('align')) ?? '').trim().toLowerCase()
+      if (a === 'center' || a === 'right') fresh.style.textAlign = a
+    }
     rebuildChildren(el, fresh, tag === 'UL' || tag === 'OL' ? true : tag === 'LI' ? false : inList)
     dst.appendChild(fresh)
   })

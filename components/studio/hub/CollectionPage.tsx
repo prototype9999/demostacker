@@ -157,7 +157,7 @@ export default function CollectionPage({
   const text = (
     slot: string,
     fallback: string,
-    opts: { as?: string; className?: string; block?: boolean; singleLine?: boolean } = {},
+    opts: { as?: string; className?: string; block?: boolean; singleLine?: boolean; defaultAlign?: 'left' | 'center' | 'right' } = {},
   ) => {
     if (isHidden(slot)) return null
     return (
@@ -170,6 +170,7 @@ export default function CollectionPage({
         className={opts.className}
         block={opts.block}
         singleLine={opts.singleLine}
+        defaultAlign={opts.defaultAlign}
       />
     )
   }
@@ -722,8 +723,8 @@ export default function CollectionPage({
       {tpl.logoHero ? (
         <div className="ghero logohero">
           {(partnerLogos.length > 0 || editing) && logoRow}
-          {text('hero.lede', t('contentHub.canvas.partnerLede'), { as: 'p', className: 'ghp', block: true, singleLine: false })}
-          {text('hero.h1', t('contentHub.canvas.heroH1'), { as: 'h1', className: 'gh1', block: true })}
+          {text('hero.lede', t('contentHub.canvas.partnerLede'), { as: 'p', className: 'ghp', block: true, singleLine: false, defaultAlign: 'center' })}
+          {text('hero.h1', t('contentHub.canvas.heroH1'), { as: 'h1', className: 'gh1', block: true, defaultAlign: 'center' })}
         </div>
       ) : (
         <div className="ghero" style={tpl.compactHero ? { paddingTop: 38, paddingBottom: 30 } : undefined}>
@@ -860,8 +861,8 @@ export default function CollectionPage({
 
       {tpl.showClosing && (
         <div className="gclose">
-          {text('closing.h', t('contentHub.canvas.closingH'), { as: 'h3', block: true })}
-          {text('closing.p', t('contentHub.canvas.closingP', { name: brandName }), { as: 'p', block: true, singleLine: false })}
+          {text('closing.h', t('contentHub.canvas.closingH'), { as: 'h3', block: true, defaultAlign: 'center' })}
+          {text('closing.p', t('contentHub.canvas.closingP', { name: brandName }), { as: 'p', block: true, singleLine: false, defaultAlign: 'center' })}
           {editing ? (
             <div style={{ marginTop: 20 }}>
               {text('closing.cta', t('contentHub.canvas.navCta'), { as: 'button', className: 'gctabig' })}

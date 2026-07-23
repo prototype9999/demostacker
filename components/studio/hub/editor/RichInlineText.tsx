@@ -70,6 +70,11 @@ export default function RichInlineText({
         ul: document.queryCommandState('insertUnorderedList'),
         ol: document.queryCommandState('insertOrderedList'),
         link: !!(node && el.contains(node) && holder?.closest('a')),
+        align: document.queryCommandState('justifyCenter')
+          ? 'center'
+          : document.queryCommandState('justifyRight')
+            ? 'right'
+            : 'left',
       })
     }
     document.addEventListener('selectionchange', update)
