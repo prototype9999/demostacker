@@ -4,12 +4,13 @@ import { useRef, useState } from 'react'
 import { startPointerDrag } from '@/components/studio/editor/trackDrag'
 import type { User } from '@supabase/supabase-js'
 import { useTranslation } from 'react-i18next'
-import type { Demo, DemoListItem, IntroCard, ExitCard, ExitCardCta, PageLayout, LibraryAsset } from '@/lib/studio/types'
+import type { Demo, DemoListItem, IntroCard, ExitCard, ExitCardCta, PageLayout, LibraryAsset, TextFormat } from '@/lib/studio/types'
 import { DEFAULT_PAGE_BG, kindFromFile } from '@/lib/studio/types'
+import { textFormatStyle } from '@/lib/studio/text-format'
 import PageHero from '@/components/studio/player/PageHero'
 import LibraryImagePicker from '@/components/studio/editor/LibraryImagePicker'
 import LibraryMediaPicker from '@/components/studio/editor/LibraryMediaPicker'
-import EditableText from '@/components/studio/EditableText'
+import FormattedText from '@/components/studio/FormattedText'
 
 type Mode = 'intro' | 'outro'
 type PagePatch = Partial<IntroCard> & Partial<ExitCard>
@@ -46,7 +47,7 @@ export function PagePreview({
 }) {
   const { t } = useTranslation()
   const isIntro = mode === 'intro'
-  const page = (isIntro ? demo.intro : demo.outro) ?? {}
+  const page: PagePatch = (isIntro ? demo.intro : demo.outro) ?? {}
   const introLabel = demo.intro?.buttonLabel?.trim() || t('studio.startTour')
   const outroLabel = demo.outro?.cta?.label?.trim() || t('studio.nextDemo')
   const buttonPlaceholder = isIntro ? t('studio.startTour') : t('studio.nextDemo')
@@ -57,16 +58,32 @@ export function PagePreview({
       ? onUpdateIntro?.({ buttonLabel: v })
       : onUpdateOutro?.({ cta: { ...(demo.outro?.cta ?? {}), label: v } })
 
+  const buttonFmt = isIntro ? demo.intro?.buttonFmt : demo.outro?.cta?.labelFmt
+  const onButtonFmt = (p: Partial<TextFormat>) =>
+    isIntro
+      ? onUpdateIntro?.({ buttonFmt: { ...demo.intro?.buttonFmt, ...p } })
+      : onUpdateOutro?.({ cta: { ...(demo.outro?.cta ?? {}), labelFmt: { ...demo.outro?.cta?.labelFmt, ...p } } })
+
   const accent = demo.style?.color || undefined
 
   const button = editable ? (
     <span className="inline-flex items-center gap-1 px-4 py-2.5 rounded-lg text-[13px] font-bold text-white" style={{ background: accent || 'var(--primary)', boxShadow: 'var(--sh-primary)' }}>
-      <EditableText value={buttonValue} onChange={onButtonLabelChange} placeholder={buttonPlaceholder} fullWidth={false} className="text-[13px] font-bold" />
+      <FormattedText
+        value={buttonValue}
+        onChange={onButtonLabelChange}
+        fmt={buttonFmt}
+        onFmt={onButtonFmt}
+        basePx={13}
+        showAlign={false}
+        placeholder={buttonPlaceholder}
+        fullWidth={false}
+        className="text-[13px] font-bold"
+      />
       <span>→</span>
     </span>
   ) : (
     <span className="inline-flex items-center px-4 py-2.5 rounded-lg text-[13px] font-bold text-white" style={{ background: accent || 'var(--primary)', boxShadow: 'var(--sh-primary)' }}>
-      {(isIntro ? introLabel : outroLabel)} →
+      <span style={textFormatStyle(buttonFmt, 13)}>{(isIntro ? introLabel : outroLabel)} →</span>
     </span>
   )
 
@@ -158,6 +175,8 @@ export function PagePreview({
           editable={editable}
           onTitleChange={(v) => (isIntro ? onUpdateIntro?.({ title: v }) : onUpdateOutro?.({ title: v }))}
           onBodyChange={(v) => (isIntro ? onUpdateIntro?.({ body: v }) : onUpdateOutro?.({ body: v }))}
+          onTitleFmtChange={(p) => update({ titleFmt: { ...page.titleFmt, ...p } })}
+          onBodyFmtChange={(p) => update({ bodyFmt: { ...page.bodyFmt, ...p } })}
           button={button}
           accent={accent}
           mediaEditor={mediaEditor}

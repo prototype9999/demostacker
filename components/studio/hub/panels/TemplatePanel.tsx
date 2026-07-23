@@ -59,10 +59,16 @@ function TemplateMock({ template }: { template: HubTemplate }) {
           </span>
           <i style={{ height: 4, width: '70%', margin: '0 auto' }} />
           <span className="fxr" style={{ flex: 1 }}>
-            <i style={{ flex: 1.4, background: '#c9cdf0' }} />
-            <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <i style={{ flex: 1 }} /><i style={{ flex: 1 }} />
+            <i style={{ flex: 1, background: '#c9cdf0' }} />
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+              <i style={{ height: 3 }} /><i style={{ height: 3, width: '70%' }} />
             </span>
+          </span>
+          <span className="fxr" style={{ flex: 1 }}>
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+              <i style={{ height: 3 }} /><i style={{ height: 3, width: '70%' }} />
+            </span>
+            <i style={{ flex: 1, background: '#c9cdf0' }} />
           </span>
         </span>
       )

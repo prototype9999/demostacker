@@ -45,6 +45,8 @@ export function accentStyle(brand: HubBrand | null | undefined): Record<string, 
   const style: Record<string, string> = { '--acc': acc, '--acc-soft': accSoft }
   if (brand?.logo_size) style['--logo-size'] = `${brand.logo_size}px`
   if (brand?.logo_fit === 'contain') style['--logo-fit'] = 'contain'
+  // Partner logo row scale; the CSS fallback is 2 (md), so absent = Medium.
+  if (brand?.logos_size) style['--plogo-scale'] = { sm: '1.5', md: '2', lg: '4' }[brand.logos_size]
   return style
 }
 
@@ -69,15 +71,21 @@ export interface HubTemplateDef {
   showLogos: boolean
   /** Render the content grid as a bento — spanning cells in a fixed repeating pattern. */
   bentoGrid: boolean
+  /** Hero = centered partner logos + supporting line + big headline; no eyebrow,
+   *  CTAs or hero media. Moves the showLogos row inside the hero (partner). */
+  logoHero: boolean
+  /** Render content items as alternating full-width copy/media split sections
+   *  instead of the card grid (partner). */
+  splitSections: boolean
 }
 
 export const TEMPLATES: HubTemplateDef[] = [
-  { key: 'eval', nameKey: 'tplEvalName', descKey: 'tplEvalDesc', heroMediaFirst: false, compactHero: false, showStats: true, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false },
-  { key: 'event', nameKey: 'tplEventName', descKey: 'tplEventDesc', heroMediaFirst: true, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false },
-  { key: 'partner', nameKey: 'tplPartnerName', descKey: 'tplPartnerDesc', heroMediaFirst: false, compactHero: false, showStats: true, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: true, bentoGrid: true },
-  { key: 'exec', nameKey: 'tplExecName', descKey: 'tplExecDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false },
-  { key: 'onboarding', nameKey: 'tplOnbName', descKey: 'tplOnbDesc', heroMediaFirst: false, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: true, showQa: false, showLogos: false, bentoGrid: false },
-  { key: 'qa', nameKey: 'tplQaName', descKey: 'tplQaDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: true, showLogos: false, bentoGrid: false },
+  { key: 'eval', nameKey: 'tplEvalName', descKey: 'tplEvalDesc', heroMediaFirst: false, compactHero: false, showStats: true, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false, logoHero: false, splitSections: false },
+  { key: 'event', nameKey: 'tplEventName', descKey: 'tplEventDesc', heroMediaFirst: true, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false, logoHero: false, splitSections: false },
+  { key: 'partner', nameKey: 'tplPartnerName', descKey: 'tplPartnerDesc', heroMediaFirst: false, compactHero: false, showStats: true, showGrid: true, showClosing: true, gridAsList: false, showQa: false, showLogos: true, bentoGrid: false, logoHero: true, splitSections: true },
+  { key: 'exec', nameKey: 'tplExecName', descKey: 'tplExecDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: false, showLogos: false, bentoGrid: false, logoHero: false, splitSections: false },
+  { key: 'onboarding', nameKey: 'tplOnbName', descKey: 'tplOnbDesc', heroMediaFirst: false, compactHero: false, showStats: false, showGrid: true, showClosing: true, gridAsList: true, showQa: false, showLogos: false, bentoGrid: false, logoHero: false, splitSections: false },
+  { key: 'qa', nameKey: 'tplQaName', descKey: 'tplQaDesc', heroMediaFirst: false, compactHero: true, showStats: true, showGrid: false, showClosing: true, gridAsList: false, showQa: true, showLogos: false, bentoGrid: false, logoHero: false, splitSections: false },
 ]
 
 export function templateDef(key: HubTemplate | undefined): HubTemplateDef {
@@ -126,6 +134,7 @@ export function resolveSlot(
   if (o?.italic) style.fontStyle = 'italic'
   if (o?.underline) style.textDecoration = 'underline'
   if (o?.sizeDelta) style.fontSize = `calc(1em * ${1 + 0.08 * o.sizeDelta})`
+  if (o?.align) style.textAlign = o.align
   return { text: o?.text ?? fallback, style, href: o?.href }
 }
 

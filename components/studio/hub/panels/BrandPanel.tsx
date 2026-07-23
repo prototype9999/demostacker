@@ -191,6 +191,22 @@ export default function BrandPanel({
               {t('contentHub.editor.partnerLogoAdd')}
             </button>
           )}
+          <div className="logoctl">
+            <div className="lrow">
+              <span className="ln">{t('contentHub.editor.logoSizeLabel')}</span>
+              <div className="pvseg">
+                {(['sm', 'md', 'lg'] as const).map((k) => (
+                  <button
+                    key={k}
+                    className={`mode ${(brand.logos_size ?? 'md') === k ? 'on' : ''}`}
+                    onClick={() => onBrand({ logos_size: k })}
+                  >
+                    {t(k === 'sm' ? 'studio.sizeSmall' : k === 'md' ? 'studio.sizeMedium' : 'studio.sizeLarge')}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
           <input
             ref={partnerInput}
             type="file"

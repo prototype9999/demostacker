@@ -3,9 +3,18 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { HubTextOverride } from '@/lib/studio/hub-types'
+import FormatButtons, { type TextAlign } from '@/components/studio/editor/FormatButtons'
 import { HubIcons as I } from '../hub-icons'
 
-export type RichCmd = 'bold' | 'italic' | 'underline' | 'insertUnorderedList' | 'insertOrderedList'
+export type RichCmd =
+  | 'bold'
+  | 'italic'
+  | 'underline'
+  | 'insertUnorderedList'
+  | 'insertOrderedList'
+  | 'justifyLeft'
+  | 'justifyCenter'
+  | 'justifyRight'
 
 export interface RichActiveState {
   bold?: boolean
@@ -14,6 +23,13 @@ export interface RichActiveState {
   ul?: boolean
   ol?: boolean
   link?: boolean
+  align?: TextAlign
+}
+
+const JUSTIFY_CMD: Record<TextAlign, RichCmd> = {
+  left: 'justifyLeft',
+  center: 'justifyCenter',
+  right: 'justifyRight',
 }
 
 /**
@@ -39,6 +55,9 @@ export default function InlineToolbar({
   onHref,
   onAction,
   onDelete,
+  showAlign = false,
+  defaultAlign,
+  onAlign,
   rich = false,
   active,
   onExec,
@@ -62,6 +81,12 @@ export default function InlineToolbar({
   onAction?: (action: 'question-form' | null) => void
   /** When set, show a delete button that removes the slot from the page. */
   onDelete?: () => void
+  /** Show the alignment cycle button (block slots; rich mode always shows it). */
+  showAlign?: boolean
+  /** The slot's CSS-default alignment when no override is stored. */
+  defaultAlign?: TextAlign
+  /** Whole-slot alignment (plain mode; rich mode routes through onExec). */
+  onAlign?: (align: TextAlign) => void
   /** Selection-level rich-text mode (Q&A answers). */
   rich?: boolean
   /** Live selection states (queryCommandState) driving .on styling in rich mode. */
@@ -80,26 +105,19 @@ export default function InlineToolbar({
 
   return (
     <div className={`etool ${below ? 'below' : ''} ${right ? 'right' : ''}`} onClick={stop} onMouseDown={(e) => e.preventDefault()}>
-      <button
-        className={(rich ? active?.bold : override?.bold) ? 'on' : ''}
-        title={t('contentHub.editor.bold')}
-        onClick={() => (rich ? onExec?.('bold') : onFlag?.('bold'))}
-      >B</button>
-      <button
-        className={(rich ? active?.italic : override?.italic) ? 'on' : ''}
-        style={{ fontStyle: 'italic' }}
-        title={t('contentHub.editor.italic')}
-        onClick={() => (rich ? onExec?.('italic') : onFlag?.('italic'))}
-      >I</button>
-      <button
-        className={(rich ? active?.underline : override?.underline) ? 'on' : ''}
-        style={{ textDecoration: 'underline' }}
-        title={t('contentHub.editor.underline')}
-        onClick={() => (rich ? onExec?.('underline') : onFlag?.('underline'))}
-      >U</button>
-      <span className="dv" />
-      <button title={t('contentHub.editor.smaller')} onClick={() => onSize(-1)}>A−</button>
-      <button title={t('contentHub.editor.larger')} onClick={() => onSize(1)}>A+</button>
+      <FormatButtons
+        bold={rich ? active?.bold : override?.bold}
+        italic={rich ? active?.italic : override?.italic}
+        underline={rich ? active?.underline : override?.underline}
+        align={rich ? active?.align : override?.align}
+        defaultAlign={defaultAlign}
+        showAlign={rich || showAlign}
+        onBold={() => (rich ? onExec?.('bold') : onFlag?.('bold'))}
+        onItalic={() => (rich ? onExec?.('italic') : onFlag?.('italic'))}
+        onUnderline={() => (rich ? onExec?.('underline') : onFlag?.('underline'))}
+        onSize={onSize}
+        onAlign={(a) => (rich ? onExec?.(JUSTIFY_CMD[a]) : onAlign?.(a))}
+      />
       {rich && (
         <>
           <span className="dv" />

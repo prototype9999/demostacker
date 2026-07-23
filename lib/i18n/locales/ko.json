@@ -903,6 +903,16 @@
     "copyOf": "{{name}} (사본)",
     "dragToReorder": "드래그하여 순서 변경"
   },
+  "fmt": {
+    "bold": "굵게",
+    "italic": "기울임꼴",
+    "underline": "밑줄",
+    "smaller": "글자 작게",
+    "larger": "글자 크게",
+    "alignLeft": "왼쪽 정렬",
+    "alignCenter": "가운데 정렬",
+    "alignRight": "오른쪽 정렬"
+  },
   "contentHub": {
     "list": {
       "eyebrow": "최고의 콘텐츠를 공유하세요",
@@ -1061,7 +1071,7 @@
       "tplEventName": "행사 후속",
       "tplEventDesc": "상단에 요약 영상 — 부스 리드는 아래에서 자유롭게 탐색합니다.",
       "tplPartnerName": "파트너 페이지",
-      "tplPartnerDesc": "공동 마케팅 롱폼 — 로고 조합, 지표, 벤토 그리드.",
+      "tplPartnerDesc": "공동 마케팅 페이지 — 상단 로고 조합과 좌우 교차 특징 섹션.",
       "tplExecName": "경영진 브리프",
       "tplExecDesc": "한 페이지 구성: 요약, ROI 수치, 예약 CTA.",
       "tplOnbName": "온보딩 키트",
@@ -1183,6 +1193,7 @@
       "heroEyebrow": "{{name}}을(를) 위한 큐레이션",
       "heroH1": "요청하신 모든 것을 한곳에.",
       "heroLede": "귀사의 평가를 위해 만든 프라이빗 허브입니다. 제품 워크스루, 고객 사례, 논의했던 ROI 모델을 담았습니다. 로그인이 필요 없습니다.",
+      "partnerLede": "함께일 때 더 강력합니다 — 공동 솔루션이 팀에 어떤 가치를 주는지 살펴보세요.",
       "ctaPrimary": "투어 시작",
       "ctaSecondary": "브리프 다운로드",
       "navCta": "미팅 예약 →",
@@ -1194,6 +1205,7 @@
       "footerPrivate": "© {{year}} Strategy. 모든 권리 보유.",
       "heroMediaPlaceholder": "히어로 미디어 — 커버가 있는 콘텐츠를 추가하세요",
       "logoRowPlaceholder": "파트너 로고 — 디자인 패널에서 추가하세요",
+      "splitBodyPlaceholder": "이 콘텐츠에 대해 한두 문장으로 적어 보세요 — 무엇을 보여 주고 왜 중요한지.",
       "stat1Label": "온보딩 단축",
       "stat2Label": "예상 절감액",
       "stat3Label": "가치 실현 기간",

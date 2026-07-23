@@ -903,6 +903,16 @@
     "copyOf": "{{name}} (copia)",
     "dragToReorder": "Arrastra para reordenar"
   },
+  "fmt": {
+    "bold": "Negrita",
+    "italic": "Cursiva",
+    "underline": "Subrayado",
+    "smaller": "Texto más pequeño",
+    "larger": "Texto más grande",
+    "alignLeft": "Alinear a la izquierda",
+    "alignCenter": "Centrar",
+    "alignRight": "Alinear a la derecha"
+  },
   "contentHub": {
     "list": {
       "eyebrow": "Comparte tu mejor contenido",
@@ -1061,7 +1071,7 @@
       "tplEventName": "Seguimiento de evento",
       "tplEventDesc": "El resumen arriba: los leads del stand exploran libremente debajo.",
       "tplPartnerName": "Página de partner",
-      "tplPartnerDesc": "Página larga de co-marketing: logos emparejados, cifras y una cuadrícula bento.",
+      "tplPartnerDesc": "Página de co-marketing: logos emparejados arriba y secciones destacadas alternadas.",
       "tplExecName": "Resumen ejecutivo",
       "tplExecDesc": "Una página: resumen, cifras de ROI y un CTA para agendar.",
       "tplOnbName": "Kit de incorporación",
@@ -1183,6 +1193,7 @@
       "heroEyebrow": "Preparado para {{name}}",
       "heroH1": "Todo lo que pediste, en un solo lugar.",
       "heroLede": "Un hub privado creado para tu evaluación: recorridos de producto, historias de clientes y el modelo de ROI que comentamos. Sin necesidad de iniciar sesión.",
+      "partnerLede": "Mejor juntos: descubre lo que nuestra solución conjunta aporta a tu equipo.",
       "ctaPrimary": "Iniciar el recorrido",
       "ctaSecondary": "Descargar resumen",
       "navCta": "Agendar una llamada →",
@@ -1194,6 +1205,7 @@
       "footerPrivate": "© {{year}} Strategy. Todos los derechos reservados.",
       "heroMediaPlaceholder": "medio principal: añade contenido con portada",
       "logoRowPlaceholder": "logos de partners: añádelos en el panel Diseño",
+      "splitBodyPlaceholder": "Escribe una o dos frases sobre este contenido: qué muestra y por qué importa.",
       "stat1Label": "Incorporación más rápida",
       "stat2Label": "Ahorro proyectado",
       "stat3Label": "Tiempo hasta el valor",

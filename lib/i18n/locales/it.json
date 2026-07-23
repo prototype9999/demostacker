@@ -903,6 +903,16 @@
     "copyOf": "{{name}} (copia)",
     "dragToReorder": "Trascina per riordinare"
   },
+  "fmt": {
+    "bold": "Grassetto",
+    "italic": "Corsivo",
+    "underline": "Sottolineato",
+    "smaller": "Testo più piccolo",
+    "larger": "Testo più grande",
+    "alignLeft": "Allinea a sinistra",
+    "alignCenter": "Allinea al centro",
+    "alignRight": "Allinea a destra"
+  },
   "contentHub": {
     "list": {
       "eyebrow": "Condividi i tuoi contenuti migliori",
@@ -1061,7 +1071,7 @@
       "tplEventName": "Follow-up evento",
       "tplEventDesc": "Il riepilogo in alto: i lead dello stand esplorano liberamente sotto.",
       "tplPartnerName": "Pagina partner",
-      "tplPartnerDesc": "Long form di co-marketing: loghi abbinati, numeri e griglia bento.",
+      "tplPartnerDesc": "Pagina di co-marketing: loghi abbinati in alto e sezioni alternate.",
       "tplExecName": "Sintesi executive",
       "tplExecDesc": "Una pagina: riepilogo, numeri di ROI e una CTA per prenotare.",
       "tplOnbName": "Kit di onboarding",
@@ -1183,6 +1193,7 @@
       "heroEyebrow": "Preparato per {{name}}",
       "heroH1": "Tutto ciò che hai chiesto, in un unico posto.",
       "heroLede": "Un hub privato creato per la tua valutazione: tour del prodotto, storie dei clienti e il modello di ROI di cui abbiamo parlato. Nessun accesso richiesto.",
+      "partnerLede": "Meglio insieme: scopri cosa sblocca la nostra soluzione congiunta per il tuo team.",
       "ctaPrimary": "Inizia il tour",
       "ctaSecondary": "Scarica la sintesi",
       "navCta": "Prenota una call →",
@@ -1194,6 +1205,7 @@
       "footerPrivate": "© {{year}} Strategy. Tutti i diritti riservati.",
       "heroMediaPlaceholder": "media principale: aggiungi un contenuto con copertina",
       "logoRowPlaceholder": "loghi dei partner: aggiungili nel pannello Design",
+      "splitBodyPlaceholder": "Scrivi una o due frasi su questo contenuto: cosa mostra e perché è importante.",
       "stat1Label": "Onboarding più rapido",
       "stat2Label": "Risparmio previsto",
       "stat3Label": "Tempo al valore",

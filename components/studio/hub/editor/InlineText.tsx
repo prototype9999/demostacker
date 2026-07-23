@@ -14,6 +14,7 @@ export interface InlineEditingApi {
   commitText: (slot: string, text: string) => void
   toggleFlag: (slot: string, flag: 'bold' | 'italic' | 'underline') => void
   stepSize: (slot: string, dir: 1 | -1) => void
+  setAlign: (slot: string, align: 'left' | 'center' | 'right') => void
   setHref: (slot: string, href: string) => void
   /** Set/clear a built-in button action ('question-form'); clears the href. */
   setAction?: (slot: string, action: 'question-form' | null) => void
@@ -41,6 +42,7 @@ export default function InlineText({
   block,
   singleLine = true,
   showLink,
+  defaultAlign,
   commitOverride,
 }: {
   slot: string
@@ -57,6 +59,8 @@ export default function InlineText({
   singleLine?: boolean
   /** Show the toolbar link menu; defaults to CTA_SLOTS membership (dynamic slots like band buttons opt in). */
   showLink?: boolean
+  /** The slot's CSS-default alignment, so the align cycle button starts truthful. */
+  defaultAlign?: 'left' | 'center' | 'right'
   /** Route the committed text somewhere other than page.overrides (item fields). */
   commitOverride?: (text: string) => void
 }) {
@@ -128,6 +132,9 @@ export default function InlineText({
         onPickAsset={editing.pickAsset ? () => editing.pickAsset?.(slot) : undefined}
         onFlag={(flag) => editing.toggleFlag(slot, flag)}
         onSize={(dir) => editing.stepSize(slot, dir)}
+        showAlign={!!block}
+        defaultAlign={defaultAlign}
+        onAlign={(align) => editing.setAlign(slot, align)}
         onHref={(href) => editing.setHref(slot, href)}
         onAction={editing.setAction ? (action) => editing.setAction?.(slot, action) : undefined}
         onDelete={DELETABLE_SLOTS.has(slot) ? () => editing.hideSlot(slot) : undefined}

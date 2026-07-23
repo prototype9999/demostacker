@@ -3,16 +3,19 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
-import type { PageLayout } from '@/lib/studio/types'
+import type { PageLayout, TextFormat } from '@/lib/studio/types'
 import { DEFAULT_PAGE_BG } from '@/lib/studio/types'
+import { textFormatStyle } from '@/lib/studio/text-format'
 import { videoEmbedUrl } from '@/lib/studio/item-thumb'
-import EditableText from '@/components/studio/EditableText'
+import FormattedText from '@/components/studio/FormattedText'
 
 /** The styling + content fields shared by Intro and Exit pages. */
 export interface PageHeroData {
   eyebrow?: string
   title?: string
   body?: string
+  titleFmt?: TextFormat
+  bodyFmt?: TextFormat
   layout?: PageLayout
   background?: string
   logoUrl?: string
@@ -57,6 +60,8 @@ export default function PageHero({
   editable,
   onTitleChange,
   onBodyChange,
+  onTitleFmtChange,
+  onBodyFmtChange,
   mediaEditor,
 }: {
   page: PageHeroData
@@ -70,6 +75,8 @@ export default function PageHero({
   editable?: boolean
   onTitleChange?: (value: string) => void
   onBodyChange?: (value: string) => void
+  onTitleFmtChange?: (patch: Partial<TextFormat>) => void
+  onBodyFmtChange?: (patch: Partial<TextFormat>) => void
   /** Editor preview only: on-canvas upload/library/remove for the hero and logo slots. */
   mediaEditor?: { hero: PageMediaSlotEditor; logo: PageMediaSlotEditor }
 }) {
@@ -148,17 +155,37 @@ export default function PageHero({
       )}
       {editable ? (
         <span className="w-full text-[30px] font-extrabold leading-tight" style={{ color: titleColor }}>
-          <EditableText value={page.title ?? ''} onChange={(v) => onTitleChange?.(v)} placeholder={titlePlaceholder} multiline className="text-[30px] font-extrabold leading-tight" />
+          <FormattedText
+            value={page.title ?? ''}
+            onChange={(v) => onTitleChange?.(v)}
+            fmt={page.titleFmt}
+            onFmt={(p) => onTitleFmtChange?.(p)}
+            basePx={30}
+            showAlign={false}
+            placeholder={titlePlaceholder}
+            multiline
+            className="text-[30px] font-extrabold leading-tight"
+          />
         </span>
       ) : (
-        <span className="text-[30px] font-extrabold leading-tight" style={{ color: titleColor }}>{title}</span>
+        <span className="text-[30px] font-extrabold leading-tight" style={{ color: titleColor, ...textFormatStyle(page.titleFmt, 30) }}>{title}</span>
       )}
       {editable ? (
         <span className="w-full text-sm leading-relaxed max-w-md" style={{ color: bodyColor }}>
-          <EditableText value={page.body ?? ''} onChange={(v) => onBodyChange?.(v)} placeholder={bodyPlaceholder} multiline className="text-sm leading-relaxed" />
+          <FormattedText
+            value={page.body ?? ''}
+            onChange={(v) => onBodyChange?.(v)}
+            fmt={page.bodyFmt}
+            onFmt={(p) => onBodyFmtChange?.(p)}
+            basePx={14}
+            showAlign={false}
+            placeholder={bodyPlaceholder}
+            multiline
+            className="text-sm leading-relaxed"
+          />
         </span>
       ) : (
-        <span className="text-sm leading-relaxed max-w-md" style={{ color: bodyColor }}>{body}</span>
+        <span className="text-sm leading-relaxed max-w-md" style={{ color: bodyColor, ...textFormatStyle(page.bodyFmt, 14) }}>{body}</span>
       )}
       <span className="mt-2">{button}</span>
     </div>

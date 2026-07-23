@@ -157,7 +157,7 @@ export default function CollectionPage({
   const text = (
     slot: string,
     fallback: string,
-    opts: { as?: string; className?: string; block?: boolean; singleLine?: boolean } = {},
+    opts: { as?: string; className?: string; block?: boolean; singleLine?: boolean; defaultAlign?: 'left' | 'center' | 'right' } = {},
   ) => {
     if (isHidden(slot)) return null
     return (
@@ -170,6 +170,7 @@ export default function CollectionPage({
         className={opts.className}
         block={opts.block}
         singleLine={opts.singleLine}
+        defaultAlign={opts.defaultAlign}
       />
     )
   }
@@ -372,6 +373,67 @@ export default function CollectionPage({
       )}
     </div>
   )
+
+  // Partner split sections: copy one side, media the other, alternating per
+  // visible item (`rev` from the JS index — the editor add-tile sibling and
+  // topic-tab filtering would break CSS :nth-child parity).
+  const splitRow = (item: HubItem, i: number) => {
+    const playable = item.content_type === 'video' || item.content_type === 'embed' || item.source === 'demo'
+    const mediaInner = (
+      <>
+        <ItemCover item={item} iconSize={30} />
+        {playable && <span className="gplay"><span>{I.play(16)}</span></span>}
+      </>
+    )
+    return (
+      <div className={`gsplit${i % 2 ? ' rev' : ''}`} key={item.id}>
+        {editing && (
+          <div className="cardtools">
+            <button
+              title={t('contentHub.editor.removeFromHub')}
+              onClick={(e) => {
+                e.stopPropagation()
+                editing.removeItem(item.id)
+              }}
+            >
+              {I.close(12)}
+            </button>
+          </div>
+        )}
+        <div className="gsplit-copy">
+          <span className="gsplit-kind">{kindLabel(item, t)}</span>
+          <InlineText
+            slot={`item.${item.id}.title`}
+            fallback={item.title}
+            page={page}
+            editing={editing}
+            as="h4"
+            className="gsplit-t"
+            block
+            commitOverride={editing ? (v) => editing.commitItemText(item.id, 'title', v) : undefined}
+          />
+          <InlineText
+            slot={`item.${item.id}.desc`}
+            fallback={item.description || item.meta || (editing ? t('contentHub.canvas.splitBodyPlaceholder') : '')}
+            page={page}
+            editing={editing}
+            as="p"
+            className="gsplit-d"
+            block
+            singleLine={false}
+            commitOverride={editing ? (v) => editing.commitItemText(item.id, 'description', v) : undefined}
+          />
+        </div>
+        {!editing && onOpenItem ? (
+          <button className="gsplit-media" aria-label={item.title} onClick={() => onOpenItem(item)}>
+            {mediaInner}
+          </button>
+        ) : (
+          <div className="gsplit-media">{mediaInner}</div>
+        )}
+      </div>
+    )
+  }
 
   const qaCard = (item: HubItem) => {
     const inner = (
@@ -584,6 +646,23 @@ export default function CollectionPage({
       </div>
     ) : null
 
+  // Partner logo row — standalone strip above the hero, or centered inside it
+  // when the template sets logoHero.
+  const logoRow = (
+    <div className="glogos">
+      {partnerLogos.length > 0 ? (
+        partnerLogos.map((l, i) => (
+          <Fragment key={i}>
+            {i > 0 && <span className="glplus" aria-hidden="true">+</span>}
+            <span className="glimg"><img src={l.url} alt={l.name ?? ''} /></span>
+          </Fragment>
+        ))
+      ) : (
+        <span className="glempty">{t('contentHub.canvas.logoRowPlaceholder')}</span>
+      )}
+    </div>
+  )
+
   const heroText = (
     <div>
       {text('hero.eyebrow', t('contentHub.canvas.heroEyebrow', { name: brandName }), { as: 'div', className: 'gheyebrow', block: true })}
@@ -639,34 +718,29 @@ export default function CollectionPage({
         )}
       </div>
 
-      {tpl.showLogos && (partnerLogos.length > 0 || editing) && (
-        <div className="glogos">
-          {partnerLogos.length > 0 ? (
-            partnerLogos.map((l, i) => (
-              <Fragment key={i}>
-                {i > 0 && <span className="glplus" aria-hidden="true">+</span>}
-                <span className="glimg"><img src={l.url} alt={l.name ?? ''} /></span>
-              </Fragment>
-            ))
+      {tpl.showLogos && !tpl.logoHero && (partnerLogos.length > 0 || editing) && logoRow}
+
+      {tpl.logoHero ? (
+        <div className="ghero logohero">
+          {(partnerLogos.length > 0 || editing) && logoRow}
+          {text('hero.lede', t('contentHub.canvas.partnerLede'), { as: 'p', className: 'ghp', block: true, singleLine: false, defaultAlign: 'center' })}
+          {text('hero.h1', t('contentHub.canvas.heroH1'), { as: 'h1', className: 'gh1', block: true, defaultAlign: 'center' })}
+        </div>
+      ) : (
+        <div className="ghero" style={tpl.compactHero ? { paddingTop: 38, paddingBottom: 30 } : undefined}>
+          {tpl.heroMediaFirst ? (
+            <>
+              {heroMediaBox}
+              {heroText}
+            </>
           ) : (
-            <span className="glempty">{t('contentHub.canvas.logoRowPlaceholder')}</span>
+            <>
+              {heroText}
+              {heroMediaBox}
+            </>
           )}
         </div>
       )}
-
-      <div className="ghero" style={tpl.compactHero ? { paddingTop: 38, paddingBottom: 30 } : undefined}>
-        {tpl.heroMediaFirst ? (
-          <>
-            {heroMediaBox}
-            {heroText}
-          </>
-        ) : (
-          <>
-            {heroText}
-            {heroMediaBox}
-          </>
-        )}
-      </div>
 
       {showStats && (
         <div className="gband">
@@ -712,7 +786,17 @@ export default function CollectionPage({
           {text('grid.title', t('contentHub.canvas.gridTitle'), { as: 'h3', className: 'gtitle', block: true })}
           {text('grid.subtitle', t('contentHub.canvas.gridSubtitle', { count: items.length }), { as: 'p', className: 'gcsub', block: true })}
           {tabRow((tp) => tp.videos.length, items.length)}
-          {tpl.gridAsList ? (
+          {tpl.splitSections ? (
+            <div className="gsecs">
+              {gridItems.map(splitRow)}
+              {editing && (
+                <button className="addtile" style={{ minHeight: 72, flexDirection: 'row' }} onClick={(e) => { e.stopPropagation(); editing.openPicker(activeTopic?.id ?? null) }}>
+                  {I.plus(16)}
+                  {t('contentHub.editor.addContent')}
+                </button>
+              )}
+            </div>
+          ) : tpl.gridAsList ? (
             <div className="glist">
               {gridItems.map(listRow)}
               {editing && (
@@ -777,8 +861,8 @@ export default function CollectionPage({
 
       {tpl.showClosing && (
         <div className="gclose">
-          {text('closing.h', t('contentHub.canvas.closingH'), { as: 'h3', block: true })}
-          {text('closing.p', t('contentHub.canvas.closingP', { name: brandName }), { as: 'p', block: true, singleLine: false })}
+          {text('closing.h', t('contentHub.canvas.closingH'), { as: 'h3', block: true, defaultAlign: 'center' })}
+          {text('closing.p', t('contentHub.canvas.closingP', { name: brandName }), { as: 'p', block: true, singleLine: false, defaultAlign: 'center' })}
           {editing ? (
             <div style={{ marginTop: 20 }}>
               {text('closing.cta', t('contentHub.canvas.navCta'), { as: 'button', className: 'gctabig' })}

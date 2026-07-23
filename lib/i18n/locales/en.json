@@ -903,6 +903,16 @@
     "copyOf": "{{name}} (Copy)",
     "dragToReorder": "Drag to reorder"
   },
+  "fmt": {
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "smaller": "Smaller text",
+    "larger": "Larger text",
+    "alignLeft": "Align left",
+    "alignCenter": "Align center",
+    "alignRight": "Align right"
+  },
   "contentHub": {
     "list": {
       "eyebrow": "Share your best content",
@@ -1061,7 +1071,7 @@
       "tplEventName": "Event follow-up",
       "tplEventDesc": "Recap media up top — booth leads explore freely below.",
       "tplPartnerName": "Partner page",
-      "tplPartnerDesc": "Co-marketing long read — paired logos, stats and a bento grid.",
+      "tplPartnerDesc": "Co-marketing page — paired logos up top, alternating feature sections.",
       "tplExecName": "Executive brief",
       "tplExecDesc": "One-pager: summary, ROI numbers and a booking CTA.",
       "tplOnbName": "Onboarding kit",
@@ -1183,6 +1193,7 @@
       "heroEyebrow": "Curated for {{name}}",
       "heroH1": "Everything you asked for, in one place.",
       "heroLede": "A private hub built for your evaluation — product walkthroughs, customer stories and the ROI model we discussed. No login required.",
+      "partnerLede": "Better together — explore what our joint solution unlocks for your team.",
       "ctaPrimary": "Start the tour",
       "ctaSecondary": "Download brief",
       "navCta": "Book a call →",
@@ -1194,6 +1205,7 @@
       "footerPrivate": "© {{year}} Strategy. All Rights Reserved.",
       "heroMediaPlaceholder": "hero media — add content with a cover",
       "logoRowPlaceholder": "partner logos — add them in the Design panel",
+      "splitBodyPlaceholder": "Write a sentence or two about this content — what it shows and why it matters.",
       "stat1Label": "Faster onboarding",
       "stat2Label": "Projected savings",
       "stat3Label": "Time to value",

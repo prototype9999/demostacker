@@ -20,6 +20,7 @@ export default function EditableText({
   className,
   ariaLabel,
   fullWidth = true,
+  style,
 }: {
   value: string
   onChange: (value: string) => void
@@ -29,6 +30,8 @@ export default function EditableText({
   ariaLabel?: string
   /** Stretch to the container width (default). Set false for inline pills (e.g. a CTA). */
   fullWidth?: boolean
+  /** Extra inline styles (text formatting) — merged last so they win over the className. */
+  style?: React.CSSProperties
 }) {
   const taRef = useRef<HTMLTextAreaElement>(null)
 
@@ -65,6 +68,7 @@ export default function EditableText({
       color: 'inherit',
       textAlign: 'inherit' as const,
       resize: 'none' as const,
+      ...style,
     },
   }
 

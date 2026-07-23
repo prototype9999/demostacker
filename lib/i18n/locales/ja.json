@@ -903,6 +903,16 @@
     "copyOf": "{{name}}（コピー）",
     "dragToReorder": "ドラッグして並べ替え"
   },
+  "fmt": {
+    "bold": "太字",
+    "italic": "斜体",
+    "underline": "下線",
+    "smaller": "文字を小さく",
+    "larger": "文字を大きく",
+    "alignLeft": "左揃え",
+    "alignCenter": "中央揃え",
+    "alignRight": "右揃え"
+  },
   "contentHub": {
     "list": {
       "eyebrow": "ベストなコンテンツを共有",
@@ -1061,7 +1071,7 @@
       "tplEventName": "イベントフォローアップ",
       "tplEventDesc": "上部にまとめ動画 — ブースのリードは下で自由に閲覧。",
       "tplPartnerName": "パートナーページ",
-      "tplPartnerDesc": "共同マーケティング向けロングページ — ロゴの並び、数値、ベントーグリッド。",
+      "tplPartnerDesc": "共同マーケティングページ — 上部にロゴの並び、左右交互の特集セクション。",
       "tplExecName": "エグゼクティブ向け要約",
       "tplExecDesc": "1ページ構成: 要約、ROIの数値、予約CTA。",
       "tplOnbName": "オンボーディングキット",
@@ -1183,6 +1193,7 @@
       "heroEyebrow": "{{name}}のためにキュレーション",
       "heroH1": "ご要望のすべてを、ひとつの場所に。",
       "heroLede": "評価のために用意したプライベートハブです。製品ウォークスルー、顧客事例、お話ししたROIモデルを掲載しています。ログイン不要です。",
+      "partnerLede": "2社の強みをひとつに — 共同ソリューションがチームにもたらす価値をご覧ください。",
       "ctaPrimary": "ツアーを開始",
       "ctaSecondary": "資料をダウンロード",
       "navCta": "商談を予約 →",
@@ -1194,6 +1205,7 @@
       "footerPrivate": "© {{year}} Strategy. 無断転載を禁じます。",
       "heroMediaPlaceholder": "ヒーローメディア — カバー付きコンテンツを追加",
       "logoRowPlaceholder": "パートナーロゴ — デザインパネルで追加",
+      "splitBodyPlaceholder": "このコンテンツについて1〜2文で説明しましょう — 何を示し、なぜ重要なのか。",
       "stat1Label": "オンボーディングの短縮",
       "stat2Label": "想定コスト削減",
       "stat3Label": "価値実現までの期間",
