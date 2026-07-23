@@ -76,8 +76,8 @@ export interface HubBrand {
   /** Partner logo row ('partner' template) — rendered "logo + logo" above the
    *  hero headline. Falls back to logo_url when empty; capped at MAX_PARTNER_LOGOS. */
   logos?: { url: string; name?: string }[]
-  /** Partner logo row size — applies to every logo in the row. Absent = 'lg'
-   *  (sm ×1 / md ×1.5 / lg ×2 of the base row heights). */
+  /** Partner logo row size — applies to every logo in the row. Absent = 'md'
+   *  (sm ×1.5 / md ×2 / lg ×4 of the base row heights). */
   logos_size?: 'sm' | 'md' | 'lg'
   /** Customer/brand display name on the buyer-facing pages (defaults to hub name). */
   brand_name?: string | null

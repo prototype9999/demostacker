@@ -198,7 +198,7 @@ export default function BrandPanel({
                 {(['sm', 'md', 'lg'] as const).map((k) => (
                   <button
                     key={k}
-                    className={`mode ${(brand.logos_size ?? 'lg') === k ? 'on' : ''}`}
+                    className={`mode ${(brand.logos_size ?? 'md') === k ? 'on' : ''}`}
                     onClick={() => onBrand({ logos_size: k })}
                   >
                     {t(k === 'sm' ? 'studio.sizeSmall' : k === 'md' ? 'studio.sizeMedium' : 'studio.sizeLarge')}

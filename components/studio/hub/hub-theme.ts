@@ -45,8 +45,8 @@ export function accentStyle(brand: HubBrand | null | undefined): Record<string, 
   const style: Record<string, string> = { '--acc': acc, '--acc-soft': accSoft }
   if (brand?.logo_size) style['--logo-size'] = `${brand.logo_size}px`
   if (brand?.logo_fit === 'contain') style['--logo-fit'] = 'contain'
-  // Partner logo row scale; the CSS fallback is 2 (lg), so absent = Large.
-  if (brand?.logos_size) style['--plogo-scale'] = { sm: '1', md: '1.5', lg: '2' }[brand.logos_size]
+  // Partner logo row scale; the CSS fallback is 2 (md), so absent = Medium.
+  if (brand?.logos_size) style['--plogo-scale'] = { sm: '1.5', md: '2', lg: '4' }[brand.logos_size]
   return style
 }
 

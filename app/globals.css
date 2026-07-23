@@ -713,10 +713,10 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 /* phone widths: shrink the paired logos so "logo + logo" stays on one line */
 @media (max-width: 520px){
   .hub-app .ghero.logohero .glogos{gap:12px}
-  .hub-app .ghero.logohero .glogos .glimg{height:calc(30px*var(--plogo-scale,2));max-width:min(calc(120px*var(--plogo-scale,2)),38%)}
+  .hub-app .ghero.logohero .glogos .glimg{height:min(calc(30px*var(--plogo-scale,2)),72px);max-width:min(calc(120px*var(--plogo-scale,2)),38%)}
 }
 .hub-app .frame.mobile .ghero.logohero .glogos{gap:12px}
-.hub-app .frame.mobile .ghero.logohero .glimg{height:calc(30px*var(--plogo-scale,2));max-width:min(calc(120px*var(--plogo-scale,2)),38%)}
+.hub-app .frame.mobile .ghero.logohero .glimg{height:min(calc(30px*var(--plogo-scale,2)),72px);max-width:min(calc(120px*var(--plogo-scale,2)),38%)}
 .hub-app .gband{padding:14px 34px;background:#fafbfc;border-top:1px solid #eceef2;border-bottom:1px solid #eceef2;display:flex;align-items:center;gap:34px;flex-wrap:wrap}
 .hub-app .gstat{position:relative;display:flex;align-items:baseline;gap:8px}
 .hub-app .gstat.gbtn{align-items:center}
