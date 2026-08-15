@@ -26,7 +26,14 @@ export default function NewRelicBrowser() {
       ({ BrowserAgent }) => {
         new BrowserAgent({
           init: {
+            // Keep the agent's own beacon traffic out of the AJAX telemetry.
+            ajax: { deny_list: [BEACON] },
             distributed_tracing: { enabled: true },
+            performance: {
+              capture_detail: false,
+              capture_marks: false,
+              capture_measures: true,
+            },
             privacy: { cookies_enabled: true },
           },
           info: {
