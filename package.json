@@ -6,6 +6,7 @@
   "scripts": {
     "predev": "node scripts/copy-pdf-worker.mjs && node scripts/build-help.mjs",
     "dev": "next dev",
+    "dev:apm": "NODE_OPTIONS='-r newrelic' next dev",
     "prebuild": "node scripts/copy-pdf-worker.mjs && node scripts/build-help.mjs",
     "build": "next build",
     "start": "next start",
@@ -31,6 +32,7 @@
     "i18next": "^26.0.4",
     "jspdf": "^4.2.1",
     "jszip": "^3.10.1",
+    "newrelic": "^14.3.7",
     "next": "^14.2.35",
     "pdfjs-dist": "^6.1.200",
     "react": "^18.3.1",
