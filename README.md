@@ -72,10 +72,12 @@ persistence, sharing, and the studio.
 | `SUPABASE_SERVICE_ROLE_KEY` | Server² | Service-role key used **only** by Edge Functions — never shipped to the browser |
 | `NEW_RELIC_LICENSE_KEY` | No³ | New Relic ingest license key — enables the APM agent (`npm run dev:apm`) |
 | `NEW_RELIC_APP_NAME` | No³ | New Relic application name (defaults to `demostacker`) |
+| `NEXT_PUBLIC_NEW_RELIC_*` | No⁴ | New Relic Browser monitoring config (public by design) — full list in `.env.example` |
 
 ¹ Without these the app runs in offline/local-only mode.
 ² Set in the Supabase dashboard under **Edge Functions → Secrets**, not in the web app.
 ³ Local-only (`.env.local`); the agent stays disabled when the license key is absent. See [Monitoring](#monitoring-new-relic-apm).
+⁴ Build-time inlined — set in Vercel env vars and redeploy. See [Monitoring (New Relic Browser)](#monitoring-new-relic-browser).
 
 ### NPM scripts
 
@@ -104,11 +106,36 @@ with `NEW_RELIC_APP_NAME`). The agent is a no-op when `NEW_RELIC_LICENSE_KEY` is
 unset, so plain `npm run dev` and CI builds are unaffected.
 
 > **Note:** DemoStacker deploys as a static export (`output: 'export'`) — in
-> production there is no Node server for an APM agent to attach to. For
-> production telemetry use
-> [New Relic Browser monitoring](https://docs.newrelic.com/docs/browser/browser-monitoring/getting-started/introduction-browser-monitoring/);
-> the APM agent only reports from environments that actually run Node (local
-> dev, or a future server deployment).
+> production there is no Node server for an APM agent to attach to. The APM
+> agent only reports from environments that actually run Node (local dev, or a
+> future server deployment). Production telemetry comes from Browser
+> monitoring, below.
+
+### Monitoring (New Relic Browser)
+
+[New Relic Browser monitoring](https://docs.newrelic.com/docs/browser/browser-monitoring/getting-started/introduction-browser-monitoring/)
+covers the deployed static site: page views, route changes, JS errors, AJAX
+timings, and Core Web Vitals. `components/NewRelicBrowser.tsx` (mounted in
+`app/layout.tsx`) lazy-loads the
+[`@newrelic/browser-agent`](https://www.npmjs.com/package/@newrelic/browser-agent)
+when the `NEXT_PUBLIC_NEW_RELIC_*` variables are set, and is a complete no-op
+when they aren't.
+
+Setup:
+
+1. In New Relic: **Integrations & Agents → Browser monitoring**, choose the
+   **copy/paste** method and create/select the browser app.
+2. From the generated snippet, copy the values of `licenseKey`,
+   `applicationID`, and `accountID` (plus `trustKey` / `agentID` if they
+   differ) into the matching `NEXT_PUBLIC_NEW_RELIC_*` variables — see
+   `.env.example` for the full list.
+3. Set them in Vercel (**Settings → Environment Variables**) and **redeploy** —
+   `NEXT_PUBLIC_` values are inlined at build time, so a redeploy is required.
+   For local verification put them in `.env.local` and run `npm run dev`.
+
+These values are intentionally public (they ship in the page source on every
+Browser-monitored site); the server-side `NEW_RELIC_LICENSE_KEY` ingest key is
+**not** one of them and must never be given a `NEXT_PUBLIC_` prefix.
 
 ---
 
@@ -131,6 +158,7 @@ architecture, or security questions from IT and procurement teams._
 | OCR | **tesseract.js** | On-device text detection for capture overlays (no external AI service) |
 | Packaging | **JSZip 3** | Offline USB bundle |
 | Analytics | **Vercel Analytics** | Aggregate product usage |
+| Monitoring | **New Relic** | Browser agent in production (opt-in via env vars); Node APM agent for local dev |
 
 ### Backend & infrastructure
 
