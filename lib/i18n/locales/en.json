@@ -1,4 +1,12 @@
 {
+  "landing": {
+    "headline": "See What's Possible",
+    "tagline": "Slash your Databricks & Snowflake costs by 50%",
+    "withMosaic": "with MOSAIC",
+    "semanticLayer": "The Universal Semantic Layer",
+    "exploreDemos": "Explore Demos",
+    "calculateRoi": "Calculate Your ROI"
+  },
   "common": {
     "loading": "Loading…",
     "checkingAuth": "Checking authentication…",
