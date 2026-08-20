@@ -2,12 +2,14 @@
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
+import { useTranslation } from 'react-i18next'
 import { useViewMode } from '@/lib/view-mode-context'
 
 const HEARTBEAT_DURATION = 2.4 // seconds per full cycle
 
 export default function LandingScreen() {
   const router = useRouter()
+  const { t } = useTranslation()
   const { setViewMode } = useViewMode()
 
   function handleExploreDemos() {
@@ -58,7 +60,7 @@ export default function LandingScreen() {
         className="text-center font-bold leading-tight mb-5"
         style={{ fontSize: 'clamp(4rem, 10vw, 9rem)', color: '#14213D', letterSpacing: '-0.03em' }}
       >
-        See What&apos;s Possible
+        {t('landing.headline')}
       </h1>
 
       {/* Subtitle */}
@@ -66,10 +68,10 @@ export default function LandingScreen() {
         className="text-center mb-16"
         style={{ fontSize: 'clamp(1rem, 2vw, 1.5rem)', color: '#5a6a7a', maxWidth: '960px', lineHeight: 1.5 }}
       >
-        Slash your Databricks &amp; Snowflake costs by 50%
+        {t('landing.tagline')}
         <br />
-        <span style={{ fontWeight: 600, color: '#14213D' }}>with MOSAIC</span>
-        {' '}· The Universal Semantic Layer
+        <span style={{ fontWeight: 600, color: '#14213D' }}>{t('landing.withMosaic')}</span>
+        {' '}· {t('landing.semanticLayer')}
       </p>
 
       {/* CTAs — alternating heartbeat: primary expands while secondary contracts */}
@@ -89,7 +91,7 @@ export default function LandingScreen() {
           onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e06d18'; e.currentTarget.style.boxShadow = '0 6px 28px rgba(244,123,32,0.5)' }}
           onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#F47B20'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(244,123,32,0.35)' }}
         >
-          Explore Demos
+          {t('landing.exploreDemos')}
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <line x1="5" y1="12" x2="19" y2="12"/>
             <polyline points="12 5 19 12 12 19"/>
@@ -111,7 +113,7 @@ export default function LandingScreen() {
           onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#14213D'; e.currentTarget.style.color = '#fff' }}
           onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#14213D' }}
         >
-          Calculate Your ROI
+          {t('landing.calculateRoi')}
         </button>
       </div>
     </div>

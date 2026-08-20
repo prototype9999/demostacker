@@ -64,10 +64,11 @@ export const PLATFORM_LABELS: Record<string, string> = {
 
 export const PLATFORM_COUNT_MOD: Record<number, number> = { 1: 1.0, 2: 1.6, 3: 2.2 }
 
+// Display labels/descriptions live in the `calc.scenario*` i18n keys.
 export const SENSITIVITY = {
-  conservative: { deflMult: 0.75, label: 'Conservative — expect 25% lower deflection than benchmark.' },
-  base: { deflMult: 1.0, label: 'Base case — 500+ customer benchmark.' },
-  aggressive: { deflMult: 1.2, label: 'Aggressive — 20% above benchmark. Ideal for AI-heavy workloads.' },
+  conservative: { deflMult: 0.75 },
+  base: { deflMult: 1.0 },
+  aggressive: { deflMult: 1.2 },
 } as const
 
 export type ScenarioKey = keyof typeof SENSITIVITY
@@ -205,30 +206,28 @@ export function fmtQ(n: number): string {
   return n.toFixed(0)
 }
 
+// Returns an i18n key (or '' for none); the caller renders it with t().
 export function getPlatformInsight(platforms: string[]): string {
   if (platforms.includes('snowflake') && !platforms.includes('databricks')) {
-    return '<strong>Snowflake detected:</strong> Every BI query, dashboard refresh, and AI agent call consumes virtual warehouse credits — even when the answer hasn\'t changed. Mosaic intercepts before the credit meter starts.'
+    return 'calc.insightSnowflake'
   }
   if (platforms.includes('databricks') && !platforms.includes('snowflake')) {
-    return '<strong>Databricks Serverless detected:</strong> Your all-in cost includes compute — every query your BI tools and AI agents fire hits your bill directly. Mosaic intercepts that before DBUs are consumed.'
+    return 'calc.insightDatabricks'
   }
   if (platforms.includes('bigquery')) {
-    return '<strong>BigQuery detected:</strong> Slot costs and on-demand bytes processed add up with every redundant query. Mosaic\'s cache-first architecture eliminates repeated scans across BI, apps, and AI pipelines.'
+    return 'calc.insightBigquery'
   }
   if (platforms.length > 1 || platforms.includes('synapse') || platforms.includes('redshift')) {
-    return '<strong>Multi-platform environment:</strong> Each warehouse charges separately for the same logical answer. Mosaic unifies the semantic layer so a result computed once is served everywhere — at zero marginal cloud cost.'
+    return 'calc.insightMulti'
   }
   return ''
 }
 
+// Returns an i18n key; the caller renders it with t().
 export function getAIVariabilityNote(aiPct: number): string {
-  if (aiPct >= 50) {
-    return '<strong>Your workload is AI-majority.</strong> Every new model, agent pipeline, or LLM integration you add fires fresh queries — with no awareness of what was already computed. That repetition is pure cost. Mosaic makes AI agents cache-aware, turning variable cloud charges into a predictable fixed layer.'
-  }
-  if (aiPct >= 20) {
-    return '<strong>BI is predictable. AI is not.</strong> Dashboards refresh on a schedule — AI agents re-query every run, fan out across pipelines, and have no idea the answer already exists. Each call is a fresh charge. Mosaic intercepts that pattern before it compounds.'
-  }
-  return '<strong>Your workload is mostly BI today.</strong> As you add AI agents, copilots, and GenAI features, those workloads will query your warehouse unpredictably — and without a semantic layer, every agent call hits your cloud bill directly.'
+  if (aiPct >= 50) return 'calc.aiNoteMajority'
+  if (aiPct >= 20) return 'calc.aiNoteMixed'
+  return 'calc.aiNoteMostlyBI'
 }
 
 export interface Lead {

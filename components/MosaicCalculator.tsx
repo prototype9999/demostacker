@@ -191,6 +191,24 @@ const PLATFORMS = [
   { key: 'other', label: 'Other' },
 ]
 
+const SEGMENT_LABEL_KEYS: Record<SegmentKey, string> = {
+  small: 'calc.segStarter',
+  medium: 'calc.segGrowth',
+  large: 'calc.segEnterprise',
+}
+
+const SCENARIO_LABEL_KEYS: Record<ScenarioKey, string> = {
+  conservative: 'calc.scenarioConservative',
+  base: 'calc.scenarioBase',
+  aggressive: 'calc.scenarioAggressive',
+}
+
+const SCENARIO_DESC_KEYS: Record<ScenarioKey, string> = {
+  conservative: 'calc.scenarioConservativeDesc',
+  base: 'calc.scenarioBaseDesc',
+  aggressive: 'calc.scenarioAggressiveDesc',
+}
+
 function Step1({
   state,
   dispatch,
@@ -223,7 +241,7 @@ function Step1({
                 }}
               >
                 <span className="text-2xl">{s.icon}</span>
-                <span className="font-semibold text-sm" style={{ color: active ? 'var(--brand-accent)' : 'var(--text)' }}>{s.label}</span>
+                <span className="font-semibold text-sm" style={{ color: active ? 'var(--brand-accent)' : 'var(--text)' }}>{t(SEGMENT_LABEL_KEYS[key])}</span>
                 <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{s.spendRange}</span>
               </button>
             )
@@ -248,21 +266,21 @@ function Step1({
                   color: active ? 'var(--brand-accent)' : 'var(--text-muted)',
                 }}
               >
-                {label}
+                {key === 'other' ? t('calc.platformOther') : label}
               </button>
             )
           })}
         </div>
         {state.platforms.length > 1 && (
           <p className="mt-3 text-xs" style={{ color: 'var(--text-dim)' }}>
-            ✓ {state.platforms.map((p) => PLATFORM_LABELS[p]).join(' + ')} — {state.platforms.length >= 3 ? t('calc.platformMultiSpend22') : t('calc.platformMultiSpend16')}
+            ✓ {state.platforms.map((p) => (p === 'other' ? t('calc.platformOther') : PLATFORM_LABELS[p])).join(' + ')} — {state.platforms.length >= 3 ? t('calc.platformMultiSpend22') : t('calc.platformMultiSpend16')}
           </p>
         )}
         {platformInsight && (
           <div
             className="mt-3 p-3 rounded-lg text-xs leading-relaxed"
             style={{ background: 'rgba(250, 122, 5,0.08)', border: '1px solid rgba(250, 122, 5,0.25)', color: 'var(--text-muted)' }}
-            dangerouslySetInnerHTML={{ __html: platformInsight }}
+            dangerouslySetInnerHTML={{ __html: t(platformInsight) }}
           />
         )}
       </CardWithAccent>
@@ -362,19 +380,19 @@ function Step2({
                 <button
                   key={key}
                   onClick={() => dispatch({ type: 'SET_SCENARIO', scenario: key })}
-                  className="flex-1 py-2 px-3 rounded-lg text-sm font-medium capitalize transition-all"
+                  className="flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all"
                   style={{
                     background: state.scenario === key ? 'rgba(250, 122, 5,0.12)' : 'var(--input-bg)',
                     border: state.scenario === key ? '1.5px solid var(--brand-accent)' : '1px solid var(--border)',
                     color: state.scenario === key ? 'var(--brand-accent)' : 'var(--text-muted)',
                   }}
                 >
-                  {key}
+                  {t(SCENARIO_LABEL_KEYS[key])}
                 </button>
               ))}
             </div>
             <p className="mt-2 text-xs" style={{ color: 'var(--text-dim)' }}>
-              {SENSITIVITY[state.scenario].label}
+              {t(SCENARIO_DESC_KEYS[state.scenario])}
             </p>
           </div>
 
@@ -493,18 +511,18 @@ function Step3({
             <button
               key={key}
               onClick={() => dispatch({ type: 'SET_SCENARIO', scenario: key })}
-              className="flex-1 py-2 px-3 rounded-lg text-sm font-medium capitalize transition-all"
+              className="flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all"
               style={{
                 background: state.scenario === key ? 'rgba(250, 122, 5,0.12)' : 'var(--input-bg)',
                 border: state.scenario === key ? '1.5px solid var(--brand-accent)' : '1px solid var(--border)',
                 color: state.scenario === key ? 'var(--brand-accent)' : 'var(--text-muted)',
               }}
             >
-              {key}
+              {t(SCENARIO_LABEL_KEYS[key])}
             </button>
           ))}
         </div>
-        <p className="text-xs" style={{ color: 'var(--text-dim)' }}>{SENSITIVITY[state.scenario].label}</p>
+        <p className="text-xs" style={{ color: 'var(--text-dim)' }}>{t(SCENARIO_DESC_KEYS[state.scenario])}</p>
       </Card>
 
       {/* Savings hero */}
@@ -628,8 +646,8 @@ function Step3({
           </div>
         </div>
         <div className="flex justify-between text-xs mb-3" style={{ color: 'var(--text-dim)' }}>
-          <span>{biPct}% BI / Dashboard</span>
-          <span>{state.aiPct}% AI / Agents</span>
+          <span>{biPct}% {t('calc.biDashboards')}</span>
+          <span>{state.aiPct}% {t('calc.aiAgents')}</span>
         </div>
         <div className="grid grid-cols-2 gap-3 mb-3">
           <div className="p-3 rounded-lg" style={{ background: 'var(--input-bg)' }}>
@@ -644,7 +662,7 @@ function Step3({
         <p
           className="text-xs leading-relaxed"
           style={{ color: 'var(--text-muted)' }}
-          dangerouslySetInnerHTML={{ __html: aiVariabilityNote }}
+          dangerouslySetInnerHTML={{ __html: t(aiVariabilityNote) }}
         />
       </CardWithAccent>
 
@@ -756,7 +774,7 @@ function Step3({
                 opacity: justSaved || isSending ? 0.9 : 1,
               }}
             >
-              {isSending ? '⏳ Sending…' : justSaved ? t('calc.saveLeadDone') : t('calc.saveLead')}
+              {isSending ? t('calc.sendingBtn') : justSaved ? t('calc.saveLeadDone') : t('calc.saveLead')}
             </button>
             <button
               onClick={() => onExportPDF({ firstName: firstName.trim() || 'Prospect', email: email.trim() || '—', company: company.trim() || 'Your Company' })}
@@ -860,11 +878,11 @@ function LeadsPanel({ leads, onClose, onDelete, onExportCSV }: {
                   <div className="text-right">
                     <p className="text-xs" style={{ color: 'var(--text-dim)' }}>{t('calc.yr1SavingsLabel')}</p>
                     <p className="font-bold" style={{ color: 'var(--brand-accent)' }}>{fmt$(lead.savings)}</p>
-                    <p className="text-xs" style={{ color: 'var(--text-dim)' }}>3yr: {fmt$(lead.total3yr)}</p>
+                    <p className="text-xs" style={{ color: 'var(--text-dim)' }}>{t('calc.lead3yrTag', { amount: fmt$(lead.total3yr) })}</p>
                   </div>
                 </div>
                 <div className="flex gap-1 flex-wrap mb-2">
-                  {[lead.sizeLabel, lead.platformLabel, `${fmt$(lead.spend)} spend`, `${lead.pctBill.toFixed(1)}% saved`].map((tag) => (
+                  {[lead.sizeLabel, lead.platformLabel, t('calc.leadSpendTag', { amount: fmt$(lead.spend) }), t('calc.leadSavedTag', { pct: lead.pctBill.toFixed(1) })].map((tag) => (
                     <span key={tag} className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'var(--input-bg)', color: 'var(--text-dim)' }}>{tag}</span>
                   ))}
                 </div>
@@ -1205,7 +1223,7 @@ export default function MosaicCalculator() {
     saveLeads(updated)
 
     // Generate PDF and send report via Supabase edge function
-    showToast('⏳ Sending report…')
+    showToast(t('calc.toastSendingReport'))
     try {
       const { doc, filename } = await buildPdfDoc(contact)
       const pdfBase64 = doc.output('datauristring').split(',')[1]
@@ -1241,10 +1259,10 @@ export default function MosaicCalculator() {
         },
       })
       if (error) throw error
-      showToast(`✅ Report sent to ${contact.email}!`)
+      showToast(t('calc.toastReportSent', { email: contact.email }))
     } catch (err) {
       console.error('Email send failed:', err)
-      showToast('💾 Saved locally — email delivery failed')
+      showToast(t('calc.toastSaveFailed'))
     }
   }, [state, leads, showToast, buildPdfDoc, salespersonEmail])
 
@@ -1252,9 +1270,9 @@ export default function MosaicCalculator() {
     try {
       const { doc, filename } = await buildPdfDoc(contact)
       doc.save(filename)
-      showToast('PDF downloaded — 2 pages!')
+      showToast(t('calc.toastPDFDone'))
     } catch (err) {
-      showToast('PDF export failed — try again')
+      showToast(t('calc.toastPDFFail'))
       console.error(err)
     }
   }, [buildPdfDoc, showToast])
@@ -1266,10 +1284,10 @@ export default function MosaicCalculator() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--text)' }}>
-              Mosaic ROI Calculator
+              {t('calc.title')}
             </h1>
             <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              Estimate your cloud query cost savings with semantic-layer caching
+              {t('calc.subtitle')}
             </p>
           </div>
           {leads.length > 0 && state.step !== 3 && (
@@ -1278,7 +1296,7 @@ export default function MosaicCalculator() {
               className="text-sm px-3 py-1.5 rounded-lg font-medium transition-all flex-none"
               style={{ background: 'rgba(250, 122, 5,0.12)', border: '1px solid rgba(250, 122, 5,0.3)', color: 'var(--brand-accent)' }}
             >
-              {leads.length} Leads ↗
+              {t(leads.length === 1 ? 'calc.headerLeads_one' : 'calc.headerLeads_other', { count: leads.length })}
             </button>
           )}
         </div>
