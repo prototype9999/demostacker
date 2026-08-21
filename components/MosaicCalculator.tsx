@@ -3,6 +3,7 @@
 import { useReducer, useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
+import { registerPdfFont } from '@/lib/pdf-fonts'
 import {
   SEGMENTS, PLATFORM_LABELS, SENSITIVITY, GROWTH_RATES,
   type SegmentKey, type ScenarioKey,
@@ -777,7 +778,7 @@ function Step3({
               {isSending ? t('calc.sendingBtn') : justSaved ? t('calc.saveLeadDone') : t('calc.saveLead')}
             </button>
             <button
-              onClick={() => onExportPDF({ firstName: firstName.trim() || 'Prospect', email: email.trim() || '—', company: company.trim() || 'Your Company' })}
+              onClick={() => onExportPDF({ firstName: firstName.trim() || t('calc.pdfFallbackName'), email: email.trim() || '—', company: company.trim() || t('calc.pdfFallbackCompany') })}
               className="flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all"
               style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
             >
@@ -908,7 +909,7 @@ function LeadsPanel({ leads, onClose, onDelete, onExportCSV }: {
 // ─── Root ──────────────────────────────────────────────────────────────────────
 
 export default function MosaicCalculator() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [state, dispatch] = useReducer(reducer, undefined, initialState)
   const [leads, setLeads] = useState<Lead[]>([])
   const [panelOpen, setPanelOpen] = useState(false)
@@ -966,17 +967,19 @@ export default function MosaicCalculator() {
       deflectionPct: state.deflectionPct, scenario: state.scenario, growthRate: state.growthRate,
     })
     const r = state.growthRate / 100
-    const seg = SEGMENTS[state.size]
     const yr1 = results.yr1, yr2 = yr1 * (1 + r), yr3 = yr2 * (1 + r)
     const total3yr = yr1 + yr2 + yr3
-    const platLabel = state.platforms.map((p) => PLATFORM_LABELS[p]).join(' + ')
+    const platLabel = state.platforms.map((p) => (p === 'other' ? t('calc.platformOther') : PLATFORM_LABELS[p])).join(' + ')
     const cp = Math.round(results.effectiveDPct * 100)
     const aiPct = state.aiPct, biPct = 100 - aiPct
-    const name = contact.firstName, email = contact.email, company = contact.company
-    const dateStr = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+    const name = contact.firstName, company = contact.company
+    const dateStr = new Date().toLocaleDateString(i18n.language, { month: 'long', day: 'numeric', year: 'numeric' })
 
     const { jsPDF } = await import('jspdf')
     const doc = new jsPDF({ unit: 'pt', format: 'letter' })
+    // ja/ko need an embedded CJK font; Latin locales keep built-in Helvetica.
+    const font = await registerPdfFont(doc, i18n.language)
+    const italic = font === 'helvetica' ? 'italic' : 'normal'
     const W = 612, H = 792
     const orange: [number,number,number] = [250,102,15], black: [number,number,number] = [10,10,10], white: [number,number,number] = [255,255,255]
     const gray1: [number,number,number] = [247,247,247], gray2: [number,number,number] = [155,155,155], gray3: [number,number,number] = [60,60,60], gray4: [number,number,number] = [220,220,220]
@@ -988,7 +991,7 @@ export default function MosaicCalculator() {
       if (rad) doc.roundedRect(x, y, w, h, rad, rad, 'F'); else doc.rect(x, y, w, h, 'F')
     }
     const txt = (str: string, x: number, y: number, size: number, color: [number,number,number], align: 'left'|'center'|'right' = 'left', bold = false) => {
-      doc.setFontSize(size); doc.setTextColor(...color); doc.setFont('helvetica', bold ? 'bold' : 'normal')
+      doc.setFontSize(size); doc.setTextColor(...color); doc.setFont(font, bold ? 'bold' : 'normal')
       doc.text(String(str), x, y, { align })
     }
     const hbar = (x: number, y: number, w: number, h: number, pct: number, fill: [number,number,number], bg: [number,number,number]) => {
@@ -1006,43 +1009,43 @@ export default function MosaicCalculator() {
     const footer = (pageNum: number) => {
       rf(0, H - 52, W, 52, 0, [20, 20, 20])
       rf(0, H - 52, W, 2, 0, orange)
-      doc.setFontSize(14); doc.setTextColor(...orange); doc.setFont('helvetica', 'bold')
+      doc.setFontSize(14); doc.setTextColor(...orange); doc.setFont(font, 'bold')
       doc.text('Strategy', 36, H - 20)
-      doc.setFontSize(7); doc.setTextColor(130, 130, 130); doc.setFont('helvetica', 'normal')
+      doc.setFontSize(7); doc.setTextColor(130, 130, 130); doc.setFont(font, 'normal')
       doc.text('strategy.com/mosaic', 36, H - 10)
-      txt('Prepared exclusively for ' + company, W / 2, H - 32, 8, [120, 120, 120], 'center')
-      doc.setFontSize(6.5); doc.setTextColor(100, 100, 100); doc.setFont('helvetica', 'normal')
-      doc.text('Estimates based on 500+ Strategy Mosaic customers. Not a guarantee of results.', W / 2, H - 20, { align: 'center', maxWidth: W - 100 })
-      txt(`Page ${pageNum}  |  © ${new Date().getFullYear()} Strategy Inc.`, W - 36, H - 20, 7, [110, 110, 110], 'right')
+      txt(t('calc.pdfFooterPrepared', { company }), W / 2, H - 32, 8, [120, 120, 120], 'center')
+      doc.setFontSize(6.5); doc.setTextColor(100, 100, 100); doc.setFont(font, 'normal')
+      doc.text(t('calc.pdfFooterDisclaimer'), W / 2, H - 20, { align: 'center', maxWidth: W - 100 })
+      txt(t('calc.pdfFooterPage', { page: pageNum, year: new Date().getFullYear() }), W - 36, H - 20, 7, [110, 110, 110], 'right')
     }
 
     // PAGE 1
     rf(0, 0, W, H, 0, white)
     rf(0, 0, W, 80, 0, [15, 15, 15])
     rf(0, 80, W, 3, 0, orange)
-    doc.setFontSize(26); doc.setTextColor(...orange); doc.setFont('helvetica', 'bold'); doc.text('Strategy', 36, 54)
-    txt('Mosaic Cloud Savings Analysis', 36, 68, 8.5, [150, 150, 150])
+    doc.setFontSize(26); doc.setTextColor(...orange); doc.setFont(font, 'bold'); doc.text('Strategy', 36, 54)
+    txt(t('calc.pdfDocSubtitle'), 36, 68, 8.5, [150, 150, 150])
     txt(dateStr, W - 36, 38, 8, white, 'right')
-    txt('Confidential  |  Prepared for ' + company, W - 36, 52, 8, [130, 130, 130], 'right')
+    txt(t('calc.pdfConfidential', { company }), W - 36, 52, 8, [130, 130, 130], 'right')
 
     rf(0, 83, W, 44, 0, [245, 245, 245])
     rf(36, 91, 3, 26, 0, orange)
     txt(name, 46, 104, 11, black, 'left', true)
     txt(company, 46, 116, 8, [100, 100, 100])
-    txt(`${seg.label} tier  |  ${platLabel.slice(0, 30)}  |  ${fmt$(state.spend)}  |  ${biPct}% BI / ${aiPct}% AI`, W - 36, 104, 7.5, [100, 100, 100], 'right')
+    txt(t('calc.pdfTierLine', { tier: t(SEGMENT_LABEL_KEYS[state.size]), platforms: platLabel.slice(0, 30), spend: fmt$(state.spend), bi: biPct, ai: aiPct }), W - 36, 104, 7.5, [100, 100, 100], 'right')
 
     const heroY = 138
     rf(36, heroY, W - 72, 84, 6, orange)
-    txt('ESTIMATED YEAR 1 SAVINGS', W / 2, heroY + 20, 7.5, white, 'center', true)
+    txt(t('calc.pdfEstYr1'), W / 2, heroY + 20, 7.5, white, 'center', true)
     txt(fmt$(yr1), W / 2, heroY + 62, 44, white, 'center', true)
-    txt(`per year off your ${platLabel} consumption bill`, W / 2, heroY + 78, 8, [255, 215, 180], 'center')
+    txt(t('calc.pdfPerYearOff', { platforms: platLabel }), W / 2, heroY + 78, 8, [255, 215, 180], 'center')
 
     const mw = (W - 72 - 24) / 4, mh = 58, mx = 36, metY = 234
     ;[
-      { label: 'BILL REDUCTION', val: results.pctBill.toFixed(1) + '%', sub: 'of total cloud spend' },
-      { label: 'TOTAL CLOUD SPEND', val: fmt$(state.spend), sub: 'across all platforms' },
-      { label: 'QUERIES DEFLECTED', val: fmtQ(results.deflQ), sub: 'per year from cache' },
-      { label: 'COST PER QUERY', val: '$' + results.cpqBefore.toFixed(2), sub: 'before Mosaic' },
+      { label: t('calc.pdfMetricBillReduction'), val: results.pctBill.toFixed(1) + '%', sub: t('calc.pdfMetricBillReductionSub') },
+      { label: t('calc.pdfMetricTotalSpend'), val: fmt$(state.spend), sub: t('calc.pdfMetricTotalSpendSub') },
+      { label: t('calc.pdfMetricQueriesDeflected'), val: fmtQ(results.deflQ), sub: t('calc.pdfMetricQueriesDeflectedSub') },
+      { label: t('calc.pdfMetricCostPerQuery'), val: '$' + results.cpqBefore.toFixed(2), sub: t('calc.pdfMetricCostPerQuerySub') },
     ].forEach((m, i) => {
       const x = mx + i * (mw + 8)
       rf(x, metY, mw, mh, 4, [245, 245, 245])
@@ -1053,11 +1056,11 @@ export default function MosaicCalculator() {
     })
 
     const py = 304
-    sectionHeader(`3-YEAR CUMULATIVE SAVINGS  |  ${state.growthRate}% annual cloud spend growth`, py)
+    sectionHeader(t('calc.pdfCumulativeTitle', { rate: state.growthRate }), py)
     const years = [
-      { label: 'Year 1', sav: yr1, spend: state.spend },
-      { label: 'Year 2', sav: yr2, spend: state.spend * (1 + r) },
-      { label: 'Year 3', sav: yr3, spend: state.spend * Math.pow(1 + r, 2) },
+      { label: t('calc.yr1'), sav: yr1, spend: state.spend },
+      { label: t('calc.yr2'), sav: yr2, spend: state.spend * (1 + r) },
+      { label: t('calc.yr3'), sav: yr3, spend: state.spend * Math.pow(1 + r, 2) },
     ]
     const barW = W - 156, barX = 96
     years.forEach((y, i) => {
@@ -1066,39 +1069,40 @@ export default function MosaicCalculator() {
       rf(barX, by, barW, 20, 3, [228, 228, 228])
       const fillColor = i === 0 ? [250, 175, 90] as [number,number,number] : i === 1 ? [250, 130, 45] as [number,number,number] : orange
       rf(barX, by, Math.max(barW * (y.sav / (yr3 * 1.08)), 6), 20, 3, fillColor)
-      txt(fmt$(y.spend) + ' spend', barX + 8, by + 13, 7.5, white, 'left', true)
-      txt(fmt$(y.sav) + ' saved', W - 36, by + 13, 8.5, orange, 'right', true)
+      txt(t('calc.pdfSpendBarLabel', { amount: fmt$(y.spend) }), barX + 8, by + 13, 7.5, white, 'left', true)
+      txt(t('calc.pdfSavedBarLabel', { amount: fmt$(y.sav) }), W - 36, by + 13, 8.5, orange, 'right', true)
     })
 
     const tb = py + 26 + 3 * 32 + 6
     rf(36, tb, W - 72, 34, 4, orangeLight)
     rf(36, tb, 3, 34, 0, orange)
-    txt('3-Year Total Savings', 48, tb + 12, 8, gray3)
+    txt(t('calc.pdfTotal3yrLabel'), 48, tb + 12, 8, gray3)
     txt(fmt$(total3yr), 48, tb + 26, 11, black, 'left', true)
-    txt(`As cloud spend grows ${state.growthRate}%/yr, Mosaic savings compound with it`, W - 40, tb + 20, 8, gray2, 'right')
+    txt(t('calc.pdfCompoundNote', { rate: state.growthRate }), W - 40, tb + 20, 8, gray2, 'right')
 
     const qy = py + 26 + 3 * 32 + 6 + 34 + 16
-    sectionHeader('QUERY DISTRIBUTION AFTER MOSAIC', qy)
-    txt('Mosaic Cache  —  free, instant results', 44, qy + 34, 8.5, gray3)
+    sectionHeader(t('calc.pdfQueryDistTitle'), qy)
+    txt(t('calc.pdfCacheLine'), 44, qy + 34, 8.5, gray3)
     txt(cp + '%', W - 36, qy + 34, 8.5, orange, 'right', true)
     hbar(44, qy + 38, W - 80, 10, cp, orange, gray4)
-    txt('Live Cloud Queries  —  charged compute', 44, qy + 62, 8.5, gray3)
+    txt(t('calc.pdfLiveLine'), 44, qy + 62, 8.5, gray3)
     txt((100 - cp) + '%', W - 36, qy + 62, 8.5, red, 'right', true)
     hbar(44, qy + 66, W - 80, 10, 100 - cp, red, gray4)
 
     const baty = qy + 88
-    sectionHeader('BEFORE vs. AFTER MOSAIC', baty)
+    sectionHeader(t('calc.pdfBeforeAfterTitle'), baty)
     const baRows: [string, string, string][] = [
-      ['Annual consumption spend', fmt$(results.consumption), fmt$(results.spendAfter)],
-      ['Live queries hitting cloud', fmtQ(results.liveQ), fmtQ(results.liveAfterQ)],
-      ['Cost per query', '$' + results.cpqBefore.toFixed(2), '$' + results.cpqAfter.toFixed(2)],
+      [t('calc.pdfRowConsumption'), fmt$(results.consumption), fmt$(results.spendAfter)],
+      [t('calc.pdfRowLiveQueries'), fmtQ(results.liveQ), fmtQ(results.liveAfterQ)],
+      [t('calc.pdfRowCostPerQuery'), '$' + results.cpqBefore.toFixed(2), '$' + results.cpqAfter.toFixed(2)],
     ]
     baRows.forEach((row, i) => {
       const ry = baty + 18 + i * 26
       rf(36, ry, W - 72, 24, 0, i % 2 === 0 ? [245, 245, 245] : white)
       txt(row[0], 46, ry + 15, 8.5, gray3)
       txt(row[1], W / 2 - 16, ry + 15, 8.5, red, 'right')
-      txt('→', W / 2, ry + 15, 8, gray2, 'center')
+      // Helvetica's WinAnsi encoding has no U+2192 arrow; › is the closest glyph it does have.
+      txt(font === 'helvetica' ? '›' : '→', W / 2, ry + 15, 8, gray2, 'center')
       txt(row[2], W / 2 + 16, ry + 15, 8.5, green, 'left', true)
     })
     footer(1)
@@ -1108,80 +1112,87 @@ export default function MosaicCalculator() {
     rf(0, 0, W, H, 0, white)
     rf(0, 0, W, 80, 0, [15, 15, 15])
     rf(0, 80, W, 3, 0, orange)
-    doc.setFontSize(26); doc.setTextColor(...orange); doc.setFont('helvetica', 'bold'); doc.text('Strategy', 36, 54)
-    txt('Your Path to Measurable Savings', 36, 68, 8.5, [150, 150, 150])
+    doc.setFontSize(26); doc.setTextColor(...orange); doc.setFont(font, 'bold'); doc.text('Strategy', 36, 54)
+    txt(t('calc.pdfPage2Subtitle'), 36, 68, 8.5, [150, 150, 150])
     txt(company, W - 36, 38, 9, white, 'right', true)
     txt(dateStr, W - 36, 52, 8, [130, 130, 130], 'right')
 
-    const introPara = `Cloud data warehouse costs are growing faster than business value. Every query your BI tools, AI agents, and applications send directly to ${platLabel} consumes compute credits — whether the result was already calculated moments ago or not. Mosaic eliminates that waste.`
-    const introLines = doc.splitTextToSize(introPara, W - 72)
-    doc.setFontSize(9); doc.setTextColor(...gray3); doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9); doc.setTextColor(...gray3); doc.setFont(font, 'normal')
+    const introLines = doc.splitTextToSize(t('calc.pdfIntro', { platforms: platLabel }), W - 72)
     doc.text(introLines, 36, 106, { maxWidth: W - 72, lineHeightFactor: 1.5 })
 
     const goalY = 106 + introLines.length * 13.5 + 8
-    rf(36, goalY, W - 72, 40, 4, orangeLight)
-    rf(36, goalY, 3, 40, 0, orange)
-    doc.setFontSize(9); doc.setTextColor(...orange); doc.setFont('helvetica', 'bold')
-    doc.text('Goal:', 48, goalY + 14)
-    const goalText = aiPct >= 50
-      ? 'Cap AI infrastructure costs before they spiral. Identify data products — especially those consumed by AI agents and GenAI pipelines — that can be served through Mosaic to eliminate redundant cloud compute, reduce TCO, and prove measurable cost deflection within 30 days.'
-      : 'Identify one or more data products that can be served through Mosaic to eliminate redundant cloud compute, reduce TCO, and prove measurable cost deflection.'
-    const goalLines = doc.splitTextToSize(goalText, W - 108)
-    doc.setFontSize(8.5); doc.setTextColor(...gray3); doc.setFont('helvetica', 'normal')
-    doc.text(goalLines, 90, goalY + 14, { maxWidth: W - 108, lineHeightFactor: 1.45 })
+    const goalLabel = t('calc.pdfGoalLabel')
+    doc.setFontSize(9); doc.setFont(font, 'bold')
+    const goalX = Math.max(90, 48 + doc.getTextWidth(goalLabel) + 8)
+    const goalText = aiPct >= 50 ? t('calc.pdfGoalHighAI') : t('calc.pdfGoalLowAI')
+    doc.setFontSize(8.5); doc.setFont(font, 'normal')
+    const goalLines = doc.splitTextToSize(goalText, W - goalX - 48)
+    // Box grows with the translation's line count.
+    const goalH = Math.max(40, goalLines.length * 12.4 + 10)
+    rf(36, goalY, W - 72, goalH, 4, orangeLight)
+    rf(36, goalY, 3, goalH, 0, orange)
+    doc.setFontSize(9); doc.setTextColor(...orange); doc.setFont(font, 'bold')
+    doc.text(goalLabel, 48, goalY + 14)
+    doc.setFontSize(8.5); doc.setTextColor(...gray3); doc.setFont(font, 'normal')
+    doc.text(goalLines, goalX, goalY + 14, { maxWidth: W - goalX - 48, lineHeightFactor: 1.45 })
 
-    const stepY = goalY + 40 + 16
+    const stepY = goalY + goalH + 16
     const cw = (W - 72 - 20) / 3, ch = 170
     const steps = [
-      { num: '1', title: 'Quantify Cost', body: 'Establish a baseline of how much compute spend is attributable to key analytical workloads today.' },
-      { num: '2', title: 'Find Candidates', body: 'Identify data products with high reuse, low refresh frequency, and multi-tool consumption — ideal Mosaic candidates.' },
-      { num: '3', title: 'Define the POV', sub: '(if necessary)', body: 'Agree on a specific data product to bring into Mosaic, demonstrate deflection, and validate real savings.' },
+      { num: '1', title: t('calc.pdfStep1Title'), body: t('calc.pdfStep1Body') },
+      { num: '2', title: t('calc.pdfStep2Title'), body: t('calc.pdfStep2Body') },
+      { num: '3', title: t('calc.pdfStep3Title'), sub: t('calc.pdfStep3Sub'), body: t('calc.pdfStep3Body') },
     ]
     steps.forEach((step, i) => {
       const cx = 36 + i * (cw + 10)
       rf(cx, stepY, cw, ch, 4, [245, 245, 245])
       rf(cx, stepY, cw, 4, 0, orange)
-      doc.setFontSize(34); doc.setTextColor(...orange); doc.setFont('helvetica', 'bold'); doc.text(step.num, cx + 14, stepY + 46)
-      doc.setFontSize(10.5); doc.setTextColor(...black); doc.setFont('helvetica', 'bold'); doc.text(step.title, cx + 14, stepY + 66)
-      if (step.sub) { doc.setFontSize(8.5); doc.setTextColor(...gray2); doc.setFont('helvetica', 'italic'); doc.text(step.sub, cx + 14, stepY + 78) }
+      doc.setFontSize(34); doc.setTextColor(...orange); doc.setFont(font, 'bold'); doc.text(step.num, cx + 14, stepY + 46)
+      doc.setFontSize(10.5); doc.setTextColor(...black); doc.setFont(font, 'bold'); doc.text(step.title, cx + 14, stepY + 66)
+      if (step.sub) { doc.setFontSize(8.5); doc.setTextColor(...gray2); doc.setFont(font, italic); doc.text(step.sub, cx + 14, stepY + 78) }
+      doc.setFontSize(8.5); doc.setTextColor(...gray3); doc.setFont(font, 'normal')
       const bodyLines = doc.splitTextToSize(step.body, cw - 28)
-      doc.setFontSize(8.5); doc.setTextColor(...gray3); doc.setFont('helvetica', 'normal')
       doc.text(bodyLines, cx + 14, step.sub ? stepY + 92 : stepY + 82, { maxWidth: cw - 28, lineHeightFactor: 1.45 })
     })
 
     const actY = stepY + ch + 16
-    sectionHeader('SUGGESTED NEXT ACTIONS FOR ' + company.toUpperCase(), actY)
+    sectionHeader(t('calc.pdfActionsTitle', { company: company.toUpperCase() }), actY)
     const actions = aiPct >= 50 ? [
-      { n: '01', text: `Share this savings estimate with your data platform or FinOps team — flag AI agent query costs as the fastest-growing line item.` },
-      { n: '02', text: `Pull a query log from ${platLabel} and filter for AI agent and GenAI workloads — identify repetitive patterns that Mosaic can cache.` },
-      { n: '03', text: 'Identify governed data products consumed by AI pipelines — these are highest-impact Mosaic candidates with immediate deflection potential.' },
-      { n: '04', text: 'Schedule a Mosaic technical session to onboard one AI-consumed data product and measure live cost deflection within 30 days.' },
+      { n: '01', text: t('calc.pdfActionAI1') },
+      { n: '02', text: t('calc.pdfActionAI2', { platforms: platLabel }) },
+      { n: '03', text: t('calc.pdfActionAI3') },
+      { n: '04', text: t('calc.pdfActionAI4') },
     ] : [
-      { n: '01', text: 'Share this savings estimate with your data platform or FinOps team to validate the spend baseline.' },
-      { n: '02', text: `Pull a query log from ${platLabel} and identify your top workloads by compute cost.` },
-      { n: '03', text: 'Flag workloads with high reuse — dashboards, scheduled reports, and shared data products are ideal first candidates.' },
-      { n: '04', text: 'Schedule a Mosaic technical session to onboard one candidate data product and measure live deflection within 30 days.' },
+      { n: '01', text: t('calc.pdfActionBI1') },
+      { n: '02', text: t('calc.pdfActionBI2', { platforms: platLabel }) },
+      { n: '03', text: t('calc.pdfActionBI3') },
+      { n: '04', text: t('calc.pdfActionBI4') },
     ]
+    // Rows grow with each translation's line count.
+    let ay = actY + 18
     actions.forEach((a, i) => {
-      const ay = actY + 18 + i * 40
-      rf(36, ay, W - 72, 36, 0, i % 2 === 0 ? [248, 248, 248] : white)
-      rf(36, ay, 3, 36, 0, orange)
-      doc.setFontSize(11); doc.setTextColor(...orange); doc.setFont('helvetica', 'bold'); doc.text(a.n, 46, ay + 22)
+      doc.setFontSize(8.5); doc.setFont(font, 'normal')
       const aLines = doc.splitTextToSize(a.text, W - 116)
-      doc.setFontSize(8.5); doc.setTextColor(...gray3); doc.setFont('helvetica', 'normal')
-      doc.text(aLines, 72, ay + 22, { maxWidth: W - 116, lineHeightFactor: 1.4 })
+      const rowH = Math.max(36, aLines.length * 11.9 + 16)
+      rf(36, ay, W - 72, rowH, 0, i % 2 === 0 ? [248, 248, 248] : white)
+      rf(36, ay, 3, rowH, 0, orange)
+      doc.setFontSize(11); doc.setTextColor(...orange); doc.setFont(font, 'bold'); doc.text(a.n, 46, ay + 22)
+      doc.setFontSize(8.5); doc.setTextColor(...gray3); doc.setFont(font, 'normal')
+      doc.text(aLines, 72, ay + (aLines.length > 1 ? 16 : 22), { maxWidth: W - 116, lineHeightFactor: 1.4 })
+      ay += rowH + 4
     })
 
-    const scY = actY + 18 + actions.length * 40 + 12
+    const scY = ay + 8
     rf(36, scY, W - 72, 56, 4, orange)
-    txt('3-Year Savings Potential with Mosaic', W / 2, scY + 16, 9, white, 'center')
+    txt(t('calc.pdfPotentialTitle'), W / 2, scY + 16, 9, white, 'center')
     txt(fmt$(total3yr), W / 2, scY + 36, 22, white, 'center', true)
-    txt(`${fmt$(state.spend)} total cloud spend  |  ${state.growthRate}% annual growth  |  ${cp}% query deflection`, W / 2, scY + 48, 7, [255, 210, 175], 'center')
+    txt(t('calc.pdfPotentialSub', { spend: fmt$(state.spend), rate: state.growthRate, deflection: cp }), W / 2, scY + 48, 7, [255, 210, 175], 'center')
 
     footer(2)
     const filename = `Strategy_Mosaic_${company.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`
     return { doc, filename }
-  }, [state])
+  }, [state, t, i18n.language])
 
   const handleSaveLead = useCallback(async (contact: { firstName: string; email: string; company: string }) => {
     const seg = SEGMENTS[state.size]
