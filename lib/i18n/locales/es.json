@@ -1064,8 +1064,10 @@
       "duplicatedToast": "Hub duplicado",
       "actionError": "Algo salió mal. Inténtalo de nuevo.",
       "onBooth": "En el stand",
-      "kebabSetBooth": "Poner en vivo en el stand",
-      "onBoothToast": "«{{name}}» ya está en vivo en el stand"
+      "kebabMakeBooth": "Usar como pila del stand…",
+      "kebabRemoveBooth": "Quitar del stand",
+      "onBoothToast": "«{{name}}» ya está en vivo en el stand",
+      "offBoothToast": "«{{name}}» se quitó del stand: vuelve a mostrar el contenido predeterminado"
     },
     "time": {
       "justNow": "justo ahora",
@@ -1089,7 +1091,7 @@
       "chipSidebar": "Navegación lateral",
       "chipOneOnOne": "Ideal para 1:1",
       "boothTitle": "Modo stand",
-      "boothDesc": "Quiosco desatendido para eventos y ferias: reinicio por inactividad y captura de leads en pantalla.",
+      "boothDesc": "Quiosco desatendido para eventos y ferias: reinicio por inactividad y captura de leads en pantalla. Solo una pila puede estar en vivo en el stand a la vez.",
       "collectionTitle": "Vista de colección",
       "collectionDesc": "Una página de destino totalmente personalizada: tus colores, logo y tipografía. Deja que los compradores exploren libremente.",
       "chipBranding": "Marca personalizada",
@@ -1141,6 +1143,16 @@
       "emailMe": "Envíame la pila",
       "leadThanks": "Gracias: {{email}} está en la lista",
       "previewOnly": "Solo vista previa: publica un enlace para capturar leads"
+    },
+    "boothConfirm": {
+      "enableTitle": "¿Convertir esta pila en tu stand?",
+      "enableBody": "La Vista stand pasará a mostrar «{{name}}». Cualquiera frente a la pantalla del stand verá el contenido de esta pila.",
+      "enableReplaces": "«{{prev}}» dejará de ser la pila del stand.",
+      "enableCta": "Convertirla en mi stand",
+      "disableTitle": "¿Quitar «{{name}}» del stand?",
+      "disableBody": "La Vista stand volverá a mostrar su contenido predeterminado.",
+      "disableCta": "Quitar del stand",
+      "cancel": "Cancelar"
     },
     "editor": {
       "exit": "Salir",
@@ -1261,6 +1273,9 @@
       "itemsNested": "Anidados",
       "itemsSplit": "Separados",
       "nestedUnavailable": "No disponible con los temas abajo",
+      "boothLabel": "Stand",
+      "boothToggleOn": "Esta pila está en vivo en la Vista stand: haz clic para quitarla",
+      "boothToggleOff": "Convertir esta pila en el contenido de la Vista stand",
       "showProgressBar": "Mostrar la barra de progreso",
       "autoplayVideos": "Reproducir vídeos automáticamente",
       "showFooter": "Mostrar el pie de página",

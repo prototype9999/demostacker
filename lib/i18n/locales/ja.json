@@ -1064,8 +1064,10 @@
       "duplicatedToast": "ハブを複製しました",
       "actionError": "エラーが発生しました。もう一度お試しください。",
       "onBooth": "ブースで公開中",
-      "kebabSetBooth": "ブースで公開する",
-      "onBoothToast": "「{{name}}」をブースで公開しました"
+      "kebabMakeBooth": "ブースのスタックにする…",
+      "kebabRemoveBooth": "ブースから外す",
+      "onBoothToast": "「{{name}}」をブースで公開しました",
+      "offBoothToast": "「{{name}}」をブースから外しました。ブースは既定のコンテンツに戻ります"
     },
     "time": {
       "justNow": "たった今",
@@ -1089,7 +1091,7 @@
       "chipSidebar": "サイドバーナビ",
       "chipOneOnOne": "1対1に最適",
       "boothTitle": "ブースモード",
-      "boothDesc": "イベントや展示会向けの無人キオスク。無操作リセットと画面上のリード獲得に対応。",
+      "boothDesc": "イベントや展示会向けの無人キオスク。無操作リセットと画面上のリード獲得に対応。ブースで公開できるスタックは一度に1つだけです。",
       "collectionTitle": "コレクションビュー",
       "collectionDesc": "あなたの色・ロゴ・フォントを使った、完全にブランド化されたランディングページ。バイヤーが自由に閲覧できます。",
       "chipBranding": "カスタムブランド",
@@ -1141,6 +1143,16 @@
       "emailMe": "スタックを送信",
       "leadThanks": "ありがとうございます — {{email}} を登録しました",
       "previewOnly": "プレビューのみ — リードを獲得するには共有リンクを公開してください"
+    },
+    "boothConfirm": {
+      "enableTitle": "このスタックをブースにしますか？",
+      "enableBody": "ブースビューの表示が「{{name}}」に切り替わります。ブースの画面では、このスタックのコンテンツが表示されます。",
+      "enableReplaces": "「{{prev}}」はブースのスタックではなくなります。",
+      "enableCta": "ブースにする",
+      "disableTitle": "「{{name}}」をブースから外しますか？",
+      "disableBody": "ブースビューは既定のコンテンツの表示に戻ります。",
+      "disableCta": "ブースから外す",
+      "cancel": "キャンセル"
     },
     "editor": {
       "exit": "終了",
@@ -1261,6 +1273,9 @@
       "itemsNested": "ネスト",
       "itemsSplit": "分割",
       "nestedUnavailable": "トピックを下に配置している場合は使用できません",
+      "boothLabel": "ブース",
+      "boothToggleOn": "このスタックはブースビューで公開中です。クリックすると外せます",
+      "boothToggleOff": "このスタックをブースビューのコンテンツにする",
       "showProgressBar": "進捗バーを表示",
       "autoplayVideos": "動画を自動再生",
       "showFooter": "フッターを表示",

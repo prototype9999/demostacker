@@ -62,6 +62,7 @@ export default function HubEditor({
   user,
   calendarUrl = null,
   initialSeg,
+  booth,
   onSave,
   onExit,
   onPreview,
@@ -73,6 +74,10 @@ export default function HubEditor({
   /** The creator's sanitized "Meet me" link (Account → Meet me), if any. */
   calendarUrl?: string | null
   initialSeg: EditorSeg
+  /** Exclusive booth switch for stack hubs. Lives outside the draft/undo
+   *  pipeline — enabling has cross-hub side effects — so it reads the live hub
+   *  row, not the draft, and the page shell confirms + persists the change. */
+  booth?: { enabled: boolean; busy: boolean; onToggle: () => void }
   onSave: (patch: HubPatch) => Promise<void>
   onExit: () => void
   onPreview: (seg: EditorSeg) => void
@@ -607,7 +612,7 @@ export default function HubEditor({
         </aside>
         <div className="edstage">
           {!isCollection && (
-            <StackLayoutBar brand={draft.brand ?? {}} onBrand={setBrand} device={device} onDevice={setDevice} />
+            <StackLayoutBar brand={draft.brand ?? {}} onBrand={setBrand} booth={booth} device={device} onDevice={setDevice} />
           )}
           <div className="edcanvas" onClick={() => setSel(null)}>
             <div className={`frame ${device === 'mobile' ? 'mobile' : ''}`}>

@@ -1,5 +1,5 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
-import type { AppConfig } from '@/lib/types'
+import type { AppConfig, DemoEvent } from '@/lib/types'
 import { loadConfig, saveConfig } from '@/lib/config-service'
 import {
   type Hub,
@@ -274,7 +274,8 @@ export async function duplicateHub(
   const created = await createHub(client, user, {
     name,
     layout: source.layout,
-    boothEnabled: source.booth_enabled,
+    // booth_enabled is exclusive (one stack per user) — never inherited.
+    boothEnabled: false,
     organizationId: source.organization_id,
   })
   await updateHub(client, user, created.id, {
@@ -302,18 +303,26 @@ export async function importLegacyStacks(
   config: AppConfig,
   existing: Hub[],
 ): Promise<Hub[]> {
-  const known = new Set(existing.map((h) => h.legacy_event_id).filter(Boolean))
+  // An event already backed by a hub is never re-imported — that's both the
+  // hub's original legacy event and the `hub-…` artifact syncHubToBoothConfig
+  // writes for hub-born booth stacks.
+  const known = new Set(existing.map((h) => toDemoEvent(h).id))
   const candidates = (config.events ?? []).filter(
     (e) => e.id && !known.has(e.id) && (e.topics?.length ?? 0) > 0,
   )
   if (candidates.length === 0) return []
 
+  // booth_enabled is exclusive (hubs_one_booth_per_user) — only the event the
+  // booth currently shows imports as the booth stack, and only when no
+  // existing hub already holds the flag. At most one candidate can match.
+  const boothTaken = existing.some((h) => h.booth_enabled)
   const created: Hub[] = []
   for (const event of candidates) {
     const input: CreateHubInput = {
       name: event.name || 'Untitled hub',
       layout: 'stack',
-      boothEnabled: (event.purpose ?? 'event') === 'event',
+      boothEnabled:
+        !boothTaken && event.id === config.activeEventId && (event.purpose ?? 'event') === 'event',
       organizationId: null,
       legacyEventId: event.id,
     }
@@ -440,4 +449,87 @@ export async function syncHubToBoothConfig(
   const next: AppConfig = { ...config, events, activeEventId: event.id }
   await saveConfig(client, user, next)
   return next
+}
+
+export interface BoothChangeResult {
+  /** Hub ids whose booth_enabled was flipped off (the previously enabled stacks). */
+  disabledIds: string[]
+  /** The booth config after the write-through (enable) or fallback repoint (disable). */
+  config: AppConfig
+}
+
+/**
+ * Point the booth back at its default content after a hub is un-boothed.
+ * Non-destructive for imported hubs — their original legacy event stays in the
+ * config; only sync-created `hub-…` artifact events are removed.
+ */
+async function boothFallbackConfig(
+  client: SupabaseClient | null,
+  user: User | null,
+  hub: Hub,
+): Promise<AppConfig> {
+  const derivedId = toDemoEvent(hub).id
+  const config = await loadConfig(client, user)
+  if (config.activeEventId !== derivedId) return config
+  const events = hub.legacy_event_id
+    ? [...(config.events ?? [])]
+    : (config.events ?? []).filter((e) => e.id !== derivedId)
+  let nextActive = events.find((e) => e.id !== derivedId)?.id
+  if (!nextActive) {
+    // Same empty starting point config-service seeds for a brand-new account.
+    const fallback: DemoEvent = { id: generateId(), name: 'Default', topics: [] }
+    events.push(fallback)
+    nextActive = fallback.id
+  }
+  const next: AppConfig = { ...config, events, activeEventId: nextActive }
+  await saveConfig(client, user, next)
+  return next
+}
+
+/**
+ * Exclusive booth switch — booth_enabled means "THE stack the booth shows".
+ * Enabling clears the flag on every other hub of this user, sets it on `hub`
+ * and writes the hub through to the booth config so /hub plays its content.
+ * Disabling clears the flag and falls the booth back to its default content.
+ * Cache-only without Supabase, like the rest of this file.
+ */
+export async function setBoothHub(
+  client: SupabaseClient | null,
+  user: User | null,
+  hub: Hub,
+  enabled: boolean,
+): Promise<BoothChangeResult> {
+  if (!enabled) {
+    await updateHub(client, user, hub.id, { booth_enabled: false })
+    const config = await boothFallbackConfig(client, user, hub)
+    return { disabledIds: [], config }
+  }
+
+  const stamp = new Date().toISOString()
+  const disabledIds: string[] = []
+  if (client && user) {
+    const { data, error } = await client
+      .from('hubs')
+      .update({ booth_enabled: false, updated_at: stamp })
+      .eq('user_id', user.id)
+      .eq('booth_enabled', true)
+      .neq('id', hub.id)
+      .select('id')
+    if (error) throw error
+    for (const row of (data ?? []) as { id: string }[]) disabledIds.push(row.id)
+    const { error: setErr } = await client
+      .from('hubs')
+      .update({ booth_enabled: true, updated_at: stamp })
+      .eq('id', hub.id)
+    if (setErr) throw setErr
+  }
+  const hubs = readCache(user).map((h) => {
+    if (h.id === hub.id) return { ...h, booth_enabled: true, updated_at: stamp }
+    if (!h.booth_enabled) return h
+    if (!client || !user) disabledIds.push(h.id)
+    return { ...h, booth_enabled: false, updated_at: stamp }
+  })
+  writeCache(user, hubs)
+  const config = await syncHubToBoothConfig(client, user, { ...hub, booth_enabled: true })
+  return { disabledIds, config }
 }

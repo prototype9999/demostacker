@@ -1064,8 +1064,10 @@
       "duplicatedToast": "Hub duplicated",
       "actionError": "Something went wrong. Try again.",
       "onBooth": "On booth",
-      "kebabSetBooth": "Set live on booth",
-      "onBoothToast": "“{{name}}” is now live on the booth"
+      "kebabMakeBooth": "Use as booth stack…",
+      "kebabRemoveBooth": "Remove from booth",
+      "onBoothToast": "“{{name}}” is now live on the booth",
+      "offBoothToast": "“{{name}}” removed from the booth — it now shows the default content"
     },
     "time": {
       "justNow": "just now",
@@ -1089,7 +1091,7 @@
       "chipSidebar": "Sidebar nav",
       "chipOneOnOne": "Great for 1:1",
       "boothTitle": "Booth mode",
-      "boothDesc": "Unattended kiosk for events & trade shows — idle reset and on-screen lead capture.",
+      "boothDesc": "Unattended kiosk for events & trade shows — idle reset and on-screen lead capture. Only one stack can be live on the booth at a time.",
       "collectionTitle": "Collection View",
       "collectionDesc": "A fully branded landing page — your colours, logo and typeface. Let buyers browse freely.",
       "chipBranding": "Custom branding",
@@ -1141,6 +1143,16 @@
       "emailMe": "Email me the stack",
       "leadThanks": "Thanks — {{email}} is on the list",
       "previewOnly": "Preview only — publish a share link to capture leads"
+    },
+    "boothConfirm": {
+      "enableTitle": "Make this stack your booth?",
+      "enableBody": "The Booth View will switch to showing “{{name}}”. Anyone at the booth screen will see this stack’s content.",
+      "enableReplaces": "“{{prev}}” will no longer be the booth stack.",
+      "enableCta": "Make it my booth",
+      "disableTitle": "Remove “{{name}}” from the booth?",
+      "disableBody": "The Booth View will go back to showing its default content.",
+      "disableCta": "Remove from booth",
+      "cancel": "Cancel"
     },
     "editor": {
       "exit": "Exit",
@@ -1261,6 +1273,9 @@
       "itemsNested": "Nested",
       "itemsSplit": "Split",
       "nestedUnavailable": "Not available with topics at the bottom",
+      "boothLabel": "Booth",
+      "boothToggleOn": "This stack is live on the Booth View — click to remove it",
+      "boothToggleOff": "Make this stack the Booth View content",
       "showProgressBar": "Show progress bar",
       "autoplayVideos": "Autoplay videos",
       "showFooter": "Show footer",
