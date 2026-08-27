@@ -20,6 +20,7 @@ A **Stack** groups content for one engagement — a customer meeting, a campaign
 - **Item names sync with your Library** — click an item's name in the Content panel (or a card title on a Collection page) to rename it in place. When the item came from your Library, the asset itself is renamed too, and the new name follows it into every other hub that uses it. Renaming the asset from the Library works the same way in reverse.
 - On a Collection's branded page, a hub with two or more topics shows a **topic tab row** above the content grid — viewers click tabs to filter by topic. An "All" tab shows everything and can be switched off under Page options. Topics without content are hidden from viewers; fill them in the editor first. The same tab row appears on the *Q&A page* template, filtering the question sections so viewers can jump straight to the topic they care about.
 - The **Add content** picker pulls from your Demos, Library, External links — and a **Certified** tab when your org uses the [Org Library](/help/?article=certify-content).
+- The External tab's dropzone takes **several files at once** — select or drop them together and they upload to your Library in turn, each added to the hub as it lands. Files up to 500 MB are accepted; anything that can't upload is called out by name with the reason.
 - Pasted external links are typed automatically: known video hosts become playable video, everything else embeds as a website (with a toggle to override).
 
 ## Layout and branding
