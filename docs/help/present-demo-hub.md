@@ -4,7 +4,7 @@ title: Present in the Demo Hub & Booth Mode
 section: present
 order: 2
 summary: Run the room from the kiosk-style hub — live, on a booth, or fully offline from a USB stick.
-updated: 2026-07-14
+updated: 2026-08-27
 roles: presenter
 ---
 The **Demo Hub** is the viewer you present from. It plays every format in one place — Vimeo/YouTube video, interactive product tours (Storylane, MicroStrategy Library), inline PDFs, images and slides — organized by Topic, with a configurable **loop video** filling the screen whenever nothing is selected.
@@ -20,7 +20,12 @@ The **Demo Hub** is the viewer you present from. It plays every format in one pl
 
 ## Booth Mode
 
-**Booth Mode** publishes a Stack live and opens its hosted hub in one step — ideal for a trade-show booth or a kiosk. The muted loop video plays as the attract screen; a badge in the Content area shows which Stack is currently live on the booth. Visitors browse Topics themselves, or a presenter drives.
+**Booth Mode** puts one Stack live on the Booth View — ideal for a trade-show booth or a kiosk. Visitors browse Topics themselves, or a presenter drives. Only one Stack can be on the booth at a time, so making a Stack the booth replaces whichever Stack held it before.
+
+- **Turn it on** from the Stack editor's toolbar **Booth** toggle, or from the Stack card's menu with **Use as booth stack…** — a confirmation spells out what changes. An **On booth** badge then marks the Stack in the Content area, and its content replaces what the Booth View shows.
+- New Stacks can claim the booth at creation: flip **Booth mode** on when choosing the layout.
+- Edits to the booth Stack save through to the Booth View automatically — no republish step.
+- **Turn it off** with the same toggle or the card menu's **Remove from booth**, and the Booth View falls back to its default content.
 
 ## Offline: the USB bundle
 

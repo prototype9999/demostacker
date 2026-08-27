@@ -4,7 +4,7 @@ title: Content Hubs & Stacks
 section: present
 order: 1
 summary: Package Topics of content into branded, presentable and shareable hubs.
-updated: 2026-07-23
+updated: 2026-08-27
 roles: creator
 ---
 A **Stack** groups content for one engagement — a customer meeting, a campaign, a trade show. Inside a Stack, **Topics** (like *Customer Stories* or *AI Agents*) hold the individual **content items**: demos, videos, PDFs, images, slides, embeds. The **Content Hub** editor turns a Stack into a branded page you can present from or share.
@@ -39,6 +39,7 @@ A **Stack** groups content for one engagement — a customer meeting, a campaign
 - Toggle a Stack **online/offline** with auto-save; changes publish instantly.
 - **Drag-and-drop** topic cards to reorder; duplicate a whole Stack to reuse its structure.
 - Preview in **Guided** mode (what a viewer clicking through sees) or **Booth** mode (the kiosk loop) before sharing.
+- Put a Stack on the booth with the editor toolbar's **Booth** toggle or the card menu's **Use as booth stack…** — one Stack is live on the booth at a time, and removing it falls the Booth View back to its default content.
 
 > [!NOTE]
 > Ready to put a Stack in front of people? See [Present in the Demo Hub](/help/?article=present-demo-hub) for Booth Mode and the offline USB bundle, or [Sharing & permissions](/help/?article=sharing-permissions) to send it out.

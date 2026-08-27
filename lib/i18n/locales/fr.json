@@ -1064,8 +1064,10 @@
       "duplicatedToast": "Hub dupliqué",
       "actionError": "Une erreur est survenue. Réessayez.",
       "onBooth": "Sur le stand",
-      "kebabSetBooth": "Mettre en direct sur le stand",
-      "onBoothToast": "« {{name}} » est maintenant en direct sur le stand"
+      "kebabMakeBooth": "Utiliser comme pile du stand…",
+      "kebabRemoveBooth": "Retirer du stand",
+      "onBoothToast": "« {{name}} » est maintenant en direct sur le stand",
+      "offBoothToast": "« {{name}} » a été retirée du stand : il réaffiche le contenu par défaut"
     },
     "time": {
       "justNow": "à l’instant",
@@ -1089,7 +1091,7 @@
       "chipSidebar": "Navigation latérale",
       "chipOneOnOne": "Idéal en 1:1",
       "boothTitle": "Mode stand",
-      "boothDesc": "Borne autonome pour salons et événements : réinitialisation d’inactivité et capture de leads à l’écran.",
+      "boothDesc": "Borne autonome pour salons et événements : réinitialisation d’inactivité et capture de leads à l’écran. Une seule pile peut être en direct sur le stand à la fois.",
       "collectionTitle": "Vue collection",
       "collectionDesc": "Une page d’accueil entièrement à votre marque : vos couleurs, votre logo, votre typographie. Laissez les acheteurs explorer librement.",
       "chipBranding": "Image de marque",
@@ -1141,6 +1143,16 @@
       "emailMe": "Envoyez-moi la pile",
       "leadThanks": "Merci — {{email}} est sur la liste",
       "previewOnly": "Aperçu uniquement : publiez un lien de partage pour capturer des leads"
+    },
+    "boothConfirm": {
+      "enableTitle": "Faire de cette pile votre stand ?",
+      "enableBody": "La Vue stand affichera désormais « {{name}} ». Toute personne devant l’écran du stand verra le contenu de cette pile.",
+      "enableReplaces": "« {{prev}} » ne sera plus la pile du stand.",
+      "enableCta": "En faire mon stand",
+      "disableTitle": "Retirer « {{name}} » du stand ?",
+      "disableBody": "La Vue stand réaffichera son contenu par défaut.",
+      "disableCta": "Retirer du stand",
+      "cancel": "Annuler"
     },
     "editor": {
       "exit": "Quitter",
@@ -1261,6 +1273,9 @@
       "itemsNested": "Imbriqués",
       "itemsSplit": "Séparés",
       "nestedUnavailable": "Indisponible avec les sujets en bas",
+      "boothLabel": "Stand",
+      "boothToggleOn": "Cette pile est en direct sur la Vue stand : cliquez pour la retirer",
+      "boothToggleOff": "Faire de cette pile le contenu de la Vue stand",
       "showProgressBar": "Afficher la barre de progression",
       "autoplayVideos": "Lecture automatique des vidéos",
       "showFooter": "Afficher le pied de page",
