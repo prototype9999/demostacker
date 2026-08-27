@@ -71,7 +71,7 @@ export default function LandingScreen() {
         {t('landing.tagline')}
         <br />
         <span style={{ fontWeight: 600, color: '#14213D' }}>{t('landing.withMosaic')}</span>
-        {' '}· {t('landing.semanticLayer')}
+        {' '}{t('landing.semanticLayer')}
       </p>
 
       {/* CTAs — alternating heartbeat: primary expands while secondary contracts */}
