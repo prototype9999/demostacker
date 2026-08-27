@@ -58,7 +58,7 @@ export default function LandingScreen() {
       {/* Headline */}
       <h1
         className="text-center font-bold leading-tight mb-5"
-        style={{ fontSize: 'clamp(4rem, 10vw, 9rem)', color: '#14213D', letterSpacing: '-0.03em' }}
+        style={{ fontSize: 'clamp(3.2rem, 8vw, 7.2rem)', color: '#14213D', letterSpacing: '-0.03em' }}
       >
         {t('landing.headline')}
       </h1>
@@ -66,7 +66,7 @@ export default function LandingScreen() {
       {/* Subtitle */}
       <p
         className="text-center mb-16"
-        style={{ fontSize: 'clamp(1rem, 2vw, 1.5rem)', color: '#5a6a7a', maxWidth: '960px', lineHeight: 1.5 }}
+        style={{ fontSize: 'clamp(1.4rem, 2.8vw, 2.1rem)', color: '#5a6a7a', maxWidth: '960px', lineHeight: 1.5 }}
       >
         {t('landing.tagline')}
         <br />
