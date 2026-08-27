@@ -4,7 +4,10 @@ import { loadConfig, saveConfig } from '@/lib/config-service'
 import {
   type Hub,
   type HubBrand,
+  type HubContent,
+  type HubItem,
   type HubLayout,
+  type HubPage,
   type HubStatus,
   toDemoEvent,
 } from './hub-types'
@@ -285,6 +288,112 @@ export async function duplicateHub(
     template: source.template,
   })
   return { ...created, content, brand: source.brand ?? {}, page: source.page ?? {}, template: source.template }
+}
+
+// ─── Library-asset rename propagation ────────────────────────────────────────
+
+/** How a hub item is matched back to the library asset it was added from. */
+export interface AssetRenameTarget {
+  id: string
+  url: string
+}
+
+/** True when a hub item embeds the given library asset. Stamped items match by
+ *  library_asset_id; items added before stamping fall back to a URL match.
+ *  Demo/external items never match — their titles aren't asset names. */
+function itemUsesAsset(item: HubItem, asset: AssetRenameTarget): boolean {
+  if (item.library_asset_id) return item.library_asset_id === asset.id
+  if (item.source === 'demo' || item.source === 'external') return false
+  return !!asset.url && item.url === asset.url
+}
+
+/**
+ * Retitle every item in one hub that embeds the asset — topic items, Q&A
+ * attachments and the Q&A resource row. Collection cards can carry a text
+ * override on the item's title slot (resolveSlot lets it win over the item
+ * title), so a stale override is rewritten too. Returns null when the hub
+ * doesn't reference the asset (or already shows the new name).
+ */
+function renameAssetInHub(
+  hub: Hub,
+  asset: AssetRenameTarget,
+  name: string,
+): { content: HubContent; page: HubPage } | null {
+  let changed = false
+  const matchedIds: string[] = []
+  const retitle = (v: HubItem): HubItem => {
+    if (!itemUsesAsset(v, asset)) return v
+    matchedIds.push(v.id)
+    if (v.title === name) return v
+    changed = true
+    return { ...v, title: name }
+  }
+  const content: HubContent = {
+    ...hub.content,
+    topics: (hub.content?.topics ?? []).map((tp) => ({
+      ...tp,
+      videos: (tp.videos ?? []).map(retitle),
+      ...(tp.qa ? { qa: tp.qa.map((e) => (e.item ? { ...e, item: retitle(e.item) } : e)) } : {}),
+    })),
+    ...(hub.content?.qaAssets ? { qaAssets: hub.content.qaAssets.map(retitle) } : {}),
+  }
+  let page: HubPage = hub.page ?? {}
+  for (const id of matchedIds) {
+    const key = `item.${id}.title`
+    const o = page.overrides?.[key]
+    if (o?.text !== undefined && o.text !== name) {
+      page = { ...page, overrides: { ...page.overrides, [key]: { ...o, text: name } } }
+      changed = true
+    }
+  }
+  return changed ? { content, page } : null
+}
+
+/** One hub rewritten by propagateAssetRename — what changed, for list state. */
+export interface AssetRenamePatch {
+  id: string
+  content: HubContent
+  page: HubPage
+}
+
+/**
+ * Propagate a library-asset rename into every hub of the caller that embeds
+ * the asset, so stacks and collections keep showing the library name. Booth
+ * stacks write through to the /hub config like editor saves do. Best-effort
+ * per hub — one failing write doesn't stop the rest. Returns the persisted
+ * patches so callers can sync any in-memory hub lists.
+ */
+export async function propagateAssetRename(
+  client: SupabaseClient | null,
+  user: User | null,
+  asset: AssetRenameTarget,
+  name: string,
+  opts?: { excludeHubId?: string },
+): Promise<AssetRenamePatch[]> {
+  const trimmed = name.trim()
+  if (!trimmed) return []
+  let hubs: Hub[]
+  try {
+    hubs = await listOwnHubs(client, user)
+  } catch {
+    return []
+  }
+  const updated: AssetRenamePatch[] = []
+  for (const hub of hubs) {
+    if (hub.id === opts?.excludeHubId) continue
+    const next = renameAssetInHub(hub, asset, trimmed)
+    if (!next) continue
+    try {
+      await updateHub(client, user, hub.id, { content: next.content, page: next.page })
+      updated.push({ id: hub.id, ...next })
+      if (hub.layout === 'stack' && hub.booth_enabled) {
+        await syncHubToBoothConfig(client, user, { ...hub, ...next })
+      }
+    } catch {
+      // Skip this hub (offline row conflict, RLS…) and keep going.
+    }
+  }
+  return updated
 }
 
 // ─── Legacy import (one-time, non-destructive) ────────────────────────────────

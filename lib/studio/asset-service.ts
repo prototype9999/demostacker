@@ -9,6 +9,13 @@ import { extractPdfCoverBlob } from './pdf-cover'
 // null-guarded style of demo-service.ts; the file objects live in the public
 // `media` bucket, only the metadata rows live here.
 
+/** Upload ceiling for library files — keep in step with the media bucket's
+ *  file_size_limit (20260827000001_media_bucket_500mb.sql) and the project's
+ *  global upload cap in the Supabase dashboard. Uploaders check this up front
+ *  so an oversized file gets a message naming the limit, not a server 413. */
+export const MAX_UPLOAD_MB = 500
+export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
+
 interface AssetRow {
   id: string
   user_id: string

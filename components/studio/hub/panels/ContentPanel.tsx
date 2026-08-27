@@ -22,6 +22,8 @@ export default function ContentPanel({
   content,
   onContent,
   onAddContent,
+  onRenameItem,
+  onCommitItemTitle,
   onFocusTopic,
   qaEnabled = false,
   onAddQuestion,
@@ -30,6 +32,10 @@ export default function ContentPanel({
   content: HubContent
   onContent: (next: HubContent) => void
   onAddContent: (topicId: string | null) => void
+  /** Live keystrokes on an item's title (draft-only, like renameTopic). */
+  onRenameItem: (itemId: string, title: string) => void
+  /** Blur/Enter on an item's title — write a library-backed rename through. */
+  onCommitItemTitle: (itemId: string) => void
   onFocusTopic?: (topicId: string) => void
   /** Collection hubs only — show the per-topic Q&A question list ('qa' template). */
   qaEnabled?: boolean
@@ -180,12 +186,12 @@ export default function ContentPanel({
 
   const stackItemRow = (item: HubItem, topic: HubTopic) => {
     const isVideo = item.content_type === 'video'
+    // Drag lives on the handle (not the row) so selecting text in the title
+    // input can't start a reorder — same split as the topic header above.
     return (
       <div
         key={item.id}
         className={`titem ${dragItem?.itemId === item.id ? 'dragging' : ''} ${dragOverItem === item.id ? 'drag-over' : ''}`}
-        draggable
-        onDragStart={() => setDragItem({ topicId: topic.id, itemId: item.id })}
         onDragOver={(e) => {
           if (dragItem && dragItem.topicId === topic.id) {
             e.preventDefault()
@@ -199,13 +205,28 @@ export default function ContentPanel({
           setDragItem(null)
           setDragOverItem(null)
         }}
-        onDragEnd={() => {
-          setDragItem(null)
-          setDragOverItem(null)
-        }}
       >
-        <span className="hnd" title={t('content.dragToReorder')}>{I.drag()}</span>
-        <span className="cn">{item.title}</span>
+        <span
+          className="hnd"
+          draggable
+          onDragStart={() => setDragItem({ topicId: topic.id, itemId: item.id })}
+          onDragEnd={() => {
+            setDragItem(null)
+            setDragOverItem(null)
+          }}
+          title={t('content.dragToReorder')}
+        >
+          {I.drag()}
+        </span>
+        <input
+          className="inm"
+          value={item.title}
+          onChange={(e) => onRenameItem(item.id, e.target.value)}
+          onBlur={() => onCommitItemTitle(item.id)}
+          onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+          aria-label={t('contentHub.editor.itemName')}
+          title={t('contentHub.editor.itemRenameHint')}
+        />
         <span className={`tv ${isVideo ? 'video' : item.content_type === 'embed' ? 'link' : 'story'}`}>
           {isVideo ? I.video() : I.link(12)}
           {kindLabel(item, t)}

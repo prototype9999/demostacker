@@ -8,8 +8,8 @@ import { detectContentType } from '@/lib/content-type'
 import type { HubItem } from '@/lib/studio/hub-types'
 import { type CoverItem, isVideoUrl, itemThumbUrl } from '@/lib/studio/item-thumb'
 import { type DemoListItem, type LibraryAsset, assetCoverUrl } from '@/lib/studio/types'
-import { listDemos, shareUrl } from '@/lib/studio/demo-service'
-import { createAsset, listAssets } from '@/lib/studio/asset-service'
+import { errorMessage, listDemos, shareUrl } from '@/lib/studio/demo-service'
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, createAsset, listAssets } from '@/lib/studio/asset-service'
 import { type OrgFolder, type OrgLibraryItem, listOrgFolders, listOrgLibraryItems } from '@/lib/studio/org-library-service'
 import { useOrg } from '@/lib/org-context'
 import { orgItemToHubItem } from '@/components/studio/library/AddToHubModal'
@@ -66,8 +66,8 @@ export default function AddContentPicker({
   const [url, setUrl] = useState('')
   // Video|Website choice for extensionless links; null = follow isVideoUrl.
   const [linkKind, setLinkKind] = useState<'video' | 'embed' | null>(null)
-  const [uploading, setUploading] = useState(false)
-  const [uploadError, setUploadError] = useState(false)
+  const [upload, setUpload] = useState<{ current: number; total: number } | null>(null)
+  const [uploadErrors, setUploadErrors] = useState<string[]>([])
   const [dragOver, setDragOver] = useState(false)
   const fileInput = useRef<HTMLInputElement | null>(null)
 
@@ -216,19 +216,34 @@ export default function AddContentPicker({
     setLinkKind(null)
   }
 
-  const handleFiles = async (file: File | undefined) => {
-    if (!file || !supabase || !user) return
-    setUploading(true)
-    setUploadError(false)
-    try {
-      const asset = await createAsset(supabase, user, file)
-      setAssets((prev) => [asset, ...prev])
-      addAsset(asset)
-    } catch {
-      setUploadError(true)
-    } finally {
-      setUploading(false)
+  // Upload picked/dropped files one at a time into the Library, adding each to
+  // the hub as it lands. Oversized files are refused up front with the limit in
+  // the message; a server failure names the file and the real error instead of
+  // a generic retry line. Link mode resolves to one URL, so it takes one file.
+  const handleFiles = async (list: FileList | File[] | null | undefined) => {
+    if (!supabase || !user) return
+    const files = Array.from(list ?? [])
+    const queue = pickUrl ? files.slice(0, 1) : files
+    if (queue.length === 0) return
+    setUploadErrors([])
+    const errors: string[] = []
+    for (let i = 0; i < queue.length; i++) {
+      const file = queue[i]
+      setUpload({ current: i + 1, total: queue.length })
+      if (file.size > MAX_UPLOAD_BYTES) {
+        errors.push(t('contentHub.picker.fileTooLarge', { name: file.name, max: MAX_UPLOAD_MB }))
+        continue
+      }
+      try {
+        const asset = await createAsset(supabase, user, file)
+        setAssets((prev) => [asset, ...prev])
+        addAsset(asset)
+      } catch (e) {
+        errors.push(t('contentHub.picker.fileFailed', { name: file.name, message: errorMessage(e) }))
+      }
     }
+    setUpload(null)
+    setUploadErrors(errors)
   }
 
   const rows = (list: { key: string; title: string; meta: string; cover: CoverItem; added: boolean; add: () => void }[]) => (
@@ -422,24 +437,27 @@ export default function AddContentPicker({
                 onDrop={(e) => {
                   e.preventDefault()
                   setDragOver(false)
-                  handleFiles(e.dataTransfer.files?.[0])
+                  handleFiles(e.dataTransfer.files)
                 }}
               >
                 {I.upload()}
                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
-                  {uploading ? t('contentHub.picker.uploading') : t('contentHub.picker.dropTitle')}
+                  {upload
+                    ? t('library.uploading', { current: upload.current, total: upload.total })
+                    : t('contentHub.picker.dropTitle')}
                 </div>
-                <div style={{ fontSize: 12 }}>
-                  {uploadError ? t('contentHub.picker.uploadFailed') : t('contentHub.picker.dropFormats')}
+                <div style={{ fontSize: 12, ...(uploadErrors.length > 0 ? { color: 'var(--coral)', fontWeight: 600 } : {}) }}>
+                  {uploadErrors.length > 0 ? uploadErrors.join(' · ') : t('contentHub.picker.dropFormats')}
                 </div>
               </div>
               <input
                 ref={fileInput}
                 type="file"
+                multiple={!pickUrl}
                 accept="video/*,application/pdf,image/*,.ppt,.pptx"
                 style={{ display: 'none' }}
                 onChange={(e) => {
-                  handleFiles(e.target.files?.[0])
+                  handleFiles(e.target.files)
                   e.target.value = ''
                 }}
               />

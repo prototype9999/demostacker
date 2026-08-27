@@ -10,7 +10,8 @@ import { useStudioAuth } from '@/components/studio/StudioAuthGate'
 import { listDemos, deleteDemo, duplicateDemo, setDemoStatus as saveDemoStatus, shareUrl, errorMessage, getAssetUsageMap, type AssetUsageRef } from '@/lib/studio/demo-service'
 import { getDemoShareMap } from '@/lib/studio/share-service'
 import { HubIcons as I } from '@/components/studio/hub/hub-icons'
-import { listAssets, createAsset, updateAssetDetails, deleteAsset, ensureAssetCover } from '@/lib/studio/asset-service'
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, listAssets, createAsset, updateAssetDetails, deleteAsset, ensureAssetCover } from '@/lib/studio/asset-service'
+import { propagateAssetRename } from '@/lib/studio/hub-service'
 import { type DemoListItem, type LibraryAsset, type AssetKind, type DemoType, type DemoStatus, assetCoverUrl } from '@/lib/studio/types'
 import ShareDialog, { type ShareDialogTarget } from '@/components/share/ShareDialog'
 import { type CollabShare, copySharedDemo, copySharedAsset, listSharedWithMe } from '@/lib/studio/collab-service'
@@ -217,12 +218,17 @@ export default function MyLibraryPage() {
   }, [user, t, flash, refreshDemos])
 
   // Upload one or more files into the Library, then refresh the list.
+  // Oversized files are refused up front, naming the file and the limit.
   const handleFiles = useCallback(async (files: FileList | File[]) => {
     if (!supabase || !user) return
     const list = Array.from(files)
     if (!list.length) return
     for (let i = 0; i < list.length; i++) {
       setUpload({ current: i + 1, total: list.length })
+      if (list[i].size > MAX_UPLOAD_BYTES) {
+        flash(t('library.fileTooLarge', { name: list[i].name, max: MAX_UPLOAD_MB }))
+        continue
+      }
       try {
         await createAsset(supabase, user, list[i])
       } catch (e) {
@@ -231,7 +237,7 @@ export default function MyLibraryPage() {
     }
     setUpload(null)
     refreshAssets()
-  }, [user, refreshAssets, flash])
+  }, [user, refreshAssets, flash, t])
 
   const onDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
@@ -248,18 +254,25 @@ export default function MyLibraryPage() {
 
   const saveDetails = useCallback(async (name: string, description: string, tags: string[]) => {
     if (!supabase || !editTarget) return
+    const nextName = name.trim() || editTarget.name
     try {
       await updateAssetDetails(supabase, editTarget.id, {
-        name: name.trim() || editTarget.name,
+        name: nextName,
         description,
         tags,
       })
       refreshAssets()
+      // A rename follows the asset into every stack/collection that embeds it,
+      // so hub items keep showing the library name. Never throws.
+      if (nextName !== editTarget.name) {
+        const hubs = await propagateAssetRename(supabase, user, { id: editTarget.id, url: editTarget.url }, nextName)
+        if (hubs.length > 0) flash(t('library.renameSynced', { count: hubs.length }))
+      }
     } catch (e) {
       flash(errorMessage(e))
     }
     setEditTarget(null)
-  }, [editTarget, refreshAssets, flash])
+  }, [editTarget, user, refreshAssets, flash, t])
 
   // Save a colleague's shared asset into my own Library (re-uploads the bytes).
   const saveSharedAsset = useCallback(async (share: CollabShare) => {
