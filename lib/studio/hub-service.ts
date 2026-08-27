@@ -312,14 +312,17 @@ export async function importLegacyStacks(
   )
   if (candidates.length === 0) return []
 
+  // booth_enabled is exclusive (hubs_one_booth_per_user) — only the event the
+  // booth currently shows imports as the booth stack, and only when no
+  // existing hub already holds the flag. At most one candidate can match.
+  const boothTaken = existing.some((h) => h.booth_enabled)
   const created: Hub[] = []
   for (const event of candidates) {
     const input: CreateHubInput = {
       name: event.name || 'Untitled hub',
       layout: 'stack',
-      // booth_enabled is exclusive — only the event the booth currently shows
-      // imports as the booth stack.
-      boothEnabled: event.id === config.activeEventId && (event.purpose ?? 'event') === 'event',
+      boothEnabled:
+        !boothTaken && event.id === config.activeEventId && (event.purpose ?? 'event') === 'event',
       organizationId: null,
       legacyEventId: event.id,
     }

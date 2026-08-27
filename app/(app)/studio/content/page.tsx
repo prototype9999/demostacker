@@ -441,7 +441,10 @@ function ContentHubInner() {
         const hub = await createHub(supabase, user, {
           name: t('contentHub.create.defaultName'),
           layout,
-          boothEnabled: booth,
+          // Created un-boothed even when the toggle is on: inserting the flag
+          // directly would trip hubs_one_booth_per_user while the previous
+          // booth stack still holds it — applyBooth clears then sets.
+          boothEnabled: false,
           organizationId: organization?.id ?? null,
         })
         setOwnHubs((hubs) => [hub, ...hubs])
