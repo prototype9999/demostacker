@@ -1,7 +1,7 @@
 {
   "landing": {
     "headline": "See What's Possible",
-    "tagline": "Reduce your AI and Cloud Spending by 50%",
+    "tagline": "Reduce your AI and Cloud Spending by <pct>50%</pct>",
     "withMosaic": "With Mosaic,",
     "semanticLayer": "the Universal Semantic Layer",
     "exploreDemos": "Explore Demos",

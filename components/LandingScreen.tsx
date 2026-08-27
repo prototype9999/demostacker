@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { useViewMode } from '@/lib/view-mode-context'
 
 const HEARTBEAT_DURATION = 2.4 // seconds per full cycle
@@ -68,7 +68,10 @@ export default function LandingScreen() {
         className="text-center mb-16"
         style={{ fontSize: 'clamp(1.4rem, 2.8vw, 2.1rem)', color: '#5a6a7a', maxWidth: '960px', lineHeight: 1.5 }}
       >
-        {t('landing.tagline')}
+        <Trans
+          i18nKey="landing.tagline"
+          components={{ pct: <span style={{ fontSize: '1.2em', color: '#F47B20' }} /> }}
+        />
         <br />
         <span style={{ fontWeight: 600, color: '#14213D' }}>{t('landing.withMosaic')}</span>
         {' '}{t('landing.semanticLayer')}

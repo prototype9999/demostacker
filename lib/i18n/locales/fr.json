@@ -1,7 +1,7 @@
 {
   "landing": {
     "headline": "Découvrez ce qui est possible",
-    "tagline": "Réduisez vos dépenses d'IA et de cloud de 50 %",
+    "tagline": "Réduisez vos dépenses d'IA et de cloud de <pct>50 %</pct>",
     "withMosaic": "Avec Mosaic,",
     "semanticLayer": "la couche sémantique universelle",
     "exploreDemos": "Explorer les démos",

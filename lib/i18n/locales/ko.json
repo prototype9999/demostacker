@@ -1,7 +1,7 @@
 {
   "landing": {
     "headline": "가능성을 확인하세요",
-    "tagline": "AI 및 클라우드 지출을 50% 절감하세요",
+    "tagline": "AI 및 클라우드 지출을 <pct>50%</pct> 절감하세요",
     "withMosaic": "Mosaic과 함께,",
     "semanticLayer": "유니버설 시맨틱 레이어",
     "exploreDemos": "데모 둘러보기",
