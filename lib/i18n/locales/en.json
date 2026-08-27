@@ -1,9 +1,9 @@
 {
   "landing": {
     "headline": "See What's Possible",
-    "tagline": "Slash your Databricks & Snowflake costs by 50%",
-    "withMosaic": "with MOSAIC",
-    "semanticLayer": "The Universal Semantic Layer",
+    "tagline": "Reduce your AI and Cloud Spending by <pct>50%</pct>",
+    "withMosaic": "With Mosaic,",
+    "semanticLayer": "the Universal Semantic Layer",
     "exploreDemos": "Explore Demos",
     "calculateRoi": "Calculate Your ROI"
   },
