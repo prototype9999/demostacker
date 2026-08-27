@@ -165,13 +165,17 @@ export default function StackPlayerPage({
 
   const idleLeft = useIdleCountdown(mode === 'booth', rootRef, resetBooth)
 
-  // Keep the current item valid when the snapshot changes underneath us.
+  // Keep the current item valid when the snapshot changes underneath us —
+  // gone means restart at the top; still present means re-read it so edits
+  // (an item retitled in the sidebar) show without switching items.
   useEffect(() => {
     if (!item) return
-    const exists = topics.some((tp) => tp.videos.some((v) => v.id === item.id))
-    if (!exists) {
+    const live = topics.flatMap((tp) => tp.videos).find((v) => v.id === item.id)
+    if (!live) {
       setTopicIdx(0)
       setItem(topics[0]?.videos[0] ?? null)
+    } else if (live !== item) {
+      setItem(live)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topics])

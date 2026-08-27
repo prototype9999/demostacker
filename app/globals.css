@@ -1129,6 +1129,9 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .titem.dragging{opacity:.45}
 .hub-app .titem.drag-over{border-color:var(--primary);box-shadow:var(--sh-sm)}
 .hub-app .titem .cn{flex:1;min-width:0;font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hub-app .titem .inm{flex:1;min-width:0;border:1px solid transparent;background:none;border-radius:7px;padding:3px 6px;margin:-3px 0;font-size:12.5px;font-weight:600;color:var(--text);font-family:var(--font-sans);outline:none;text-overflow:ellipsis}
+.hub-app .titem .inm:hover{border-color:var(--border)}
+.hub-app .titem .inm:focus{border-color:var(--primary-border);background:var(--input-bg)}
 .hub-app .titem .tv{font-size:10.5px;padding:3px 8px;flex-shrink:0}
 /* inline editing */
 .hub-app .edt{cursor:text;outline:2px dashed transparent;outline-offset:4px;border-radius:4px;transition:outline-color .12s}

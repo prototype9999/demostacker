@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
+import { supabase } from '@/lib/supabase'
 import type { Hub, HubBrand, HubContent, HubStat, HubTemplate, HubTextOverride } from '@/lib/studio/hub-types'
-import { toHubSnapshot } from '@/lib/studio/hub-types'
-import type { HubPatch } from '@/lib/studio/hub-service'
+import { flattenItems, flattenQaAssets, flattenQaItems, toHubSnapshot } from '@/lib/studio/hub-types'
+import { listAssets, updateAssetDetails } from '@/lib/studio/asset-service'
+import { propagateAssetRename, type AssetRenamePatch, type HubPatch } from '@/lib/studio/hub-service'
 import { defaultStats, MAX_BAND_ITEMS, MAX_QA_ASSETS, templateDef } from './hub-theme'
 import { HubIcons as I } from './hub-icons'
 import PreviewChrome, { type PreviewDevice } from './PreviewChrome'
@@ -64,6 +66,7 @@ export default function HubEditor({
   initialSeg,
   booth,
   onSave,
+  onPeerHubsPatched,
   onExit,
   onPreview,
   onSegChange,
@@ -79,6 +82,9 @@ export default function HubEditor({
    *  row, not the draft, and the page shell confirms + persists the change. */
   booth?: { enabled: boolean; busy: boolean; onToggle: () => void }
   onSave: (patch: HubPatch) => Promise<void>
+  /** A library-backed item rename was written through to OTHER hubs — sync any
+   *  in-memory hub lists so a later edit can't save stale content over it. */
+  onPeerHubsPatched?: (patches: AssetRenamePatch[]) => void
   onExit: () => void
   onPreview: (seg: EditorSeg) => void
   /** Mirrors the selected tab into the URL so it survives the preview round-trip. */
@@ -275,6 +281,61 @@ export default function HubEditor({
     [commitDraft, picker.topicId, t],
   )
 
+  // Live item retitle from the Content sidebar — coalesced per item so a whole
+  // typed burst is one undo entry (like the hub name input).
+  const renameItem = useCallback(
+    (itemId: string, title: string) => {
+      commitDraft(
+        (d) => ({
+          ...d,
+          content: {
+            ...d.content,
+            topics: (d.content?.topics ?? []).map((tp) => ({
+              ...tp,
+              videos: tp.videos.map((v) => (v.id === itemId ? { ...v, title } : v)),
+            })),
+            qaAssets: d.content?.qaAssets?.map((v) => (v.id === itemId ? { ...v, title } : v)),
+          },
+        }),
+        { coalesceKey: `item-title-${itemId}` },
+      )
+    },
+    [commitDraft],
+  )
+
+  // A committed retitle of a library-backed item writes the name back to the
+  // Library and into every other hub embedding the asset, so the name stays
+  // one thing across the app. Items added before library_asset_id stamping are
+  // resolved by URL. Best-effort and silent: someone else's asset (RLS no-ops
+  // the library write) or an offline session just keeps the local rename.
+  const syncItemRenameToLibrary = useCallback(
+    (itemId: string) => {
+      const c = draftRef.current.content
+      const item = [...flattenItems(c), ...flattenQaItems(c), ...flattenQaAssets(c)].find((v) => v.id === itemId)
+      if (!item || item.source === 'demo' || item.source === 'external') return
+      const name = item.title.trim()
+      if (!name) return
+      void (async () => {
+        try {
+          let assetId = item.library_asset_id ?? null
+          if (!assetId && supabase && user) {
+            const assets = await listAssets(supabase, user)
+            assetId = assets.find((a) => a.url === item.url)?.id ?? null
+          }
+          if (!assetId) return
+          if (supabase) await updateAssetDetails(supabase, assetId, { name })
+          const patched = await propagateAssetRename(supabase, user, { id: assetId, url: item.url }, name, {
+            excludeHubId: hub.id,
+          })
+          if (patched.length > 0) onPeerHubsPatched?.(patched)
+        } catch {
+          // The hub item is already renamed; the library sync can quietly fail.
+        }
+      })()
+    },
+    [user, hub.id, onPeerHubsPatched],
+  )
+
   const addQaEntry = useCallback(
     (topicId: string) => {
       commitDraft((d) => ({
@@ -429,6 +490,8 @@ export default function HubEditor({
             qaAssets: d.content?.qaAssets?.map((v) => (v.id === itemId ? { ...v, [field === 'title' ? 'title' : 'description']: text } : v)),
           },
         }))
+        // Card titles are the asset's name — keep the Library in step.
+        if (field === 'title') syncItemRenameToLibrary(itemId)
       },
       removeItem: (itemId) => {
         commitDraft((d) => ({
@@ -527,7 +590,7 @@ export default function HubEditor({
         }))
       },
     }),
-    [sel, draft, stats, setOverride, commitDraft, calendarUrl, t, addQaEntry, addQaSectionAssetItem],
+    [sel, draft, stats, setOverride, commitDraft, calendarUrl, t, addQaEntry, addQaSectionAssetItem, syncItemRenameToLibrary],
   )
 
   const snapshot = toHubSnapshot(draft)
@@ -602,6 +665,8 @@ export default function HubEditor({
                 content={draft.content ?? { topics: [] }}
                 onContent={setContent}
                 onAddContent={(topicId) => setPicker({ open: true, topicId })}
+                onRenameItem={renameItem}
+                onCommitItemTitle={syncItemRenameToLibrary}
                 onFocusTopic={(id) => setFocusTopic({ id, nonce: Date.now() })}
                 qaEnabled={isCollection}
                 onAddQuestion={addQaEntry}

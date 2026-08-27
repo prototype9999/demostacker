@@ -499,6 +499,12 @@ function ContentHubInner() {
             syncHubToBoothConfig(supabase, user, { ...activeHub, ...patch }).catch(() => {})
           }
         }}
+        // A library rename fanned out to other hubs — mirror it into list
+        // state so opening one of them later can't autosave stale content.
+        onPeerHubsPatched={(patches) => {
+          const stamp = new Date().toISOString()
+          for (const p of patches) patchLocal(p.id, { content: p.content, page: p.page, updated_at: stamp })
+        }}
         onExit={() => goto(null)}
         onPreview={(seg) => gotoPreview(activeHub, seg)}
         onSegChange={(s) => goto({ hub: activeHub.id, screen: 'editor', seg: s }, { scroll: false })}
