@@ -7,8 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import type { DemoEvent } from '@/lib/types'
 import type { LibraryAsset } from '@/lib/studio/types'
-import { type Hub, type HubSnapshot, toHubSnapshot } from '@/lib/studio/hub-types'
-import { getHub, listOwnHubs } from '@/lib/studio/hub-service'
+import { type Hub, toHubSnapshot } from '@/lib/studio/hub-types'
 import { errorMessage } from '@/lib/studio/demo-service'
 import { filterMembers } from '@/lib/member-search'
 import { type OrgMember, createCollabShare, getDemoOrgShare, shareDemoOrgWide, unshareDemoOrgWide } from '@/lib/studio/collab-service'
@@ -30,7 +29,7 @@ import {
   normalizeEmailDomains,
   SlugTakenError,
 } from '@/lib/studio/share-service'
-import type { Share, ShareGateMode, SharePresentation, SharePresentButton } from '@/lib/studio/share-types'
+import type { Share, ShareGateMode } from '@/lib/studio/share-types'
 import Modal from '@/components/ui/Modal'
 
 export type ShareDialogTarget =
@@ -43,14 +42,6 @@ export type ShareDialogTarget =
 type TabKey = 'colleagues' | 'external'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-/** Presentation landing buttons: keep the CTA row and nav pills sane. */
-const MAX_PRESENT_BUTTONS = 5
-const MAX_PRESENT_LABEL = 40
-
-function newButtonId(): string {
-  return Math.random().toString(36).slice(2, 8)
-}
 
 function initialsFrom(value: string): string {
   const parts = value.trim().split(/[\s@.]+/).filter(Boolean)
@@ -187,19 +178,6 @@ const FOOTER: React.CSSProperties = {
 const ORG_MENU_ITEM: React.CSSProperties = {
   display: 'block', width: '100%', textAlign: 'left', padding: '8px 12px',
   border: 'none', background: 'none', color: 'var(--text)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
-}
-
-/** Small square icon buttons in the landing-buttons editor (move / remove). */
-const PRESENT_ICON_BTN: React.CSSProperties = {
-  width: 26, height: 26, flexShrink: 0, display: 'grid', placeItems: 'center',
-  border: '1px solid var(--border)', background: 'var(--surface)', borderRadius: 'var(--r-sm)',
-  color: 'var(--text-muted)', fontSize: 12, cursor: 'pointer',
-}
-
-const PRESENT_SELECT: React.CSSProperties = {
-  fontSize: 12.5, fontWeight: 700, color: 'var(--text)', padding: '6px 8px',
-  borderRadius: 'var(--r-sm)', background: 'var(--surface)', border: '1px solid var(--border)',
-  cursor: 'pointer', fontFamily: 'inherit', maxWidth: 170, flexShrink: 0,
 }
 
 // ─── Colleagues (internal) ────────────────────────────────────────────────────
@@ -511,12 +489,10 @@ function ExternalTab({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const { hasFeature } = useOrg()
   const [share, setShare] = useState<Share | null>(null)
   const [slug, setSlug] = useState('')
   const [expiresAt, setExpiresAt] = useState<string | null>(null)
   const [gateMode, setGateMode] = useState<ShareGateMode>('none')
-  const [presentation, setPresentation] = useState<SharePresentation | null>(null)
   const [domainsText, setDomainsText] = useState('')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -524,17 +500,6 @@ function ExternalTab({
   const [error, setError] = useState<string | null>(null)
   // Real link engagement for hub shares ("Link active · N views, M leads captured").
   const [linkStats, setLinkStats] = useState<{ views: number; leads: number } | null>(null)
-  // Other stacks a presentation landing button can point at (own, active).
-  const [stackOptions, setStackOptions] = useState<Hub[]>([])
-
-  useEffect(() => {
-    if (!supabase || target.kind !== 'hub' || target.hub.layout !== 'stack') return
-    listOwnHubs(supabase, user)
-      .then((hubs) =>
-        setStackOptions(hubs.filter((h) => h.layout === 'stack' && !h.archived_at && h.id !== target.hub.id)),
-      )
-      .catch(() => {})
-  }, [target, user])
 
   useEffect(() => {
     if (!supabase || target.kind !== 'hub' || !share) {
@@ -572,37 +537,11 @@ function ExternalTab({
         setSlug(s.slug ?? '')
         setExpiresAt(s.expires_at ?? null)
         setGateMode(s.gate_mode ?? (s.require_email ? 'email' : 'none'))
-        // Pre-button presentation shares get their implied pair materialized
-        // for the editor (persisted only if the owner actually edits).
-        const p = s.presentation ?? null
-        setPresentation(
-          p && !p.buttons?.length ? { ...p, buttons: seedButtons(!!p.roi), hubs: p.hubs ?? {} } : p,
-        )
+        setDomainsText((s.allowed_email_domains ?? []).join(', '))
         // Hub links stay live-ish: re-freeze the snapshot each time the owner
-        // opens the dialog so the public page reflects the latest edits — the
-        // other stacks referenced by presentation buttons included.
+        // opens the dialog so the public page reflects the latest edits.
         if (target.kind === 'hub') {
           updateHubShareSnapshot(supabase!, s.id, toHubSnapshot(target.hub)).catch(() => {})
-          const hubIds = (p?.buttons ?? [])
-            .filter((b) => b.target === 'hub' && b.hub_id)
-            .map((b) => b.hub_id!)
-          if (hubIds.length > 0) {
-            Promise.all(hubIds.map((id) => getHub(supabase!, user, id)))
-              .then((rows) => {
-                const hubs = { ...(p!.hubs ?? {}) }
-                let changed = false
-                for (const h of rows) {
-                  if (h) {
-                    hubs[h.id] = toHubSnapshot(h)
-                    changed = true
-                  }
-                }
-                if (!changed) return
-                setPresentation((prev) => (prev ? { ...prev, hubs } : prev))
-                updateShareSettings(supabase!, s.id, { presentation: { ...p!, hubs } }).catch(() => {})
-              })
-              .catch(() => {})
-          }
         }
       })
       .catch(() => {})
@@ -640,7 +579,6 @@ function ExternalTab({
         })
         setShare(created)
         setSlug(created.slug ?? '')
-        setPresentation(created.presentation ?? null)
       }
     } catch (e) {
       setError(e instanceof SlugTakenError ? t('share.slugTaken') : errorMessage(e))
@@ -658,7 +596,7 @@ function ExternalTab({
     setTimeout(() => setCopied(false), 1500)
   }
 
-  const persist = async (patch: { slug?: string | null; expiresAt?: string | null; gateMode?: ShareGateMode; allowedEmailDomains?: string[] | null; ownerEmailDomain?: string | null; presentation?: SharePresentation | null }) => {
+  const persist = async (patch: { slug?: string | null; expiresAt?: string | null; gateMode?: ShareGateMode; allowedEmailDomains?: string[] | null; ownerEmailDomain?: string | null }) => {
     if (!supabase || !share) return
     setError(null)
     try {
@@ -675,7 +613,6 @@ function ExternalTab({
                 patch.allowedEmailDomains !== undefined ? patch.allowedEmailDomains : prev.allowed_email_domains,
               owner_email_domain:
                 patch.ownerEmailDomain !== undefined ? patch.ownerEmailDomain : prev.owner_email_domain,
-              presentation: patch.presentation !== undefined ? patch.presentation : prev.presentation,
             }
           : prev,
       )
@@ -719,88 +656,6 @@ function ExternalTab({
     const prev = share?.allowed_email_domains ?? []
     if (prev.join(',') === next.join(',')) return
     persist({ allowedEmailDomains: next.length ? next : null, ownerEmailDomain: ownerDomain })
-  }
-
-  // ── Event presentation mode — stack hubs only ──────────────────────────────
-  // ROI availability is stamped at save time so the anon viewer page never has
-  // to ask about the org's feature flags; the landing buttons (and the other
-  // stacks they point at, frozen as snapshots) ride the same jsonb.
-  const presentable = target.kind === 'hub' && target.hub.layout === 'stack'
-  const canRoi = hasFeature('calculator')
-
-  const seedButtons = (roi: boolean): SharePresentButton[] => [
-    { id: newButtonId(), label: t('landing.exploreDemos'), target: 'demos' },
-    ...(roi ? [{ id: newButtonId(), label: t('landing.calculateRoi'), target: 'roi' as const }] : []),
-  ]
-
-  /** Drop snapshots no button references any more; keep `roi` in sync. */
-  const normalizePresentation = (p: SharePresentation): SharePresentation => {
-    const buttons = p.buttons ?? []
-    const hubs: Record<string, HubSnapshot> = {}
-    for (const b of buttons) {
-      if (b.target === 'hub' && b.hub_id && p.hubs?.[b.hub_id]) hubs[b.hub_id] = p.hubs[b.hub_id]
-    }
-    return { roi: buttons.some((b) => b.target === 'roi'), buttons, hubs }
-  }
-
-  const setPresentationMode = (next: SharePresentation | null) => {
-    const normalized = next ? normalizePresentation(next) : null
-    setPresentation(normalized)
-    persist({ presentation: normalized })
-  }
-
-  /** Label typing stays local; the blur/select handlers persist. */
-  const setLocalButtons = (buttons: SharePresentButton[]) =>
-    setPresentation((prev) => (prev ? { ...prev, buttons } : prev))
-
-  const commitButtons = (buttons: SharePresentButton[], hubs?: Record<string, HubSnapshot>) => {
-    if (!presentation) return
-    setPresentationMode({ ...presentation, buttons, hubs: hubs ?? presentation.hubs })
-  }
-
-  const changeButtonTarget = (idx: number, value: string) => {
-    if (!presentation) return
-    const buttons = [...(presentation.buttons ?? [])]
-    const b = { ...buttons[idx] }
-    if (value.startsWith('hub:')) {
-      const hubId = value.slice(4)
-      const hub = stackOptions.find((h) => h.id === hubId)
-      b.target = 'hub'
-      b.hub_id = hubId
-      delete b.url
-      if (!b.label.trim() && hub) b.label = hub.name.slice(0, MAX_PRESENT_LABEL)
-      buttons[idx] = b
-      const hubs = { ...(presentation.hubs ?? {}) }
-      if (hub) hubs[hubId] = toHubSnapshot(hub)
-      commitButtons(buttons, hubs)
-      return
-    }
-    b.target = value as SharePresentButton['target']
-    delete b.hub_id
-    if (value !== 'url') delete b.url
-    if (!b.label.trim()) {
-      if (value === 'demos') b.label = t('landing.exploreDemos')
-      else if (value === 'roi') b.label = t('landing.calculateRoi')
-    }
-    buttons[idx] = b
-    commitButtons(buttons)
-  }
-
-  const addButton = () => {
-    if (!presentation || (presentation.buttons ?? []).length >= MAX_PRESENT_BUTTONS) return
-    commitButtons([...(presentation.buttons ?? []), { id: newButtonId(), label: '', target: 'demos' }])
-  }
-
-  const moveButton = (idx: number) => {
-    if (!presentation || idx <= 0) return
-    const buttons = [...(presentation.buttons ?? [])]
-    ;[buttons[idx - 1], buttons[idx]] = [buttons[idx], buttons[idx - 1]]
-    commitButtons(buttons)
-  }
-
-  const removeButton = (idx: number) => {
-    if (!presentation) return
-    commitButtons((presentation.buttons ?? []).filter((_, j) => j !== idx))
   }
 
   const embedSnippet = share
@@ -855,110 +710,6 @@ function ExternalTab({
               style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: 13 }}
             />
           </div>
-
-          {/* Event presentation mode (stack hubs) */}
-          {presentable && (
-            <>
-              <span style={{ ...EYEBROW, margin: '18px 0 6px' }}>{t('share.presentSection')}</span>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <ControlRow
-                  on={!!presentation}
-                  icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="13" rx="2" /><path d="M12 17v4M8 21h8" /></svg>}
-                  title={t('share.presentTitle')}
-                  desc={t('share.presentDesc')}
-                  control={
-                    <Switch
-                      on={!!presentation}
-                      onClick={() =>
-                        setPresentationMode(presentation ? null : { buttons: seedButtons(canRoi), hubs: {} })
-                      }
-                    />
-                  }
-                />
-                {presentation && (
-                  <div style={{ padding: '0 4px 11px 46px' }}>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 2 }}>
-                      {t('share.presentButtonsLabel')}
-                    </label>
-                    <p style={{ margin: '0 0 8px', fontSize: 11.5, color: 'var(--text-dim)' }}>{t('share.presentButtonsHint')}</p>
-                    {(presentation.buttons ?? []).map((b, i) => (
-                      <div key={b.id} style={{ marginBottom: 6 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <button
-                            onClick={() => moveButton(i)}
-                            disabled={i === 0}
-                            aria-label={t('share.presentMoveUp')}
-                            style={{ ...PRESENT_ICON_BTN, opacity: i === 0 ? 0.4 : 1, cursor: i === 0 ? 'default' : 'pointer' }}
-                          >↑</button>
-                          <input
-                            value={b.label}
-                            maxLength={MAX_PRESENT_LABEL}
-                            placeholder={t('share.presentButtonPlaceholder')}
-                            aria-label={t('share.presentButtonPlaceholder')}
-                            className="input"
-                            style={{ flex: 1, minWidth: 0, fontSize: 12.5, padding: '6px 9px' }}
-                            onChange={(e) =>
-                              setLocalButtons(
-                                (presentation.buttons ?? []).map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
-                              )
-                            }
-                            onBlur={() => commitButtons(presentation.buttons ?? [])}
-                          />
-                          <select
-                            value={b.target === 'hub' ? `hub:${b.hub_id}` : b.target}
-                            onChange={(e) => changeButtonTarget(i, e.target.value)}
-                            aria-label={t('share.presentTargetLabel')}
-                            style={PRESENT_SELECT}
-                          >
-                            <option value="demos">{t('share.presentTargetThisStack')}</option>
-                            {(canRoi || b.target === 'roi') && <option value="roi">{t('share.presentTargetRoi')}</option>}
-                            {stackOptions.length > 0 && (
-                              <optgroup label={t('share.presentOtherStacks')}>
-                                {stackOptions.map((h) => (
-                                  <option key={h.id} value={`hub:${h.id}`}>{h.name}</option>
-                                ))}
-                              </optgroup>
-                            )}
-                            {b.target === 'hub' && b.hub_id && !stackOptions.some((h) => h.id === b.hub_id) && (
-                              <option value={`hub:${b.hub_id}`}>
-                                {presentation.hubs?.[b.hub_id]?.name ?? t('share.presentMissingStack')}
-                              </option>
-                            )}
-                            <option value="url">{t('share.presentTargetUrl')}</option>
-                          </select>
-                          <button
-                            onClick={() => removeButton(i)}
-                            aria-label={t('collab.remove')}
-                            style={PRESENT_ICON_BTN}
-                          >✕</button>
-                        </div>
-                        {b.target === 'url' && (
-                          <input
-                            value={b.url ?? ''}
-                            placeholder={t('share.presentUrlPlaceholder')}
-                            aria-label={t('share.presentTargetUrl')}
-                            className="input"
-                            style={{ width: '100%', marginTop: 4, fontSize: 12, fontFamily: 'var(--font-mono)', padding: '6px 9px' }}
-                            onChange={(e) =>
-                              setLocalButtons(
-                                (presentation.buttons ?? []).map((x, j) => (j === i ? { ...x, url: e.target.value } : x)),
-                              )
-                            }
-                            onBlur={() => commitButtons(presentation.buttons ?? [])}
-                          />
-                        )}
-                      </div>
-                    ))}
-                    {(presentation.buttons ?? []).length < MAX_PRESENT_BUTTONS && (
-                      <button onClick={addButton} className="btn btn-ghost btn-sm" style={{ marginTop: 2 }}>
-                        + {t('share.presentAddButton')}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
 
           {/* Embed on a website */}
           <span style={{ ...EYEBROW, margin: '18px 0 6px' }}>{t('share.embedTitle')}</span>

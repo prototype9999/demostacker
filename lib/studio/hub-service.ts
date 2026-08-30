@@ -8,8 +8,10 @@ import {
   type HubItem,
   type HubLayout,
   type HubPage,
+  type HubSnapshot,
   type HubStatus,
   toDemoEvent,
+  toHubSnapshot,
 } from './hub-types'
 import type { CollabShare } from './collab-service'
 
@@ -267,12 +269,16 @@ export async function duplicateHub(
   source: Hub,
   name: string,
 ): Promise<Hub> {
-  const content = {
+  const content: HubContent = {
     topics: (source.content?.topics ?? []).map((t) => ({
       ...t,
       id: generateId(),
       videos: (t.videos ?? []).map((v) => ({ ...v, id: generateId() })),
     })),
+    // Booth landing buttons come along; frozen share-only stacks never do.
+    ...(source.content?.buttons
+      ? { buttons: source.content.buttons.map((b) => ({ ...b, id: generateId() })) }
+      : {}),
   }
   const created = await createHub(client, user, {
     name,
@@ -608,9 +614,16 @@ export async function setBoothHub(
   hub: Hub,
   enabled: boolean,
 ): Promise<BoothChangeResult> {
+  // Booth-layout hubs never touch user_configs — the internal Booth View reads
+  // them live from the hubs table; the legacy config blob only ever mirrors
+  // booth-enabled STACKS (and keeps serving the /hub fallback + USB bundle).
+  const syncsConfig = hub.layout === 'stack'
+
   if (!enabled) {
     await updateHub(client, user, hub.id, { booth_enabled: false })
-    const config = await boothFallbackConfig(client, user, hub)
+    const config = syncsConfig
+      ? await boothFallbackConfig(client, user, hub)
+      : await loadConfig(client, user)
     return { disabledIds: [], config }
   }
 
@@ -639,6 +652,40 @@ export async function setBoothHub(
     return { ...h, booth_enabled: false, updated_at: stamp }
   })
   writeCache(user, hubs)
-  const config = await syncHubToBoothConfig(client, user, { ...hub, booth_enabled: true })
+  const config = syncsConfig
+    ? await syncHubToBoothConfig(client, user, { ...hub, booth_enabled: true })
+    : await loadConfig(client, user)
   return { disabledIds, config }
+}
+
+// ─── Booth share snapshots ───────────────────────────────────────────────────
+
+/**
+ * Freeze a hub for a public share. Non-booth hubs pass through toHubSnapshot
+ * verbatim. Booth hubs additionally embed a frozen HubSnapshot of every Stack
+ * hub their landing buttons reference (content.stacks, keyed by hub id) so the
+ * anonymous /s page can play them without any further reads. Referenced hubs
+ * that no longer resolve (deleted, or not readable by this user) are simply
+ * omitted — the viewer drops their buttons.
+ */
+export async function buildBoothShareSnapshot(
+  client: SupabaseClient | null,
+  user: User | null,
+  hub: Hub,
+): Promise<HubSnapshot> {
+  const snapshot = toHubSnapshot(hub)
+  if (hub.layout !== 'booth') return snapshot
+  const hubIds = Array.from(
+    new Set(
+      (hub.content?.buttons ?? [])
+        .filter((b) => b.target === 'hub' && b.hub_id)
+        .map((b) => b.hub_id!),
+    ),
+  )
+  const stacks: Record<string, HubSnapshot> = {}
+  for (const id of hubIds) {
+    const stack = await getHub(client, user, id)
+    if (stack && stack.layout === 'stack' && !stack.archived_at) stacks[id] = toHubSnapshot(stack)
+  }
+  return { ...snapshot, content: { ...snapshot.content, stacks } }
 }

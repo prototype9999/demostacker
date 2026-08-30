@@ -157,6 +157,9 @@ export const DELETABLE_SLOTS = new Set([
   'qaAssets.title',
   'closing.p',
   'closing.cta',
+  // Booth landing (the headline is structural and stays).
+  'booth.tagline',
+  'booth.subline',
 ])
 
 /** Friendly i18n key (under contentHub.editor) for each deletable slot — used by the restore list. */
@@ -171,6 +174,8 @@ export const SLOT_LABEL_KEYS: Record<string, string> = {
   'qaAssets.title': 'slotQaAssetsTitle',
   'closing.p': 'slotClosingP',
   'closing.cta': 'slotClosingCta',
+  'booth.tagline': 'slotBoothTagline',
+  'booth.subline': 'slotBoothSubline',
 }
 
 // ─── Misc display helpers ────────────────────────────────────────────────────

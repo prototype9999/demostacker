@@ -39,9 +39,9 @@ interface RequestPayload {
   pdfBase64: string
   pdfFilename: string
   salespersonEmail?: string
-  /** Presentation-share mode: a public /s token authorizes the call instead of
-   *  a user JWT. Must resolve to an active hub share published with the ROI
-   *  Calculator (shares.presentation->roi); the lead is stored under the
+  /** Booth-share mode: a public /s token authorizes the call instead of a
+   *  user JWT. Must resolve to an active booth-hub share whose landing has an
+   *  ROI button (hub_snapshot.content.buttons); the lead is stored under the
    *  share's owner, who is also the CC salesperson. */
   shareToken?: string
 }
@@ -140,9 +140,9 @@ serve(async (req) => {
     let userId: string | null = null
 
     if (typeof shareToken === 'string' && shareToken) {
-      // Presentation-share mode: all trust is derived from the token (modeled
-      // on notify-hub-question) — it must resolve to an active, unexpired hub
-      // share whose owner published the link with the ROI Calculator included.
+      // Booth-share mode: all trust is derived from the token (modeled on
+      // notify-hub-question) — it must resolve to an active, unexpired share
+      // of a booth-layout hub whose landing includes the ROI Calculator.
       if (!/^[A-Za-z0-9_-]{1,80}$/.test(shareToken)) {
         return new Response(JSON.stringify({ error: 'Share not found' }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 404,
@@ -150,20 +150,17 @@ serve(async (req) => {
       }
       const { data: share } = await serviceClient
         .from('shares')
-        .select('id, user_id, target_kind, status, expires_at, presentation')
+        .select('id, user_id, target_kind, status, expires_at, hub_snapshot')
         .or(`share_token.eq.${shareToken},slug.eq.${shareToken}`)
         .maybeSingle()
       const expired = share?.expires_at && new Date(share.expires_at as string) <= new Date()
-      // ROI is on when the legacy flag says so, or any configured landing
-      // button targets the calculator (the dialog keeps `roi` in sync, but
-      // don't depend on client versions agreeing).
-      const presentation = share?.presentation as
-        | { roi?: boolean; buttons?: { target?: string }[] }
+      const snap = share?.hub_snapshot as
+        | { layout?: string; content?: { buttons?: { target?: string }[] } }
         | null
       const roiOn =
-        !!presentation &&
-        (presentation.roi === true ||
-          (Array.isArray(presentation.buttons) && presentation.buttons.some((b) => b?.target === 'roi')))
+        snap?.layout === 'booth' &&
+        Array.isArray(snap.content?.buttons) &&
+        snap.content!.buttons!.some((b) => b?.target === 'roi')
       if (!share || share.status !== 'active' || share.target_kind !== 'hub' || expired || !roiOn) {
         return new Response(JSON.stringify({ error: 'Share not found' }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 404,

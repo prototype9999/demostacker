@@ -31,7 +31,6 @@ export default function StackPlayerPage({
   presenterName,
   viewedKey,
   focusTopic,
-  navSlot,
   onItemView,
   onItemProgress,
   onCompleted,
@@ -41,8 +40,6 @@ export default function StackPlayerPage({
   mode: StackMode
   /** Shown as "Presented by …" in guided mode. */
   presenterName?: string | null
-  /** Extra right-aligned content in the brand bar (presentation-mode nav). */
-  navSlot?: React.ReactNode
   /** localStorage key scope for the per-session viewed set (share token / hub id). */
   viewedKey: string
   /** Editor-controlled focus: opens the topic when the nonce changes (optional). */
@@ -195,7 +192,6 @@ export default function StackPlayerPage({
         <div className="svtop">
           <span className="svmark">{brand.logo_url ? <img src={brand.logo_url} alt="" /> : brandInitial(brandName)}</span>
           <span className="svbrand">{brandName}</span>
-          {navSlot && <div style={{ marginLeft: 'auto' }}>{navSlot}</div>}
         </div>
         <p style={{ padding: '40px 24px', color: 'var(--text-muted)', fontSize: 14 }}>{t('contentHub.player.empty')}</p>
       </div>
@@ -207,7 +203,6 @@ export default function StackPlayerPage({
       <div className="svtop">
         <span className="svmark">{brand.logo_url ? <img src={brand.logo_url} alt="" /> : brandInitial(brandName)}</span>
         <span className="svbrand">{brandName}</span>
-        {navSlot && <div style={{ marginLeft: 'auto' }}>{navSlot}</div>}
       </div>
 
       {mode === 'booth' && <BoothRibbon secondsLeft={idleLeft} />}

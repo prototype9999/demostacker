@@ -22,6 +22,8 @@ interface OrgContextValue {
   profileTitle: string | null
   /** Signed-in user's chosen avatar, shown app-wide (Banner) and on the profile page. */
   avatar: AvatarDescriptor | null
+  /** Per-user "show Booth View in my main menu" preference (booth hub editor). */
+  showBoothTab: boolean
   /** Re-read the profile (e.g. after the user edits their name/avatar on /account). */
   refreshProfile: () => void
   /** Owner sees every feature; otherwise respect the org's flags. */
@@ -41,6 +43,7 @@ const OrgContext = createContext<OrgContextValue>({
   fullName: null,
   profileTitle: null,
   avatar: null,
+  showBoothTab: true,
   refreshProfile: () => {},
   hasFeature: () => false,
   canCreate: false,
@@ -59,6 +62,7 @@ export function OrgProvider({ children }: { children: ReactNode }) {
   const [fullName, setFullName] = useState<string | null>(null)
   const [profileTitle, setProfileTitle] = useState<string | null>(null)
   const [avatar, setAvatar] = useState<AvatarDescriptor | null>(null)
+  const [showBoothTab, setShowBoothTab] = useState(true)
   // Bumped by refreshProfile() to re-run the loader against the current user.
   const [reloadKey, setReloadKey] = useState(0)
   const refreshProfile = useCallback(() => setReloadKey((k) => k + 1), [])
@@ -79,13 +83,14 @@ export function OrgProvider({ children }: { children: ReactNode }) {
           setFullName(null)
           setProfileTitle(null)
           setAvatar(null)
+          setShowBoothTab(true)
           setLoading(false)
         }
         return
       }
       const { data } = await supabase!
         .from('profiles')
-        .select('role, is_superadmin, disabled, full_name, title, avatar, organizations(*)')
+        .select('role, is_superadmin, disabled, full_name, title, avatar, show_booth_tab, organizations(*)')
         .eq('id', uid)
         .single()
       if (cancelled) return
@@ -103,6 +108,8 @@ export function OrgProvider({ children }: { children: ReactNode }) {
       setFullName((data?.full_name as string | null) ?? null)
       setProfileTitle((data?.title as string | null) ?? null)
       setAvatar(parseAvatar(data?.avatar))
+      // Null/missing column (pre-migration database) keeps the tab visible.
+      setShowBoothTab((data?.show_booth_tab as boolean | null) ?? true)
       setLoading(false)
     }
 
@@ -124,7 +131,7 @@ export function OrgProvider({ children }: { children: ReactNode }) {
 
   return (
     <OrgContext.Provider
-      value={{ organization, features, role, isSuperadmin, loading, fullName, profileTitle, avatar, refreshProfile, hasFeature, canCreate, canManageOrg }}
+      value={{ organization, features, role, isSuperadmin, loading, fullName, profileTitle, avatar, showBoothTab, refreshProfile, hasFeature, canCreate, canManageOrg }}
     >
       {children}
     </OrgContext.Provider>
