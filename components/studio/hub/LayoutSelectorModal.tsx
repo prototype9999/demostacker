@@ -25,7 +25,7 @@ export default function LayoutSelectorModal({
   const [layout, setLayout] = useState<HubLayout>('stack')
 
   return (
-    <Modal open onClose={onClose} maxWidth={980} title={t('contentHub.create.title')} subtitle={t('contentHub.create.subtitle')}>
+    <Modal open onClose={onClose} maxWidth={1080} title={t('contentHub.create.title')} subtitle={t('contentHub.create.subtitle')}>
       <div className="hub-app">
         <div className="opts">
           <button className={`opt ${layout === 'stack' ? 'on' : ''}`} onClick={() => setLayout('stack')}>
@@ -44,25 +44,6 @@ export default function LayoutSelectorModal({
               <span>{t('contentHub.create.chipSequential')}</span>
               <span>{t('contentHub.create.chipSidebar')}</span>
               <span>{t('contentHub.create.chipOneOnOne')}</span>
-            </div>
-          </button>
-
-          <button className={`opt ${layout === 'collection' ? 'on' : ''}`} onClick={() => setLayout('collection')}>
-            <span className="radio" />
-            <div className="illu">
-              <div className="mock mgrid" style={{ width: '100%' }}>
-                <div className="mgtop">
-                  <i style={{ width: 30 }} /><i style={{ width: 16, marginLeft: 'auto' }} /><i style={{ width: 16 }} />
-                </div>
-                <div className="mgbody"><span /><span /><span /><span /><span /><span /></div>
-              </div>
-            </div>
-            <h4>{t('contentHub.create.collectionTitle')}</h4>
-            <p>{t('contentHub.create.collectionDesc')}</p>
-            <div className="feat">
-              <span>{t('contentHub.create.chipBranding')}</span>
-              <span>{t('contentHub.create.chipBrowsable')}</span>
-              <span>{t('contentHub.create.chipAnalytics')}</span>
             </div>
           </button>
 
@@ -85,6 +66,25 @@ export default function LayoutSelectorModal({
               <span>{t('contentHub.create.chipKiosk')}</span>
               <span>{t('contentHub.create.chipAttract')}</span>
               <span>{t('contentHub.create.chipMultiStack')}</span>
+            </div>
+          </button>
+
+          <button className={`opt ${layout === 'collection' ? 'on' : ''}`} onClick={() => setLayout('collection')}>
+            <span className="radio" />
+            <div className="illu">
+              <div className="mock mgrid" style={{ width: '100%' }}>
+                <div className="mgtop">
+                  <i style={{ width: 30 }} /><i style={{ width: 16, marginLeft: 'auto' }} /><i style={{ width: 16 }} />
+                </div>
+                <div className="mgbody"><span /><span /><span /><span /><span /><span /></div>
+              </div>
+            </div>
+            <h4>{t('contentHub.create.collectionTitle')}</h4>
+            <p>{t('contentHub.create.collectionDesc')}</p>
+            <div className="feat">
+              <span>{t('contentHub.create.chipBranding')}</span>
+              <span>{t('contentHub.create.chipBrowsable')}</span>
+              <span>{t('contentHub.create.chipAnalytics')}</span>
             </div>
           </button>
         </div>
