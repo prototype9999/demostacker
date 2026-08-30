@@ -38,6 +38,7 @@ import LayoutSelectorModal from '@/components/studio/hub/LayoutSelectorModal'
 import HubEditor, { type EditorSeg } from '@/components/studio/hub/HubEditor'
 import CollectionPreview from '@/components/studio/hub/CollectionPreview'
 import StackPreview from '@/components/studio/hub/StackPreview'
+import BoothPreview from '@/components/studio/hub/BoothPreview'
 import UsbBundleModal from '@/components/studio/hub/UsbBundleModal'
 
 // Content Hub — replaces the Content Stack tab. One route, three screens
@@ -405,13 +406,24 @@ function ContentHubInner() {
       const menuItems: MenuItem[] = []
       if (mine && !archived) {
         menuItems.push({ label: t('contentHub.list.kebabDuplicate'), onSelect: () => duplicate(hub) })
-        if (hub.layout === 'stack' && !hub.booth_enabled)
-          menuItems.push({ label: t('contentHub.list.kebabMakeBooth'), onSelect: () => requestBooth(hub, 'enable') })
+        // Booth Mode hubs own the Booth View now. Stacks can no longer claim
+        // it, but an already-flagged stack keeps its open/remove items as an
+        // escape hatch (enabling a booth hub also auto-clears it).
+        if (hub.layout === 'booth' && !hub.booth_enabled)
+          menuItems.push({ label: t('contentHub.list.kebabPutOnBooth'), onSelect: () => requestBooth(hub, 'enable') })
         if (hub.booth_enabled) {
-          menuItems.push({ label: t('contentHub.list.kebabOpenBooth'), onSelect: () => openBooth(hub) })
-          menuItems.push({ label: t('contentHub.list.kebabRemoveBooth'), onSelect: () => requestBooth(hub, 'disable') })
+          if (hub.layout === 'booth') {
+            menuItems.push({
+              label: t('contentHub.list.kebabOpenBoothView'),
+              onSelect: () => window.open('/hub/', '_blank', 'noopener'),
+            })
+            menuItems.push({ label: t('contentHub.list.kebabTakeOffBooth'), onSelect: () => requestBooth(hub, 'disable') })
+          } else {
+            menuItems.push({ label: t('contentHub.list.kebabOpenBooth'), onSelect: () => openBooth(hub) })
+            menuItems.push({ label: t('contentHub.list.kebabRemoveBooth'), onSelect: () => requestBooth(hub, 'disable') })
+          }
         }
-        if (hub.layout === 'stack') menuItems.push({ label: t('contentHub.list.kebabUsb'), onSelect: () => setUsbHub(hub) })
+        if (hub.layout !== 'collection') menuItems.push({ label: t('contentHub.list.kebabUsb'), onSelect: () => setUsbHub(hub) })
         menuItems.push({ label: t('contentHub.list.kebabArchive'), onSelect: () => archive(hub, true) })
         menuItems.push({ label: t('contentHub.list.kebabDelete'), danger: true, onSelect: () => remove(hub) })
       } else if (mine && archived) {
@@ -426,7 +438,11 @@ function ContentHubInner() {
         onPreview: () => gotoPreview(hub),
         onShare: () => openShare(hub),
         onTogglePublish: () => togglePublish(hub),
-        onOpenBooth: hub.booth_enabled ? () => openBooth(hub) : undefined,
+        onOpenBooth: hub.booth_enabled
+          ? hub.layout === 'booth'
+            ? () => window.open('/hub/', '_blank', 'noopener')
+            : () => openBooth(hub)
+          : undefined,
         onAnalytics: shareId ? () => router.push(`/studio/analytics?share=${shareId}`) : undefined,
         menuItems,
       }
@@ -435,22 +451,18 @@ function ContentHubInner() {
   )
 
   const onCreateContinue = useCallback(
-    async (layout: HubLayout, booth: boolean) => {
+    async (layout: HubLayout) => {
       setCreateBusy(true)
       try {
         const hub = await createHub(supabase, user, {
           name: t('contentHub.create.defaultName'),
           layout,
-          // Created un-boothed even when the toggle is on: inserting the flag
-          // directly would trip hubs_one_booth_per_user while the previous
-          // booth stack still holds it — applyBooth clears then sets.
+          // Never inserted with the flag — booth hubs claim the Booth View
+          // explicitly (the editor's Live toggle / kebab, clear-then-set).
           boothEnabled: false,
           organizationId: organization?.id ?? null,
         })
         setOwnHubs((hubs) => [hub, ...hubs])
-        // The create-modal toggle is explicit consent — claim the booth
-        // exclusively (un-booth the previous stack) without a second confirm.
-        if (booth) await applyBooth(hub, true, { silent: true })
         setCreateOpen(false)
         goto({ hub: hub.id, screen: 'editor' })
       } catch {
@@ -459,7 +471,7 @@ function ContentHubInner() {
         setCreateBusy(false)
       }
     },
-    [user, organization?.id, t, goto, toast, applyBooth],
+    [user, organization?.id, t, goto, toast],
   )
 
   // ── Render ──────────────────────────────────────────────────────────────────
@@ -483,7 +495,7 @@ function ContentHubInner() {
         calendarUrl={calendarUrl}
         initialSeg={editorSeg}
         booth={
-          activeHub.layout === 'stack'
+          activeHub.layout === 'booth'
             ? {
                 enabled: activeHub.booth_enabled,
                 busy: boothBusy,
@@ -491,6 +503,7 @@ function ContentHubInner() {
               }
             : undefined
         }
+        ownStacks={ownHubs.filter((h) => h.layout === 'stack' && !h.archived_at)}
         onSave={async (patch) => {
           await updateHub(supabase, user, activeHub.id, patch)
           patchLocal(activeHub.id, { ...patch, updated_at: new Date().toISOString() })
@@ -521,6 +534,15 @@ function ContentHubInner() {
           onEditBranding={() => goto({ hub: activeHub.id, screen: 'editor', seg: segParam ?? 'brand' })}
           onSaveShare={() => openShare(activeHub, 'external', true)}
         />
+      ) : activeHub.layout === 'booth' ? (
+        <BoothPreview
+          hub={activeHub}
+          ownStacks={ownHubs.filter((h) => h.layout === 'stack' && !h.archived_at)}
+          canEdit={isOwn}
+          onBack={() => goto(null)}
+          onEdit={() => goto({ hub: activeHub.id, screen: 'editor', seg: segParam ?? 'content' })}
+          onSaveShare={() => openShare(activeHub, 'external', true)}
+        />
       ) : (
         <StackPreview
           hub={activeHub}
@@ -538,7 +560,7 @@ function ContentHubInner() {
     const archived = ownHubs.filter((h) => !!h.archived_at)
     const rows: HubRow[] =
       tab === 'my'
-        ? active.map((hub) => ({ hub, ownerName: ownerName(hub), onBooth: hub.layout === 'stack' && hub.booth_enabled }))
+        ? active.map((hub) => ({ hub, ownerName: ownerName(hub), onBooth: hub.booth_enabled }))
         : tab === 'team'
           ? orgHubs.map((hub) => ({ hub, ownerName: ownerName(hub), readOnly: true }))
           : tab === 'shared'

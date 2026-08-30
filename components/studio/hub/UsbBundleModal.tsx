@@ -6,7 +6,7 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { AppConfig } from '@/lib/types'
 import type { Hub } from '@/lib/studio/hub-types'
-import { syncHubToBoothConfig } from '@/lib/studio/hub-service'
+import { syncBoothHubToOfflineConfig, syncHubToBoothConfig } from '@/lib/studio/hub-service'
 import { buildOfflineHTML } from '@/lib/offline-html-template'
 import Modal from '@/components/ui/Modal'
 import { HubIcons as I } from './hub-icons'
@@ -36,10 +36,13 @@ export default function UsbBundleModal({
   const [downloaded, setDownloaded] = useState(false)
 
   // Write-through so the bundle carries this hub's latest content. Side effect:
-  // this hub becomes the active booth stack (onSynced lets the list reflect it).
+  // this hub becomes the active booth content (onSynced lets the list reflect
+  // it). Booth hubs flatten their landing + every referenced stack into
+  // config.booth; stacks keep the classic single-event sync.
   useEffect(() => {
     let cancelled = false
-    syncHubToBoothConfig(supabase, user, hub)
+    const sync = hub.layout === 'booth' ? syncBoothHubToOfflineConfig : syncHubToBoothConfig
+    sync(supabase, user, hub)
       .then((cfg) => {
         if (cancelled) return
         setConfig(cfg)
@@ -67,7 +70,8 @@ export default function UsbBundleModal({
       // Update config inside the bundle
       zip.file('demostacker/config.json', JSON.stringify(config, null, 2))
 
-      // Regenerate offline.html from current config so it matches
+      // Regenerate offline.html from current config so it matches — booth
+      // bundles get the landing + stack switcher variant.
       const activeEvent = config.events.find((e) => e.id === config.activeEventId) ?? config.events[0]
       const topics = activeEvent?.topics ?? []
       let logoSvg = ''
@@ -75,7 +79,7 @@ export default function UsbBundleModal({
         const logoRes = await fetch('/strategy-logo.svg')
         if (logoRes.ok) logoSvg = await logoRes.text()
       } catch {}
-      zip.file('offline.html', buildOfflineHTML(topics, logoSvg))
+      zip.file('offline.html', buildOfflineHTML(topics, logoSvg, config.booth ?? null))
 
       const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } })
       const url = URL.createObjectURL(blob)
@@ -122,6 +126,9 @@ export default function UsbBundleModal({
           <li>{t('admin.offlineStep3')} <code>demostacker/videos/</code>, <code>demostacker/images/</code>, {t('admin.offlineStep3b')} <code>demostacker/pdfs/</code></li>
           <li>{t('admin.offlineStep4')} <code>start-windows.bat</code> {t('admin.offlineStep4b')} <code>start-mac.sh</code></li>
         </ol>
+        {hub.layout === 'booth' && (
+          <p className="edhint" style={{ marginBottom: 14 }}>{t('admin.boothBundleNote')}</p>
+        )}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button className="btn btnp" onClick={downloadUsbBundle} disabled={bundleStatus === 'loading' || !config}>
             {I.usb()} {bundleLabel}

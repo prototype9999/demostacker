@@ -63,6 +63,8 @@ export default function InlineToolbar({
   onExec,
   onLinkOpen,
   onLink,
+  linkMenu,
+  linkActive,
 }: {
   override: HubTextOverride | undefined
   showLink: boolean
@@ -96,6 +98,11 @@ export default function InlineToolbar({
   onLinkOpen?: () => void
   /** Rich mode: apply an inline link to the saved selection (null = unlink). */
   onLink?: (url: string | null) => void
+  /** Replace the default link popover entirely (booth button destinations).
+   *  Renders its own .elinkpop; call `close` after committing a choice. */
+  linkMenu?: (close: () => void) => React.ReactNode
+  /** Chain-button "on" state when linkMenu is used (a destination is set). */
+  linkActive?: boolean
 }) {
   const { t } = useTranslation()
   const [linkOpen, setLinkOpen] = useState(false)
@@ -133,17 +140,20 @@ export default function InlineToolbar({
         <>
           <span className="dv" />
           <button
-            className={(rich ? active?.link : !!override?.href || !!override?.action) ? 'on' : ''}
+            className={(linkMenu ? !!linkActive || linkOpen : rich ? active?.link : !!override?.href || !!override?.action) ? 'on' : ''}
             title={t('contentHub.editor.link')}
             onClick={() => {
-              if (rich && !linkOpen) onLinkOpen?.()
-              setHref(rich ? '' : override?.href ?? '')
+              if (!linkMenu) {
+                if (rich && !linkOpen) onLinkOpen?.()
+                setHref(rich ? '' : override?.href ?? '')
+              }
               setLinkOpen((o) => !o)
             }}
           >
             {I.link2(13)}
           </button>
-          {linkOpen && (
+          {linkOpen && linkMenu && linkMenu(() => setLinkOpen(false))}
+          {linkOpen && !linkMenu && (
             <div className="elinkpop">
               <div className="elrow web" onMouseDown={stop}>
                 {I.globe(13)}

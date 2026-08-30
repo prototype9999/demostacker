@@ -587,6 +587,17 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .mgtop i{height:5px;border-radius:99px;background:rgba(255,255,255,.3)}
 .hub-app .mgbody{flex:1;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:8px}
 .hub-app .mgbody span{background:#fff;border-radius:5px;box-shadow:0 1px 3px rgba(20,33,61,.1)}
+/* booth mock — top pill nav over a centered landing with two CTAs */
+.hub-app .mbooth{background:#fff;flex-direction:column}
+.hub-app .mbtop{height:22px;border-bottom:1px solid #e7eaf0;display:flex;align-items:center;padding:0 10px;gap:5px}
+.hub-app .mbtop i{height:5px;border-radius:99px;background:#d5dae3}
+.hub-app .mbhero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px}
+.hub-app .mbhero i{display:block;height:7px;border-radius:99px;background:#14213D}
+.hub-app .mbhero i.h1{width:56%}
+.hub-app .mbhero i.h2{width:40%;height:5px;background:#c6ccd6}
+.hub-app .mbctas{display:flex;gap:7px;margin-top:6px}
+.hub-app .mbctas span{width:38px;height:12px;border-radius:99px;background:#e7eaf0}
+.hub-app .mbctas span.hot{background:var(--primary)}
 /* content cover — the real inside once the hub has saved items.
    Fixed-light like the buyer-facing surfaces; --acc/--acc-soft come inline. */
 .hub-app .mcover{position:relative}
@@ -612,6 +623,7 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .hrow{display:flex;align-items:center;gap:16px;padding:15px 18px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-sm);flex-wrap:wrap}
 .hub-app .ricon{width:46px;height:46px;flex-shrink:0;border-radius:12px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--border);color:var(--text-muted)}
 .hub-app .ricon.coll{background:var(--primary-soft);color:var(--primary-ink);border-color:var(--primary-border)}
+.hub-app .ricon.booth{background:var(--teal-soft);color:var(--teal)}
 .hub-app .rmain{min-width:0;flex:1;display:flex;flex-direction:column;gap:7px}
 .hub-app .rtitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .hub-app .rtitle .cname{font-size:15.5px}
@@ -619,7 +631,8 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .rowner{display:flex;align-items:center;gap:9px;flex-shrink:0;min-width:150px}
 .hub-app .send{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--border);background:var(--panel);border-radius:var(--r-sm);color:var(--primary-ink);cursor:pointer}
 /* create-modal option cards */
-.hub-app .opts{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:8px 0}
+.hub-app .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:8px 0}
+@media (max-width: 960px){.hub-app .opts{grid-template-columns:1fr 1fr}}
 @media (max-width: 760px){.hub-app .opts{grid-template-columns:1fr}}
 .hub-app .opt{position:relative;text-align:left;background:var(--surface);border:2px solid var(--border);border-radius:var(--r-lg);padding:22px;cursor:pointer;font-family:var(--font-sans);transition:border-color .18s var(--ease);color:var(--text)}
 .hub-app .opt.on{border-color:var(--primary);background:var(--primary-softer)}
@@ -668,6 +681,10 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .pvtag{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim)}
 .hub-app .pvstage{flex:1;overflow:auto;background:var(--surface);padding:26px}
 .hub-app .frame{max-width:calc(var(--hub-content-max) + 68px);margin:0 auto;background:#fff;border-radius:16px;box-shadow:var(--sh-lg);overflow:hidden}
+/* booth preview/canvas: the experience is app-shaped, so give its frame a
+   viewport-ish height for the 100%-height shell to fill */
+.hub-app .frame.boothframe{height:calc(100dvh - 220px);min-height:540px;display:flex;flex-direction:column}
+.hub-app .frame.boothframe>*{flex:1;min-height:0}
 .hub-app .frame.mobile{max-width:390px}
 /* ===== COLLECTION PAGE (customer-branded; intentionally light) ===== */
 .hub-app .gal{--acc:#FA7A05;--acc-soft:rgba(250,122,5,.1);color:#1c2333;font-family:var(--font-sans);background:#fff}
@@ -735,6 +752,14 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .gstat.drag-over{outline:2px dashed var(--acc);outline-offset:6px;border-radius:6px}
 .hub-app .gstatadd{display:grid;place-items:center;width:26px;height:26px;border:1.5px dashed #d3d8e2;border-radius:8px;background:none;color:#8792a4;cursor:pointer}
 .hub-app .gstatadd:hover{border-color:var(--acc);color:var(--acc)}
+/* booth landing CTA row editing (mirrors the band's .stattools/.gstatadd) */
+.hub-app .bcta{position:relative;display:inline-block}
+.hub-app .bcta .stattools{left:50%;transform:translateX(-50%);padding-top:6px}
+.hub-app .bcta:hover .stattools{display:flex}
+.hub-app .bcta:has(.sel) .stattools{display:none}
+.hub-app .bctaadd{display:grid;place-items:center;padding:1.25rem 2rem;min-height:64px;border:2.5px dashed #cfd6e0;border-radius:.75rem;background:none;color:#8792a4;cursor:pointer}
+.hub-app .bctaadd:hover{border-color:var(--acc);color:var(--acc)}
+.hub-app .elinkpop.up{top:auto;bottom:calc(100% + 6px)}
 .hub-app .gcontent{padding:46px 34px}
 .hub-app .gtitle{font-size:22px;font-weight:800;letter-spacing:-.02em;color:#101623;margin:0 0 4px}
 .hub-app .gcsub{font-size:14px;color:#8792a4;margin:0 0 24px}
@@ -1033,6 +1058,22 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
   .hub-app .svmedia.tall{height:240px}
   .hub-app .svmedia.has-content.tall{height:auto;min-height:200px}
 }
+/* booth experience (Booth View, /s booth shares, editor canvas): the brand bar
+   with the Landing + button pill nav over the landing / player / ROI views.
+   Height comes from the surface's wrapper (100dvh on /s, the app frame
+   internally, the canvas frame in the editor). */
+.hub-app .pnav{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--border)}
+.hub-app .pnav button{border:none;background:none;font-family:var(--font-sans);font-size:13px;font-weight:700;letter-spacing:-.01em;color:var(--text-muted);padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.hub-app .pnav button.on{background:var(--acc);color:#fff}
+.hub-app .sv.present{display:flex;flex-direction:column;height:100%}
+.hub-app .sv.present .svtop{flex-wrap:wrap}
+.hub-app .presentbody{flex:1;min-height:0;overflow:hidden;position:relative}
+.hub-app .presentbody[hidden]{display:none}
+/* editor-canvas placeholders for the stack / ROI views */
+.hub-app .boothph{display:grid;place-items:center;background:var(--surface)}
+.hub-app .boothphcard{display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 34px;border-radius:var(--r-lg);background:var(--panel);border:1px dashed var(--border);box-shadow:var(--sh-sm)}
+.hub-app .boothphcard b{font-size:15px;color:var(--text)}
+.hub-app .boothphcard span{font-size:12.5px;color:var(--text-muted)}
 /* ===== HUB EDITOR ===== */
 .hub-app .edwrap{flex:1;display:grid;grid-template-columns:324px minmax(0,1fr);align-items:stretch;min-height:0}
 @media (max-width: 900px){.hub-app .edwrap{grid-template-columns:1fr}}

@@ -10,7 +10,7 @@ import { HubIcons as I } from './hub-icons'
 
 export type HubTab = 'my' | 'team' | 'shared' | 'archived'
 type ViewMode = 'grid' | 'list'
-type LayoutFilter = 'all' | 'stack' | 'collection'
+type LayoutFilter = 'all' | 'stack' | 'collection' | 'booth'
 type StatusFilter = 'all' | 'live' | 'draft'
 type SortMode = 'recent' | 'name'
 
@@ -65,6 +65,7 @@ export default function HubsList({
     { label: `${layoutFilter === 'all' ? '✓ ' : ''}${t('contentHub.list.filterAll')}`, onSelect: () => { setLayoutFilter('all'); setStatusFilter('all') } },
     { label: `${layoutFilter === 'stack' ? '✓ ' : ''}${t('contentHub.list.filterStack')}`, onSelect: () => setLayoutFilter('stack') },
     { label: `${layoutFilter === 'collection' ? '✓ ' : ''}${t('contentHub.list.filterCollection')}`, onSelect: () => setLayoutFilter('collection') },
+    { label: `${layoutFilter === 'booth' ? '✓ ' : ''}${t('contentHub.list.filterBooth')}`, onSelect: () => setLayoutFilter('booth') },
     { label: `${statusFilter === 'live' ? '✓ ' : ''}${t('contentHub.list.filterLive')}`, onSelect: () => setStatusFilter(statusFilter === 'live' ? 'all' : 'live') },
     { label: `${statusFilter === 'draft' ? '✓ ' : ''}${t('contentHub.list.filterDraft')}`, onSelect: () => setStatusFilter(statusFilter === 'draft' ? 'all' : 'draft') },
   ]

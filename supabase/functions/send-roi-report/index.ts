@@ -39,7 +39,15 @@ interface RequestPayload {
   pdfBase64: string
   pdfFilename: string
   salespersonEmail?: string
+  /** Booth-share mode: a public /s token authorizes the call instead of a
+   *  user JWT. Must resolve to an active booth-hub share whose landing has an
+   *  ROI button (hub_snapshot.content.buttons); the lead is stored under the
+   *  share's owner, who is also the CC salesperson. */
+  shareToken?: string
 }
+
+/** Token-mode abuse cap: reports stored per share owner per hour. */
+const MAX_TOKEN_LEADS_PER_HOUR = 30
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_PDF_BYTES = 5_000_000 // ~5 MB of base64
@@ -124,25 +132,82 @@ serve(async (req) => {
   }
 
   try {
-    // Require an authenticated user — the calculator is auth-gated, so the salesperson's
-    // JWT is always present. This blocks anonymous abuse of the email/lead pipeline.
-    const authHeader = req.headers.get('Authorization')
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401,
-      })
-    }
-    const anonClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-    const { data: authData } = await anonClient.auth.getUser(authHeader.replace('Bearer ', ''))
-    const userId = authData?.user?.id ?? null
-    if (!userId) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401,
-      })
-    }
-
     const payload: RequestPayload = await req.json()
-    const { lead, pdfBase64, pdfFilename, salespersonEmail } = payload
+    const { lead, pdfBase64, pdfFilename, shareToken } = payload
+    let { salespersonEmail } = payload
+
+    const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
+    let userId: string | null = null
+
+    if (typeof shareToken === 'string' && shareToken) {
+      // Booth-share mode: all trust is derived from the token (modeled on
+      // notify-hub-question) — it must resolve to an active, unexpired share
+      // of a booth-layout hub whose landing includes the ROI Calculator.
+      if (!/^[A-Za-z0-9_-]{1,80}$/.test(shareToken)) {
+        return new Response(JSON.stringify({ error: 'Share not found' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 404,
+        })
+      }
+      const { data: share } = await serviceClient
+        .from('shares')
+        .select('id, user_id, target_kind, status, expires_at, hub_snapshot')
+        .or(`share_token.eq.${shareToken},slug.eq.${shareToken}`)
+        .maybeSingle()
+      const expired = share?.expires_at && new Date(share.expires_at as string) <= new Date()
+      const snap = share?.hub_snapshot as
+        | { layout?: string; content?: { buttons?: { target?: string }[] } }
+        | null
+      const roiOn =
+        snap?.layout === 'booth' &&
+        Array.isArray(snap.content?.buttons) &&
+        snap.content!.buttons!.some((b) => b?.target === 'roi')
+      if (!share || share.status !== 'active' || share.target_kind !== 'hub' || expired || !roiOn) {
+        return new Response(JSON.stringify({ error: 'Share not found' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 404,
+        })
+      }
+      userId = share.user_id as string
+
+      // Hourly cap on stored reports per owner — anonymous viewers can hit this.
+      const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+      const { count } = await serviceClient
+        .from('leads')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .gte('saved_at', hourAgo)
+      if ((count ?? 0) >= MAX_TOKEN_LEADS_PER_HOUR) {
+        return new Response(JSON.stringify({ error: 'Too many reports' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 429,
+        })
+      }
+
+      // The CC salesperson is always the share's owner — never the client's say-so.
+      const { data: ownerProfile } = await serviceClient
+        .from('profiles')
+        .select('email')
+        .eq('id', userId)
+        .maybeSingle()
+      const ownerEmail = ownerProfile?.email
+      salespersonEmail = isEmail(ownerEmail) ? ownerEmail : undefined
+    } else {
+      // Require an authenticated user — the in-app calculator is auth-gated, so
+      // the salesperson's JWT is always present. This blocks anonymous abuse of
+      // the email/lead pipeline.
+      const authHeader = req.headers.get('Authorization')
+      if (!authHeader) {
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401,
+        })
+      }
+      const anonClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      const { data: authData } = await anonClient.auth.getUser(authHeader.replace('Bearer ', ''))
+      userId = authData?.user?.id ?? null
+      if (!userId) {
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401,
+        })
+      }
+    }
 
     // Input validation.
     if (!lead || !isEmail(lead.email)) {
@@ -161,8 +226,7 @@ serve(async (req) => {
       })
     }
 
-    // Persist lead to Supabase using service-role client (bypasses RLS)
-    const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
+    // Persist lead to Supabase using the service-role client (bypasses RLS)
     const { error: dbError } = await serviceClient.from('leads').insert({
       user_id: userId,
       name: lead.name,

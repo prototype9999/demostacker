@@ -26,6 +26,33 @@ export interface Release {
 // Newest first.
 export const RELEASES: Release[] = [
   {
+    version: '26.08-1',
+    date: '2026-08-30',
+    headline: 'Booth Mode hubs',
+    items: [
+      {
+        title: 'Booth Mode — a new hub layout',
+        description:
+          'The create dialog gains a third card: a Booth Mode hub is your event kiosk — an attract landing with up to five buttons, each opening one of your Stacks in the classic booth player, the ROI Calculator, or a web link, with a navigation that stays visible on every page.',
+      },
+      {
+        title: 'Landing designer',
+        description:
+          'Edit everything in place on the canvas — the headline, the tagline and the buttons themselves: rename a button inline, point it at a Stack, the ROI Calculator or a web link from its toolbar, and add, remove or reorder buttons right on the page. Flip one hub Live on the Booth View (one at a time); a new per-user toggle shows or hides the Booth View tab in your main menu — and the ROI Calculator tab moved off the top bar into booth landings.',
+      },
+      {
+        title: 'Public booth links',
+        description:
+          'Sharing a booth hub needs no special mode: its public link opens on the landing with the Stacks frozen inside, works for organisers and visitors without an account, and lets anonymous visitors run the ROI Calculator and email themselves the report (you are CC’d; the lead lands in analytics).',
+      },
+      {
+        title: 'Booth USB bundles',
+        description:
+          'The offline USB bundle now packages the whole booth: landing, buttons and every referenced Stack in offline.html, with the ROI Calculator available in the server-based launch — fully offline except web links and the email report.',
+      },
+    ],
+  },
+  {
     version: '26.07-2',
     date: '2026-07-20',
     headline: 'Elements, themes & player customisation',

@@ -41,15 +41,11 @@ function Mini({ placement }: { placement: Placement }) {
 export default function StackLayoutBar({
   brand,
   onBrand,
-  booth,
   device,
   onDevice,
 }: {
   brand: HubBrand
   onBrand: (patch: Partial<HubBrand>) => void
-  /** Exclusive booth switch — an immediate action confirmed and persisted by
-   *  the page shell, deliberately NOT part of the brand draft/undo pipeline. */
-  booth?: { enabled: boolean; busy: boolean; onToggle: () => void }
   device: PreviewDevice
   onDevice: (d: PreviewDevice) => void
 }) {
@@ -83,27 +79,6 @@ export default function StackLayoutBar({
           {t('contentHub.editor.itemsSplit')}
         </button>
       </div>
-      {booth && (
-        <>
-          <span className="lbdiv" />
-          <span className="lbe">{t('contentHub.editor.boothLabel')}</span>
-          <span
-            className={`tglsm ${booth.enabled ? 'on' : ''}`}
-            role="switch"
-            aria-checked={booth.enabled}
-            aria-disabled={booth.busy || undefined}
-            style={booth.busy ? { opacity: 0.55, cursor: 'default' } : undefined}
-            title={t(booth.enabled ? 'contentHub.editor.boothToggleOn' : 'contentHub.editor.boothToggleOff')}
-            onClick={booth.busy ? undefined : booth.onToggle}
-          />
-          {booth.enabled && (
-            <span className="boothbadge">
-              <span className="dot" />
-              {t('contentHub.list.onBooth')}
-            </span>
-          )}
-        </>
-      )}
       <div className="f1" />
       <div className="pvseg">
         <button className={device === 'desktop' ? 'on' : ''} onClick={() => onDevice('desktop')} title={t('contentHub.preview.deviceDesktop')}>

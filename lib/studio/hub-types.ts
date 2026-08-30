@@ -1,12 +1,15 @@
 import type { DemoEvent, Video } from '@/lib/types'
 
 // Data model for the Content Hub feature. Mirrors the `hubs` table
-// (20260705000001_content_hubs.sql). A hub packages content for buyers in one
-// of two layouts — a guided 'stack' (optionally Booth-mode kiosk) or a branded
-// 'collection' landing page. Content/brand/page are JSONB documents, following
-// the app's whole-blob autosave pattern (user_configs, shares.stack_snapshot).
+// (20260705000001_content_hubs.sql; 'booth' layout added by
+// 20260831000001_booth_layout.sql). A hub packages content for buyers in one
+// of three layouts — a guided 'stack', a branded 'collection' landing page, or
+// a 'booth' (an event-kiosk landing whose buttons open referenced stacks, the
+// ROI Calculator, or web links). Content/brand/page are JSONB documents,
+// following the app's whole-blob autosave pattern (user_configs,
+// shares.stack_snapshot).
 
-export type HubLayout = 'stack' | 'collection'
+export type HubLayout = 'stack' | 'collection' | 'booth'
 export type HubStatus = 'draft' | 'live'
 export type HubTemplate = 'eval' | 'event' | 'partner' | 'exec' | 'onboarding' | 'qa'
 export type HubPaletteKey = 'demostacker' | 'indigo' | 'emerald' | 'rose' | 'amber' | 'custom'
@@ -55,12 +58,43 @@ export interface HubTopic {
   qa?: HubQaEntry[]
 }
 
+// ─── Booth layout ─────────────────────────────────────────────────────────────
+
+/** Where a booth landing button points. No 'this hub' target — a booth hub has
+ *  no topics of its own; its stacks are referenced Stack hubs. */
+export type BoothButtonTarget = 'hub' | 'roi' | 'url'
+
+/** One landing CTA / nav entry on a booth hub. */
+export interface BoothButton {
+  id: string
+  /** Owner-authored button text (data, like hub copy — not translated). */
+  label: string
+  target: BoothButtonTarget
+  /** target 'hub' — the referenced Stack hub's id. */
+  hub_id?: string
+  /** target 'url' — external link, opened in a new tab (http/https only). */
+  url?: string
+}
+
+/** Keep the landing CTA row and the booth nav pills sane. */
+export const MAX_BOOTH_BUTTONS = 5
+
+/** Cap for a booth button's owner-authored label. */
+export const MAX_BOOTH_LABEL = 40
+
 export interface HubContent {
   topics: HubTopic[]
   /** Section-level resource tiles rendered under the Q&A accordion ('qa'
    *  template; capped at MAX_QA_ASSETS). Hidden for viewers when empty.
    *  Rides the JSONB content blob like everything else — no migration. */
   qaAssets?: HubItem[]
+  /** Booth layout — the landing buttons (stacks / ROI / web links). */
+  buttons?: BoothButton[]
+  /** Booth layout, SHARE SNAPSHOTS ONLY — frozen copies of the referenced
+   *  Stack hubs, keyed by hub id. Written by buildBoothShareSnapshot so anon
+   *  /s viewers can play the stacks; never persisted on the hub row itself
+   *  (the editor and internal Booth View resolve stacks live). */
+  stacks?: Record<string, HubSnapshot>
 }
 
 export interface HubBrand {
@@ -188,6 +222,30 @@ export function toDemoEvent(hub: Hub): DemoEvent {
     id: hub.legacy_event_id ?? `hub-${hub.id.slice(0, 8)}`,
     name: hub.name,
     topics: (hub.content?.topics ?? []).map((t) => ({
+      id: t.id,
+      name: t.name,
+      videos: (t.videos ?? []).map((v) => ({
+        id: v.id,
+        title: v.title,
+        url: v.url,
+        content_type: v.content_type,
+        loop: v.loop,
+      })),
+    })),
+  }
+}
+
+/**
+ * Convert a frozen stack snapshot to the booth player's DemoEvent shape —
+ * toDemoEvent's sibling for booth share links, where referenced stacks arrive
+ * as HubSnapshots embedded in the booth snapshot (content.stacks) instead of
+ * live hub rows.
+ */
+export function snapshotToDemoEvent(hubId: string, snap: HubSnapshot): DemoEvent {
+  return {
+    id: `hub-${hubId.slice(0, 8)}`,
+    name: snap.name,
+    topics: (snap.content?.topics ?? []).map((t) => ({
       id: t.id,
       name: t.name,
       videos: (t.videos ?? []).map((v) => ({

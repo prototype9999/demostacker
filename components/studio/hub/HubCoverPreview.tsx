@@ -67,6 +67,32 @@ function CollectionHeroShot({ hub }: { hub: Hub }) {
  */
 export default function HubCoverPreview({ hub }: { hub: Hub }) {
   const items = flattenItems(hub.content)
+
+  // Booth hubs have no items of their own — a mini landing once buttons exist.
+  if (hub.layout === 'booth') {
+    const buttons = (hub.content?.buttons ?? []).filter((b) => b.label?.trim())
+    if (buttons.length === 0) return <HubMiniMock layout="booth" />
+    return (
+      <div className="mock mbooth mcover" style={accentStyle(hub.brand)} aria-hidden="true">
+        <div className="mbtop">
+          <i style={{ width: 20 }} />
+          {buttons.slice(0, 3).map((b) => (
+            <i key={b.id} style={{ width: 12, marginLeft: b === buttons[0] ? 'auto' : undefined }} />
+          ))}
+        </div>
+        <div className="mbhero">
+          <i className="h1" />
+          <i className="h2" />
+          <div className="mbctas">
+            {buttons.slice(0, 3).map((b, i) => (
+              <span key={b.id} className={i === 0 ? 'hot' : ''} />
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   if (items.length === 0) return <HubMiniMock layout={hub.layout} />
 
   if (hub.layout === 'collection') return <CollectionHeroShot hub={hub} />

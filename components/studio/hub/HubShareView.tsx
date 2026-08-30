@@ -3,10 +3,11 @@
 import { useMemo, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import type { HubItem } from '@/lib/studio/hub-types'
-import { flattenItems, flattenQaAssets, flattenQaItems } from '@/lib/studio/hub-types'
+import { flattenItems, flattenQaAssets, flattenQaItems, snapshotToDemoEvent } from '@/lib/studio/hub-types'
 import { logShareEvent } from '@/lib/studio/share-service'
 import type { ResolvedShare } from '@/lib/studio/share-types'
 import type { ShareTracker } from '@/lib/studio/use-share-tracker'
+import BoothExperienceView from './BoothExperienceView'
 import CollectionPage from './CollectionPage'
 import StackPlayerPage from './StackPlayerPage'
 import ItemOverlay, { opensExternally } from './ItemOverlay'
@@ -17,9 +18,10 @@ const DOWNLOAD_KINDS = new Set(['pdf', 'slides'])
 
 /**
  * Public renderer for a hub share (/s?token=…). Collections render the fully
- * branded landing page edge-to-edge (it carries its own nav); stacks render
- * the guided player — booth mode when the hub is booth-enabled and the link
- * carries ?booth=1 (kiosk displays). Booth lead capture writes a
+ * branded landing page edge-to-edge (it carries its own nav); booth hubs
+ * render the full booth experience (landing + frozen stacks + ROI); stacks
+ * render the guided player — booth mode when the hub is booth-enabled and the
+ * link carries ?booth=1 (kiosk displays). Booth lead capture writes a
  * `lead_capture` share event with the viewer's email. Every viewer action is
  * reported to the share tracker so Analytics can rank content by attention
  * and replay the visit step-by-step.
@@ -29,14 +31,18 @@ export default function HubShareView({
   boothParam,
   tracker,
   urlToken = null,
+  initialView = null,
   viewerEmail = null,
   viewerName = null,
 }: {
   resolved: ResolvedShare
   boothParam: boolean
   tracker: ShareTracker
-  /** Raw /s?token= value — proves the share to the notify-hub-question function. */
+  /** Raw /s?token= value — proves the share to the notify-hub-question and
+   *  send-roi-report functions. */
   urlToken?: string | null
+  /** ?view= deep link into a booth share ('landing' | button id | 'roi'). */
+  initialView?: string | null
   /** Gate/invite identity, when the share collects it (never re-asked for). */
   viewerEmail?: string | null
   viewerName?: string | null
@@ -106,6 +112,34 @@ export default function HubShareView({
       event_type: 'question_submit',
     })
     return true
+  }
+
+  // Booth hubs: the landing + nav experience over the stacks frozen into the
+  // snapshot (content.stacks) and the token-authorized ROI Calculator. No
+  // `complete` event — completion is undefined across multiple stacks.
+  if (snapshot.layout === 'booth') {
+    return (
+      <div className="hub-app" style={{ height: '100dvh', background: 'var(--bg)' }}>
+        <BoothExperienceView
+          snapshot={snapshot}
+          resolveStack={(id) => {
+            const frozen = snapshot.content?.stacks?.[id]
+            return frozen ? snapshotToDemoEvent(id, frozen) : null
+          }}
+          kiosk={boothParam}
+          initialView={initialView}
+          shareToken={urlToken}
+          onNav={(view) => tracker.trackCta(`booth:${view}`)}
+          onOpenUrl={(button, href) => tracker.trackCta(`booth:url:${button.id}`, href)}
+          onItemView={(item, topic) =>
+            tracker.trackItemOpen(item, topic ? { topic_id: topic.id, topic_name: topic.name } : undefined)
+          }
+          onRoiLead={(email) => {
+            void captureLead(email)
+          }}
+        />
+      </div>
+    )
   }
 
   if (snapshot.layout === 'collection') {

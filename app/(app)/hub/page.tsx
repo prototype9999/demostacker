@@ -1,24 +1,20 @@
 'use client'
 
-import { Suspense, useEffect, useState, useCallback } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
-import { AppConfig, Topic, Video, Shape, ToolType } from '@/lib/types'
-import { detectContentType } from '@/lib/content-type'
+import { AppConfig } from '@/lib/types'
 import { loadConfig } from '@/lib/config-service'
 import { resolveEvent } from '@/lib/event-url'
 import { supabase } from '@/lib/supabase'
-import TopicSidebar from '@/components/TopicSidebar'
 import BoothKioskButton from '@/components/BoothKioskButton'
-import ContentViewer from '@/components/ContentViewer'
-import AnnotationCanvas from '@/components/AnnotationCanvas'
-import AnnotationToolbar from '@/components/AnnotationToolbar'
+import BoothPlayer from '@/components/BoothPlayer'
+import LandingScreen from '@/components/LandingScreen'
+import BoothExperienceView from '@/components/studio/hub/BoothExperienceView'
+import { listOwnHubs } from '@/lib/studio/hub-service'
+import { toDemoEvent, toHubSnapshot, type Hub, type HubSnapshot } from '@/lib/studio/hub-types'
 import { useViewMode } from '@/lib/view-mode-context'
-
-const DEFAULT_TOOL: ToolType = 'pen'
-const DEFAULT_COLOR = '#EF4444'
-const DEFAULT_STROKE = 2
 
 function HubInner() {
   const router = useRouter()
@@ -27,29 +23,14 @@ function HubInner() {
   const [authLoading, setAuthLoading] = useState(true)
   const [user, setUser] = useState<User | null>(null)
   const [config, setConfig] = useState<AppConfig | null>(null)
-  const [activeTopic, setActiveTopic] = useState<Topic | null>(null)
-  const [activeVideo, setActiveVideo] = useState<Video | null>(null)
-  const [playing, setPlaying] = useState(false)
-  // The booth starts unattended: auto-play the first item muted (the only
-  // autoplay browsers allow) and unmute on the first real interaction.
-  const [muted, setMuted] = useState(true)
-  const [isLooping, setIsLooping] = useState(false)
-  const [loopQueue, setLoopQueue] = useState<Video[]>([])
-  const [isPaused, setIsPaused] = useState(false)
-  const [annotating, setAnnotating] = useState(false)
-  const [sidebarOpen, setSidebarOpen] = useState(true)
-  const { viewMode } = useViewMode()
-
-  // Annotation state
-  const [shapes, setShapes] = useState<Shape[]>([])
-  const [tool, setTool] = useState<ToolType>(DEFAULT_TOOL)
-  const [color, setColor] = useState(DEFAULT_COLOR)
-  const [strokeWidth, setStrokeWidth] = useState(DEFAULT_STROKE)
+  const [ownHubs, setOwnHubs] = useState<Hub[]>([])
+  const [hubsLoaded, setHubsLoaded] = useState(false)
+  const { viewMode, setViewMode } = useViewMode()
 
   // Auth gate — mirrors admin page pattern
   useEffect(() => {
     if (!supabase) {
-      // Supabase not configured — allow unrestricted access
+      // Supabase not configured — allow unrestricted access (offline/USB kiosk)
       setAuthLoading(false)
       return
     }
@@ -63,127 +44,86 @@ function HubInner() {
     })
   }, [router])
 
-  // Load config once auth is confirmed
+  // Load the legacy config and (authed) the user's hubs once auth is confirmed.
   useEffect(() => {
     if (authLoading) return
-    loadConfig(supabase, user).then((data) => {
-      setConfig(data)
-      const activeEvent = resolveEvent(data.events, eventSlugParam, data.activeEventId)
-      if (activeEvent && activeEvent.topics.length > 0) {
-        const first = activeEvent.topics[0]
-        setActiveTopic(first)
-        if (first.videos.length > 0) {
-          setActiveVideo(first.videos[0])
-          // Start producing right away (muted) — a booth has no one to press play.
-          setPlaying(true)
+    loadConfig(supabase, user).then(setConfig)
+    if (supabase && user) {
+      listOwnHubs(supabase, user)
+        .then(setOwnHubs)
+        .catch(() => {})
+        .finally(() => setHubsLoaded(true))
+    } else {
+      setHubsLoaded(true)
+    }
+  }, [authLoading, user])
+
+  // A live Booth Mode hub takes over the whole Booth View: its landing, its
+  // referenced stacks in the classic player, the ROI Calculator. Offline (no
+  // Supabase) the USB bundle ships the same thing inside config.booth.
+  const boothHub = useMemo(
+    () => ownHubs.find((h) => h.layout === 'booth' && h.booth_enabled && !h.archived_at) ?? null,
+    [ownHubs],
+  )
+  const offlineBooth = !supabase ? config?.booth ?? null : null
+  const hasBoothExperience = !!boothHub || !!offlineBooth
+
+  // The experience carries its own landing + nav — keep the Landing|Menu
+  // sub-bar out of the way (ViewMode context resets to 'landing' per load).
+  useEffect(() => {
+    if (hasBoothExperience) setViewMode('landing')
+  }, [hasBoothExperience, setViewMode])
+
+  // boothHub implies hubsLoaded; offlineBooth implies config is loaded.
+  if (boothHub || offlineBooth) {
+    const snapshot: HubSnapshot = boothHub
+      ? toHubSnapshot(boothHub)
+      : {
+          name: offlineBooth!.name,
+          layout: 'booth',
+          booth_enabled: true,
+          template: 'event',
+          content: { topics: [], buttons: offlineBooth!.buttons },
+          brand: offlineBooth!.brand ?? {},
+          page: offlineBooth!.page ?? {},
         }
-      }
-    })
-  }, [authLoading, user, eventSlugParam])
+    return (
+      <div className="relative h-full">
+        <BoothExperienceView
+          snapshot={snapshot}
+          resolveStack={(id) => {
+            if (boothHub) {
+              const stack = ownHubs.find((h) => h.id === id && h.layout === 'stack' && !h.archived_at)
+              return stack ? toDemoEvent(stack) : null
+            }
+            const frozen = offlineBooth!.stacks?.[id]
+            return frozen ? { id: `hub-${id.slice(0, 8)}`, name: frozen.name, topics: frozen.topics } : null
+          }}
+          kioskWhenFullscreen
+          showKioskButton
+        />
+      </div>
+    )
+  }
 
-  // Derive active event's topics and loop URL
-  const activeEvent = config
-    ? (resolveEvent(config.events, eventSlugParam, config.activeEventId) ?? null)
-    : null
-  const topics = activeEvent?.topics ?? []
+  // Hold the frame blank until we know whether a booth hub owns the Booth
+  // View — flashing the classic attract screen first would look broken on a
+  // customized booth.
+  if (supabase && (authLoading || !hubsLoaded)) {
+    return <div className="h-full" style={{ background: 'var(--bg)' }} />
+  }
 
-  const selectTopic = useCallback((topic: Topic) => {
-    setActiveTopic(topic)
-    setIsLooping(false)
-    setLoopQueue([])
-    setAnnotating(false)
-    setMuted(false) // a real tap — sound is allowed from here on
-    if (topic.videos.length > 0) {
-      setActiveVideo(topic.videos[0])
-      setPlaying(true)
-      setIsPaused(false)
-      setShapes([])
-    }
-  }, [])
-
-  const selectVideo = useCallback((video: Video) => {
-    setActiveVideo(video)
-    setIsLooping(false)
-    setLoopQueue([])
-    setAnnotating(false)
-    setMuted(false)
-    setPlaying(true)
-    setIsPaused(false)
-    setShapes([])
-  }, [])
-
-  const handleToggleLoop = useCallback(() => {
-    if (isLooping) {
-      setIsLooping(false)
-      return
-    }
-    const marked = activeTopic?.videos.filter((v) => v.loop) ?? []
-    if (marked.length > 0) {
-      setLoopQueue(marked)
-      setActiveVideo(marked[0])
-      setShapes([])
-    } else {
-      if (!activeVideo) return
-      setLoopQueue([])
-    }
-    setIsLooping(true)
-    setAnnotating(false)
-    setMuted(false) // toggled by the presenter — keep the pre-existing audible behaviour
-    setPlaying(true)
-    setIsPaused(false)
-  }, [isLooping, activeTopic, activeVideo])
-
-  const handleReset = useCallback(() => {
-    setIsLooping(false)
-    setLoopQueue([])
-    setAnnotating(false)
-    setActiveTopic(null)
-    setActiveVideo(null)
-    setPlaying(false)
-    setIsPaused(false)
-    setShapes([])
-  }, [])
-
-  const handlePause = useCallback(() => {
-    setIsPaused(true)
-    setPlaying(false)
-  }, [])
-
-  const handlePlay = useCallback(() => {
-    setIsPaused(false)
-    setPlaying(true)
-  }, [])
-
-  const handleEnded = useCallback(() => {
-    if (!isLooping) {
-      setPlaying(false)
-      return
-    }
-    if (loopQueue.length > 1) {
-      setActiveVideo((cur) => {
-        const i = cur ? loopQueue.findIndex((v) => v.id === cur.id) : -1
-        return loopQueue[(i + 1) % loopQueue.length]
-      })
-      setPlaying(true)
-    }
-    // single-video loop is handled natively via the loop prop
-  }, [isLooping, loopQueue])
-
-  const handleAnnotate = useCallback(() => {
-    const isVid = activeVideo &&
-      detectContentType(activeVideo.url, activeVideo.content_type) === 'video'
-    if (annotating) {
-      setAnnotating(false)
-      if (isVid) { setIsPaused(false); setPlaying(true) }
-    } else {
-      setAnnotating(true)
-      if (isVid) { setIsPaused(true); setPlaying(false) }
-    }
-  }, [annotating, activeVideo])
-
-  const handleUndo = useCallback(() => {
-    setShapes((s) => s.slice(0, -1))
-  }, [])
+  // The landing (attract) screen is what a booth idles on — the AppShell
+  // renders us chrome-less in this mode, so it gets the kiosk toggle too.
+  // Shown immediately (the landing carries no data worth gating on).
+  if (viewMode === 'landing') {
+    return (
+      <div className="relative h-full">
+        <LandingScreen />
+        <BoothKioskButton className="absolute top-3 right-3 z-40" />
+      </div>
+    )
+  }
 
   if (authLoading) {
     return (
@@ -201,126 +141,8 @@ function HubInner() {
     )
   }
 
-  return (
-    <div className="flex h-full overflow-hidden" style={{ background: 'var(--bg)' }}>
-      {/* Main content area */}
-      <div className="flex-1 flex flex-col relative overflow-hidden">
-
-        {/* Menu view */}
-        {viewMode === 'menu' && (
-          <>
-            <div className="flex-1 relative">
-              {activeVideo ? (
-                <>
-                  <ContentViewer
-                    item={activeVideo}
-                    playing={playing}
-                    loop={isLooping && loopQueue.length <= 1}
-                    muted={muted}
-                    onPause={handlePause}
-                    onPlay={handlePlay}
-                    onEnded={handleEnded}
-                  />
-                  {annotating && <div className="absolute inset-0 z-10" />}
-                  <AnnotationCanvas
-                    active={annotating}
-                    tool={tool}
-                    color={color}
-                    strokeWidth={strokeWidth}
-                    shapes={shapes}
-                    onShapesChange={setShapes}
-                  />
-                  {annotating && (
-                    <div
-                      className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold"
-                      style={{ backgroundColor: '#FA7A05', color: '#000' }}
-                    >
-                      {detectContentType(activeVideo.url, activeVideo.content_type) === 'video'
-                        ? t('hub.pausedDraw')
-                        : t('hub.annotatingDraw')}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
-                  <div className="text-6xl" style={{ color: 'var(--text-dim)' }}>▶</div>
-                  <p className="text-sm" style={{ color: 'var(--text-dim)' }}>{t('hub.selectTopic')}</p>
-                </div>
-              )}
-
-              {/* Booth fullscreen — hide the app chrome for a clean kiosk display */}
-              <BoothKioskButton className="absolute top-3 right-3 z-40" />
-
-              {/* Sidebar toggle — a tall, vertically-centered collapse handle */}
-              <button
-                onClick={() => setSidebarOpen((v) => !v)}
-                title={sidebarOpen ? t('hub.hideMenu') : t('hub.showMenu')}
-                aria-label={sidebarOpen ? t('hub.hideMenu') : t('hub.showMenu')}
-                className="absolute top-1/2 -translate-y-1/2 right-0 z-40 w-7 h-[72px] rounded-l-xl flex items-center justify-center transition-all duration-150 focus:outline-none"
-                style={{
-                  backgroundColor: 'var(--hub-sidebar-bg)',
-                  color: '#FA7A05',
-                  borderLeft: '3px solid #FA7A05',
-                  boxShadow: '-2px 0 10px rgba(0,0,0,0.25)',
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#FA7A05'; e.currentTarget.style.color = '#fff' }}
-                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'var(--hub-sidebar-bg)'; e.currentTarget.style.color = '#FA7A05' }}
-              >
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d={sidebarOpen ? 'm9 6 6 6-6 6' : 'm15 6-6 6 6 6'} />
-                </svg>
-              </button>
-            </div>
-
-            {annotating && activeVideo && (
-              <div className="flex justify-center py-3 px-4" style={{ backgroundColor: 'var(--hub-bg)' }}>
-                <AnnotationToolbar
-                  tool={tool}
-                  color={color}
-                  strokeWidth={strokeWidth}
-                  shapes={shapes}
-                  onTool={setTool}
-                  onColor={setColor}
-                  onStroke={setStrokeWidth}
-                  onClear={() => setShapes([])}
-                  onUndo={handleUndo}
-                  onStop={handleAnnotate}
-                />
-              </div>
-            )}
-
-            {activeVideo && (
-              <div
-                className="px-4 py-2 text-sm font-medium truncate"
-                style={{ backgroundColor: 'var(--hub-bg)', borderTop: '1px solid var(--hub-sidebar-border)', color: 'var(--text-muted)' }}
-              >
-                {activeTopic && (
-                  <span className="mr-2" style={{ color: 'var(--text-dim)' }}>{activeTopic.name} /</span>
-                )}
-                {activeVideo.title}
-              </div>
-            )}
-          </>
-        )}
-      </div>
-
-      {/* Right sidebar — only in menu mode, collapsible */}
-      {viewMode === 'menu' && sidebarOpen && (
-        <TopicSidebar
-          topics={topics}
-          activeTopic={activeTopic}
-          activeVideo={activeVideo}
-          isLooping={isLooping}
-          annotating={annotating}
-          onSelectTopic={selectTopic}
-          onSelectVideo={selectVideo}
-          onToggleLoop={handleToggleLoop}
-          onAnnotate={handleAnnotate}
-          onReset={handleReset}
-        />
-      )}
-    </div>
-  )
+  const activeEvent = resolveEvent(config.events, eventSlugParam, config.activeEventId) ?? null
+  return <BoothPlayer topics={activeEvent?.topics ?? []} />
 }
 
 export default function HubPage() {

@@ -7,10 +7,10 @@ import Modal from '@/components/ui/Modal'
 import { HubIcons as I } from './hub-icons'
 
 /**
- * The create-hub layout picker: Stack View (guided playlist, with an embedded
- * Booth-mode toggle) vs Collection View (branded landing page). Continue hands
- * the choice back to the page shell, which creates the hub and opens it
- * straight in the editor.
+ * The create-hub layout picker: Stack View (guided playlist), Collection View
+ * (branded landing page) or Booth Mode (event-kiosk landing over your
+ * stacks + the ROI Calculator). Continue hands the choice back to the page
+ * shell, which creates the hub and opens it straight in the editor.
  */
 export default function LayoutSelectorModal({
   onClose,
@@ -18,15 +18,14 @@ export default function LayoutSelectorModal({
   busy,
 }: {
   onClose: () => void
-  onContinue: (layout: HubLayout, booth: boolean) => void
+  onContinue: (layout: HubLayout) => void
   busy?: boolean
 }) {
   const { t } = useTranslation()
   const [layout, setLayout] = useState<HubLayout>('stack')
-  const [booth, setBooth] = useState(false)
 
   return (
-    <Modal open onClose={onClose} maxWidth={920} title={t('contentHub.create.title')} subtitle={t('contentHub.create.subtitle')}>
+    <Modal open onClose={onClose} maxWidth={1080} title={t('contentHub.create.title')} subtitle={t('contentHub.create.subtitle')}>
       <div className="hub-app">
         <div className="opts">
           <button className={`opt ${layout === 'stack' ? 'on' : ''}`} onClick={() => setLayout('stack')}>
@@ -46,21 +45,27 @@ export default function LayoutSelectorModal({
               <span>{t('contentHub.create.chipSidebar')}</span>
               <span>{t('contentHub.create.chipOneOnOne')}</span>
             </div>
-            <div className="setrow">
-              <div style={{ flex: 1 }}>
-                <div className="t">{t('contentHub.create.boothTitle')}</div>
-                <div className="d">{t('contentHub.create.boothDesc')}</div>
+          </button>
+
+          <button className={`opt ${layout === 'booth' ? 'on' : ''}`} onClick={() => setLayout('booth')}>
+            <span className="radio" />
+            <div className="illu">
+              <div className="mock mbooth" style={{ width: '100%' }}>
+                <div className="mbtop">
+                  <i style={{ width: 22 }} /><i style={{ width: 14, marginLeft: 'auto' }} /><i style={{ width: 14 }} /><i style={{ width: 14 }} />
+                </div>
+                <div className="mbhero">
+                  <i className="h1" /><i className="h2" />
+                  <div className="mbctas"><span className="hot" /><span /></div>
+                </div>
               </div>
-              <span
-                className={`tgl ${booth ? 'on' : ''}`}
-                role="switch"
-                aria-checked={booth}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setBooth((b) => !b)
-                  setLayout('stack')
-                }}
-              />
+            </div>
+            <h4>{t('contentHub.create.boothCardTitle')}</h4>
+            <p>{t('contentHub.create.boothCardDesc')}</p>
+            <div className="feat">
+              <span>{t('contentHub.create.chipKiosk')}</span>
+              <span>{t('contentHub.create.chipAttract')}</span>
+              <span>{t('contentHub.create.chipMultiStack')}</span>
             </div>
           </button>
 
@@ -86,11 +91,7 @@ export default function LayoutSelectorModal({
 
         <div className="mfoot">
           <button className="btn btng" onClick={onClose}>{t('contentHub.create.cancel')}</button>
-          <button
-            className="btn btnp"
-            disabled={busy}
-            onClick={() => onContinue(layout, layout === 'stack' && booth)}
-          >
+          <button className="btn btnp" disabled={busy} onClick={() => onContinue(layout)}>
             {t('contentHub.create.continue')}
             {I.arrowRight()}
           </button>

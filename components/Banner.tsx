@@ -24,15 +24,16 @@ export default function Banner() {
   const { t } = useTranslation()
   const pathname = usePathname()
   const router = useRouter()
-  const { hasFeature, isSuperadmin, canManageOrg, fullName, avatar } = useOrg()
+  const { isSuperadmin, canManageOrg, showBoothTab, fullName, avatar } = useOrg()
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [email, setEmail] = useState<string | null>(null)
 
-  // The ROI Calculator is a per-organization feature; only show it when enabled.
+  // The ROI Calculator lives inside Booth Mode landings now — no nav tab
+  // (/calculator stays reachable by URL, still feature-gated). The Booth View
+  // tab follows the per-user preference set in the booth hub editor.
   const tabs = [
     { key: '/studio', label: t('tabs.studio'), href: '/studio' },
-    ...(hasFeature('calculator') ? [{ key: '/calculator', label: t('tabs.calculator'), href: '/calculator' }] : []),
-    { key: '/hub', label: t('tabs.hub'), href: '/hub' },
+    ...(showBoothTab ? [{ key: '/hub', label: t('tabs.hub'), href: '/hub' }] : []),
     ...(canManageOrg ? [{ key: '/org-admin', label: t('tabs.orgAdmin'), href: '/org-admin' }] : []),
   ]
   const activeTab = tabs.find((tab) => pathname === tab.href || pathname.startsWith(tab.href + '/'))?.key ?? ''

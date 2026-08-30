@@ -4,13 +4,13 @@ title: ROI Calculator
 section: measure-manage
 order: 3
 summary: A guided wizard that models cloud savings live with a prospect, exports a PDF and captures the lead.
-updated: 2026-07-14
+updated: 2026-08-30
 roles: presenter
 ---
 The **ROI Calculator** turns a value conversation into numbers, live in the meeting. It models cloud-infrastructure savings from semantic-layer query caching in three guided steps, then leaves the prospect with a branded report.
 
 > [!NOTE]
-> The Calculator is a per-organization feature — its tab appears in the top bar when enabled for your org.
+> The Calculator is a per-organization feature. It no longer has its own tab in the top bar — add it as a landing button on a [Booth Mode hub](/help/?article=present-demo-hub) (where visitors can run it too), or open `/calculator` directly by URL when enabled for your org.
 
 ## Run it with a prospect
 

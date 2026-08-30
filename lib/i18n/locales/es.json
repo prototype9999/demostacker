@@ -133,7 +133,6 @@
   },
   "tabs": {
     "hub": "Vista stand",
-    "calculator": "Calculadora ROI",
     "studio": "Studio",
     "orgAdmin": "Administración"
   },
@@ -816,7 +815,8 @@
     "offlineStep3b": "o",
     "offlineStep4": "Ejecuta",
     "offlineStep4b": "o",
-    "bundleError": "Paquete USB no encontrado. Ejecuta npm run build:usb localmente y vuelve a desplegar."
+    "bundleError": "Paquete USB no encontrado. Ejecuta npm run build:usb localmente y vuelve a desplegar.",
+    "boothBundleNote": "Paquete del stand: offline.html incluye el inicio y todas las pilas de tus botones. La Calculadora ROI solo funciona con el arranque por servidor; los enlaces web necesitan internet."
   },
   "theme": {
     "switchToLight": "Cambiar a modo claro",
@@ -1067,10 +1067,14 @@
       "duplicatedToast": "Hub duplicado",
       "actionError": "Algo salió mal. Inténtalo de nuevo.",
       "onBooth": "En el stand",
-      "kebabMakeBooth": "Usar como pila del stand…",
       "kebabRemoveBooth": "Quitar del stand",
       "onBoothToast": "«{{name}}» ya está en vivo en el stand",
-      "offBoothToast": "«{{name}}» se quitó del stand: vuelve a mostrar el contenido predeterminado"
+      "offBoothToast": "«{{name}}» se quitó del stand: vuelve a mostrar el contenido predeterminado",
+      "typeBooth": "Stand",
+      "filterBooth": "Modo stand",
+      "kebabPutOnBooth": "Mostrar en la Vista stand",
+      "kebabTakeOffBooth": "Quitar de la Vista stand",
+      "kebabOpenBoothView": "Abrir la Vista stand"
     },
     "time": {
       "justNow": "justo ahora",
@@ -1093,15 +1097,18 @@
       "chipSequential": "Secuencial",
       "chipSidebar": "Navegación lateral",
       "chipOneOnOne": "Ideal para 1:1",
-      "boothTitle": "Modo stand",
-      "boothDesc": "Quiosco desatendido para eventos y ferias: reinicio por inactividad y captura de leads en pantalla. Solo una pila puede estar en vivo en el stand a la vez.",
       "collectionTitle": "Vista de colección",
       "collectionDesc": "Una página de destino totalmente personalizada: tus colores, logo y tipografía. Deja que los compradores exploren libremente.",
       "chipBranding": "Marca personalizada",
       "chipBrowsable": "Navegable",
       "chipAnalytics": "Leads y analítica",
       "cancel": "Cancelar",
-      "continue": "Continuar"
+      "continue": "Continuar",
+      "boothCardTitle": "Modo stand",
+      "boothCardDesc": "Un quiosco para eventos: una pantalla de inicio cuyos botones abren tus pilas, la Calculadora ROI o enlaces web.",
+      "chipKiosk": "Quiosco",
+      "chipAttract": "Pantalla de inicio",
+      "chipMultiStack": "Varias pilas"
     },
     "preview": {
       "backToHubs": "Volver a los hubs",
@@ -1114,7 +1121,9 @@
       "editBranding": "Editar diseño",
       "editStack": "Editar pila",
       "saveShare": "Guardar y compartir",
-      "publishShare": "Publicar y compartir"
+      "publishShare": "Publicar y compartir",
+      "boothTag": "Vista previa del stand",
+      "editBooth": "Editar stand"
     },
     "player": {
       "inThisStack": "En esta pila",
@@ -1138,6 +1147,10 @@
       "qformAskingAs": "Preguntas como {{email}}",
       "qformAnonymous": "Tu pregunta se envía de forma anónima"
     },
+    "present": {
+      "navAria": "Páginas de la presentación",
+      "navLanding": "Inicio"
+    },
     "booth": {
       "welcome": "Bienvenido: explora a tu ritmo. Toca cualquier tema para empezar.",
       "idleReset": "Reinicio por inactividad en {{time}}",
@@ -1148,10 +1161,10 @@
       "previewOnly": "Solo vista previa: publica un enlace para capturar leads"
     },
     "boothConfirm": {
-      "enableTitle": "¿Convertir esta pila en tu stand?",
-      "enableBody": "La Vista stand pasará a mostrar «{{name}}». Cualquiera frente a la pantalla del stand verá el contenido de esta pila.",
-      "enableReplaces": "«{{prev}}» dejará de ser la pila del stand.",
-      "enableCta": "Convertirla en mi stand",
+      "enableTitle": "¿Mostrar «{{name}}» en la Vista stand?",
+      "enableBody": "La Vista stand pasará a mostrar «{{name}}». Cualquiera frente a la pantalla del stand verá su inicio y su contenido.",
+      "enableReplaces": "«{{prev}}» dejará de estar en el stand.",
+      "enableCta": "Mostrar en el stand",
       "disableTitle": "¿Quitar «{{name}}» del stand?",
       "disableBody": "La Vista stand volverá a mostrar su contenido predeterminado.",
       "disableCta": "Quitar del stand",
@@ -1278,9 +1291,6 @@
       "itemsNested": "Anidados",
       "itemsSplit": "Separados",
       "nestedUnavailable": "No disponible con los temas abajo",
-      "boothLabel": "Stand",
-      "boothToggleOn": "Esta pila está en vivo en la Vista stand: haz clic para quitarla",
-      "boothToggleOff": "Convertir esta pila en el contenido de la Vista stand",
       "showProgressBar": "Mostrar la barra de progreso",
       "autoplayVideos": "Reproducir vídeos automáticamente",
       "showFooter": "Mostrar el pie de página",
@@ -1298,7 +1308,10 @@
       "slotQaAssetsTitle": "Título de recursos",
       "slotQformSubtitle": "Subtítulo del formulario de preguntas",
       "slotClosingP": "Párrafo de cierre",
-      "slotClosingCta": "Botón de cierre"
+      "slotClosingCta": "Botón de cierre",
+      "segLanding": "Inicio",
+      "slotBoothTagline": "Eslogan del inicio",
+      "slotBoothSubline": "Subtítulo del inicio"
     },
     "canvas": {
       "heroEyebrow": "Preparado para {{name}}",
@@ -1387,6 +1400,30 @@
     "import": {
       "importedToast_one": "{{count}} pila importada como hub",
       "importedToast_other": "{{count}} pilas importadas como hubs"
+    },
+    "boothEditor": {
+      "buttonsLabel": "Botones del inicio",
+      "buttonsHint": "Se muestran como botones del inicio y en la navegación de todas las páginas.",
+      "addButton": "Añadir botón",
+      "buttonPlaceholder": "Texto del botón",
+      "targetLabel": "Destino del botón",
+      "targetStacks": "Tus pilas",
+      "targetRoi": "Calculadora ROI",
+      "targetUrl": "Enlace web",
+      "pointsTo": "Apunta a",
+      "addStackOption": "Pila",
+      "missingStack": "(pila eliminada)",
+      "urlPlaceholder": "https://ejemplo.com/pagina",
+      "moveUp": "Subir",
+      "roiTitle": "Incluir la Calculadora ROI",
+      "roiDesc": "Los visitantes calculan su propio ahorro y reciben el informe por email.",
+      "boothViewSection": "Vista stand",
+      "liveTitle": "Activo en la Vista stand",
+      "liveDesc": "Solo un hub puede estar en la Vista stand a la vez: activarlo sustituye al que esté ahora.",
+      "menuTitle": "Mostrar la Vista stand en mi menú principal",
+      "menuDesc": "Solo afecta a tu cuenta: muestra u oculta la pestaña Vista stand en tu barra superior.",
+      "placeholderStack": "Aquí los visitantes abren la pila «{{name}}».",
+      "placeholderRoi": "Aquí los visitantes usan la Calculadora ROI."
     }
   },
   "account": {

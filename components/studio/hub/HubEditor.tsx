@@ -5,16 +5,21 @@ import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { Hub, HubBrand, HubContent, HubStat, HubTemplate, HubTextOverride } from '@/lib/studio/hub-types'
-import { flattenItems, flattenQaAssets, flattenQaItems, toHubSnapshot } from '@/lib/studio/hub-types'
+import type { BoothButton, BoothButtonTarget } from '@/lib/studio/hub-types'
+import { MAX_BOOTH_BUTTONS, MAX_BOOTH_LABEL, flattenItems, flattenQaAssets, flattenQaItems, toDemoEvent, toHubSnapshot } from '@/lib/studio/hub-types'
+import { useOrg } from '@/lib/org-context'
 import { listAssets, updateAssetDetails } from '@/lib/studio/asset-service'
 import { propagateAssetRename, type AssetRenamePatch, type HubPatch } from '@/lib/studio/hub-service'
 import { defaultStats, MAX_BAND_ITEMS, MAX_QA_ASSETS, templateDef } from './hub-theme'
 import { HubIcons as I } from './hub-icons'
 import PreviewChrome, { type PreviewDevice } from './PreviewChrome'
+import BoothExperienceView from './BoothExperienceView'
 import CollectionPage, { type CollectionEditing } from './CollectionPage'
+import type { BoothEditing } from './editor/booth-editing'
 import StackPlayerPage from './StackPlayerPage'
 import StackLayoutBar from './editor/StackLayoutBar'
 import TemplatePanel from './panels/TemplatePanel'
+import BoothPanel from './panels/BoothPanel'
 import BrandPanel from './panels/BrandPanel'
 import ContentPanel from './panels/ContentPanel'
 import AddContentPicker, { type NewHubItem } from './AddContentPicker'
@@ -65,6 +70,7 @@ export default function HubEditor({
   calendarUrl = null,
   initialSeg,
   booth,
+  ownStacks = [],
   onSave,
   onPeerHubsPatched,
   onExit,
@@ -77,10 +83,12 @@ export default function HubEditor({
   /** The creator's sanitized "Meet me" link (Account → Meet me), if any. */
   calendarUrl?: string | null
   initialSeg: EditorSeg
-  /** Exclusive booth switch for stack hubs. Lives outside the draft/undo
+  /** Exclusive Booth View switch for booth hubs. Lives outside the draft/undo
    *  pipeline — enabling has cross-hub side effects — so it reads the live hub
    *  row, not the draft, and the page shell confirms + persists the change. */
   booth?: { enabled: boolean; busy: boolean; onToggle: () => void }
+  /** The owner's active stack hubs — booth landing button targets. */
+  ownStacks?: Hub[]
   onSave: (patch: HubPatch) => Promise<void>
   /** A library-backed item rename was written through to OTHER hubs — sync any
    *  in-memory hub lists so a later edit can't save stale content over it. */
@@ -92,8 +100,15 @@ export default function HubEditor({
   onSaveShare: () => void
 }) {
   const { t } = useTranslation()
+  const { hasFeature } = useOrg()
+  const canRoi = hasFeature('calculator')
   const isCollection = hub.layout === 'collection'
-  const [seg, setSeg] = useState<EditorSeg>(initialSeg === 'template' && !isCollection ? 'brand' : initialSeg)
+  const isBooth = hub.layout === 'booth'
+  // Only collections have a Template segment; booth hubs open on their
+  // Landing panel, stacks on Brand.
+  const [seg, setSeg] = useState<EditorSeg>(
+    initialSeg === 'template' && !isCollection ? (isBooth ? 'content' : 'brand') : initialSeg,
+  )
   const changeSeg = (s: EditorSeg) => {
     setSeg(s)
     onSegChange?.(s)
@@ -257,7 +272,7 @@ export default function HubEditor({
   )
 
   const setContent = useCallback(
-    (content: HubContent) => commitDraft((d) => ({ ...d, content })),
+    (content: HubContent, opts?: { coalesceKey?: string }) => commitDraft((d) => ({ ...d, content }), opts),
     [commitDraft],
   )
 
@@ -406,7 +421,7 @@ export default function HubEditor({
     [commitDraft],
   )
 
-  const editing: CollectionEditing = useMemo(
+  const editing: CollectionEditing & BoothEditing = useMemo(
     () => ({
       sel,
       select: setSel,
@@ -589,8 +604,104 @@ export default function HubEditor({
           },
         }))
       },
+      // ── Booth landing CTA row (same ops as the Landing panel's list) ────────
+      boothButtons: draft.content?.buttons ?? [],
+      boothStacks: ownStacks.map((h) => ({ id: h.id, name: h.name })),
+      canRoi,
+      addBoothButton: (kind) => {
+        commitDraft((d) => {
+          const cur = d.content?.buttons ?? []
+          if (cur.length >= MAX_BOOTH_BUTTONS) return d
+          let btn: BoothButton
+          if (kind === 'hub') {
+            const stack = ownStacks.find((h) => !cur.some((b) => b.hub_id === h.id))
+            if (!stack) return d
+            btn = { id: generateId(), label: stack.name.slice(0, MAX_BOOTH_LABEL), target: 'hub', hub_id: stack.id }
+          } else if (kind === 'roi') {
+            btn = { id: generateId(), label: t('landing.calculateRoi'), target: 'roi' }
+          } else {
+            btn = { id: generateId(), label: t('contentHub.canvas.newButtonLabel'), target: 'url', url: '' }
+          }
+          return { ...d, content: { ...d.content, topics: d.content?.topics ?? [], buttons: [...cur, btn] } }
+        })
+      },
+      removeBoothButton: (id) => {
+        setSel(null)
+        commitDraft((d) => {
+          // The label's formatting override dies with its button.
+          const overrides = { ...d.page?.overrides }
+          delete overrides[`booth.btn.${id}.label`]
+          return {
+            ...d,
+            content: { ...d.content, topics: d.content?.topics ?? [], buttons: (d.content?.buttons ?? []).filter((b) => b.id !== id) },
+            page: { ...d.page, overrides },
+          }
+        })
+      },
+      moveBoothButton: (id, dir) => {
+        commitDraft((d) => {
+          const cur = [...(d.content?.buttons ?? [])]
+          const i = cur.findIndex((b) => b.id === id)
+          const j = i + dir
+          if (i < 0 || j < 0 || j >= cur.length) return d
+          ;[cur[i], cur[j]] = [cur[j], cur[i]]
+          return { ...d, content: { ...d.content, topics: d.content?.topics ?? [], buttons: cur } }
+        })
+      },
+      commitBoothButtonLabel: (id, label) => {
+        commitDraft((d) => ({
+          ...d,
+          content: {
+            ...d.content,
+            topics: d.content?.topics ?? [],
+            buttons: (d.content?.buttons ?? []).map((b) => (b.id === id ? { ...b, label: label.slice(0, MAX_BOOTH_LABEL) } : b)),
+          },
+        }))
+      },
+      setBoothButtonTarget: (id, value) => {
+        commitDraft((d) => ({
+          ...d,
+          content: {
+            ...d.content,
+            topics: d.content?.topics ?? [],
+            buttons: (d.content?.buttons ?? []).map((b) => {
+              if (b.id !== id) return b
+              const nb = { ...b }
+              if (value.startsWith('hub:')) {
+                const hubId = value.slice(4)
+                const stack = ownStacks.find((h) => h.id === hubId)
+                nb.target = 'hub'
+                nb.hub_id = hubId
+                delete nb.url
+                if (!nb.label.trim() && stack) nb.label = stack.name.slice(0, MAX_BOOTH_LABEL)
+              } else {
+                nb.target = value as BoothButtonTarget
+                delete nb.hub_id
+                if (value !== 'url') delete nb.url
+                if (value === 'roi' && !nb.label.trim()) nb.label = t('landing.calculateRoi')
+              }
+              return nb
+            }),
+          },
+        }))
+      },
+      setBoothButtonUrl: (id, url) => {
+        commitDraft((d) => ({
+          ...d,
+          content: {
+            ...d.content,
+            topics: d.content?.topics ?? [],
+            buttons: (d.content?.buttons ?? []).map((b) => {
+              if (b.id !== id) return b
+              const nb: BoothButton = { ...b, target: 'url', url }
+              delete nb.hub_id
+              return nb
+            }),
+          },
+        }))
+      },
     }),
-    [sel, draft, stats, setOverride, commitDraft, calendarUrl, t, addQaEntry, addQaSectionAssetItem, syncItemRenameToLibrary],
+    [sel, draft, stats, setOverride, commitDraft, calendarUrl, t, addQaEntry, addQaSectionAssetItem, syncItemRenameToLibrary, ownStacks, canRoi],
   )
 
   const snapshot = toHubSnapshot(draft)
@@ -641,7 +752,7 @@ export default function HubEditor({
               {t('contentHub.editor.segBrand')}
             </button>
             <button className={seg === 'content' ? 'on' : ''} onClick={() => changeSeg('content')}>
-              {t('contentHub.editor.segContent')}
+              {t(isBooth ? 'contentHub.editor.segLanding' : 'contentHub.editor.segContent')}
             </button>
           </div>
           <div className="edscroll">
@@ -652,7 +763,7 @@ export default function HubEditor({
                 brand={draft.brand ?? {}}
                 brandName={draft.brand?.brand_name || draft.name}
                 page={draft.page ?? {}}
-                bandAvailable={templateDef(draft.template).showStats}
+                bandAvailable={!isBooth && templateDef(draft.template).showStats}
                 logosAvailable={isCollection && templateDef(draft.template).showLogos}
                 user={user}
                 onBrand={setBrand}
@@ -660,29 +771,49 @@ export default function HubEditor({
                 onPreviewQform={isCollection ? () => setQformOpen(true) : undefined}
               />
             )}
-            {seg === 'content' && (
-              <ContentPanel
-                content={draft.content ?? { topics: [] }}
-                onContent={setContent}
-                onAddContent={(topicId) => setPicker({ open: true, topicId })}
-                onRenameItem={renameItem}
-                onCommitItemTitle={syncItemRenameToLibrary}
-                onFocusTopic={(id) => setFocusTopic({ id, nonce: Date.now() })}
-                qaEnabled={isCollection}
-                onAddQuestion={addQaEntry}
-                onAttachQa={(entryId) => setQaPick(entryId)}
-              />
-            )}
+            {seg === 'content' &&
+              (isBooth ? (
+                <BoothPanel
+                  content={draft.content ?? { topics: [] }}
+                  page={draft.page ?? {}}
+                  ownStacks={ownStacks}
+                  booth={booth}
+                  user={user}
+                  onContent={setContent}
+                  onRestoreSlot={(slot) => setOverride(slot, { hidden: false })}
+                />
+              ) : (
+                <ContentPanel
+                  content={draft.content ?? { topics: [] }}
+                  onContent={setContent}
+                  onAddContent={(topicId) => setPicker({ open: true, topicId })}
+                  onRenameItem={renameItem}
+                  onCommitItemTitle={syncItemRenameToLibrary}
+                  onFocusTopic={(id) => setFocusTopic({ id, nonce: Date.now() })}
+                  qaEnabled={isCollection}
+                  onAddQuestion={addQaEntry}
+                  onAttachQa={(entryId) => setQaPick(entryId)}
+                />
+              ))}
           </div>
         </aside>
         <div className="edstage">
-          {!isCollection && (
-            <StackLayoutBar brand={draft.brand ?? {}} onBrand={setBrand} booth={booth} device={device} onDevice={setDevice} />
+          {draft.layout === 'stack' && (
+            <StackLayoutBar brand={draft.brand ?? {}} onBrand={setBrand} device={device} onDevice={setDevice} />
           )}
           <div className="edcanvas" onClick={() => setSel(null)}>
-            <div className={`frame ${device === 'mobile' ? 'mobile' : ''}`}>
+            <div className={`frame ${device === 'mobile' ? 'mobile' : ''} ${isBooth ? 'boothframe' : ''}`}>
               {isCollection ? (
                 <CollectionPage snapshot={snapshot} editing={editing} focusTopic={focusTopic} />
+              ) : isBooth ? (
+                <BoothExperienceView
+                  snapshot={snapshot}
+                  editing={editing}
+                  resolveStack={(id) => {
+                    const stack = ownStacks.find((h) => h.id === id)
+                    return stack ? toDemoEvent(stack) : null
+                  }}
+                />
               ) : (
                 <StackPlayerPage
                   snapshot={snapshot}
