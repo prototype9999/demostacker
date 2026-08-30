@@ -43,7 +43,7 @@ export const RELEASES: Release[] = [
       {
         title: 'Public booth links',
         description:
-          'Sharing a booth hub needs no special mode: its public link opens on the landing with the Stacks frozen inside, works for organisers and visitors without an account, and lets anonymous visitors run the ROI Calculator and email themselves the report (you are CC’d; the lead lands in analytics).',
+          'Sharing a booth hub needs no special mode: its public link opens on the landing with the Stacks frozen inside, works for organisers and visitors without an account, and lets anonymous visitors run the ROI Calculator and email themselves the report (you are CC’d; the lead lands in analytics). Sharing with colleagues carries the Stacks too — and duplicating a shared booth copies them into your own hubs.',
       },
       {
         title: 'Booth USB bundles',

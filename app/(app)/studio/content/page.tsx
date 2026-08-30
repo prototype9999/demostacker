@@ -72,6 +72,9 @@ function ContentHubInner() {
   const [ownHubs, setOwnHubs] = useState<Hub[]>([])
   const [orgHubs, setOrgHubs] = useState<Hub[]>([])
   const [sharedRows, setSharedRows] = useState<{ hub: Hub; share: CollabShare }[]>([])
+  // Stacks referenced by shared booth hubs (fetched alongside the shares) so
+  // the recipient's booth preview can resolve them.
+  const [sharedStacks, setSharedStacks] = useState<Hub[]>([])
   const [engagement, setEngagement] = useState<Map<string, HubEngagement>>(new Map())
   const [roster, setRoster] = useState<OrgMemberFull[]>([])
   const [tab, setTab] = useState<HubTab>('my')
@@ -226,7 +229,8 @@ function ContentHubInner() {
         ])
         if (cancelled) return
         setOrgHubs(org)
-        setSharedRows(shared)
+        setSharedRows(shared.rows)
+        setSharedStacks(shared.stacks)
         setRoster(members)
         setEngagement(engage)
       } catch {
@@ -359,7 +363,13 @@ function ContentHubInner() {
     async (hub: Hub) => {
       try {
         const copy = await duplicateHub(supabase, user, hub, t('content.copyOf', { name: hub.name }))
-        setOwnHubs((hubs) => [copy, ...hubs])
+        // Duplicating a colleague's booth also copied its referenced stacks —
+        // re-pull the list so those new stacks show up alongside the booth.
+        if (hub.layout === 'booth' && user && hub.user_id !== user.id) {
+          setOwnHubs(await listOwnHubs(supabase, user))
+        } else {
+          setOwnHubs((hubs) => [copy, ...hubs])
+        }
         setTab('my')
         toast(t('contentHub.list.duplicatedToast'))
       } catch {
@@ -537,7 +547,9 @@ function ContentHubInner() {
       ) : activeHub.layout === 'booth' ? (
         <BoothPreview
           hub={activeHub}
-          ownStacks={ownHubs.filter((h) => h.layout === 'stack' && !h.archived_at)}
+          // A shared booth's buttons point at the SHARER's stacks — resolve
+          // across org and shared-along stacks too, not just the viewer's own.
+          ownStacks={[...ownHubs, ...orgHubs, ...sharedStacks].filter((h) => h.layout === 'stack' && !h.archived_at)}
           canEdit={isOwn}
           onBack={() => goto(null)}
           onEdit={() => goto({ hub: activeHub.id, screen: 'editor', seg: segParam ?? 'content' })}

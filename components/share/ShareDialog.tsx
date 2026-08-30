@@ -138,10 +138,17 @@ export default function ShareDialog({
         </div>
       )}
 
-      {tab === 'colleagues' ? (
+      {/* Both tabs stay mounted: switching to Colleagues must not wipe the
+          External tab's loaded share — a remount briefly shows the public-link
+          toggle OFF while the lookup re-runs, and a click during that window
+          used to revoke the live link (or mint a duplicate). */}
+      <div hidden={tab !== 'colleagues'}>
         <ColleaguesTab target={target} user={user} onClose={onClose} onSent={onSent} />
-      ) : (
-        <ExternalTab target={target} user={user} onClose={onClose} />
+      </div>
+      {externalAllowed && (
+        <div hidden={tab !== 'external'}>
+          <ExternalTab target={target} user={user} onClose={onClose} />
+        </div>
       )}
     </Modal>
   )
@@ -496,6 +503,9 @@ function ExternalTab({
   const [gateMode, setGateMode] = useState<ShareGateMode>('none')
   const [domainsText, setDomainsText] = useState('')
   const [busy, setBusy] = useState(false)
+  // The existing-link lookup hasn't settled yet: the toggle must not act on
+  // "no share" until we actually know — acting early revoked real links.
+  const [lookedUp, setLookedUp] = useState(false)
   const [copied, setCopied] = useState(false)
   const [embedCopied, setEmbedCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -524,7 +534,10 @@ function ExternalTab({
 
   // Load an existing active public share for this target so the link/settings persist.
   useEffect(() => {
-    if (!supabase || target.kind === 'brand' || target.kind === 'library_asset') return
+    if (!supabase || target.kind === 'brand' || target.kind === 'library_asset') {
+      setLookedUp(true)
+      return
+    }
     const key =
       target.kind === 'demo'
         ? { kind: 'demo' as const, demoId: target.demoId }
@@ -542,13 +555,24 @@ function ExternalTab({
         // Hub links stay live-ish: re-freeze the snapshot each time the owner
         // opens the dialog so the public page reflects the latest edits.
         if (target.kind === 'hub') {
-          // Booth hubs freeze their referenced stacks into the snapshot too.
+          // Booth hubs freeze their referenced stacks into the snapshot too. A
+          // partial build (a referenced stack failed to load) must not degrade
+          // the live link — skip the refresh and keep the last good snapshot.
+          const wanted = new Set(
+            (target.hub.content?.buttons ?? [])
+              .filter((b) => b.target === 'hub' && b.hub_id)
+              .map((b) => b.hub_id as string),
+          )
           buildBoothShareSnapshot(supabase, user, target.hub)
-            .then((snap) => updateHubShareSnapshot(supabase!, s.id, snap))
+            .then((snap) => {
+              const got = Object.keys(snap.content?.stacks ?? {})
+              if (got.length >= wanted.size) return updateHubShareSnapshot(supabase!, s.id, snap)
+            })
             .catch(() => {})
         }
       })
       .catch(() => {})
+      .finally(() => setLookedUp(true))
   }, [user, target])
 
   const publicOn = !!share
@@ -560,6 +584,9 @@ function ExternalTab({
 
   const togglePublic = async () => {
     if (!supabase || target.kind === 'brand' || target.kind === 'library_asset') return
+    // Never act before the existing-link lookup settles: "no share yet" and
+    // "haven't looked yet" must not be conflated (see lookedUp above).
+    if (!lookedUp || busy) return
     setBusy(true)
     setError(null)
     try {
@@ -685,7 +712,7 @@ function ExternalTab({
           <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)' }}>{t('share.publicLinkTitle')}</div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t('share.publicLinkDesc')}</div>
         </div>
-        <Switch on={publicOn} disabled={busy} onClick={togglePublic} />
+        <Switch on={publicOn} disabled={busy || !lookedUp} onClick={togglePublic} />
       </div>
 
       {publicOn && (
@@ -817,7 +844,7 @@ function ExternalTab({
         />
         <div style={{ flex: 1 }} />
         <button onClick={onClose} className="btn btn-ghost btn-sm">{t('share.done')}</button>
-        <button onClick={publicOn ? copy : togglePublic} disabled={busy} className="btn btn-primary btn-sm">
+        <button onClick={publicOn ? copy : togglePublic} disabled={busy || (!publicOn && !lookedUp)} className="btn btn-primary btn-sm">
           {publicOn ? (copied ? t('share.copied') : t('share.copyAndShare')) : busy ? t('share.creating') : t('share.createLink')}
         </button>
       </div>

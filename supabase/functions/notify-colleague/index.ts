@@ -21,7 +21,7 @@ interface RequestPayload {
   collabShareIds: string[]
 }
 
-const KIND_NOUN: Record<string, string> = { demo: 'demo', stack: 'stack', brand: 'template', library_asset: 'asset' }
+const KIND_NOUN: Record<string, string> = { demo: 'demo', stack: 'stack', hub: 'content hub', brand: 'template', library_asset: 'asset' }
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) =>
@@ -144,7 +144,9 @@ serve(async (req) => {
         .single()
       const email = recipient?.email as string | null
       if (recipient?.notify_by_email && email) {
-        const link = `${SITE_URL}/studio/demos`
+        // Hub shares are listed on the Content Hub page's Shared tab; demo and
+        // library-asset shares live under /studio/demos.
+        const link = s.target_kind === 'hub' ? `${SITE_URL}/studio/content` : `${SITE_URL}/studio/demos`
         const res = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
