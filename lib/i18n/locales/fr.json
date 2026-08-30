@@ -1410,6 +1410,8 @@
       "targetStacks": "Vos piles",
       "targetRoi": "Calculateur ROI",
       "targetUrl": "Lien web",
+      "pointsTo": "Pointe vers",
+      "addStackOption": "Pile",
       "missingStack": "(pile supprimée)",
       "urlPlaceholder": "https://exemple.com/page",
       "moveUp": "Monter",

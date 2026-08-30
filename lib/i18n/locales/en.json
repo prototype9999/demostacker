@@ -1410,6 +1410,8 @@
       "targetStacks": "Your stacks",
       "targetRoi": "ROI Calculator",
       "targetUrl": "Web link",
+      "pointsTo": "Points to",
+      "addStackOption": "Stack",
       "missingStack": "(deleted stack)",
       "urlPlaceholder": "https://example.com/page",
       "moveUp": "Move up",

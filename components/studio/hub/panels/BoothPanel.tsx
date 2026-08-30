@@ -6,11 +6,9 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import type { BoothButton, Hub, HubContent, HubPage } from '@/lib/studio/hub-types'
-import { MAX_BOOTH_BUTTONS } from '@/lib/studio/hub-types'
+import { MAX_BOOTH_BUTTONS, MAX_BOOTH_LABEL } from '@/lib/studio/hub-types'
 import { DELETABLE_SLOTS, SLOT_LABEL_KEYS } from '../hub-theme'
 import { HubIcons as I } from '../hub-icons'
-
-const MAX_BUTTON_LABEL = 40
 
 function newButtonId(): string {
   return Math.random().toString(36).slice(2, 8)
@@ -83,7 +81,7 @@ export default function BoothPanel({
     setButtons([
       ...buttons,
       firstStack
-        ? { id: newButtonId(), label: firstStack.name.slice(0, MAX_BUTTON_LABEL), target: 'hub', hub_id: firstStack.id }
+        ? { id: newButtonId(), label: firstStack.name.slice(0, MAX_BOOTH_LABEL), target: 'hub', hub_id: firstStack.id }
         : { id: newButtonId(), label: '', target: 'url', url: '' },
     ])
   }
@@ -108,7 +106,7 @@ export default function BoothPanel({
       b.target = 'hub'
       b.hub_id = hubId
       delete b.url
-      if (!b.label.trim() && stack) b.label = stack.name.slice(0, MAX_BUTTON_LABEL)
+      if (!b.label.trim() && stack) b.label = stack.name.slice(0, MAX_BOOTH_LABEL)
     } else {
       b.target = value as BoothButton['target']
       delete b.hub_id
@@ -143,7 +141,7 @@ export default function BoothPanel({
             >↑</button>
             <input
               value={b.label}
-              maxLength={MAX_BUTTON_LABEL}
+              maxLength={MAX_BOOTH_LABEL}
               placeholder={t('contentHub.boothEditor.buttonPlaceholder')}
               aria-label={t('contentHub.boothEditor.buttonPlaceholder')}
               className="input"

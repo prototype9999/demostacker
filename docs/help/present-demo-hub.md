@@ -24,10 +24,10 @@ The **Demo Hub** is the viewer you present from. It plays every format in one pl
 
 :::steps
 ### Design the landing {role=creator}
-The editor's **Landing** panel holds the buttons — up to five, each with its own text, reorderable with the ↑ arrow; the first is the highlighted call to action. Click the headline or tagline on the canvas to rewrite them in place. The **Brand** panel sets the accent, logo and typeface.
+Everything edits in place on the canvas: click the headline, tagline or a button to rewrite it, hover a button for the reorder and remove controls, and add one with the dashed **+** tile — up to five, the first is the highlighted call to action. The **Landing** panel lists the same buttons if you prefer a form, and the **Brand** panel sets the accent, logo and typeface.
 
 ### Point the buttons at content
-A button opens one of your Stacks (build those first — a videos Stack next to a walkthrough Stack works great), the ROI Calculator (when your organization has it enabled), or any web page in a new tab. Editing a Stack updates the booth automatically.
+Select a button and use the toolbar's link icon to pick what it opens: one of your Stacks (build those first — a videos Stack next to a walkthrough Stack works great), the ROI Calculator (when your organization has it enabled), or any web page in a new tab. Editing a Stack updates the booth automatically.
 
 ### Put it on the Booth View {role=presenter}
 Flip **Live on Booth View** in the Landing panel (or the card menu's **Put on Booth View**). One hub is live at a time — enabling replaces whatever held the booth before. The **Booth View** tab in the top bar now opens your booth; a toggle in the same panel shows or hides that tab in *your* menu.

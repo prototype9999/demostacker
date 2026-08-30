@@ -44,6 +44,8 @@ export default function InlineText({
   showLink,
   defaultAlign,
   commitOverride,
+  linkMenu,
+  linkActive,
 }: {
   slot: string
   fallback: string
@@ -63,6 +65,10 @@ export default function InlineText({
   defaultAlign?: 'left' | 'center' | 'right'
   /** Route the committed text somewhere other than page.overrides (item fields). */
   commitOverride?: (text: string) => void
+  /** Replace the toolbar's link popover (booth button destination menu). */
+  linkMenu?: (close: () => void) => React.ReactNode
+  /** Chain-button "on" state when linkMenu is used. */
+  linkActive?: boolean
 }) {
   const resolved = resolveSlot(page, slot, fallback)
   const merged: CSSProperties = { ...style, ...resolved.style }
@@ -138,6 +144,8 @@ export default function InlineText({
         onHref={(href) => editing.setHref(slot, href)}
         onAction={editing.setAction ? (action) => editing.setAction?.(slot, action) : undefined}
         onDelete={DELETABLE_SLOTS.has(slot) ? () => editing.hideSlot(slot) : undefined}
+        linkMenu={linkMenu}
+        linkActive={linkActive}
       />
     ) : null,
     element,

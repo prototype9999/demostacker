@@ -1410,6 +1410,8 @@
       "targetStacks": "내 스택",
       "targetRoi": "ROI 계산기",
       "targetUrl": "웹 링크",
+      "pointsTo": "연결 대상",
+      "addStackOption": "스택",
       "missingStack": "(삭제된 스택)",
       "urlPlaceholder": "https://example.com/page",
       "moveUp": "위로 이동",

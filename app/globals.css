@@ -752,6 +752,14 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
 .hub-app .gstat.drag-over{outline:2px dashed var(--acc);outline-offset:6px;border-radius:6px}
 .hub-app .gstatadd{display:grid;place-items:center;width:26px;height:26px;border:1.5px dashed #d3d8e2;border-radius:8px;background:none;color:#8792a4;cursor:pointer}
 .hub-app .gstatadd:hover{border-color:var(--acc);color:var(--acc)}
+/* booth landing CTA row editing (mirrors the band's .stattools/.gstatadd) */
+.hub-app .bcta{position:relative;display:inline-block}
+.hub-app .bcta .stattools{left:50%;transform:translateX(-50%);padding-top:6px}
+.hub-app .bcta:hover .stattools{display:flex}
+.hub-app .bcta:has(.sel) .stattools{display:none}
+.hub-app .bctaadd{display:grid;place-items:center;padding:1.25rem 2rem;min-height:64px;border:2.5px dashed #cfd6e0;border-radius:.75rem;background:none;color:#8792a4;cursor:pointer}
+.hub-app .bctaadd:hover{border-color:var(--acc);color:var(--acc)}
+.hub-app .elinkpop.up{top:auto;bottom:calc(100% + 6px)}
 .hub-app .gcontent{padding:46px 34px}
 .hub-app .gtitle{font-size:22px;font-weight:800;letter-spacing:-.02em;color:#101623;margin:0 0 4px}
 .hub-app .gcsub{font-size:14px;color:#8792a4;margin:0 0 24px}

@@ -79,6 +79,9 @@ export interface BoothButton {
 /** Keep the landing CTA row and the booth nav pills sane. */
 export const MAX_BOOTH_BUTTONS = 5
 
+/** Cap for a booth button's owner-authored label. */
+export const MAX_BOOTH_LABEL = 40
+
 export interface HubContent {
   topics: HubTopic[]
   /** Section-level resource tiles rendered under the Q&A accordion ('qa'

@@ -1410,6 +1410,8 @@
       "targetStacks": "Tus pilas",
       "targetRoi": "Calculadora ROI",
       "targetUrl": "Enlace web",
+      "pointsTo": "Apunta a",
+      "addStackOption": "Pila",
       "missingStack": "(pila eliminada)",
       "urlPlaceholder": "https://ejemplo.com/pagina",
       "moveUp": "Subir",

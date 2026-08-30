@@ -10,7 +10,7 @@ import LandingScreen, { type LandingAction } from '@/components/LandingScreen'
 import MosaicCalculator from '@/components/MosaicCalculator'
 import type { BoothButton, HubSnapshot } from '@/lib/studio/hub-types'
 import { useIdleCountdown } from './BoothExtras'
-import type { InlineEditingApi } from './editor/InlineText'
+import type { BoothEditing } from './editor/booth-editing'
 import { accentStyle, brandInitial } from './hub-theme'
 import { typefaceStyle, useHubTypeface } from './hub-fonts'
 
@@ -56,8 +56,9 @@ export default function BoothExperienceView({
   initialView?: string | null
   /** Public share mode for the ROI Calculator (token-authorized reports). */
   shareToken?: string | null
-  /** Editor canvas: click-to-edit landing slots + placeholder inner views. */
-  editing?: InlineEditingApi | null
+  /** Editor canvas: click-to-edit landing slots and the CTA button row,
+   *  plus placeholder inner views. */
+  editing?: BoothEditing | null
   /** Internal surfaces: kiosk-fullscreen toggle in the brand bar. */
   showKioskButton?: boolean
   onNav?: (view: BoothView) => void
@@ -71,15 +72,17 @@ export default function BoothExperienceView({
   useHubTypeface(brand.typeface)
   const rootStyle = { ...accentStyle(brand), ...typefaceStyle(brand) }
 
-  // Effective buttons: unrenderable entries dropped (empty label, a stack
-  // that no longer resolves, an unsafe link). The editor applies the same
-  // rules, so owners see what viewers see.
-  const buttons: BoothButton[] = (snapshot.content?.buttons ?? []).filter((b) => {
-    if (!b?.label?.trim()) return false
-    if (b.target === 'hub') return !!(b.hub_id && resolveStack(b.hub_id))
-    if (b.target === 'url') return !!safeHttpUrl(b.url)
-    return b.target === 'roi'
-  })
+  // Effective buttons: unrenderable entries dropped for viewers (empty label,
+  // a stack that no longer resolves, an unsafe link). The editor shows them
+  // all — a just-added blank button must stay on the canvas to be edited.
+  const buttons: BoothButton[] = editing
+    ? snapshot.content?.buttons ?? []
+    : (snapshot.content?.buttons ?? []).filter((b) => {
+        if (!b?.label?.trim()) return false
+        if (b.target === 'hub') return !!(b.hub_id && resolveStack(b.hub_id))
+        if (b.target === 'url') return !!safeHttpUrl(b.url)
+        return b.target === 'roi'
+      })
 
   const [view, setView] = useState<BoothView>(() => {
     if (!initialView || initialView === 'landing') return 'landing'
@@ -132,10 +135,10 @@ export default function BoothExperienceView({
       </button>
       {buttons.map((b) =>
         b.target === 'url' ? (
-          <button key={b.id} onClick={() => openUrl(b)}>{b.label} ↗</button>
+          <button key={b.id} onClick={() => openUrl(b)}>{b.label.trim() || t('contentHub.boothEditor.buttonPlaceholder')} ↗</button>
         ) : (
           <button key={b.id} className={view === b.id ? 'on' : ''} onClick={() => go(b.id)}>
-            {b.label}
+            {b.label.trim() || t('contentHub.boothEditor.buttonPlaceholder')}
           </button>
         ),
       )}
@@ -146,6 +149,7 @@ export default function BoothExperienceView({
     label: b.label,
     external: b.target === 'url',
     onClick: () => (b.target === 'url' ? openUrl(b) : go(b.id)),
+    slot: `booth.btn.${b.id}.label`,
   }))
 
   const activeStack = active?.target === 'hub' && active.hub_id ? resolveStack(active.hub_id) : null

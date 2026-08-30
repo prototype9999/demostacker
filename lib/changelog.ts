@@ -38,7 +38,7 @@ export const RELEASES: Release[] = [
       {
         title: 'Landing designer',
         description:
-          'Edit the landing headline and tagline in place on the canvas, configure and reorder the buttons, and flip one hub Live on the Booth View (one at a time). A new per-user toggle shows or hides the Booth View tab in your main menu — and the ROI Calculator tab moved off the top bar into booth landings.',
+          'Edit everything in place on the canvas — the headline, the tagline and the buttons themselves: rename a button inline, point it at a Stack, the ROI Calculator or a web link from its toolbar, and add, remove or reorder buttons right on the page. Flip one hub Live on the Booth View (one at a time); a new per-user toggle shows or hides the Booth View tab in your main menu — and the ROI Calculator tab moved off the top bar into booth landings.',
       },
       {
         title: 'Public booth links',

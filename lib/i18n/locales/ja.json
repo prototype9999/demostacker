@@ -1410,6 +1410,8 @@
       "targetStacks": "スタック",
       "targetRoi": "ROI 計算機",
       "targetUrl": "ウェブリンク",
+      "pointsTo": "リンク先",
+      "addStackOption": "スタック",
       "missingStack": "（削除されたスタック）",
       "urlPlaceholder": "https://example.com/page",
       "moveUp": "上へ移動",
