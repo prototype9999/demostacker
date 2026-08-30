@@ -88,11 +88,22 @@ export function OrgProvider({ children }: { children: ReactNode }) {
         }
         return
       }
-      const { data } = await supabase!
+      let { data } = await supabase!
         .from('profiles')
         .select('role, is_superadmin, disabled, full_name, title, avatar, show_booth_tab, organizations(*)')
         .eq('id', uid)
         .single()
+      if (!data) {
+        // An app deploy can land before the show_booth_tab migration; PostgREST
+        // then rejects the whole select over the unknown column. Retry without
+        // it so role/org still load — the tab preference just defaults below.
+        const retry = await supabase!
+          .from('profiles')
+          .select('role, is_superadmin, disabled, full_name, title, avatar, organizations(*)')
+          .eq('id', uid)
+          .single()
+        data = retry.data as typeof data
+      }
       if (cancelled) return
       // A disabled user is locked out: end the session immediately (the auth ban
       // already prevents re-login) and bounce to the sign-in screen.
