@@ -44,6 +44,7 @@ A booth hub shares like any other hub — one **public link** from the Share mod
 - The **ROI Calculator** works for anonymous visitors: they run their own estimate and email themselves the PDF report — you're CC'd on every send, and the lead lands in the link's [analytics](/help/?article=analytics-engagement).
 - Deep-link a page with `&view=<button>` — handy for separate QR codes per station.
 - Expiry, email gates and custom slugs apply exactly as on any [external link](/help/?article=sharing-permissions).
+- Sharing with **colleagues** works too: recipients preview the booth with its Stacks playable from the Shared tab, and **Duplicate to my hubs** copies the booth *and* its Stacks into their own workspace.
 
 ## Offline: the USB bundle
 

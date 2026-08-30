@@ -123,13 +123,16 @@ export async function listOrgHubs(
   return (data ?? []) as Hub[]
 }
 
-/** Hubs shared to me via collab (individual or org-wide broadcast). */
+/** Hubs shared to me via collab (individual or org-wide broadcast). Booth
+ *  hubs carry their content by reference, so the referenced stack hubs ride
+ *  along in `stacks` (readable under hubs_select_org — sharer and recipient
+ *  are org-mates by construction) for the preview to resolve. */
 export async function listHubsSharedWithMe(
   client: SupabaseClient | null,
   user: User | null,
   organizationId?: string,
-): Promise<{ hub: Hub; share: CollabShare }[]> {
-  if (!client || !user) return []
+): Promise<{ rows: { hub: Hub; share: CollabShare }[]; stacks: Hub[] }> {
+  if (!client || !user) return { rows: [], stacks: [] }
   let q = client
     .from('collab_shares')
     .select('*')
@@ -139,23 +142,35 @@ export async function listHubsSharedWithMe(
     ? q.or(`recipient_id.eq.${user.id},and(scope.eq.org,organization_id.eq.${organizationId})`)
     : q.eq('recipient_id', user.id)
   const { data, error } = await q
-  if (error) return []
+  if (error) return { rows: [], stacks: [] }
   const shares = ((data ?? []) as CollabShare[]).filter((s) => s.sharer_id !== user.id)
   const hubIds = Array.from(new Set(shares.map((s) => s.hub_id).filter(Boolean))) as string[]
-  if (hubIds.length === 0) return []
+  if (hubIds.length === 0) return { rows: [], stacks: [] }
   const { data: hubData, error: hubErr } = await client.from('hubs').select('*').in('id', hubIds)
-  if (hubErr) return []
+  if (hubErr) return { rows: [], stacks: [] }
   const hubsBy = new Map(((hubData ?? []) as Hub[]).map((h) => [h.id, h]))
   const seen = new Set<string>()
-  const out: { hub: Hub; share: CollabShare }[] = []
+  const rows: { hub: Hub; share: CollabShare }[] = []
   for (const share of shares) {
     if (!share.hub_id || seen.has(share.hub_id)) continue
     const hub = hubsBy.get(share.hub_id)
     if (!hub) continue
     seen.add(share.hub_id)
-    out.push({ hub, share })
+    rows.push({ hub, share })
   }
-  return out
+  const stackIds = new Set<string>()
+  for (const { hub } of rows) {
+    if (hub.layout !== 'booth') continue
+    for (const b of hub.content?.buttons ?? []) {
+      if (b.target === 'hub' && b.hub_id && !hubsBy.has(b.hub_id)) stackIds.add(b.hub_id)
+    }
+  }
+  let stacks: Hub[] = []
+  if (stackIds.size > 0) {
+    const { data: stackData } = await client.from('hubs').select('*').in('id', Array.from(stackIds))
+    stacks = ((stackData ?? []) as Hub[]).filter((h) => h.layout === 'stack')
+  }
+  return { rows, stacks }
 }
 
 export async function getHub(client: SupabaseClient | null, user: User | null, id: string): Promise<Hub | null> {
@@ -269,16 +284,32 @@ export async function duplicateHub(
   source: Hub,
   name: string,
 ): Promise<Hub> {
+  // Booth landing buttons come along; frozen share-only stacks never do.
+  let buttons = source.content?.buttons?.map((b) => ({ ...b, id: generateId() }))
+  // Duplicating someone else's booth ("Duplicate to mine"): its buttons point
+  // at the sharer's stacks, which the new owner can't edit or put on their
+  // Booth View — copy each referenced stack too and repoint the buttons, so
+  // the duplicate is self-contained instead of full of "(deleted stack)".
+  if (buttons && source.layout === 'booth' && user && source.user_id !== user.id) {
+    const copies = new Map<string, string>()
+    for (const b of buttons) {
+      if (b.target !== 'hub' || !b.hub_id || copies.has(b.hub_id)) continue
+      const stack = await getHub(client, user, b.hub_id)
+      if (!stack || stack.layout !== 'stack') continue
+      const copy = await duplicateHub(client, user, stack, stack.name)
+      copies.set(b.hub_id, copy.id)
+    }
+    buttons = buttons.map((b) =>
+      b.target === 'hub' && b.hub_id && copies.has(b.hub_id) ? { ...b, hub_id: copies.get(b.hub_id) } : b,
+    )
+  }
   const content: HubContent = {
     topics: (source.content?.topics ?? []).map((t) => ({
       ...t,
       id: generateId(),
       videos: (t.videos ?? []).map((v) => ({ ...v, id: generateId() })),
     })),
-    // Booth landing buttons come along; frozen share-only stacks never do.
-    ...(source.content?.buttons
-      ? { buttons: source.content.buttons.map((b) => ({ ...b, id: generateId() })) }
-      : {}),
+    ...(buttons ? { buttons } : {}),
   }
   const created = await createHub(client, user, {
     name,
