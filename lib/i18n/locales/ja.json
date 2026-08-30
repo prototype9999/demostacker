@@ -133,7 +133,6 @@
   },
   "tabs": {
     "hub": "ブースビュー",
-    "calculator": "ROI 計算機",
     "studio": "スタジオ",
     "orgAdmin": "組織管理"
   },
@@ -816,7 +815,8 @@
     "offlineStep3b": "または",
     "offlineStep4": "実行:",
     "offlineStep4b": "または",
-    "bundleError": "USB バンドルが見つかりません。npm run build:usb をローカルで実行して再デプロイしてください。"
+    "bundleError": "USB バンドルが見つかりません。npm run build:usb をローカルで実行して再デプロイしてください。",
+    "boothBundleNote": "ブースバンドル：offline.html にはランディングとボタンが指すすべてのスタックが含まれます。ROI 計算機はサーバー起動時のみ利用でき、ウェブリンクにはインターネットが必要です。"
   },
   "theme": {
     "switchToLight": "ライトモードに切り替え",
@@ -1067,10 +1067,14 @@
       "duplicatedToast": "ハブを複製しました",
       "actionError": "エラーが発生しました。もう一度お試しください。",
       "onBooth": "ブースで公開中",
-      "kebabMakeBooth": "ブースのスタックにする…",
       "kebabRemoveBooth": "ブースから外す",
       "onBoothToast": "「{{name}}」をブースで公開しました",
-      "offBoothToast": "「{{name}}」をブースから外しました。ブースは既定のコンテンツに戻ります"
+      "offBoothToast": "「{{name}}」をブースから外しました。ブースは既定のコンテンツに戻ります",
+      "typeBooth": "ブース",
+      "filterBooth": "ブースモード",
+      "kebabPutOnBooth": "ブースビューに表示",
+      "kebabTakeOffBooth": "ブースビューから外す",
+      "kebabOpenBoothView": "ブースビューを開く"
     },
     "time": {
       "justNow": "たった今",
@@ -1093,15 +1097,18 @@
       "chipSequential": "順番どおり",
       "chipSidebar": "サイドバーナビ",
       "chipOneOnOne": "1対1に最適",
-      "boothTitle": "ブースモード",
-      "boothDesc": "イベントや展示会向けの無人キオスク。無操作リセットと画面上のリード獲得に対応。ブースで公開できるスタックは一度に1つだけです。",
       "collectionTitle": "コレクションビュー",
       "collectionDesc": "あなたの色・ロゴ・フォントを使った、完全にブランド化されたランディングページ。バイヤーが自由に閲覧できます。",
       "chipBranding": "カスタムブランド",
       "chipBrowsable": "自由に閲覧",
       "chipAnalytics": "リードと分析",
       "cancel": "キャンセル",
-      "continue": "続行"
+      "continue": "続行",
+      "boothCardTitle": "ブースモード",
+      "boothCardDesc": "イベント用キオスク — ボタンからスタック、ROI 計算機、ウェブリンクを開けるランディング画面。",
+      "chipKiosk": "キオスク",
+      "chipAttract": "アトラクト画面",
+      "chipMultiStack": "複数スタック"
     },
     "preview": {
       "backToHubs": "ハブ一覧へ戻る",
@@ -1114,7 +1121,9 @@
       "editBranding": "デザインを編集",
       "editStack": "スタックを編集",
       "saveShare": "保存して共有",
-      "publishShare": "公開して共有"
+      "publishShare": "公開して共有",
+      "boothTag": "ブースプレビュー",
+      "editBooth": "ブースを編集"
     },
     "player": {
       "inThisStack": "このスタックの内容",
@@ -1152,10 +1161,10 @@
       "previewOnly": "プレビューのみ — リードを獲得するには共有リンクを公開してください"
     },
     "boothConfirm": {
-      "enableTitle": "このスタックをブースにしますか？",
-      "enableBody": "ブースビューの表示が「{{name}}」に切り替わります。ブースの画面では、このスタックのコンテンツが表示されます。",
-      "enableReplaces": "「{{prev}}」はブースのスタックではなくなります。",
-      "enableCta": "ブースにする",
+      "enableTitle": "「{{name}}」をブースビューに表示しますか？",
+      "enableBody": "ブースビューは「{{name}}」に切り替わります。ブースの画面ではそのランディングとコンテンツが表示されます。",
+      "enableReplaces": "「{{prev}}」はブースに表示されなくなります。",
+      "enableCta": "ブースに表示する",
       "disableTitle": "「{{name}}」をブースから外しますか？",
       "disableBody": "ブースビューは既定のコンテンツの表示に戻ります。",
       "disableCta": "ブースから外す",
@@ -1282,9 +1291,6 @@
       "itemsNested": "ネスト",
       "itemsSplit": "分割",
       "nestedUnavailable": "トピックを下に配置している場合は使用できません",
-      "boothLabel": "ブース",
-      "boothToggleOn": "このスタックはブースビューで公開中です。クリックすると外せます",
-      "boothToggleOff": "このスタックをブースビューのコンテンツにする",
       "showProgressBar": "進捗バーを表示",
       "autoplayVideos": "動画を自動再生",
       "showFooter": "フッターを表示",
@@ -1302,7 +1308,10 @@
       "slotQaAssetsTitle": "資料の見出し",
       "slotQformSubtitle": "質問フォームのサブタイトル",
       "slotClosingP": "締めの段落",
-      "slotClosingCta": "締めのボタン"
+      "slotClosingCta": "締めのボタン",
+      "segLanding": "ランディング",
+      "slotBoothTagline": "ランディングのキャッチコピー",
+      "slotBoothSubline": "ランディングのサブテキスト"
     },
     "canvas": {
       "heroEyebrow": "{{name}}のためにキュレーション",
@@ -1391,6 +1400,28 @@
     "import": {
       "importedToast_one": "{{count}}件のスタックをハブとして取り込みました",
       "importedToast_other": "{{count}}件のスタックをハブとして取り込みました"
+    },
+    "boothEditor": {
+      "buttonsLabel": "ランディングのボタン",
+      "buttonsHint": "ランディングのボタンとして、また各ページのナビゲーションに表示されます。",
+      "addButton": "ボタンを追加",
+      "buttonPlaceholder": "ボタンのテキスト",
+      "targetLabel": "ボタンのリンク先",
+      "targetStacks": "スタック",
+      "targetRoi": "ROI 計算機",
+      "targetUrl": "ウェブリンク",
+      "missingStack": "（削除されたスタック）",
+      "urlPlaceholder": "https://example.com/page",
+      "moveUp": "上へ移動",
+      "roiTitle": "ROI 計算機を含める",
+      "roiDesc": "訪問者が自分で節約額を試算し、レポートをメールで受け取れます。",
+      "boothViewSection": "ブースビュー",
+      "liveTitle": "ブースビューで公開",
+      "liveDesc": "ブースビューに表示できるハブは一度に 1 つだけです。有効にすると現在のものと入れ替わります。",
+      "menuTitle": "メインメニューにブースビューを表示",
+      "menuDesc": "自分のアカウントのみに適用され、上部バーのブースビュータブの表示 / 非表示を切り替えます。",
+      "placeholderStack": "ここで「{{name}}」スタックが開きます。",
+      "placeholderRoi": "ここで ROI 計算機が開きます。"
     }
   },
   "account": {

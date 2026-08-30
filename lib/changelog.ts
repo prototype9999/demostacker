@@ -28,22 +28,27 @@ export const RELEASES: Release[] = [
   {
     version: '26.08-1',
     date: '2026-08-30',
-    headline: 'Presentation links for event booths',
+    headline: 'Booth Mode hubs',
     items: [
       {
-        title: 'Presentation mode on share links',
+        title: 'Booth Mode — a new hub layout',
         description:
-          'Share a Stack with Presentation mode on and the public link opens on the landing screen, with the landing buttons in a navigation that stays visible on every page. Add &booth=1 on a kiosk for the idle-reset booth treatment, or deep-link a page with &view= for per-station QR codes.',
+          'The create dialog gains a third card: a Booth Mode hub is your event kiosk — an attract landing with up to five buttons, each opening one of your Stacks in the classic booth player, the ROI Calculator, or a web link, with a navigation that stays visible on every page.',
       },
       {
-        title: 'Configurable landing buttons',
+        title: 'Landing designer',
         description:
-          'The presentation landing takes up to five buttons, each with its own text and destination: this Stack, another of your Stacks (frozen into the link, like a videos Stack next to a walkthrough Stack), the ROI Calculator, or any web page in a new tab.',
+          'Edit the landing headline and tagline in place on the canvas, configure and reorder the buttons, and flip one hub Live on the Booth View (one at a time). A new per-user toggle shows or hides the Booth View tab in your main menu — and the ROI Calculator tab moved off the top bar into booth landings.',
       },
       {
-        title: 'Public ROI Calculator',
+        title: 'Public booth links',
         description:
-          'Presentation links can include the ROI Calculator (when your org has it enabled): visitors run their own savings estimate and email themselves the PDF report — you are CC’d on every send and the lead shows up in the link’s analytics.',
+          'Sharing a booth hub needs no special mode: its public link opens on the landing with the Stacks frozen inside, works for organisers and visitors without an account, and lets anonymous visitors run the ROI Calculator and email themselves the report (you are CC’d; the lead lands in analytics).',
+      },
+      {
+        title: 'Booth USB bundles',
+        description:
+          'The offline USB bundle now packages the whole booth: landing, buttons and every referenced Stack in offline.html, with the ROI Calculator available in the server-based launch — fully offline except web links and the email report.',
       },
     ],
   },

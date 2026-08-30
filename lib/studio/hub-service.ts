@@ -1,5 +1,5 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
-import type { AppConfig, DemoEvent } from '@/lib/types'
+import type { AppConfig, DemoEvent, OfflineBoothConfig } from '@/lib/types'
 import { loadConfig, saveConfig } from '@/lib/config-service'
 import {
   type Hub,
@@ -562,6 +562,56 @@ export async function syncHubToBoothConfig(
   if (i >= 0) events[i] = { ...events[i], ...event }
   else events.push(event)
   const next: AppConfig = { ...config, events, activeEventId: event.id }
+  await saveConfig(client, user, next)
+  return next
+}
+
+/**
+ * Flatten a booth hub into the offline config for the USB bundle: the landing
+ * (brand / page overrides / buttons) plus every referenced stack's topics land
+ * under config.booth, and the stacks are mirrored into config.events (first
+ * one active) so the legacy /hub fallback and the admin page keep working off
+ * the same file. Only the USB flow writes this — the live Booth View reads
+ * booth hubs straight from the hubs table.
+ */
+export async function syncBoothHubToOfflineConfig(
+  client: SupabaseClient | null,
+  user: User | null,
+  hub: Hub,
+): Promise<AppConfig> {
+  const config = await loadConfig(client, user)
+  const events = [...(config.events ?? [])]
+  const stacks: OfflineBoothConfig['stacks'] = {}
+  let firstEventId: string | null = null
+  const hubIds = Array.from(
+    new Set(
+      (hub.content?.buttons ?? [])
+        .filter((b) => b.target === 'hub' && b.hub_id)
+        .map((b) => b.hub_id!),
+    ),
+  )
+  for (const id of hubIds) {
+    const stack = await getHub(client, user, id)
+    if (!stack || stack.layout !== 'stack' || stack.archived_at) continue
+    const event = toDemoEvent(stack)
+    stacks[id] = { name: stack.name, topics: event.topics }
+    const i = events.findIndex((e) => e.id === event.id)
+    if (i >= 0) events[i] = { ...events[i], ...event }
+    else events.push(event)
+    if (!firstEventId) firstEventId = event.id
+  }
+  const next: AppConfig = {
+    ...config,
+    events,
+    activeEventId: firstEventId ?? config.activeEventId,
+    booth: {
+      name: hub.name,
+      brand: hub.brand ?? {},
+      page: hub.page ?? {},
+      buttons: hub.content?.buttons ?? [],
+      stacks,
+    },
+  }
   await saveConfig(client, user, next)
   return next
 }

@@ -8,6 +8,7 @@ import { useOrg } from '@/lib/org-context'
 import type { DemoEvent } from '@/lib/types'
 import type { LibraryAsset } from '@/lib/studio/types'
 import { type Hub, toHubSnapshot } from '@/lib/studio/hub-types'
+import { buildBoothShareSnapshot } from '@/lib/studio/hub-service'
 import { errorMessage } from '@/lib/studio/demo-service'
 import { filterMembers } from '@/lib/member-search'
 import { type OrgMember, createCollabShare, getDemoOrgShare, shareDemoOrgWide, unshareDemoOrgWide } from '@/lib/studio/collab-service'
@@ -541,7 +542,10 @@ function ExternalTab({
         // Hub links stay live-ish: re-freeze the snapshot each time the owner
         // opens the dialog so the public page reflects the latest edits.
         if (target.kind === 'hub') {
-          updateHubShareSnapshot(supabase!, s.id, toHubSnapshot(target.hub)).catch(() => {})
+          // Booth hubs freeze their referenced stacks into the snapshot too.
+          buildBoothShareSnapshot(supabase, user, target.hub)
+            .then((snap) => updateHubShareSnapshot(supabase!, s.id, snap))
+            .catch(() => {})
         }
       })
       .catch(() => {})
@@ -570,7 +574,8 @@ function ExternalTab({
           demoId: target.kind === 'demo' ? target.demoId : undefined,
           stack: target.kind === 'stack' ? target.stack : undefined,
           hubId: target.kind === 'hub' ? target.hub.id : undefined,
-          hubSnapshot: target.kind === 'hub' ? toHubSnapshot(target.hub) : undefined,
+          hubSnapshot:
+            target.kind === 'hub' ? await buildBoothShareSnapshot(supabase, user, target.hub) : undefined,
           slug: slug || null,
           expiresAt,
           gateMode,

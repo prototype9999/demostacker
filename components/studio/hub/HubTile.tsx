@@ -53,16 +53,18 @@ function StatusBadge({ hub, sharedBadge }: { hub: Hub; sharedBadge?: boolean }) 
 
 function TypeChip({ hub }: { hub: Hub }) {
   const { t } = useTranslation()
-  return (
-    <span className="typechip">
-      {t(hub.layout === 'collection' ? 'contentHub.list.typeCollection' : 'contentHub.list.typeStack')}
-    </span>
-  )
+  const key =
+    hub.layout === 'collection'
+      ? 'contentHub.list.typeCollection'
+      : hub.layout === 'booth'
+        ? 'contentHub.list.typeBooth'
+        : 'contentHub.list.typeStack'
+  return <span className="typechip">{t(key)}</span>
 }
 
 function BoothBadge() {
   const { t } = useTranslation()
-  // Shown only on the single stack the booth player currently shows.
+  // Shown only on the single hub the Booth View currently shows.
   return (
     <span className="boothbadge">
       <span className="dot" />
@@ -136,8 +138,8 @@ export default function HubTile(props: HubTileProps) {
   if (list) {
     return (
       <div className="hrow">
-        <div className={`ricon ${hub.layout === 'collection' ? 'coll' : ''}`}>
-          {hub.layout === 'collection' ? I.grid(22) : I.stack(22)}
+        <div className={`ricon ${hub.layout === 'collection' ? 'coll' : hub.layout === 'booth' ? 'booth' : ''}`}>
+          {hub.layout === 'collection' ? I.grid(22) : hub.layout === 'booth' ? I.booth(22) : I.stack(22)}
         </div>
         <div className="rmain">
           <div className="rtitle">

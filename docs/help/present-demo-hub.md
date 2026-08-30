@@ -18,26 +18,36 @@ The **Demo Hub** is the viewer you present from. It plays every format in one pl
 - Pause and **draw on top of anything** with [live annotation](/help/?article=live-annotation).
 - Fullscreen is one click away in the top bar — the hub is designed to look good on a projector or booth screen.
 
-## Booth Mode
+## Booth Mode hubs
 
-**Booth Mode** puts one Stack live on the Booth View — ideal for a trade-show booth or a kiosk. Visitors browse Topics themselves, or a presenter drives. Only one Stack can be on the booth at a time, so making a Stack the booth replaces whichever Stack held it before.
+**Booth Mode** is its own hub layout — the third card when you create a hub. A booth hub is the full event experience: a **landing (attract) screen** with your own text and buttons, each button opening one of your **Stacks** in the classic booth player (topic rail, full-stage viewer, [live annotation](/help/?article=live-annotation), loop), the **ROI Calculator**, or a **web link**. A **Landing** pill plus one pill per button stay visible on every page, so visitors always find their way back.
 
-- **Turn it on** from the Stack editor's toolbar **Booth** toggle, or from the Stack card's menu with **Use as booth stack…** — a confirmation spells out what changes. An **On booth** badge then marks the Stack in the Content area, and its content replaces what the Booth View shows.
-- New Stacks can claim the booth at creation: flip **Booth mode** on when choosing the layout.
-- Edits to the booth Stack save through to the Booth View automatically — no republish step.
-- **Turn it off** with the same toggle or the card menu's **Remove from booth**, and the Booth View falls back to its default content.
+:::steps
+### Design the landing {role=creator}
+The editor's **Landing** panel holds the buttons — up to five, each with its own text, reorderable with the ↑ arrow; the first is the highlighted call to action. Click the headline or tagline on the canvas to rewrite them in place. The **Brand** panel sets the accent, logo and typeface.
 
-## Presentation links (public booth mode)
+### Point the buttons at content
+A button opens one of your Stacks (build those first — a videos Stack next to a walkthrough Stack works great), the ROI Calculator (when your organization has it enabled), or any web page in a new tab. Editing a Stack updates the booth automatically.
 
-The booth experience also travels as a **public link** — no login on the machine, and it works on visitors' own phones from a QR code. In the Share modal's external tab for a Stack, switch on **Presentation mode**: the link now opens on the **landing screen**, and the landing's buttons stay in an **always-visible navigation** on every page so visitors can always find their way back.
+### Put it on the Booth View {role=presenter}
+Flip **Live on Booth View** in the Landing panel (or the card menu's **Put on Booth View**). One hub is live at a time — enabling replaces whatever held the booth before. The **Booth View** tab in the top bar now opens your booth; a toggle in the same panel shows or hides that tab in *your* menu.
+:::
 
-- **Landing buttons are yours to configure** — up to five, each with its own text. A button can open *this* Stack's player, **another of your Stacks** (say, one button for a videos Stack and one for walkthrough demos — each is frozen into the link just like the shared Stack itself), the **ROI Calculator**, or **any web page** (opens in a new tab). Reorder with the ↑ arrow; the first button is the highlighted call to action. Turning the mode on seeds the classic *Explore Demos* + *Calculate Your ROI* pair to start from.
-- Stack pages use the guided player. Append `&booth=1` to the link on a kiosk display for the full booth treatment — welcome ribbon, idle reset back to the landing screen, and the email-me lead capture bar.
-- The **ROI Calculator** target is available when your organization has it enabled. Visitors run their own estimate and email themselves the PDF report — you're CC'd on every send, and the lead lands in the link's [analytics](/help/?article=analytics-engagement).
-- Deep-link a page directly with `&view=<button>` (`&view=demos` and `&view=roi` also work) — handy for separate QR codes per station.
-- Presentation mode is a property of the link, so the same URL, expiry, and email-gate settings apply; flip the switch off and the link goes back to opening straight into the player.
+- Visitors at the booth get the landing, tap a button into a Stack, and the kiosk-fullscreen toggle plus idle reset keep an unattended screen presentable.
+- Existing booth-enabled Stacks from before Booth Mode hubs keep playing on the Booth View until a booth hub takes over; their card menu still offers **Remove from booth**.
+
+## Share the booth publicly
+
+A booth hub shares like any other hub — one **public link** from the Share modal, no special mode. The link opens on the landing with the same always-visible navigation; the Stacks travel frozen inside the link, so organisers and visitors need no account.
+
+- Append `&booth=1` on a kiosk display for the unattended treatment — idle reset back to the landing screen.
+- The **ROI Calculator** works for anonymous visitors: they run their own estimate and email themselves the PDF report — you're CC'd on every send, and the lead lands in the link's [analytics](/help/?article=analytics-engagement).
+- Deep-link a page with `&view=<button>` — handy for separate QR codes per station.
+- Expiry, email gates and custom slugs apply exactly as on any [external link](/help/?article=sharing-permissions).
 
 ## Offline: the USB bundle
+
+A Booth Mode hub's card menu offers the same **USB bundle** as Stacks — and a booth bundle carries the whole experience: the landing (your text and buttons) plus every Stack the buttons point at. The double-click `offline.html` shows the landing with the pill navigation; the server-based launch additionally runs the ROI Calculator fully offline (only its email report needs internet). Web-link buttons work whenever the machine happens to be online, and video files still go into the bundle's `videos/` folder as described in its README.
 
 :::steps
 ### Generate the bundle {role=org-admin}

@@ -18,6 +18,23 @@ export default function HubMiniMock({ layout }: { layout: HubLayout }) {
       </div>
     )
   }
+  if (layout === 'booth') {
+    return (
+      <div className="mock mbooth">
+        <div className="mbtop">
+          <i style={{ width: 20 }} />
+          <i style={{ width: 12, marginLeft: 'auto' }} />
+          <i style={{ width: 12 }} />
+          <i style={{ width: 12 }} />
+        </div>
+        <div className="mbhero">
+          <i className="h1" />
+          <i className="h2" />
+          <div className="mbctas"><span className="hot" /><span /></div>
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="mock mstack">
       <div className="msbar">

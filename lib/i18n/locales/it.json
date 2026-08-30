@@ -133,7 +133,6 @@
   },
   "tabs": {
     "hub": "Vista stand",
-    "calculator": "Calcolatore ROI",
     "studio": "Studio",
     "orgAdmin": "Admin Org"
   },
@@ -816,7 +815,8 @@
     "offlineStep3b": "oppure",
     "offlineStep4": "Esegui",
     "offlineStep4b": "oppure",
-    "bundleError": "Bundle USB non trovato. Esegui npm run build:usb localmente e ridistribuisci."
+    "bundleError": "Bundle USB non trovato. Esegui npm run build:usb localmente e ridistribuisci.",
+    "boothBundleNote": "Pacchetto stand: offline.html include la Home e tutti gli stack dei tuoi pulsanti. Il Calcolatore ROI funziona solo con l'avvio da server; i link web richiedono internet."
   },
   "theme": {
     "switchToLight": "Passa alla modalità chiara",
@@ -1067,10 +1067,14 @@
       "duplicatedToast": "Hub duplicato",
       "actionError": "Qualcosa è andato storto. Riprova.",
       "onBooth": "Sullo stand",
-      "kebabMakeBooth": "Usa come stack dello stand…",
       "kebabRemoveBooth": "Rimuovi dallo stand",
       "onBoothToast": "“{{name}}” è ora live sullo stand",
-      "offBoothToast": "“{{name}}” è stato rimosso dallo stand: torna a mostrare il contenuto predefinito"
+      "offBoothToast": "“{{name}}” è stato rimosso dallo stand: torna a mostrare il contenuto predefinito",
+      "typeBooth": "Stand",
+      "filterBooth": "Modalità stand",
+      "kebabPutOnBooth": "Mostra nella Vista stand",
+      "kebabTakeOffBooth": "Rimuovi dalla Vista stand",
+      "kebabOpenBoothView": "Apri la Vista stand"
     },
     "time": {
       "justNow": "proprio ora",
@@ -1093,15 +1097,18 @@
       "chipSequential": "Sequenziale",
       "chipSidebar": "Barra laterale",
       "chipOneOnOne": "Perfetta per 1:1",
-      "boothTitle": "Modalità stand",
-      "boothDesc": "Chiosco autonomo per eventi e fiere: reset per inattività e raccolta lead a schermo. Solo uno stack alla volta può essere live sullo stand.",
       "collectionTitle": "Vista collezione",
       "collectionDesc": "Una landing page interamente con il tuo brand: colori, logo e font. Lascia che i buyer esplorino liberamente.",
       "chipBranding": "Brand personalizzato",
       "chipBrowsable": "Esplorabile",
       "chipAnalytics": "Lead e analisi",
       "cancel": "Annulla",
-      "continue": "Continua"
+      "continue": "Continua",
+      "boothCardTitle": "Modalità stand",
+      "boothCardDesc": "Un chiosco per eventi: una schermata di benvenuto i cui pulsanti aprono i tuoi stack, il Calcolatore ROI o link web.",
+      "chipKiosk": "Chiosco",
+      "chipAttract": "Schermata iniziale",
+      "chipMultiStack": "Più stack"
     },
     "preview": {
       "backToHubs": "Torna agli hub",
@@ -1114,7 +1121,9 @@
       "editBranding": "Modifica design",
       "editStack": "Modifica stack",
       "saveShare": "Salva e condividi",
-      "publishShare": "Pubblica e condividi"
+      "publishShare": "Pubblica e condividi",
+      "boothTag": "Anteprima dello stand",
+      "editBooth": "Modifica stand"
     },
     "player": {
       "inThisStack": "In questo stack",
@@ -1152,10 +1161,10 @@
       "previewOnly": "Solo anteprima: pubblica un link di condivisione per raccogliere lead"
     },
     "boothConfirm": {
-      "enableTitle": "Vuoi rendere questo stack il tuo stand?",
-      "enableBody": "La Vista stand passerà a mostrare “{{name}}”. Chiunque davanti allo schermo dello stand vedrà il contenuto di questo stack.",
-      "enableReplaces": "“{{prev}}” non sarà più lo stack dello stand.",
-      "enableCta": "Rendilo il mio stand",
+      "enableTitle": "Mostrare “{{name}}” nella Vista stand?",
+      "enableBody": "La Vista stand mostrerà “{{name}}”. Chiunque davanti allo schermo dello stand ne vedrà la Home e i contenuti.",
+      "enableReplaces": "“{{prev}}” non sarà più sullo stand.",
+      "enableCta": "Mostra sullo stand",
       "disableTitle": "Rimuovere “{{name}}” dallo stand?",
       "disableBody": "La Vista stand tornerà a mostrare il contenuto predefinito.",
       "disableCta": "Rimuovi dallo stand",
@@ -1282,9 +1291,6 @@
       "itemsNested": "Annidati",
       "itemsSplit": "Separati",
       "nestedUnavailable": "Non disponibile con gli argomenti in basso",
-      "boothLabel": "Stand",
-      "boothToggleOn": "Questo stack è live sulla Vista stand: fai clic per rimuoverlo",
-      "boothToggleOff": "Rendi questo stack il contenuto della Vista stand",
       "showProgressBar": "Mostra la barra di avanzamento",
       "autoplayVideos": "Riproduzione automatica dei video",
       "showFooter": "Mostra il piè di pagina",
@@ -1302,7 +1308,10 @@
       "slotQaAssetsTitle": "Titolo delle risorse",
       "slotQformSubtitle": "Sottotitolo del modulo domande",
       "slotClosingP": "Paragrafo di chiusura",
-      "slotClosingCta": "Pulsante di chiusura"
+      "slotClosingCta": "Pulsante di chiusura",
+      "segLanding": "Home",
+      "slotBoothTagline": "Slogan della Home",
+      "slotBoothSubline": "Sottotitolo della Home"
     },
     "canvas": {
       "heroEyebrow": "Preparato per {{name}}",
@@ -1391,6 +1400,28 @@
     "import": {
       "importedToast_one": "{{count}} stack importato come hub",
       "importedToast_other": "{{count}} stack importati come hub"
+    },
+    "boothEditor": {
+      "buttonsLabel": "Pulsanti della Home",
+      "buttonsHint": "Mostrati come pulsanti della Home e nella navigazione di ogni pagina.",
+      "addButton": "Aggiungi pulsante",
+      "buttonPlaceholder": "Testo del pulsante",
+      "targetLabel": "Destinazione del pulsante",
+      "targetStacks": "I tuoi stack",
+      "targetRoi": "Calcolatore ROI",
+      "targetUrl": "Link web",
+      "missingStack": "(stack eliminato)",
+      "urlPlaceholder": "https://esempio.com/pagina",
+      "moveUp": "Sposta su",
+      "roiTitle": "Includi il Calcolatore ROI",
+      "roiDesc": "I visitatori stimano i propri risparmi e ricevono il report via email.",
+      "boothViewSection": "Vista stand",
+      "liveTitle": "Attivo nella Vista stand",
+      "liveDesc": "Solo un hub alla volta può essere nella Vista stand: attivandolo sostituisci quello attuale.",
+      "menuTitle": "Mostra la Vista stand nel mio menu principale",
+      "menuDesc": "Solo per il tuo account: mostra o nasconde la scheda Vista stand nella tua barra superiore.",
+      "placeholderStack": "Qui i visitatori aprono lo stack “{{name}}”.",
+      "placeholderRoi": "Qui i visitatori usano il Calcolatore ROI."
     }
   },
   "account": {

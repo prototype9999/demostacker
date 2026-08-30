@@ -1,4 +1,4 @@
-import type { Topic } from './types'
+import type { OfflineBoothConfig, Topic } from './types'
 
 /**
  * Builds a fully self-contained single-file HTML app for offline use.
@@ -6,6 +6,11 @@ import type { Topic } from './types'
  *
  * @param topics  - Resolved topic/video list for the active event
  * @param logoSvg - Inline SVG string for the logo
+ * @param booth   - Booth bundle: renders the landing (headline/tagline/buttons)
+ *                  over a switcher across every referenced stack. Web-link
+ *                  buttons stay (they work whenever the machine is online);
+ *                  ROI buttons are dropped — the calculator only ships in the
+ *                  server-based tier of the bundle (see the USB README).
  */
 // Converts absolute local paths to relative so they work when offline.html
 // is opened via file:// (e.g. '/videos/x.mp4' → 'videos/x.mp4')
@@ -14,15 +19,49 @@ function normalizeContentUrl(url: string): string {
   return url
 }
 
-export function buildOfflineHTML(topics: Topic[], logoSvg: string): string {
-  // Normalize local video paths to be relative (required for file:// access)
-  const normalizedTopics = topics.map((t) => ({
+function normalizeTopics(topics: Topic[]): Topic[] {
+  return topics.map((t) => ({
     ...t,
     videos: t.videos.map((v) => ({ ...v, url: normalizeContentUrl(v.url) })),
   }))
+}
+
+export function buildOfflineHTML(topics: Topic[], logoSvg: string, booth?: OfflineBoothConfig | null): string {
+  // Normalize local video paths to be relative (required for file:// access)
+  const normalizedTopics = normalizeTopics(topics)
+
+  // Booth bundles: resolve the landing copy up front (this file is
+  // English-only by design, like the rest of the template) so the runtime
+  // stays dumb, and keep only renderable buttons.
+  const ov = booth?.page?.overrides ?? {}
+  const boothData = booth
+    ? {
+        name: booth.name,
+        headline: ov['booth.headline']?.text || "See What's Possible",
+        tagline: ov['booth.tagline']?.hidden
+          ? null
+          : ov['booth.tagline']?.text || 'Reduce your AI and Cloud Spending by 50%',
+        subline: ov['booth.subline']?.hidden
+          ? null
+          : ov['booth.subline']?.text || 'With Mosaic, the Universal Semantic Layer',
+        buttons: (booth.buttons ?? []).filter((b) => {
+          if (!b.label?.trim()) return false
+          if (b.target === 'hub') return !!(b.hub_id && booth.stacks?.[b.hub_id])
+          if (b.target === 'url') return /^https?:\/\//i.test(b.url ?? '')
+          return false
+        }),
+        stacks: Object.fromEntries(
+          Object.entries(booth.stacks ?? {}).map(([id, s]) => [
+            id,
+            { name: s.name, topics: normalizeTopics(s.topics) },
+          ]),
+        ),
+      }
+    : null
 
   // Safely embed JSON in a script tag (prevent early tag close)
   const topicsJson = JSON.stringify(normalizedTopics).replace(/<\/script/gi, '<\\/script')
+  const boothJson = JSON.stringify(boothData).replace(/<\/script/gi, '<\\/script')
 
   const sunIcon = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`
   const moonIcon = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`
@@ -125,6 +164,22 @@ header{height:48px;background:#14213D;display:flex;align-items:center;justify-co
 #btn-loop.active{background:#FA7A05;color:#fff}
 #btn-reset{background:transparent;color:var(--hub-text-warm);border:1px solid var(--hub-sidebar-border);font-size:18px;padding:10px 16px}
 #btn-reset:hover{background:var(--hub-sidebar-hover)}
+/* booth bundle — header pill nav + attract landing */
+#booth-nav{display:flex;gap:4px;align-items:center;z-index:1;flex-wrap:wrap;justify-content:flex-end}
+#booth-nav button{border:none;border-radius:9999px;padding:6px 13px;font-size:13px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75);font-family:inherit}
+#booth-nav button:hover{color:#fff}
+#booth-nav button.on{background:#FA7A05;color:#fff}
+#landing{display:none;height:calc(100vh - 48px);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:linear-gradient(160deg,#f0f0f0 0%,#fafafa 60%,#f5f0eb 100%)}
+#landing.visible{display:flex}
+#landing h1{font-size:clamp(2.6rem,7vw,5.6rem);color:#14213D;letter-spacing:-.03em;margin:0 0 18px;font-weight:800}
+#landing .tag{font-size:clamp(1.1rem,2.4vw,1.7rem);color:#5a6a7a;margin:0 0 6px;line-height:1.5}
+#landing .sub{font-size:clamp(1.1rem,2.4vw,1.7rem);color:#14213D;font-weight:600;margin:0 0 42px}
+#landing .ctas{display:flex;gap:20px;flex-wrap:wrap;justify-content:center}
+#landing .ctas button{border-radius:12px;padding:16px 36px;font-size:clamp(1rem,1.8vw,1.35rem);font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s}
+#landing .ctas button.primary{background:#F47B20;border:none;color:#fff;box-shadow:0 4px 20px rgba(244,123,32,.35)}
+#landing .ctas button.primary:hover{background:#e06d18}
+#landing .ctas button.secondary{background:transparent;border:2.5px solid #14213D;color:#14213D}
+#landing .ctas button.secondary:hover{background:#14213D;color:#fff}
 </style>
 </head>
 <body>
@@ -132,10 +187,17 @@ header{height:48px;background:#14213D;display:flex;align-items:center;justify-co
   <div class="banner-logo">${logoSvg}</div>
   <span class="banner-title">DemoStacker</span>
   <div class="banner-right">
+    <div id="booth-nav"></div>
     <button class="banner-btn" id="theme-btn" title="Toggle theme">${sunIcon}</button>
     <button class="banner-btn" id="fs-btn" title="Toggle fullscreen">${fsEnterIcon}</button>
   </div>
 </header>
+<div id="landing">
+  <h1 id="landing-h1"></h1>
+  <p class="tag" id="landing-tag"></p>
+  <p class="sub" id="landing-sub"></p>
+  <div class="ctas" id="landing-ctas"></div>
+</div>
 <div id="app">
   <div id="video-area">
     <div id="video-container">
@@ -199,6 +261,8 @@ header{height:48px;background:#14213D;display:flex;align-items:center;justify-co
 
 // ── Embedded data ─────────────────────────────────────────────────
 var TOPICS = ${topicsJson};
+var BOOTH = ${boothJson};
+var activeStackId = null;
 
 // ── State ─────────────────────────────────────────────────────────
 var activeTopic = null;
@@ -726,10 +790,78 @@ document.addEventListener('fullscreenchange', function() {
   fsBtn.innerHTML = document.fullscreenElement ? FS_EXIT : FS_ENTER;
 });
 
+// ── Booth bundle: landing + stack switcher ────────────────────────
+var landingEl = document.getElementById('landing');
+var appEl = document.getElementById('app');
+var boothNavEl = document.getElementById('booth-nav');
+
+function showLanding() {
+  if (!BOOTH) return;
+  activeStackId = null;
+  reset();
+  landingEl.classList.add('visible');
+  appEl.style.display = 'none';
+  renderBoothNav();
+}
+
+function openStack(id) {
+  var stack = BOOTH && BOOTH.stacks[id];
+  if (!stack) return;
+  activeStackId = id;
+  TOPICS = stack.topics;
+  landingEl.classList.remove('visible');
+  appEl.style.display = 'flex';
+  reset();
+  renderBoothNav();
+}
+
+function boothAction(b) {
+  if (b.target === 'url') { window.open(b.url, '_blank'); return; }
+  if (b.target === 'hub') openStack(b.hub_id);
+}
+
+function boothLabel(b) {
+  return b.target === 'url' ? b.label + ' \\u2197' : b.label;
+}
+
+function renderBoothNav() {
+  if (!BOOTH) return;
+  boothNavEl.innerHTML = '';
+  var home = document.createElement('button');
+  home.textContent = 'Landing';
+  home.className = activeStackId === null ? 'on' : '';
+  home.addEventListener('click', showLanding);
+  boothNavEl.appendChild(home);
+  BOOTH.buttons.forEach(function(b) {
+    var btn = document.createElement('button');
+    btn.textContent = boothLabel(b);
+    btn.className = b.target === 'hub' && b.hub_id === activeStackId ? 'on' : '';
+    btn.addEventListener('click', function() { boothAction(b); });
+    boothNavEl.appendChild(btn);
+  });
+}
+
+if (BOOTH) {
+  document.getElementById('landing-h1').textContent = BOOTH.headline;
+  var tagEl = document.getElementById('landing-tag');
+  if (BOOTH.tagline) tagEl.textContent = BOOTH.tagline; else tagEl.style.display = 'none';
+  var subEl = document.getElementById('landing-sub');
+  if (BOOTH.subline) subEl.textContent = BOOTH.subline; else subEl.style.display = 'none';
+  var ctasEl = document.getElementById('landing-ctas');
+  BOOTH.buttons.forEach(function(b, i) {
+    var btn = document.createElement('button');
+    btn.className = i === 0 ? 'primary' : 'secondary';
+    btn.textContent = boothLabel(b);
+    btn.addEventListener('click', function() { boothAction(b); });
+    ctasEl.appendChild(btn);
+  });
+}
+
 // ── Init ──────────────────────────────────────────────────────────
 renderTopics();
 updateActionBtns();
 updateLoopBtn();
+if (BOOTH) showLanding();
 
 })();
 </script>

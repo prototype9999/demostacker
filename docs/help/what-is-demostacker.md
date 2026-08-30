@@ -4,7 +4,7 @@ title: What is DemoStacker
 section: getting-started
 order: 1
 summary: One curated hub where every piece of demo content is organized and ready to present.
-updated: 2026-07-14
+updated: 2026-08-30
 ---
 DemoStacker gives your sales team a single, curated hub where every piece of demo content is organized and ready to present. Content is structured as **Stack → Topic → Content item**, so whatever the room asks for — a product demo, a customer story, a live ROI model — it is one click away.
 
@@ -18,7 +18,7 @@ DemoStacker gives your sales team a single, curated hub where every piece of dem
 
 ## Key concepts
 
-- **Stack** — a named grouping for an engagement or event (a customer meeting, a trade show) holding Topics and a loop video. Publish it live with Booth Mode.
+- **Stack** — a named grouping for an engagement or event (a customer meeting, a trade show) holding Topics and a loop video. Put one or several in front of visitors with a Booth Mode hub.
 - **Topic** — a category of related content inside a Stack, such as *Customer Stories* or *AI Agents*.
 - **Content item** — a single video, PDF, embed, image or interactive demo inside a Topic.
 - **Demo** — a walkthrough authored in the Studio: Standard, Video Mix or Sandbox.

@@ -29,7 +29,7 @@ Optionally set an **expiry date** and require the viewer to **verify their email
 Links unfurl with a branded preview card in Teams, Slack and LinkedIn. The viewer opens straight into a clean, branded player — no account needed — dressed by the demo's appearance settings: its theme colors, optional browser frame, share page background, and chosen player navigation (see the Style tab in [Create a Standard demo](/help/?article=create-standard-demo)).
 :::
 
-Sharing a Stack for an event booth? Switch on **Presentation mode** to open the link on the landing screen, with configurable buttons — other Stacks, the ROI Calculator, web links — in an always-visible navigation. See [Present in the Demo Hub](/help/?article=present-demo-hub).
+Sharing for an event booth? Share a **Booth Mode hub** — its public link opens on the landing screen with your configured buttons (Stacks, the ROI Calculator, web links) in an always-visible navigation. See [Present in the Demo Hub](/help/?article=present-demo-hub).
 
 ## Who can do what
 

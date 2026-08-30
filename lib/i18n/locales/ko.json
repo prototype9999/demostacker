@@ -133,7 +133,6 @@
   },
   "tabs": {
     "hub": "부스 뷰",
-    "calculator": "ROI 계산기",
     "studio": "스튜디오",
     "orgAdmin": "조직 관리"
   },
@@ -816,7 +815,8 @@
     "offlineStep3b": "또는",
     "offlineStep4": "실행:",
     "offlineStep4b": "또는",
-    "bundleError": "USB 번들을 찾을 수 없습니다. 로컬에서 npm run build:usb 를 실행하고 재배포하세요."
+    "bundleError": "USB 번들을 찾을 수 없습니다. 로컬에서 npm run build:usb 를 실행하고 재배포하세요.",
+    "boothBundleNote": "부스 번들: offline.html에는 랜딩과 버튼이 가리키는 모든 스택이 포함됩니다. ROI 계산기는 서버 실행에서만 동작하며 웹 링크는 인터넷이 필요합니다."
   },
   "theme": {
     "switchToLight": "라이트 모드로 전환",
@@ -1067,10 +1067,14 @@
       "duplicatedToast": "허브를 복제했습니다",
       "actionError": "문제가 발생했습니다. 다시 시도해 주세요.",
       "onBooth": "부스에 표시 중",
-      "kebabMakeBooth": "부스 스택으로 사용…",
       "kebabRemoveBooth": "부스에서 제거",
       "onBoothToast": "“{{name}}”이(가) 부스에 라이브로 표시됩니다",
-      "offBoothToast": "“{{name}}”이(가) 부스에서 제거되었습니다. 부스는 기본 콘텐츠로 돌아갑니다"
+      "offBoothToast": "“{{name}}”이(가) 부스에서 제거되었습니다. 부스는 기본 콘텐츠로 돌아갑니다",
+      "typeBooth": "부스",
+      "filterBooth": "부스 모드",
+      "kebabPutOnBooth": "부스 뷰에 표시",
+      "kebabTakeOffBooth": "부스 뷰에서 제거",
+      "kebabOpenBoothView": "부스 뷰 열기"
     },
     "time": {
       "justNow": "방금 전",
@@ -1093,15 +1097,18 @@
       "chipSequential": "순차 진행",
       "chipSidebar": "사이드바 탐색",
       "chipOneOnOne": "1:1에 최적",
-      "boothTitle": "부스 모드",
-      "boothDesc": "행사·전시회용 무인 키오스크 — 유휴 초기화와 화면 내 리드 수집을 지원합니다. 한 번에 하나의 스택만 부스에 라이브로 표시할 수 있습니다.",
       "collectionTitle": "컬렉션 보기",
       "collectionDesc": "귀사의 색상, 로고, 서체를 담은 완전한 브랜드 랜딩 페이지. 구매자가 자유롭게 둘러보게 하세요.",
       "chipBranding": "맞춤 브랜딩",
       "chipBrowsable": "자유 탐색",
       "chipAnalytics": "리드 및 분석",
       "cancel": "취소",
-      "continue": "계속"
+      "continue": "계속",
+      "boothCardTitle": "부스 모드",
+      "boothCardDesc": "이벤트용 키오스크 — 버튼으로 스택, ROI 계산기, 웹 링크를 여는 랜딩 화면입니다.",
+      "chipKiosk": "키오스크",
+      "chipAttract": "랜딩 화면",
+      "chipMultiStack": "여러 스택"
     },
     "preview": {
       "backToHubs": "허브 목록으로",
@@ -1114,7 +1121,9 @@
       "editBranding": "디자인 편집",
       "editStack": "스택 편집",
       "saveShare": "저장 후 공유",
-      "publishShare": "게시 후 공유"
+      "publishShare": "게시 후 공유",
+      "boothTag": "부스 미리보기",
+      "editBooth": "부스 편집"
     },
     "player": {
       "inThisStack": "이 스택의 내용",
@@ -1152,10 +1161,10 @@
       "previewOnly": "미리보기 전용 — 리드를 수집하려면 공유 링크를 게시하세요"
     },
     "boothConfirm": {
-      "enableTitle": "이 스택을 부스로 설정할까요?",
-      "enableBody": "부스 뷰가 “{{name}}”을(를) 표시하도록 전환됩니다. 부스 화면을 보는 모든 사람에게 이 스택의 콘텐츠가 표시됩니다.",
-      "enableReplaces": "“{{prev}}”은(는) 더 이상 부스 스택이 아니게 됩니다.",
-      "enableCta": "부스로 설정",
+      "enableTitle": "\"{{name}}\"을(를) 부스 뷰에 표시할까요?",
+      "enableBody": "부스 뷰가 \"{{name}}\"(으)로 전환됩니다. 부스 화면에서 해당 랜딩과 콘텐츠가 표시됩니다.",
+      "enableReplaces": "\"{{prev}}\"은(는) 더 이상 부스에 표시되지 않습니다.",
+      "enableCta": "부스에 표시",
       "disableTitle": "“{{name}}”을(를) 부스에서 제거할까요?",
       "disableBody": "부스 뷰가 기본 콘텐츠 표시로 돌아갑니다.",
       "disableCta": "부스에서 제거",
@@ -1282,9 +1291,6 @@
       "itemsNested": "중첩",
       "itemsSplit": "분할",
       "nestedUnavailable": "주제가 하단에 있을 때는 사용할 수 없습니다",
-      "boothLabel": "부스",
-      "boothToggleOn": "이 스택은 부스 뷰에 라이브로 표시 중입니다. 클릭하면 제거됩니다",
-      "boothToggleOff": "이 스택을 부스 뷰 콘텐츠로 설정",
       "showProgressBar": "진행률 표시줄 표시",
       "autoplayVideos": "동영상 자동 재생",
       "showFooter": "푸터 표시",
@@ -1302,7 +1308,10 @@
       "slotQaAssetsTitle": "자료 제목",
       "slotQformSubtitle": "질문 양식 부제목",
       "slotClosingP": "마무리 문단",
-      "slotClosingCta": "마무리 버튼"
+      "slotClosingCta": "마무리 버튼",
+      "segLanding": "랜딩",
+      "slotBoothTagline": "랜딩 태그라인",
+      "slotBoothSubline": "랜딩 서브 문구"
     },
     "canvas": {
       "heroEyebrow": "{{name}}을(를) 위한 큐레이션",
@@ -1391,6 +1400,28 @@
     "import": {
       "importedToast_one": "스택 {{count}}개를 허브로 가져왔습니다",
       "importedToast_other": "스택 {{count}}개를 허브로 가져왔습니다"
+    },
+    "boothEditor": {
+      "buttonsLabel": "랜딩 버튼",
+      "buttonsHint": "랜딩 버튼이자 모든 페이지의 내비게이션으로 표시됩니다.",
+      "addButton": "버튼 추가",
+      "buttonPlaceholder": "버튼 텍스트",
+      "targetLabel": "버튼 연결 대상",
+      "targetStacks": "내 스택",
+      "targetRoi": "ROI 계산기",
+      "targetUrl": "웹 링크",
+      "missingStack": "(삭제된 스택)",
+      "urlPlaceholder": "https://example.com/page",
+      "moveUp": "위로 이동",
+      "roiTitle": "ROI 계산기 포함",
+      "roiDesc": "방문자가 직접 절감액을 계산하고 보고서를 이메일로 받을 수 있습니다.",
+      "boothViewSection": "부스 뷰",
+      "liveTitle": "부스 뷰에 표시",
+      "liveDesc": "부스 뷰에는 한 번에 하나의 허브만 표시됩니다. 켜면 현재 항목을 대체합니다.",
+      "menuTitle": "메인 메뉴에 부스 뷰 표시",
+      "menuDesc": "내 계정에만 적용되며 상단 바의 부스 뷰 탭을 표시하거나 숨깁니다.",
+      "placeholderStack": "여기에서 \"{{name}}\" 스택이 열립니다.",
+      "placeholderRoi": "여기에서 ROI 계산기가 열립니다."
     }
   },
   "account": {

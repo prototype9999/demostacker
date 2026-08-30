@@ -5,16 +5,18 @@ import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { Hub, HubBrand, HubContent, HubStat, HubTemplate, HubTextOverride } from '@/lib/studio/hub-types'
-import { flattenItems, flattenQaAssets, flattenQaItems, toHubSnapshot } from '@/lib/studio/hub-types'
+import { flattenItems, flattenQaAssets, flattenQaItems, toDemoEvent, toHubSnapshot } from '@/lib/studio/hub-types'
 import { listAssets, updateAssetDetails } from '@/lib/studio/asset-service'
 import { propagateAssetRename, type AssetRenamePatch, type HubPatch } from '@/lib/studio/hub-service'
 import { defaultStats, MAX_BAND_ITEMS, MAX_QA_ASSETS, templateDef } from './hub-theme'
 import { HubIcons as I } from './hub-icons'
 import PreviewChrome, { type PreviewDevice } from './PreviewChrome'
+import BoothExperienceView from './BoothExperienceView'
 import CollectionPage, { type CollectionEditing } from './CollectionPage'
 import StackPlayerPage from './StackPlayerPage'
 import StackLayoutBar from './editor/StackLayoutBar'
 import TemplatePanel from './panels/TemplatePanel'
+import BoothPanel from './panels/BoothPanel'
 import BrandPanel from './panels/BrandPanel'
 import ContentPanel from './panels/ContentPanel'
 import AddContentPicker, { type NewHubItem } from './AddContentPicker'
@@ -65,6 +67,7 @@ export default function HubEditor({
   calendarUrl = null,
   initialSeg,
   booth,
+  ownStacks = [],
   onSave,
   onPeerHubsPatched,
   onExit,
@@ -77,10 +80,12 @@ export default function HubEditor({
   /** The creator's sanitized "Meet me" link (Account → Meet me), if any. */
   calendarUrl?: string | null
   initialSeg: EditorSeg
-  /** Exclusive booth switch for stack hubs. Lives outside the draft/undo
+  /** Exclusive Booth View switch for booth hubs. Lives outside the draft/undo
    *  pipeline — enabling has cross-hub side effects — so it reads the live hub
    *  row, not the draft, and the page shell confirms + persists the change. */
   booth?: { enabled: boolean; busy: boolean; onToggle: () => void }
+  /** The owner's active stack hubs — booth landing button targets. */
+  ownStacks?: Hub[]
   onSave: (patch: HubPatch) => Promise<void>
   /** A library-backed item rename was written through to OTHER hubs — sync any
    *  in-memory hub lists so a later edit can't save stale content over it. */
@@ -93,7 +98,12 @@ export default function HubEditor({
 }) {
   const { t } = useTranslation()
   const isCollection = hub.layout === 'collection'
-  const [seg, setSeg] = useState<EditorSeg>(initialSeg === 'template' && !isCollection ? 'brand' : initialSeg)
+  const isBooth = hub.layout === 'booth'
+  // Only collections have a Template segment; booth hubs open on their
+  // Landing panel, stacks on Brand.
+  const [seg, setSeg] = useState<EditorSeg>(
+    initialSeg === 'template' && !isCollection ? (isBooth ? 'content' : 'brand') : initialSeg,
+  )
   const changeSeg = (s: EditorSeg) => {
     setSeg(s)
     onSegChange?.(s)
@@ -257,7 +267,7 @@ export default function HubEditor({
   )
 
   const setContent = useCallback(
-    (content: HubContent) => commitDraft((d) => ({ ...d, content })),
+    (content: HubContent, opts?: { coalesceKey?: string }) => commitDraft((d) => ({ ...d, content }), opts),
     [commitDraft],
   )
 
@@ -641,7 +651,7 @@ export default function HubEditor({
               {t('contentHub.editor.segBrand')}
             </button>
             <button className={seg === 'content' ? 'on' : ''} onClick={() => changeSeg('content')}>
-              {t('contentHub.editor.segContent')}
+              {t(isBooth ? 'contentHub.editor.segLanding' : 'contentHub.editor.segContent')}
             </button>
           </div>
           <div className="edscroll">
@@ -652,7 +662,7 @@ export default function HubEditor({
                 brand={draft.brand ?? {}}
                 brandName={draft.brand?.brand_name || draft.name}
                 page={draft.page ?? {}}
-                bandAvailable={templateDef(draft.template).showStats}
+                bandAvailable={!isBooth && templateDef(draft.template).showStats}
                 logosAvailable={isCollection && templateDef(draft.template).showLogos}
                 user={user}
                 onBrand={setBrand}
@@ -660,29 +670,49 @@ export default function HubEditor({
                 onPreviewQform={isCollection ? () => setQformOpen(true) : undefined}
               />
             )}
-            {seg === 'content' && (
-              <ContentPanel
-                content={draft.content ?? { topics: [] }}
-                onContent={setContent}
-                onAddContent={(topicId) => setPicker({ open: true, topicId })}
-                onRenameItem={renameItem}
-                onCommitItemTitle={syncItemRenameToLibrary}
-                onFocusTopic={(id) => setFocusTopic({ id, nonce: Date.now() })}
-                qaEnabled={isCollection}
-                onAddQuestion={addQaEntry}
-                onAttachQa={(entryId) => setQaPick(entryId)}
-              />
-            )}
+            {seg === 'content' &&
+              (isBooth ? (
+                <BoothPanel
+                  content={draft.content ?? { topics: [] }}
+                  page={draft.page ?? {}}
+                  ownStacks={ownStacks}
+                  booth={booth}
+                  user={user}
+                  onContent={setContent}
+                  onRestoreSlot={(slot) => setOverride(slot, { hidden: false })}
+                />
+              ) : (
+                <ContentPanel
+                  content={draft.content ?? { topics: [] }}
+                  onContent={setContent}
+                  onAddContent={(topicId) => setPicker({ open: true, topicId })}
+                  onRenameItem={renameItem}
+                  onCommitItemTitle={syncItemRenameToLibrary}
+                  onFocusTopic={(id) => setFocusTopic({ id, nonce: Date.now() })}
+                  qaEnabled={isCollection}
+                  onAddQuestion={addQaEntry}
+                  onAttachQa={(entryId) => setQaPick(entryId)}
+                />
+              ))}
           </div>
         </aside>
         <div className="edstage">
-          {!isCollection && (
-            <StackLayoutBar brand={draft.brand ?? {}} onBrand={setBrand} booth={booth} device={device} onDevice={setDevice} />
+          {draft.layout === 'stack' && (
+            <StackLayoutBar brand={draft.brand ?? {}} onBrand={setBrand} device={device} onDevice={setDevice} />
           )}
           <div className="edcanvas" onClick={() => setSel(null)}>
-            <div className={`frame ${device === 'mobile' ? 'mobile' : ''}`}>
+            <div className={`frame ${device === 'mobile' ? 'mobile' : ''} ${isBooth ? 'boothframe' : ''}`}>
               {isCollection ? (
                 <CollectionPage snapshot={snapshot} editing={editing} focusTopic={focusTopic} />
+              ) : isBooth ? (
+                <BoothExperienceView
+                  snapshot={snapshot}
+                  editing={editing}
+                  resolveStack={(id) => {
+                    const stack = ownStacks.find((h) => h.id === id)
+                    return stack ? toDemoEvent(stack) : null
+                  }}
+                />
               ) : (
                 <StackPlayerPage
                   snapshot={snapshot}

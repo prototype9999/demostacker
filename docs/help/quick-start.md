@@ -4,7 +4,7 @@ title: Quick start
 section: getting-started
 order: 2
 summary: From signing in to presenting your first stack in about ten minutes.
-updated: 2026-07-14
+updated: 2026-08-30
 ---
 This walkthrough takes you from a fresh account to presenting your first Stack. You need a **Creator** or **Admin** role to author content; **Viewers** can skip to steps 5–6.
 
@@ -22,7 +22,7 @@ Upload clips, images and slides in **Studio → Library**, or capture them strai
 In the **Content** area, group your content into Topics inside a Stack — for example *Customer Stories* and *Product Demos* for one engagement. Drag to reorder, and set a loop video for the idle screen.
 
 ### Present from the Demo Hub {role=presenter}
-Open **Hub**, pick your Stack, and present. Pause any content and draw on top of it with [live annotation](/help/?article=live-annotation). For a trade-show booth, publish the Stack with **Booth Mode**.
+Open **Hub**, pick your Stack, and present. Pause any content and draw on top of it with [live annotation](/help/?article=live-annotation). For a trade-show booth, create a **Booth Mode** hub whose landing buttons open your Stacks (and the ROI Calculator) — see [Present in the Demo Hub](/help/?article=present-demo-hub).
 
 ### Share and measure
 Share demos or whole Stacks with colleagues, Teams, or externally via secure links with optional expiry and email gating — then track opens and engagement in [Analytics](/help/?article=analytics-engagement).

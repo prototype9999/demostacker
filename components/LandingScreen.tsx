@@ -3,6 +3,8 @@
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { Trans, useTranslation } from 'react-i18next'
+import type { HubPage } from '@/lib/studio/hub-types'
+import InlineText, { type InlineEditingApi } from '@/components/studio/hub/editor/InlineText'
 import { useViewMode } from '@/lib/view-mode-context'
 
 const HEARTBEAT_DURATION = 2.4 // seconds per full cycle
@@ -27,12 +29,19 @@ export default function LandingScreen({
   onCalculateRoi,
   showRoi = true,
   actions,
+  page,
+  editing = null,
 }: {
   onExploreDemos?: () => void
   onCalculateRoi?: () => void
   showRoi?: boolean
   /** Overrides the default CTA pair entirely when provided (non-empty). */
   actions?: LandingAction[]
+  /** Booth surfaces: text overrides for the booth.* slots. Absent = the
+   *  classic internal landing, rendered exactly as before. */
+  page?: HubPage | null
+  /** Booth editor canvas: click-to-edit the landing text slots. */
+  editing?: InlineEditingApi | null
 } = {}) {
   const router = useRouter()
   const { t } = useTranslation()
@@ -63,6 +72,11 @@ export default function LandingScreen({
           { label: t('landing.exploreDemos'), onClick: handleExploreDemos },
           ...(showRoi ? [{ label: t('landing.calculateRoi'), onClick: handleCalculateROI }] : []),
         ]
+
+  // Booth surfaces pass `page` (and the editor also `editing`); without either
+  // this is the classic internal landing, rendered exactly as before.
+  const slotted = page !== undefined || !!editing
+  const isHidden = (slot: string) => !!page?.overrides?.[slot]?.hidden
 
   return (
     <div
@@ -97,27 +111,84 @@ export default function LandingScreen({
         <LogoImage />
       </div>
 
-      {/* Headline */}
-      <h1
-        className="text-center font-bold leading-tight mb-5"
-        style={{ fontSize: 'clamp(3.2rem, 8vw, 7.2rem)', color: '#14213D', letterSpacing: '-0.03em' }}
-      >
-        {t('landing.headline')}
-      </h1>
+      {slotted ? (
+        <>
+          {/* Booth surfaces: owner-editable text slots (i18n defaults). */}
+          <InlineText
+            slot="booth.headline"
+            fallback={t('landing.headline')}
+            page={page ?? null}
+            editing={editing}
+            as="h1"
+            block
+            defaultAlign="center"
+            className="text-center font-bold leading-tight mb-5"
+            style={{ fontSize: 'clamp(3.2rem, 8vw, 7.2rem)', color: '#14213D', letterSpacing: '-0.03em' }}
+          />
+          <div
+            className="text-center mb-16"
+            style={{ fontSize: 'clamp(1.4rem, 2.8vw, 2.1rem)', color: '#5a6a7a', maxWidth: '960px', lineHeight: 1.5 }}
+          >
+            {!isHidden('booth.tagline') &&
+              (!page?.overrides?.['booth.tagline']?.text && !editing ? (
+                // Unedited viewers keep the classic line with the <pct> highlight.
+                <p style={{ margin: 0 }}>
+                  <Trans
+                    i18nKey="landing.tagline"
+                    components={{ pct: <span style={{ fontSize: '1.2em', color: '#F47B20' }} /> }}
+                  />
+                </p>
+              ) : (
+                <InlineText
+                  slot="booth.tagline"
+                  fallback={t('landing.tagline').replace(/<\/?pct>/g, '')}
+                  page={page ?? null}
+                  editing={editing}
+                  as="p"
+                  block
+                  defaultAlign="center"
+                  style={{ margin: 0 }}
+                />
+              ))}
+            {!isHidden('booth.subline') && (
+              <InlineText
+                slot="booth.subline"
+                fallback={`${t('landing.withMosaic')} ${t('landing.semanticLayer')}`}
+                page={page ?? null}
+                editing={editing}
+                as="p"
+                block
+                defaultAlign="center"
+                style={{ margin: 0, fontWeight: 600, color: '#14213D' }}
+              />
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Headline */}
+          <h1
+            className="text-center font-bold leading-tight mb-5"
+            style={{ fontSize: 'clamp(3.2rem, 8vw, 7.2rem)', color: '#14213D', letterSpacing: '-0.03em' }}
+          >
+            {t('landing.headline')}
+          </h1>
 
-      {/* Subtitle */}
-      <p
-        className="text-center mb-16"
-        style={{ fontSize: 'clamp(1.4rem, 2.8vw, 2.1rem)', color: '#5a6a7a', maxWidth: '960px', lineHeight: 1.5 }}
-      >
-        <Trans
-          i18nKey="landing.tagline"
-          components={{ pct: <span style={{ fontSize: '1.2em', color: '#F47B20' }} /> }}
-        />
-        <br />
-        <span style={{ fontWeight: 600, color: '#14213D' }}>{t('landing.withMosaic')}</span>
-        {' '}{t('landing.semanticLayer')}
-      </p>
+          {/* Subtitle */}
+          <p
+            className="text-center mb-16"
+            style={{ fontSize: 'clamp(1.4rem, 2.8vw, 2.1rem)', color: '#5a6a7a', maxWidth: '960px', lineHeight: 1.5 }}
+          >
+            <Trans
+              i18nKey="landing.tagline"
+              components={{ pct: <span style={{ fontSize: '1.2em', color: '#F47B20' }} /> }}
+            />
+            <br />
+            <span style={{ fontWeight: 600, color: '#14213D' }}>{t('landing.withMosaic')}</span>
+            {' '}{t('landing.semanticLayer')}
+          </p>
+        </>
+      )}
 
       {/* CTAs — alternating heartbeat: neighbours expand while the others contract */}
       <div className="flex items-center gap-8 flex-wrap justify-center">

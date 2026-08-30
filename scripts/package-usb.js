@@ -95,6 +95,16 @@ Note: YouTube videos still need an internet connection.
       set video URLs to ./videos/your-file.mp4 in offline.html (edit the
       CONFIG block inside the file, or re-download from the admin panel).
 
+BOOTH MODE BUNDLES:
+-------------------
+A bundle downloaded from a Booth Mode hub carries the full booth
+experience: the landing screen (your headline and buttons) plus every
+stack the buttons point at. offline.html shows the landing with a
+Landing / stacks pill nav in the header. Web-link buttons work whenever
+the machine happens to be online. The ROI Calculator is not in
+offline.html — use the server-based launch below and it runs fully
+offline there (only the email report needs internet).
+
 SERVER-BASED LAUNCH (full app with admin panel):
 -------------------------------------------------
 Requirements:
