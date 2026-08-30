@@ -12,12 +12,35 @@ export type ShareStatus = 'active' | 'revoked'
 /** What a public link asks the viewer for before opening. */
 export type ShareGateMode = 'none' | 'email' | 'name_email'
 
+/** Where a presentation landing button points. */
+export type SharePresentButtonTarget = 'demos' | 'roi' | 'hub' | 'url'
+
+/** One configurable landing CTA / nav entry on a presentation share. */
+export interface SharePresentButton {
+  id: string
+  /** Owner-authored button text (data, like hub copy — not translated). */
+  label: string
+  target: SharePresentButtonTarget
+  /** target 'hub' — another stack's hub id; its frozen snapshot lives in
+   *  SharePresentation.hubs under the same key. */
+  hub_id?: string
+  /** target 'url' — external link, opened in a new tab (http/https only). */
+  url?: string
+}
+
 /** Presentation ("event booth") mode for stack hub shares: the link opens on
- *  the landing screen with an always-visible Landing / Demos / ROI navigation.
- *  `roi` adds the public ROI Calculator view — stamped only when the owner's
- *  org has the `calculator` feature. Null/absent on the share = normal link. */
+ *  the landing screen with an always-visible navigation. `buttons` configures
+ *  the landing CTAs and nav entries; when absent, viewers get the original
+ *  Explore Demos (+ Calculate ROI when `roi`) pair. `roi` is kept in sync with
+ *  the buttons (any 'roi' target) — it gates the public send-roi-report path
+ *  and is stamped only when the owner's org has the `calculator` feature.
+ *  Null/absent on the share = normal link. */
 export interface SharePresentation {
   roi?: boolean
+  buttons?: SharePresentButton[]
+  /** Frozen snapshots for 'hub' buttons, keyed by hub id — re-frozen by the
+   *  Share dialog on open, like the share's own hub_snapshot. */
+  hubs?: Record<string, HubSnapshot>
 }
 
 /** A tracked share link pointing at a demo (live ref) or a stack (snapshot). */

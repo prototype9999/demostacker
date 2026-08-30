@@ -1140,9 +1140,7 @@
     },
     "present": {
       "navAria": "Presentation pages",
-      "navLanding": "Landing",
-      "navDemos": "Demos",
-      "navRoi": "ROI Calculator"
+      "navLanding": "Landing"
     },
     "booth": {
       "welcome": "Welcome — explore at your own pace. Tap any topic to begin.",
@@ -1636,9 +1634,19 @@
     "embedCopy": "Copy code",
     "presentSection": "Event presentation",
     "presentTitle": "Presentation mode",
-    "presentDesc": "The link opens on the landing screen, with Landing / Demos / ROI navigation always in view — made for event booths",
-    "presentRoiTitle": "Include ROI Calculator",
-    "presentRoiDesc": "Visitors can run their own savings estimate and email themselves the report",
+    "presentDesc": "The link opens on the landing screen, and its buttons stay in an always-visible navigation on every page — made for event booths",
+    "presentButtonsLabel": "Landing buttons",
+    "presentButtonsHint": "Shown as the landing screen's buttons and in the navigation on every page.",
+    "presentAddButton": "Add button",
+    "presentButtonPlaceholder": "Button text",
+    "presentTargetThisStack": "This Stack",
+    "presentTargetRoi": "ROI Calculator",
+    "presentTargetUrl": "Web link",
+    "presentTargetLabel": "Button destination",
+    "presentOtherStacks": "Other Stacks",
+    "presentMissingStack": "(deleted Stack)",
+    "presentUrlPlaceholder": "https://example.com/page",
+    "presentMoveUp": "Move up",
     "nameLabel": "Name",
     "namePlaceholder": "Your name",
     "nameInvalid": "Please enter your name",

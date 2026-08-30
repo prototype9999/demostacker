@@ -1140,9 +1140,7 @@
     },
     "present": {
       "navAria": "Pagine della presentazione",
-      "navLanding": "Home",
-      "navDemos": "Demo",
-      "navRoi": "Calcolatore ROI"
+      "navLanding": "Home"
     },
     "booth": {
       "welcome": "Benvenuto: esplora al tuo ritmo. Tocca un argomento per iniziare.",
@@ -1636,9 +1634,19 @@
     "embedCopy": "Copia codice",
     "presentSection": "Presentazione per eventi",
     "presentTitle": "Modalità presentazione",
-    "presentDesc": "Il link si apre sulla schermata Home, con la navigazione Home / Demo / ROI sempre visibile — pensato per gli stand degli eventi",
-    "presentRoiTitle": "Includi il Calcolatore ROI",
-    "presentRoiDesc": "I visitatori possono stimare i propri risparmi e ricevere il report via email",
+    "presentDesc": "Il link si apre sulla schermata Home, e i suoi pulsanti restano in una navigazione sempre visibile su ogni pagina — pensato per gli stand degli eventi",
+    "presentButtonsLabel": "Pulsanti della schermata Home",
+    "presentButtonsHint": "Mostrati come pulsanti nella schermata Home e nella navigazione di ogni pagina.",
+    "presentAddButton": "Aggiungi pulsante",
+    "presentButtonPlaceholder": "Testo del pulsante",
+    "presentTargetThisStack": "Questo stack",
+    "presentTargetRoi": "Calcolatore ROI",
+    "presentTargetUrl": "Link web",
+    "presentTargetLabel": "Destinazione del pulsante",
+    "presentOtherStacks": "Altri stack",
+    "presentMissingStack": "(stack eliminato)",
+    "presentUrlPlaceholder": "https://esempio.com/pagina",
+    "presentMoveUp": "Sposta su",
     "nameLabel": "Nome",
     "namePlaceholder": "Il tuo nome",
     "nameInvalid": "Inserisci il tuo nome",

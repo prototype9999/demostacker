@@ -2,13 +2,14 @@
 
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { safeHttpUrl } from '@/lib/safe-url'
 import { supabase } from '@/lib/supabase'
-import LandingScreen from '@/components/LandingScreen'
+import LandingScreen, { type LandingAction } from '@/components/LandingScreen'
 import MosaicCalculator from '@/components/MosaicCalculator'
 import type { HubItem, HubSnapshot } from '@/lib/studio/hub-types'
 import { flattenItems, flattenQaAssets, flattenQaItems } from '@/lib/studio/hub-types'
 import { logShareEvent } from '@/lib/studio/share-service'
-import type { ResolvedShare, SharePresentation } from '@/lib/studio/share-types'
+import type { ResolvedShare, SharePresentation, SharePresentButton } from '@/lib/studio/share-types'
 import type { ShareTracker } from '@/lib/studio/use-share-tracker'
 import { useIdleCountdown } from './BoothExtras'
 import CollectionPage from './CollectionPage'
@@ -181,8 +182,27 @@ export default function HubShareView({
     />
   )
 
+  // Secondary stacks (buttons pointing at other hubs) play from their frozen
+  // snapshots. Their opens/progress feed the same share analytics, but
+  // completion stays defined by the shared stack itself — so no markSeen.
+  const renderHubStack = (hubId: string, snap: HubSnapshot, navSlot?: React.ReactNode) => (
+    <StackPlayerPage
+      snapshot={snap}
+      mode={mode}
+      viewedKey={`${resolved.share.id}:${hubId}`}
+      navSlot={navSlot}
+      onItemView={(index, item, topic) => {
+        if (!item) return
+        tracker.trackItemOpen(item, topic ? { topic_id: topic.id, topic_name: topic.name } : undefined)
+        if (DOWNLOAD_KINDS.has(item.content_type ?? '')) tracker.trackDownload(item, item.content_type)
+      }}
+      onItemProgress={tracker.trackItemProgress}
+      onLeadCapture={mode === 'booth' ? captureLead : undefined}
+    />
+  )
+
   // Presentation ("event booth") links wrap the player in the landing screen +
-  // an always-visible Landing / Demos / ROI navigation.
+  // an always-visible navigation built from the share's configured buttons.
   if (resolved.share.presentation) {
     return (
       <PresentationStackView
@@ -192,7 +212,9 @@ export default function HubShareView({
         initialView={initialView}
         shareToken={urlToken}
         renderStack={renderStack}
+        renderHubStack={renderHubStack}
         onNav={(view) => tracker.trackCta(`present:${view}`)}
+        onOpenUrl={(button, href) => tracker.trackCta(`present:url:${button.id}`, href)}
         onRoiLead={(email) => {
           void captureLead(email)
         }}
@@ -209,15 +231,19 @@ export default function HubShareView({
 
 // ─── Presentation mode ────────────────────────────────────────────────────────
 
-type PresentView = 'landing' | 'demos' | 'roi'
+/** The current page: 'landing' or the id of the active button. */
+type PresentView = string
 
 /**
- * The event-booth presentation shell: a persistent brand bar with Landing /
- * Demos / ROI pills wrapping the attract landing screen, the stack player and
- * the public ROI Calculator. The stack player unmounts when it isn't the
- * active view (stops its media); the calculator stays mounted-but-hidden so a
- * visitor's half-finished estimate survives a detour through the demos. With
- * ?booth=1 an idle timer returns the kiosk to the landing screen.
+ * The event-booth presentation shell: a persistent brand bar with a Landing
+ * pill plus one pill per configured button, wrapping the attract landing
+ * screen, the shared stack, any other stacks the buttons point at, and the
+ * public ROI Calculator. Shares saved before buttons existed fall back to the
+ * classic Explore Demos (+ Calculate ROI) pair. Stack players unmount when
+ * they aren't the active view (stops their media); the calculator stays
+ * mounted-but-hidden so a visitor's half-finished estimate survives a detour
+ * through the demos. With ?booth=1 an idle timer returns the kiosk to the
+ * landing screen. URL buttons open in a new tab and never leave the page.
  */
 function PresentationStackView({
   snapshot,
@@ -226,7 +252,9 @@ function PresentationStackView({
   initialView,
   shareToken,
   renderStack,
+  renderHubStack,
   onNav,
+  onOpenUrl,
   onRoiLead,
 }: {
   snapshot: HubSnapshot
@@ -235,7 +263,9 @@ function PresentationStackView({
   initialView?: string | null
   shareToken?: string | null
   renderStack: (navSlot?: React.ReactNode) => React.ReactNode
+  renderHubStack: (hubId: string, snap: HubSnapshot, navSlot?: React.ReactNode) => React.ReactNode
   onNav: (view: PresentView) => void
+  onOpenUrl: (button: SharePresentButton, href: string) => void
   onRoiLead: (email: string) => void
 }) {
   const { t } = useTranslation()
@@ -243,10 +273,40 @@ function PresentationStackView({
   const brandName = brand.brand_name || snapshot.name
   useHubTypeface(brand.typeface)
   const rootStyle = { ...accentStyle(brand), ...typefaceStyle(brand) }
-  const roi = !!presentation.roi
-  const [view, setView] = useState<PresentView>(() =>
-    initialView === 'demos' ? 'demos' : initialView === 'roi' && roi ? 'roi' : 'landing',
-  )
+
+  // Effective buttons: the configured list with unrenderable entries dropped
+  // (a hub button whose snapshot is missing, a url button with an unsafe
+  // link), or the classic pair for pre-button shares. The legacy ids 'demos'
+  // and 'roi' double as the ?view= deep-link names.
+  const hubSnapshots = presentation.hubs ?? {}
+  const buttons: SharePresentButton[] = useMemo(() => {
+    const hubs = presentation.hubs ?? {}
+    const configured = (presentation.buttons ?? []).filter((b) => {
+      if (!b?.label?.trim()) return false
+      if (b.target === 'hub') return !!(b.hub_id && hubs[b.hub_id])
+      if (b.target === 'url') return !!safeHttpUrl(b.url)
+      return b.target === 'demos' || b.target === 'roi'
+    })
+    if (configured.length > 0) return configured
+    return [
+      { id: 'demos', label: t('landing.exploreDemos'), target: 'demos' as const },
+      ...(presentation.roi
+        ? [{ id: 'roi', label: t('landing.calculateRoi'), target: 'roi' as const }]
+        : []),
+    ]
+  }, [presentation, t])
+  const roiOn = buttons.some((b) => b.target === 'roi')
+
+  const [view, setView] = useState<PresentView>(() => {
+    if (!initialView || initialView === 'landing') return 'landing'
+    const byId = buttons.find((b) => b.id === initialView && b.target !== 'url')
+    if (byId) return byId.id
+    // Legacy deep links name the target rather than a button id.
+    if (initialView === 'demos' || initialView === 'roi') {
+      return buttons.find((b) => b.target === initialView)?.id ?? 'landing'
+    }
+    return 'landing'
+  })
   const rootRef = useRef<HTMLDivElement | null>(null)
 
   const go = (next: PresentView) => {
@@ -255,44 +315,60 @@ function PresentationStackView({
     onNav(next)
   }
 
-  // Unattended booth: idle back to the attract landing. The stack player's own
-  // booth countdown independently resets its topics.
+  const openUrl = (button: SharePresentButton) => {
+    const href = safeHttpUrl(button.url)
+    if (!href) return
+    onOpenUrl(button, href)
+    window.open(href, '_blank', 'noopener')
+  }
+
+  // Unattended booth: idle back to the attract landing. The stack players' own
+  // booth countdowns independently reset their topics.
   useIdleCountdown(booth && view !== 'landing', rootRef, () => setView('landing'))
 
-  const views: PresentView[] = roi ? ['landing', 'demos', 'roi'] : ['landing', 'demos']
-  const navLabel: Record<PresentView, string> = {
-    landing: t('contentHub.present.navLanding'),
-    demos: t('contentHub.present.navDemos'),
-    roi: t('contentHub.present.navRoi'),
-  }
+  const active = buttons.find((b) => b.id === view) ?? null
+  const onStack = active?.target === 'demos' || active?.target === 'hub'
+
   const nav = (
     <nav className="pnav" aria-label={t('contentHub.present.navAria')}>
-      {views.map((v) => (
-        <button key={v} className={view === v ? 'on' : ''} onClick={() => go(v)}>
-          {navLabel[v]}
-        </button>
-      ))}
+      <button className={view === 'landing' ? 'on' : ''} onClick={() => go('landing')}>
+        {t('contentHub.present.navLanding')}
+      </button>
+      {buttons.map((b) =>
+        b.target === 'url' ? (
+          <button key={b.id} onClick={() => openUrl(b)}>{b.label} ↗</button>
+        ) : (
+          <button key={b.id} className={view === b.id ? 'on' : ''} onClick={() => go(b.id)}>
+            {b.label}
+          </button>
+        ),
+      )}
     </nav>
   )
 
+  const landingActions: LandingAction[] = buttons.map((b) => ({
+    label: b.label,
+    external: b.target === 'url',
+    onClick: () => (b.target === 'url' ? openUrl(b) : go(b.id)),
+  }))
+
   return (
     <div ref={rootRef} className="hub-app" style={{ minHeight: '100vh', background: 'var(--bg)' }}>
-      {view === 'demos' && <div className="presentwrap">{renderStack(nav)}</div>}
-      <div className="sv present" style={rootStyle} hidden={view === 'demos'}>
+      {active?.target === 'demos' && <div className="presentwrap">{renderStack(nav)}</div>}
+      {active?.target === 'hub' && active.hub_id && hubSnapshots[active.hub_id] && (
+        <div className="presentwrap">{renderHubStack(active.hub_id, hubSnapshots[active.hub_id], nav)}</div>
+      )}
+      <div className="sv present" style={rootStyle} hidden={onStack}>
         <div className="svtop">
           <span className="svmark">{brand.logo_url ? <img src={brand.logo_url} alt="" /> : brandInitial(brandName)}</span>
           <span className="svbrand">{brandName}</span>
           <div style={{ marginLeft: 'auto' }}>{nav}</div>
         </div>
         <div className="presentbody" hidden={view !== 'landing'}>
-          <LandingScreen
-            onExploreDemos={() => go('demos')}
-            onCalculateRoi={() => go('roi')}
-            showRoi={roi}
-          />
+          <LandingScreen actions={landingActions} />
         </div>
-        {roi && (
-          <div className="presentbody" hidden={view !== 'roi'}>
+        {roiOn && (
+          <div className="presentbody" hidden={active?.target !== 'roi'}>
             <MosaicCalculator shareToken={shareToken} onLeadCaptured={onRoiLead} />
           </div>
         )}

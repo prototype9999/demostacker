@@ -1140,9 +1140,7 @@
     },
     "present": {
       "navAria": "プレゼンテーションのページ",
-      "navLanding": "ランディング",
-      "navDemos": "デモ",
-      "navRoi": "ROI 計算機"
+      "navLanding": "ランディング"
     },
     "booth": {
       "welcome": "ようこそ — 自分のペースでご覧ください。トピックをタップして開始します。",
@@ -1636,9 +1634,19 @@
     "embedCopy": "コードをコピー",
     "presentSection": "イベントプレゼンテーション",
     "presentTitle": "プレゼンテーションモード",
-    "presentDesc": "リンクはランディング画面で開き、ランディング / デモ / ROI のナビゲーションが常に表示されます — イベントブース向け",
-    "presentRoiTitle": "ROI 計算機を含める",
-    "presentRoiDesc": "訪問者が自分で節約額を試算し、レポートをメールで受け取れます",
+    "presentDesc": "リンクはランディング画面で開き、そのボタンはすべてのページで常に表示されるナビゲーションになります — イベントブース向け",
+    "presentButtonsLabel": "ランディングのボタン",
+    "presentButtonsHint": "ランディング画面のボタンとして、また各ページのナビゲーションに表示されます。",
+    "presentAddButton": "ボタンを追加",
+    "presentButtonPlaceholder": "ボタンのテキスト",
+    "presentTargetThisStack": "このスタック",
+    "presentTargetRoi": "ROI 計算機",
+    "presentTargetUrl": "ウェブリンク",
+    "presentTargetLabel": "ボタンのリンク先",
+    "presentOtherStacks": "他のスタック",
+    "presentMissingStack": "（削除されたスタック）",
+    "presentUrlPlaceholder": "https://example.com/page",
+    "presentMoveUp": "上へ移動",
     "nameLabel": "氏名",
     "namePlaceholder": "お名前",
     "nameInvalid": "お名前を入力してください",

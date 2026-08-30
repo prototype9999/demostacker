@@ -1140,9 +1140,7 @@
     },
     "present": {
       "navAria": "Pages de la présentation",
-      "navLanding": "Accueil",
-      "navDemos": "Démos",
-      "navRoi": "Calculateur ROI"
+      "navLanding": "Accueil"
     },
     "booth": {
       "welcome": "Bienvenue — explorez à votre rythme. Touchez un sujet pour commencer.",
@@ -1636,9 +1634,19 @@
     "embedCopy": "Copier le code",
     "presentSection": "Présentation événement",
     "presentTitle": "Mode présentation",
-    "presentDesc": "Le lien s'ouvre sur l'écran d'accueil, avec la navigation Accueil / Démos / ROI toujours visible — conçu pour les stands d'événements",
-    "presentRoiTitle": "Inclure le Calculateur ROI",
-    "presentRoiDesc": "Les visiteurs peuvent estimer leurs économies et recevoir le rapport par e-mail",
+    "presentDesc": "Le lien s'ouvre sur l'écran d'accueil, et ses boutons restent dans une navigation toujours visible sur chaque page — conçu pour les stands d'événements",
+    "presentButtonsLabel": "Boutons de l'écran d'accueil",
+    "presentButtonsHint": "Affichés comme boutons sur l'écran d'accueil et dans la navigation de chaque page.",
+    "presentAddButton": "Ajouter un bouton",
+    "presentButtonPlaceholder": "Texte du bouton",
+    "presentTargetThisStack": "Cette pile",
+    "presentTargetRoi": "Calculateur ROI",
+    "presentTargetUrl": "Lien web",
+    "presentTargetLabel": "Destination du bouton",
+    "presentOtherStacks": "Autres piles",
+    "presentMissingStack": "(pile supprimée)",
+    "presentUrlPlaceholder": "https://exemple.com/page",
+    "presentMoveUp": "Monter",
     "nameLabel": "Nom",
     "namePlaceholder": "Votre nom",
     "nameInvalid": "Veuillez saisir votre nom",

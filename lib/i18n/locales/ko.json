@@ -1140,9 +1140,7 @@
     },
     "present": {
       "navAria": "프레젠테이션 페이지",
-      "navLanding": "랜딩",
-      "navDemos": "데모",
-      "navRoi": "ROI 계산기"
+      "navLanding": "랜딩"
     },
     "booth": {
       "welcome": "환영합니다 — 원하는 속도로 둘러보세요. 주제를 탭하면 시작됩니다.",
@@ -1636,9 +1634,19 @@
     "embedCopy": "코드 복사",
     "presentSection": "이벤트 프레젠테이션",
     "presentTitle": "프레젠테이션 모드",
-    "presentDesc": "링크가 랜딩 화면에서 열리며 랜딩 / 데모 / ROI 내비게이션이 항상 표시됩니다 — 이벤트 부스용",
-    "presentRoiTitle": "ROI 계산기 포함",
-    "presentRoiDesc": "방문자가 직접 절감액을 계산하고 보고서를 이메일로 받을 수 있습니다",
+    "presentDesc": "링크가 랜딩 화면에서 열리고, 버튼들이 모든 페이지에서 항상 표시되는 내비게이션으로 유지됩니다 — 이벤트 부스용",
+    "presentButtonsLabel": "랜딩 버튼",
+    "presentButtonsHint": "랜딩 화면의 버튼이자 모든 페이지의 내비게이션으로 표시됩니다.",
+    "presentAddButton": "버튼 추가",
+    "presentButtonPlaceholder": "버튼 텍스트",
+    "presentTargetThisStack": "이 스택",
+    "presentTargetRoi": "ROI 계산기",
+    "presentTargetUrl": "웹 링크",
+    "presentTargetLabel": "버튼 연결 대상",
+    "presentOtherStacks": "다른 스택",
+    "presentMissingStack": "(삭제된 스택)",
+    "presentUrlPlaceholder": "https://example.com/page",
+    "presentMoveUp": "위로 이동",
     "nameLabel": "이름",
     "namePlaceholder": "이름을 입력하세요",
     "nameInvalid": "이름을 입력해 주세요",

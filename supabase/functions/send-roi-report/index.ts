@@ -154,10 +154,17 @@ serve(async (req) => {
         .or(`share_token.eq.${shareToken},slug.eq.${shareToken}`)
         .maybeSingle()
       const expired = share?.expires_at && new Date(share.expires_at as string) <= new Date()
-      if (
-        !share || share.status !== 'active' || share.target_kind !== 'hub' || expired ||
-        !(share.presentation as { roi?: boolean } | null)?.roi
-      ) {
+      // ROI is on when the legacy flag says so, or any configured landing
+      // button targets the calculator (the dialog keeps `roi` in sync, but
+      // don't depend on client versions agreeing).
+      const presentation = share?.presentation as
+        | { roi?: boolean; buttons?: { target?: string }[] }
+        | null
+      const roiOn =
+        !!presentation &&
+        (presentation.roi === true ||
+          (Array.isArray(presentation.buttons) && presentation.buttons.some((b) => b?.target === 'roi')))
+      if (!share || share.status !== 'active' || share.target_kind !== 'hub' || expired || !roiOn) {
         return new Response(JSON.stringify({ error: 'Share not found' }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 404,
         })

@@ -33,7 +33,12 @@ export const RELEASES: Release[] = [
       {
         title: 'Presentation mode on share links',
         description:
-          'Share a Stack with Presentation mode on and the public link opens on the landing screen — Explore Demos and Calculate Your ROI up front, with a Landing / Demos / ROI navigation that stays visible on every page. Add &booth=1 on a kiosk for the idle-reset booth treatment, or deep-link a page with &view=demos / &view=roi for per-station QR codes.',
+          'Share a Stack with Presentation mode on and the public link opens on the landing screen, with the landing buttons in a navigation that stays visible on every page. Add &booth=1 on a kiosk for the idle-reset booth treatment, or deep-link a page with &view= for per-station QR codes.',
+      },
+      {
+        title: 'Configurable landing buttons',
+        description:
+          'The presentation landing takes up to five buttons, each with its own text and destination: this Stack, another of your Stacks (frozen into the link, like a videos Stack next to a walkthrough Stack), the ROI Calculator, or any web page in a new tab.',
       },
       {
         title: 'Public ROI Calculator',

@@ -7,20 +7,32 @@ import { useViewMode } from '@/lib/view-mode-context'
 
 const HEARTBEAT_DURATION = 2.4 // seconds per full cycle
 
+/** One landing CTA: presentation shares configure these per link. */
+export interface LandingAction {
+  label: string
+  onClick: () => void
+  /** Opens outside the page (an external URL) — rendered with a ↗ mark. */
+  external?: boolean
+}
+
 /**
  * The booth attract screen. With no props it drives the internal booth
  * (Hub menu / Calculator routes); presentation-mode share links pass their
- * own CTA handlers to switch views in place, and `showRoi={false}` when the
- * share was published without the ROI Calculator.
+ * own CTA handlers to switch views in place — either the classic pair via
+ * `onExploreDemos`/`onCalculateRoi` (`showRoi={false}` when the share was
+ * published without the ROI Calculator), or a fully custom `actions` list.
  */
 export default function LandingScreen({
   onExploreDemos,
   onCalculateRoi,
   showRoi = true,
+  actions,
 }: {
   onExploreDemos?: () => void
   onCalculateRoi?: () => void
   showRoi?: boolean
+  /** Overrides the default CTA pair entirely when provided (non-empty). */
+  actions?: LandingAction[]
 } = {}) {
   const router = useRouter()
   const { t } = useTranslation()
@@ -43,6 +55,14 @@ export default function LandingScreen({
     setViewMode('menu')
     router.push('/calculator')
   }
+
+  const ctas: LandingAction[] =
+    actions && actions.length > 0
+      ? actions
+      : [
+          { label: t('landing.exploreDemos'), onClick: handleExploreDemos },
+          ...(showRoi ? [{ label: t('landing.calculateRoi'), onClick: handleCalculateROI }] : []),
+        ]
 
   return (
     <div
@@ -99,51 +119,67 @@ export default function LandingScreen({
         {' '}{t('landing.semanticLayer')}
       </p>
 
-      {/* CTAs — alternating heartbeat: primary expands while secondary contracts */}
+      {/* CTAs — alternating heartbeat: neighbours expand while the others contract */}
       <div className="flex items-center gap-8 flex-wrap justify-center">
-        <button
-          onClick={handleExploreDemos}
-          className="btn-beat-up flex items-center gap-3 font-semibold rounded-xl focus:outline-none"
-          style={{
-            backgroundColor: '#F47B20',
-            color: '#fff',
-            padding: '1.25rem 3rem',
-            fontSize: 'clamp(1.1rem, 2vw, 1.6rem)',
-            boxShadow: '0 4px 20px rgba(244,123,32,0.35)',
-            letterSpacing: '0.01em',
-            transition: 'background-color 0.15s, box-shadow 0.15s',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e06d18'; e.currentTarget.style.boxShadow = '0 6px 28px rgba(244,123,32,0.5)' }}
-          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#F47B20'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(244,123,32,0.35)' }}
-        >
-          {t('landing.exploreDemos')}
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="5" y1="12" x2="19" y2="12"/>
-            <polyline points="12 5 19 12 12 19"/>
-          </svg>
-        </button>
-
-        {showRoi && (
-        <button
-          onClick={handleCalculateROI}
-          className="btn-beat-down flex items-center gap-3 font-semibold rounded-xl focus:outline-none"
-          style={{
-            backgroundColor: 'transparent',
-            color: '#14213D',
-            border: '2.5px solid #14213D',
-            padding: '1.25rem 3rem',
-            fontSize: 'clamp(1.1rem, 2vw, 1.6rem)',
-            letterSpacing: '0.01em',
-            transition: 'background-color 0.15s, color 0.15s',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#14213D'; e.currentTarget.style.color = '#fff' }}
-          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#14213D' }}
-        >
-          {t('landing.calculateRoi')}
-        </button>
+        {ctas.map((action, i) =>
+          i === 0 ? (
+            <button
+              key={i}
+              onClick={action.onClick}
+              className="btn-beat-up flex items-center gap-3 font-semibold rounded-xl focus:outline-none"
+              style={{
+                backgroundColor: '#F47B20',
+                color: '#fff',
+                padding: '1.25rem 3rem',
+                fontSize: 'clamp(1.1rem, 2vw, 1.6rem)',
+                boxShadow: '0 4px 20px rgba(244,123,32,0.35)',
+                letterSpacing: '0.01em',
+                transition: 'background-color 0.15s, box-shadow 0.15s',
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e06d18'; e.currentTarget.style.boxShadow = '0 6px 28px rgba(244,123,32,0.5)' }}
+              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#F47B20'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(244,123,32,0.35)' }}
+            >
+              {action.label}
+              {action.external ? <ExternalMark /> : (
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"/>
+                  <polyline points="12 5 19 12 12 19"/>
+                </svg>
+              )}
+            </button>
+          ) : (
+            <button
+              key={i}
+              onClick={action.onClick}
+              className={`${i % 2 === 0 ? 'btn-beat-up' : 'btn-beat-down'} flex items-center gap-3 font-semibold rounded-xl focus:outline-none`}
+              style={{
+                backgroundColor: 'transparent',
+                color: '#14213D',
+                border: '2.5px solid #14213D',
+                padding: '1.25rem 3rem',
+                fontSize: 'clamp(1.1rem, 2vw, 1.6rem)',
+                letterSpacing: '0.01em',
+                transition: 'background-color 0.15s, color 0.15s',
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#14213D'; e.currentTarget.style.color = '#fff' }}
+              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#14213D' }}
+            >
+              {action.label}
+              {action.external && <ExternalMark />}
+            </button>
+          ),
         )}
       </div>
     </div>
+  )
+}
+
+function ExternalMark() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7 17 17 7" />
+      <path d="M9 7h8v8" />
+    </svg>
   )
 }
 

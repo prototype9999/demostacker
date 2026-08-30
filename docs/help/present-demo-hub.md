@@ -29,11 +29,12 @@ The **Demo Hub** is the viewer you present from. It plays every format in one pl
 
 ## Presentation links (public booth mode)
 
-The booth experience also travels as a **public link** — no login on the machine, and it works on visitors' own phones from a QR code. In the Share modal's external tab for a Stack, switch on **Presentation mode**: the link now opens on the **landing screen** with **Explore Demos** and **Calculate Your ROI** calls to action, and a **Landing / Demos / ROI** navigation stays in view on every page so visitors can always find their way back.
+The booth experience also travels as a **public link** — no login on the machine, and it works on visitors' own phones from a QR code. In the Share modal's external tab for a Stack, switch on **Presentation mode**: the link now opens on the **landing screen**, and the landing's buttons stay in an **always-visible navigation** on every page so visitors can always find their way back.
 
-- **Demos** is the Stack's guided player. Append `&booth=1` to the link on a kiosk display for the full booth treatment — welcome ribbon, idle reset back to the landing screen, and the email-me lead capture bar.
-- **ROI Calculator** is included automatically when your organization has it enabled, with an **Include ROI Calculator** switch to leave it off for a given link. Visitors run their own estimate and email themselves the PDF report — you're CC'd on every send, and the lead lands in the link's [analytics](/help/?article=analytics-engagement).
-- Deep-link a page directly with `&view=demos` or `&view=roi` — handy for separate QR codes per station.
+- **Landing buttons are yours to configure** — up to five, each with its own text. A button can open *this* Stack's player, **another of your Stacks** (say, one button for a videos Stack and one for walkthrough demos — each is frozen into the link just like the shared Stack itself), the **ROI Calculator**, or **any web page** (opens in a new tab). Reorder with the ↑ arrow; the first button is the highlighted call to action. Turning the mode on seeds the classic *Explore Demos* + *Calculate Your ROI* pair to start from.
+- Stack pages use the guided player. Append `&booth=1` to the link on a kiosk display for the full booth treatment — welcome ribbon, idle reset back to the landing screen, and the email-me lead capture bar.
+- The **ROI Calculator** target is available when your organization has it enabled. Visitors run their own estimate and email themselves the PDF report — you're CC'd on every send, and the lead lands in the link's [analytics](/help/?article=analytics-engagement).
+- Deep-link a page directly with `&view=<button>` (`&view=demos` and `&view=roi` also work) — handy for separate QR codes per station.
 - Presentation mode is a property of the link, so the same URL, expiry, and email-gate settings apply; flip the switch off and the link goes back to opening straight into the player.
 
 ## Offline: the USB bundle
