@@ -1,16 +1,22 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
-import type { HubItem } from '@/lib/studio/hub-types'
+import LandingScreen from '@/components/LandingScreen'
+import MosaicCalculator from '@/components/MosaicCalculator'
+import type { HubItem, HubSnapshot } from '@/lib/studio/hub-types'
 import { flattenItems, flattenQaAssets, flattenQaItems } from '@/lib/studio/hub-types'
 import { logShareEvent } from '@/lib/studio/share-service'
-import type { ResolvedShare } from '@/lib/studio/share-types'
+import type { ResolvedShare, SharePresentation } from '@/lib/studio/share-types'
 import type { ShareTracker } from '@/lib/studio/use-share-tracker'
+import { useIdleCountdown } from './BoothExtras'
 import CollectionPage from './CollectionPage'
 import StackPlayerPage from './StackPlayerPage'
 import ItemOverlay, { opensExternally } from './ItemOverlay'
 import QuestionForm from './QuestionForm'
+import { accentStyle, brandInitial } from './hub-theme'
+import { typefaceStyle, useHubTypeface } from './hub-fonts'
 
 /** Content kinds that count as a "download" for analytics purposes. */
 const DOWNLOAD_KINDS = new Set(['pdf', 'slides'])
@@ -29,14 +35,18 @@ export default function HubShareView({
   boothParam,
   tracker,
   urlToken = null,
+  initialView = null,
   viewerEmail = null,
   viewerName = null,
 }: {
   resolved: ResolvedShare
   boothParam: boolean
   tracker: ShareTracker
-  /** Raw /s?token= value — proves the share to the notify-hub-question function. */
+  /** Raw /s?token= value — proves the share to the notify-hub-question and
+   *  send-roi-report functions. */
   urlToken?: string | null
+  /** ?view= deep link into a presentation share ('landing' | 'demos' | 'roi'). */
+  initialView?: string | null
   /** Gate/invite identity, when the share collects it (never re-asked for). */
   viewerEmail?: string | null
   viewerName?: string | null
@@ -153,22 +163,140 @@ export default function HubShareView({
   }
 
   const mode = snapshot.booth_enabled && boothParam ? 'booth' : 'guided'
+  const renderStack = (navSlot?: React.ReactNode) => (
+    <StackPlayerPage
+      snapshot={snapshot}
+      mode={mode}
+      viewedKey={resolved.share.id}
+      navSlot={navSlot}
+      onItemView={(index, item, topic) => {
+        if (!item) return
+        tracker.trackItemOpen(item, topic ? { topic_id: topic.id, topic_name: topic.name } : undefined)
+        if (DOWNLOAD_KINDS.has(item.content_type ?? '')) tracker.trackDownload(item, item.content_type)
+        markSeen(item)
+      }}
+      onItemProgress={tracker.trackItemProgress}
+      onCompleted={tracker.trackComplete}
+      onLeadCapture={mode === 'booth' ? captureLead : undefined}
+    />
+  )
+
+  // Presentation ("event booth") links wrap the player in the landing screen +
+  // an always-visible Landing / Demos / ROI navigation.
+  if (resolved.share.presentation) {
+    return (
+      <PresentationStackView
+        snapshot={snapshot}
+        presentation={resolved.share.presentation}
+        booth={mode === 'booth'}
+        initialView={initialView}
+        shareToken={urlToken}
+        renderStack={renderStack}
+        onNav={(view) => tracker.trackCta(`present:${view}`)}
+        onRoiLead={(email) => {
+          void captureLead(email)
+        }}
+      />
+    )
+  }
+
   return (
     <div className="hub-app" style={{ minHeight: '100vh', background: 'var(--bg)' }}>
-      <StackPlayerPage
-        snapshot={snapshot}
-        mode={mode}
-        viewedKey={resolved.share.id}
-        onItemView={(index, item, topic) => {
-          if (!item) return
-          tracker.trackItemOpen(item, topic ? { topic_id: topic.id, topic_name: topic.name } : undefined)
-          if (DOWNLOAD_KINDS.has(item.content_type ?? '')) tracker.trackDownload(item, item.content_type)
-          markSeen(item)
-        }}
-        onItemProgress={tracker.trackItemProgress}
-        onCompleted={tracker.trackComplete}
-        onLeadCapture={mode === 'booth' ? captureLead : undefined}
-      />
+      {renderStack()}
+    </div>
+  )
+}
+
+// ─── Presentation mode ────────────────────────────────────────────────────────
+
+type PresentView = 'landing' | 'demos' | 'roi'
+
+/**
+ * The event-booth presentation shell: a persistent brand bar with Landing /
+ * Demos / ROI pills wrapping the attract landing screen, the stack player and
+ * the public ROI Calculator. The stack player unmounts when it isn't the
+ * active view (stops its media); the calculator stays mounted-but-hidden so a
+ * visitor's half-finished estimate survives a detour through the demos. With
+ * ?booth=1 an idle timer returns the kiosk to the landing screen.
+ */
+function PresentationStackView({
+  snapshot,
+  presentation,
+  booth,
+  initialView,
+  shareToken,
+  renderStack,
+  onNav,
+  onRoiLead,
+}: {
+  snapshot: HubSnapshot
+  presentation: SharePresentation
+  booth: boolean
+  initialView?: string | null
+  shareToken?: string | null
+  renderStack: (navSlot?: React.ReactNode) => React.ReactNode
+  onNav: (view: PresentView) => void
+  onRoiLead: (email: string) => void
+}) {
+  const { t } = useTranslation()
+  const brand = snapshot.brand ?? {}
+  const brandName = brand.brand_name || snapshot.name
+  useHubTypeface(brand.typeface)
+  const rootStyle = { ...accentStyle(brand), ...typefaceStyle(brand) }
+  const roi = !!presentation.roi
+  const [view, setView] = useState<PresentView>(() =>
+    initialView === 'demos' ? 'demos' : initialView === 'roi' && roi ? 'roi' : 'landing',
+  )
+  const rootRef = useRef<HTMLDivElement | null>(null)
+
+  const go = (next: PresentView) => {
+    if (next === view) return
+    setView(next)
+    onNav(next)
+  }
+
+  // Unattended booth: idle back to the attract landing. The stack player's own
+  // booth countdown independently resets its topics.
+  useIdleCountdown(booth && view !== 'landing', rootRef, () => setView('landing'))
+
+  const views: PresentView[] = roi ? ['landing', 'demos', 'roi'] : ['landing', 'demos']
+  const navLabel: Record<PresentView, string> = {
+    landing: t('contentHub.present.navLanding'),
+    demos: t('contentHub.present.navDemos'),
+    roi: t('contentHub.present.navRoi'),
+  }
+  const nav = (
+    <nav className="pnav" aria-label={t('contentHub.present.navAria')}>
+      {views.map((v) => (
+        <button key={v} className={view === v ? 'on' : ''} onClick={() => go(v)}>
+          {navLabel[v]}
+        </button>
+      ))}
+    </nav>
+  )
+
+  return (
+    <div ref={rootRef} className="hub-app" style={{ minHeight: '100vh', background: 'var(--bg)' }}>
+      {view === 'demos' && <div className="presentwrap">{renderStack(nav)}</div>}
+      <div className="sv present" style={rootStyle} hidden={view === 'demos'}>
+        <div className="svtop">
+          <span className="svmark">{brand.logo_url ? <img src={brand.logo_url} alt="" /> : brandInitial(brandName)}</span>
+          <span className="svbrand">{brandName}</span>
+          <div style={{ marginLeft: 'auto' }}>{nav}</div>
+        </div>
+        <div className="presentbody" hidden={view !== 'landing'}>
+          <LandingScreen
+            onExploreDemos={() => go('demos')}
+            onCalculateRoi={() => go('roi')}
+            showRoi={roi}
+          />
+        </div>
+        {roi && (
+          <div className="presentbody" hidden={view !== 'roi'}>
+            <MosaicCalculator shareToken={shareToken} onLeadCaptured={onRoiLead} />
+          </div>
+        )}
+      </div>
     </div>
   )
 }

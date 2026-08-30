@@ -29,7 +29,7 @@ import {
   normalizeEmailDomains,
   SlugTakenError,
 } from '@/lib/studio/share-service'
-import type { Share, ShareGateMode } from '@/lib/studio/share-types'
+import type { Share, ShareGateMode, SharePresentation } from '@/lib/studio/share-types'
 import Modal from '@/components/ui/Modal'
 
 export type ShareDialogTarget =
@@ -489,10 +489,12 @@ function ExternalTab({
   onClose: () => void
 }) {
   const { t } = useTranslation()
+  const { hasFeature } = useOrg()
   const [share, setShare] = useState<Share | null>(null)
   const [slug, setSlug] = useState('')
   const [expiresAt, setExpiresAt] = useState<string | null>(null)
   const [gateMode, setGateMode] = useState<ShareGateMode>('none')
+  const [presentation, setPresentation] = useState<SharePresentation | null>(null)
   const [domainsText, setDomainsText] = useState('')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -537,6 +539,7 @@ function ExternalTab({
         setSlug(s.slug ?? '')
         setExpiresAt(s.expires_at ?? null)
         setGateMode(s.gate_mode ?? (s.require_email ? 'email' : 'none'))
+        setPresentation(s.presentation ?? null)
         setDomainsText((s.allowed_email_domains ?? []).join(', '))
         // Hub links stay live-ish: re-freeze the snapshot each time the owner
         // opens the dialog so the public page reflects the latest edits.
@@ -579,6 +582,7 @@ function ExternalTab({
         })
         setShare(created)
         setSlug(created.slug ?? '')
+        setPresentation(created.presentation ?? null)
       }
     } catch (e) {
       setError(e instanceof SlugTakenError ? t('share.slugTaken') : errorMessage(e))
@@ -596,7 +600,7 @@ function ExternalTab({
     setTimeout(() => setCopied(false), 1500)
   }
 
-  const persist = async (patch: { slug?: string | null; expiresAt?: string | null; gateMode?: ShareGateMode; allowedEmailDomains?: string[] | null; ownerEmailDomain?: string | null }) => {
+  const persist = async (patch: { slug?: string | null; expiresAt?: string | null; gateMode?: ShareGateMode; allowedEmailDomains?: string[] | null; ownerEmailDomain?: string | null; presentation?: SharePresentation | null }) => {
     if (!supabase || !share) return
     setError(null)
     try {
@@ -613,6 +617,7 @@ function ExternalTab({
                 patch.allowedEmailDomains !== undefined ? patch.allowedEmailDomains : prev.allowed_email_domains,
               owner_email_domain:
                 patch.ownerEmailDomain !== undefined ? patch.ownerEmailDomain : prev.owner_email_domain,
+              presentation: patch.presentation !== undefined ? patch.presentation : prev.presentation,
             }
           : prev,
       )
@@ -656,6 +661,15 @@ function ExternalTab({
     const prev = share?.allowed_email_domains ?? []
     if (prev.join(',') === next.join(',')) return
     persist({ allowedEmailDomains: next.length ? next : null, ownerEmailDomain: ownerDomain })
+  }
+
+  // Event presentation mode — stack hubs only. ROI is stamped at save time so
+  // the anon viewer page never has to ask about the org's feature flags.
+  const presentable = target.kind === 'hub' && target.hub.layout === 'stack'
+  const canRoi = hasFeature('calculator')
+  const setPresentationMode = (next: SharePresentation | null) => {
+    setPresentation(next)
+    persist({ presentation: next })
   }
 
   const embedSnippet = share
@@ -710,6 +724,42 @@ function ExternalTab({
               style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: 13 }}
             />
           </div>
+
+          {/* Event presentation mode (stack hubs) */}
+          {presentable && (
+            <>
+              <span style={{ ...EYEBROW, margin: '18px 0 6px' }}>{t('share.presentSection')}</span>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <ControlRow
+                  on={!!presentation}
+                  icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="13" rx="2" /><path d="M12 17v4M8 21h8" /></svg>}
+                  title={t('share.presentTitle')}
+                  desc={t('share.presentDesc')}
+                  control={
+                    <Switch
+                      on={!!presentation}
+                      onClick={() => setPresentationMode(presentation ? null : { roi: canRoi })}
+                    />
+                  }
+                />
+                {presentation && canRoi && (
+                  <ControlRow
+                    on={presentation.roi !== false}
+                    border
+                    icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" /><path d="M8 6h8M8 11h2M8 15h2M14 11h2M14 15h2" /></svg>}
+                    title={t('share.presentRoiTitle')}
+                    desc={t('share.presentRoiDesc')}
+                    control={
+                      <Switch
+                        on={presentation.roi !== false}
+                        onClick={() => setPresentationMode({ roi: presentation.roi === false })}
+                      />
+                    }
+                  />
+                )}
+              </div>
+            </>
+          )}
 
           {/* Embed on a website */}
           <span style={{ ...EYEBROW, margin: '18px 0 6px' }}>{t('share.embedTitle')}</span>

@@ -26,6 +26,23 @@ export interface Release {
 // Newest first.
 export const RELEASES: Release[] = [
   {
+    version: '26.08-1',
+    date: '2026-08-30',
+    headline: 'Presentation links for event booths',
+    items: [
+      {
+        title: 'Presentation mode on share links',
+        description:
+          'Share a Stack with Presentation mode on and the public link opens on the landing screen — Explore Demos and Calculate Your ROI up front, with a Landing / Demos / ROI navigation that stays visible on every page. Add &booth=1 on a kiosk for the idle-reset booth treatment, or deep-link a page with &view=demos / &view=roi for per-station QR codes.',
+      },
+      {
+        title: 'Public ROI Calculator',
+        description:
+          'Presentation links can include the ROI Calculator (when your org has it enabled): visitors run their own savings estimate and email themselves the PDF report — you are CC’d on every send and the lead shows up in the link’s analytics.',
+      },
+    ],
+  },
+  {
     version: '26.07-2',
     date: '2026-07-20',
     headline: 'Elements, themes & player customisation',

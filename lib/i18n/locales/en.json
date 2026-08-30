@@ -1138,6 +1138,12 @@
       "qformAskingAs": "Asking as {{email}}",
       "qformAnonymous": "Your question is sent anonymously"
     },
+    "present": {
+      "navAria": "Presentation pages",
+      "navLanding": "Landing",
+      "navDemos": "Demos",
+      "navRoi": "ROI Calculator"
+    },
     "booth": {
       "welcome": "Welcome — explore at your own pace. Tap any topic to begin.",
       "idleReset": "Idle reset in {{time}}",
@@ -1628,6 +1634,11 @@
     "embedTitle": "Embed on a website",
     "embedDesc": "Paste this iframe into any page to embed the shared content.",
     "embedCopy": "Copy code",
+    "presentSection": "Event presentation",
+    "presentTitle": "Presentation mode",
+    "presentDesc": "The link opens on the landing screen, with Landing / Demos / ROI navigation always in view — made for event booths",
+    "presentRoiTitle": "Include ROI Calculator",
+    "presentRoiDesc": "Visitors can run their own savings estimate and email themselves the report",
     "nameLabel": "Name",
     "namePlaceholder": "Your name",
     "nameInvalid": "Please enter your name",

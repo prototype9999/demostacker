@@ -87,6 +87,7 @@ function SharedContent() {
         boothParam={params.get('booth') === '1'}
         tracker={tracker}
         urlToken={token}
+        initialView={params.get('view')}
         viewerEmail={email}
         viewerName={viewerName}
       />

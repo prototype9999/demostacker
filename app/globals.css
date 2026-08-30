@@ -1033,6 +1033,17 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
   .hub-app .svmedia.tall{height:240px}
   .hub-app .svmedia.has-content.tall{height:auto;min-height:200px}
 }
+/* presentation mode (event booth links): Landing / Demos / ROI pill nav in the
+   brand bar, which stays pinned while the stack player scrolls */
+.hub-app .pnav{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--border)}
+.hub-app .pnav button{border:none;background:none;font-family:var(--font-sans);font-size:13px;font-weight:700;letter-spacing:-.01em;color:var(--text-muted);padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.hub-app .pnav button.on{background:var(--acc);color:#fff}
+.hub-app .presentwrap .svtop{position:sticky;top:0;z-index:40;background:var(--bg);flex-wrap:wrap}
+.hub-app .sv.present{display:flex;flex-direction:column;height:100dvh}
+.hub-app .sv.present .svtop{flex-wrap:wrap}
+.hub-app .sv.present[hidden]{display:none}
+.hub-app .presentbody{flex:1;min-height:0;overflow:hidden}
+.hub-app .presentbody[hidden]{display:none}
 /* ===== HUB EDITOR ===== */
 .hub-app .edwrap{flex:1;display:grid;grid-template-columns:324px minmax(0,1fr);align-items:stretch;min-height:0}
 @media (max-width: 900px){.hub-app .edwrap{grid-template-columns:1fr}}

@@ -908,20 +908,33 @@ function LeadsPanel({ leads, onClose, onDelete, onExportCSV }: {
 
 // ─── Root ──────────────────────────────────────────────────────────────────────
 
-export default function MosaicCalculator() {
+export default function MosaicCalculator({
+  shareToken = null,
+  onLeadCaptured,
+}: {
+  /** Public presentation-share mode: authorizes send-roi-report by share token
+   *  (the CC salesperson is derived server-side from the share's owner) and
+   *  hides the local leads panel so a public kiosk never shows earlier
+   *  visitors' contact details. */
+  shareToken?: string | null
+  /** Fired after a report send is requested (share analytics lead capture). */
+  onLeadCaptured?: (email: string) => void
+} = {}) {
   const { t, i18n } = useTranslation()
   const [state, dispatch] = useReducer(reducer, undefined, initialState)
   const [leads, setLeads] = useState<Lead[]>([])
   const [panelOpen, setPanelOpen] = useState(false)
   const [toast, setToast] = useState('')
   const [salespersonEmail, setSalespersonEmail] = useState<string | undefined>(undefined)
+  const publicShare = !!shareToken
 
   useEffect(() => {
+    if (publicShare) return
     setLeads(loadLeads())
-  }, [])
+  }, [publicShare])
 
   useEffect(() => {
-    if (!supabase) return
+    if (!supabase || publicShare) return
     supabase.auth.getSession().then(({ data }) => {
       setSalespersonEmail(data.session?.user?.email ?? undefined)
     })
@@ -929,7 +942,7 @@ export default function MosaicCalculator() {
       setSalespersonEmail(session?.user?.email ?? undefined)
     })
     return () => subscription.unsubscribe()
-  }, [])
+  }, [publicShare])
 
   const showToast = useCallback((msg: string) => {
     setToast(msg)
@@ -1228,10 +1241,14 @@ export default function MosaicCalculator() {
       savedAt: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }),
     }
 
-    // Save to localStorage immediately — reliable fallback regardless of email outcome
-    const updated = [lead, ...leads]
-    setLeads(updated)
-    saveLeads(updated)
+    // Save to localStorage immediately — reliable fallback regardless of email
+    // outcome. Skipped on public presentation shares: a booth kiosk must never
+    // accumulate visitors' contact details in the browser.
+    if (!publicShare) {
+      const updated = [lead, ...leads]
+      setLeads(updated)
+      saveLeads(updated)
+    }
 
     // Generate PDF and send report via Supabase edge function
     showToast(t('calc.toastSendingReport'))
@@ -1266,16 +1283,18 @@ export default function MosaicCalculator() {
           },
           pdfBase64,
           pdfFilename: filename,
-          salespersonEmail,
+          // Token mode derives the CC salesperson server-side (share owner).
+          ...(publicShare ? { shareToken } : { salespersonEmail }),
         },
       })
       if (error) throw error
+      onLeadCaptured?.(contact.email)
       showToast(t('calc.toastReportSent', { email: contact.email }))
     } catch (err) {
       console.error('Email send failed:', err)
       showToast(t('calc.toastSaveFailed'))
     }
-  }, [state, leads, showToast, buildPdfDoc, salespersonEmail])
+  }, [state, leads, showToast, buildPdfDoc, salespersonEmail, publicShare, shareToken, onLeadCaptured])
 
   const handleExportPDF = useCallback(async (contact: { firstName: string; email: string; company: string }) => {
     try {
@@ -1301,7 +1320,7 @@ export default function MosaicCalculator() {
               {t('calc.subtitle')}
             </p>
           </div>
-          {leads.length > 0 && state.step !== 3 && (
+          {!publicShare && leads.length > 0 && state.step !== 3 && (
             <button
               onClick={() => setPanelOpen(true)}
               className="text-sm px-3 py-1.5 rounded-lg font-medium transition-all flex-none"

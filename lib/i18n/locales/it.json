@@ -1138,6 +1138,12 @@
       "qformAskingAs": "Stai chiedendo come {{email}}",
       "qformAnonymous": "La tua domanda viene inviata in forma anonima"
     },
+    "present": {
+      "navAria": "Pagine della presentazione",
+      "navLanding": "Home",
+      "navDemos": "Demo",
+      "navRoi": "Calcolatore ROI"
+    },
     "booth": {
       "welcome": "Benvenuto: esplora al tuo ritmo. Tocca un argomento per iniziare.",
       "idleReset": "Reset per inattività tra {{time}}",
@@ -1628,6 +1634,11 @@
     "embedTitle": "Incorpora in un sito web",
     "embedDesc": "Incolla questo iframe in qualsiasi pagina per incorporare il contenuto condiviso.",
     "embedCopy": "Copia codice",
+    "presentSection": "Presentazione per eventi",
+    "presentTitle": "Modalità presentazione",
+    "presentDesc": "Il link si apre sulla schermata Home, con la navigazione Home / Demo / ROI sempre visibile — pensato per gli stand degli eventi",
+    "presentRoiTitle": "Includi il Calcolatore ROI",
+    "presentRoiDesc": "I visitatori possono stimare i propri risparmi e ricevere il report via email",
     "nameLabel": "Nome",
     "namePlaceholder": "Il tuo nome",
     "nameInvalid": "Inserisci il tuo nome",

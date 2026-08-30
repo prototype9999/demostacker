@@ -4,7 +4,7 @@ title: Present in the Demo Hub & Booth Mode
 section: present
 order: 2
 summary: Run the room from the kiosk-style hub — live, on a booth, or fully offline from a USB stick.
-updated: 2026-08-27
+updated: 2026-08-30
 roles: presenter
 ---
 The **Demo Hub** is the viewer you present from. It plays every format in one place — Vimeo/YouTube video, interactive product tours (Storylane, MicroStrategy Library), inline PDFs, images and slides — organized by Topic, with a configurable **loop video** filling the screen whenever nothing is selected.
@@ -26,6 +26,15 @@ The **Demo Hub** is the viewer you present from. It plays every format in one pl
 - New Stacks can claim the booth at creation: flip **Booth mode** on when choosing the layout.
 - Edits to the booth Stack save through to the Booth View automatically — no republish step.
 - **Turn it off** with the same toggle or the card menu's **Remove from booth**, and the Booth View falls back to its default content.
+
+## Presentation links (public booth mode)
+
+The booth experience also travels as a **public link** — no login on the machine, and it works on visitors' own phones from a QR code. In the Share modal's external tab for a Stack, switch on **Presentation mode**: the link now opens on the **landing screen** with **Explore Demos** and **Calculate Your ROI** calls to action, and a **Landing / Demos / ROI** navigation stays in view on every page so visitors can always find their way back.
+
+- **Demos** is the Stack's guided player. Append `&booth=1` to the link on a kiosk display for the full booth treatment — welcome ribbon, idle reset back to the landing screen, and the email-me lead capture bar.
+- **ROI Calculator** is included automatically when your organization has it enabled, with an **Include ROI Calculator** switch to leave it off for a given link. Visitors run their own estimate and email themselves the PDF report — you're CC'd on every send, and the lead lands in the link's [analytics](/help/?article=analytics-engagement).
+- Deep-link a page directly with `&view=demos` or `&view=roi` — handy for separate QR codes per station.
+- Presentation mode is a property of the link, so the same URL, expiry, and email-gate settings apply; flip the switch off and the link goes back to opening straight into the player.
 
 ## Offline: the USB bundle
 

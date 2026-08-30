@@ -7,17 +7,39 @@ import { useViewMode } from '@/lib/view-mode-context'
 
 const HEARTBEAT_DURATION = 2.4 // seconds per full cycle
 
-export default function LandingScreen() {
+/**
+ * The booth attract screen. With no props it drives the internal booth
+ * (Hub menu / Calculator routes); presentation-mode share links pass their
+ * own CTA handlers to switch views in place, and `showRoi={false}` when the
+ * share was published without the ROI Calculator.
+ */
+export default function LandingScreen({
+  onExploreDemos,
+  onCalculateRoi,
+  showRoi = true,
+}: {
+  onExploreDemos?: () => void
+  onCalculateRoi?: () => void
+  showRoi?: boolean
+} = {}) {
   const router = useRouter()
   const { t } = useTranslation()
   const { setViewMode } = useViewMode()
 
   function handleExploreDemos() {
+    if (onExploreDemos) {
+      onExploreDemos()
+      return
+    }
     setViewMode('menu')
     router.push('/hub')
   }
 
   function handleCalculateROI() {
+    if (onCalculateRoi) {
+      onCalculateRoi()
+      return
+    }
     setViewMode('menu')
     router.push('/calculator')
   }
@@ -101,6 +123,7 @@ export default function LandingScreen() {
           </svg>
         </button>
 
+        {showRoi && (
         <button
           onClick={handleCalculateROI}
           className="btn-beat-down flex items-center gap-3 font-semibold rounded-xl focus:outline-none"
@@ -118,6 +141,7 @@ export default function LandingScreen() {
         >
           {t('landing.calculateRoi')}
         </button>
+        )}
       </div>
     </div>
   )

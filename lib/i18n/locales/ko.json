@@ -1138,6 +1138,12 @@
       "qformAskingAs": "{{email}} (으)로 질문합니다",
       "qformAnonymous": "질문은 익명으로 전송됩니다"
     },
+    "present": {
+      "navAria": "프레젠테이션 페이지",
+      "navLanding": "랜딩",
+      "navDemos": "데모",
+      "navRoi": "ROI 계산기"
+    },
     "booth": {
       "welcome": "환영합니다 — 원하는 속도로 둘러보세요. 주제를 탭하면 시작됩니다.",
       "idleReset": "유휴 초기화까지 {{time}}",
@@ -1628,6 +1634,11 @@
     "embedTitle": "웹사이트에 삽입",
     "embedDesc": "이 iframe을 원하는 페이지에 붙여넣으면 공유 콘텐츠가 삽입됩니다.",
     "embedCopy": "코드 복사",
+    "presentSection": "이벤트 프레젠테이션",
+    "presentTitle": "프레젠테이션 모드",
+    "presentDesc": "링크가 랜딩 화면에서 열리며 랜딩 / 데모 / ROI 내비게이션이 항상 표시됩니다 — 이벤트 부스용",
+    "presentRoiTitle": "ROI 계산기 포함",
+    "presentRoiDesc": "방문자가 직접 절감액을 계산하고 보고서를 이메일로 받을 수 있습니다",
     "nameLabel": "이름",
     "namePlaceholder": "이름을 입력하세요",
     "nameInvalid": "이름을 입력해 주세요",

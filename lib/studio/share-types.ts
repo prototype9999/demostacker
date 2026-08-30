@@ -12,6 +12,14 @@ export type ShareStatus = 'active' | 'revoked'
 /** What a public link asks the viewer for before opening. */
 export type ShareGateMode = 'none' | 'email' | 'name_email'
 
+/** Presentation ("event booth") mode for stack hub shares: the link opens on
+ *  the landing screen with an always-visible Landing / Demos / ROI navigation.
+ *  `roi` adds the public ROI Calculator view — stamped only when the owner's
+ *  org has the `calculator` feature. Null/absent on the share = normal link. */
+export interface SharePresentation {
+  roi?: boolean
+}
+
 /** A tracked share link pointing at a demo (live ref) or a stack (snapshot). */
 export interface Share {
   id: string
@@ -49,6 +57,8 @@ export interface Share {
   owner_email_domain?: string | null
   /** Send the owner an in-app + email alert when a viewer first opens this share. */
   notify_on_first_open?: boolean
+  /** Event presentation mode (stack hub shares only); null = normal link. */
+  presentation?: SharePresentation | null
   status: ShareStatus
   created_at: string
   updated_at: string

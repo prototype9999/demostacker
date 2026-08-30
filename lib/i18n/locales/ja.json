@@ -1138,6 +1138,12 @@
       "qformAskingAs": "{{email}} として質問します",
       "qformAnonymous": "質問は匿名で送信されます"
     },
+    "present": {
+      "navAria": "プレゼンテーションのページ",
+      "navLanding": "ランディング",
+      "navDemos": "デモ",
+      "navRoi": "ROI 計算機"
+    },
     "booth": {
       "welcome": "ようこそ — 自分のペースでご覧ください。トピックをタップして開始します。",
       "idleReset": "無操作リセットまで {{time}}",
@@ -1628,6 +1634,11 @@
     "embedTitle": "ウェブサイトに埋め込む",
     "embedDesc": "このiframeを任意のページに貼り付けると、共有コンテンツを埋め込めます。",
     "embedCopy": "コードをコピー",
+    "presentSection": "イベントプレゼンテーション",
+    "presentTitle": "プレゼンテーションモード",
+    "presentDesc": "リンクはランディング画面で開き、ランディング / デモ / ROI のナビゲーションが常に表示されます — イベントブース向け",
+    "presentRoiTitle": "ROI 計算機を含める",
+    "presentRoiDesc": "訪問者が自分で節約額を試算し、レポートをメールで受け取れます",
     "nameLabel": "氏名",
     "namePlaceholder": "お名前",
     "nameInvalid": "お名前を入力してください",
