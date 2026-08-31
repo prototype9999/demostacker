@@ -50,7 +50,7 @@ export default function BoothExperienceView({
   resolveStack: (hubId: string) => DemoEvent | null
   /** Unattended kiosk (public ?booth=1): idle-reset back to the landing. */
   kiosk?: boolean
-  /** Internal Booth View: idle-reset only while kiosk fullscreen is engaged. */
+  /** Booth View + public share: idle-reset only while kiosk fullscreen is engaged. */
   kioskWhenFullscreen?: boolean
   /** ?view= deep link: 'landing', a button id, or 'roi' (first ROI button). */
   initialView?: string | null
@@ -59,7 +59,7 @@ export default function BoothExperienceView({
   /** Editor canvas: click-to-edit landing slots and the CTA button row,
    *  plus placeholder inner views. */
   editing?: BoothEditing | null
-  /** Internal surfaces: kiosk-fullscreen toggle in the brand bar. */
+  /** Kiosk-fullscreen toggle in the brand bar (Booth View + public share). */
   showKioskButton?: boolean
   onNav?: (view: BoothView) => void
   onOpenUrl?: (button: BoothButton, href: string) => void
