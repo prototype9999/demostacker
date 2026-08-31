@@ -115,7 +115,8 @@ export default function HubShareView({
   }
 
   // Booth hubs: the landing + nav experience over the stacks frozen into the
-  // snapshot (content.stacks) and the token-authorized ROI Calculator. No
+  // snapshot (content.stacks) and the token-authorized ROI Calculator, with
+  // the same kiosk-fullscreen toggle as the internal Booth View. No
   // `complete` event — completion is undefined across multiple stacks.
   if (snapshot.layout === 'booth') {
     return (
@@ -127,6 +128,8 @@ export default function HubShareView({
             return frozen ? snapshotToDemoEvent(id, frozen) : null
           }}
           kiosk={boothParam}
+          kioskWhenFullscreen
+          showKioskButton
           initialView={initialView}
           shareToken={urlToken}
           onNav={(view) => tracker.trackCta(`booth:${view}`)}

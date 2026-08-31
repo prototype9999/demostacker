@@ -4,7 +4,7 @@ title: Present in the Demo Hub & Booth Mode
 section: present
 order: 2
 summary: Run the room from the kiosk-style hub — live, on a booth, or fully offline from a USB stick.
-updated: 2026-08-30
+updated: 2026-08-31
 roles: presenter
 ---
 The **Demo Hub** is the viewer you present from. It plays every format in one place — Vimeo/YouTube video, interactive product tours (Storylane, MicroStrategy Library), inline PDFs, images and slides — organized by Topic, with a configurable **loop video** filling the screen whenever nothing is selected.
@@ -40,7 +40,8 @@ Flip **Live on Booth View** in the Landing panel (or the card menu's **Put on Bo
 
 A booth hub shares like any other hub — one **public link** from the Share modal, no special mode. The link opens on the landing with the same always-visible navigation; the Stacks travel frozen inside the link, so organisers and visitors need no account.
 
-- Append `&booth=1` on a kiosk display for the unattended treatment — idle reset back to the landing screen.
+- The maximize icon at the top right of the shared page is the same **kiosk-fullscreen toggle** as the Booth View: one tap takes the screen fullscreen with idle reset engaged, no URL editing needed.
+- Append `&booth=1` on a kiosk display for the always-on unattended treatment — idle reset back to the landing screen even outside fullscreen.
 - The **ROI Calculator** works for anonymous visitors: they run their own estimate and email themselves the PDF report — you're CC'd on every send, and the lead lands in the link's [analytics](/help/?article=analytics-engagement).
 - Deep-link a page with `&view=<button>` — handy for separate QR codes per station.
 - Expiry, email gates and custom slugs apply exactly as on any [external link](/help/?article=sharing-permissions).
