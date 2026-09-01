@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { safeHttpUrl } from '@/lib/safe-url'
 import type { DemoEvent, Topic, Video } from '@/lib/types'
@@ -152,7 +152,19 @@ export default function BoothExperienceView({
     slot: `booth.btn.${b.id}.label`,
   }))
 
-  const activeStack = active?.target === 'hub' && active.hub_id ? resolveStack(active.hub_id) : null
+  // Resolve the active stack once per button change, not per render: the
+  // resolvers build a fresh DemoEvent each call, and BoothPlayer restarts to
+  // its first item whenever its `topics` identity changes. With the kiosk
+  // idle countdown ticking (fullscreen or ?booth=1) this view re-renders
+  // every second, which kept yanking the player back to the first video.
+  // Swapping buttons still remounts the player via key={active.id}.
+  const resolveStackRef = useRef(resolveStack)
+  resolveStackRef.current = resolveStack
+  const activeStackId = active?.target === 'hub' ? active.hub_id ?? null : null
+  const activeStack = useMemo(
+    () => (activeStackId ? resolveStackRef.current(activeStackId) : null),
+    [activeStackId],
+  )
 
   return (
     <div ref={rootRef} className="hub-app" style={{ height: '100%', background: 'var(--bg)' }}>
