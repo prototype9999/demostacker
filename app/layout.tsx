@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/react'
-import NewRelicBrowser from '@/components/NewRelicBrowser'
 import './globals.css'
 
 const TITLE = 'DemoStacker'
@@ -72,7 +71,6 @@ export default function RootLayout({
       <body className="min-h-screen font-sans">
         {children}
         <Analytics />
-        <NewRelicBrowser />
       </body>
     </html>
   )
