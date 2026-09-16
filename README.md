@@ -70,72 +70,18 @@ persistence, sharing, and the studio.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No¹ | Supabase anon/publishable key (client-side, RLS-scoped) |
 | `RESEND_API_KEY` | Server² | Resend API key for outbound email — set as an Edge Function secret |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server² | Service-role key used **only** by Edge Functions — never shipped to the browser |
-| `NEW_RELIC_LICENSE_KEY` | No³ | New Relic ingest license key — enables the APM agent (`npm run dev:apm`) |
-| `NEW_RELIC_APP_NAME` | No³ | New Relic application name (defaults to `demostacker`) |
-| `NEXT_PUBLIC_NEW_RELIC_*` | No⁴ | New Relic Browser monitoring config (public by design) — full list in `.env.example` |
 
 ¹ Without these the app runs in offline/local-only mode.
 ² Set in the Supabase dashboard under **Edge Functions → Secrets**, not in the web app.
-³ Local-only (`.env.local`); the agent stays disabled when the license key is absent. See [Monitoring](#monitoring-new-relic-apm).
-⁴ Build-time inlined — set in Vercel env vars and redeploy. See [Monitoring (New Relic Browser)](#monitoring-new-relic-browser).
 
 ### NPM scripts
 
 | Script | Purpose |
 |--------|---------|
 | `npm run dev` | Local development server |
-| `npm run dev:apm` | Local development server instrumented with the New Relic APM agent |
 | `npm run build` | Next.js production build (static export) |
 | `npm run build:html` | Generate the standalone offline HTML |
 | `npm run build:usb` | Full build + offline HTML + self-contained USB ZIP |
-
-### Monitoring (New Relic APM)
-
-The [New Relic Node.js APM agent](https://docs.newrelic.com/docs/apm/agents/nodejs-agent/)
-(`newrelic` package, configured in `newrelic.js`) can instrument any Node process
-that runs the app:
-
-```bash
-cp .env.example .env.local       # then paste your license key into .env.local
-npm run dev:apm                  # dev server preloaded with the agent (-r newrelic)
-```
-
-Generate some traffic (open a few pages), then use **Test the connection** in the
-New Relic install wizard — data appears under the app name `demostacker` (override
-with `NEW_RELIC_APP_NAME`). The agent is a no-op when `NEW_RELIC_LICENSE_KEY` is
-unset, so plain `npm run dev` and CI builds are unaffected.
-
-> **Note:** DemoStacker deploys as a static export (`output: 'export'`) — in
-> production there is no Node server for an APM agent to attach to. The APM
-> agent only reports from environments that actually run Node (local dev, or a
-> future server deployment). Production telemetry comes from Browser
-> monitoring, below.
-
-### Monitoring (New Relic Browser)
-
-[New Relic Browser monitoring](https://docs.newrelic.com/docs/browser/browser-monitoring/getting-started/introduction-browser-monitoring/)
-covers the deployed static site: page views, route changes, JS errors, AJAX
-timings, and Core Web Vitals. `components/NewRelicBrowser.tsx` (mounted in
-`app/layout.tsx`) lazy-loads the
-[`@newrelic/browser-agent`](https://www.npmjs.com/package/@newrelic/browser-agent)
-when the `NEXT_PUBLIC_NEW_RELIC_*` variables are set, and is a complete no-op
-when they aren't.
-
-Setup:
-
-1. In New Relic: **Integrations & Agents → Browser monitoring**, choose the
-   **copy/paste** method and create/select the browser app.
-2. From the generated snippet, copy the values of `licenseKey`,
-   `applicationID`, and `accountID` (plus `trustKey` / `agentID` if they
-   differ) into the matching `NEXT_PUBLIC_NEW_RELIC_*` variables — see
-   `.env.example` for the full list.
-3. Set them in Vercel (**Settings → Environment Variables**) and **redeploy** —
-   `NEXT_PUBLIC_` values are inlined at build time, so a redeploy is required.
-   For local verification put them in `.env.local` and run `npm run dev`.
-
-These values are intentionally public (they ship in the page source on every
-Browser-monitored site); the server-side `NEW_RELIC_LICENSE_KEY` ingest key is
-**not** one of them and must never be given a `NEXT_PUBLIC_` prefix.
 
 ---
 
@@ -158,7 +104,6 @@ architecture, or security questions from IT and procurement teams._
 | OCR | **tesseract.js** | On-device text detection for capture overlays (no external AI service) |
 | Packaging | **JSZip 3** | Offline USB bundle |
 | Analytics | **Vercel Analytics** | Aggregate product usage |
-| Monitoring | **New Relic** | Browser agent in production (opt-in via env vars); Node APM agent for local dev |
 
 ### Backend & infrastructure
 
