@@ -3,45 +3,20 @@
 import { usePathname } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { useViewMode, type ViewMode } from '@/lib/view-mode-context'
-import { useOrg } from '@/lib/org-context'
 import SegmentedNav from '@/components/ui/SegmentedNav'
 
-// The single, context-sensitive second bar. It shows the sub-options for the
-// active top-level section: view modes on the Hub, sub-pages in the Studio, and
-// nothing elsewhere (e.g. the ROI Calculator).
+// The Hub's second bar (landing vs menu). Studio navigation lives in StudioRail.
 export default function SubNav() {
   const pathname = usePathname()
   const { t } = useTranslation()
   const { viewMode, setViewMode } = useViewMode()
-  const { canCreate } = useOrg()
 
-  const isStudio = pathname === '/studio' || pathname.startsWith('/studio/')
   const isHub = pathname === '/hub' || pathname.startsWith('/hub/')
 
   const navStyle = {
     background: 'var(--surface)',
     borderBottom: '1px solid var(--border)',
     height: '48px',
-  }
-
-  if (isStudio) {
-    // Per tier: viewers get only Content + Analytics; creators/admins (canCreate)
-    // additionally get Demos and Record. Teams management lives in Org Admin.
-    const items = [
-      ...(canCreate ? [{ key: '/studio/demos', href: '/studio/demos', label: t('studio.navDemos') }] : []),
-      ...(canCreate ? [{ key: '/studio/record', href: '/studio/record', label: t('studio.navRecord') }] : []),
-      { key: '/studio/content', href: '/studio/content', label: t('studio.navContent') },
-      { key: '/studio/analytics', href: '/studio/analytics', label: t('studio.navAnalytics') },
-    ]
-    const activeKey = items.find((i) => pathname === i.href || pathname.startsWith(i.href + '/'))?.key ?? ''
-    return (
-      <nav className="subnav-bar flex items-center gap-3 px-4" style={navStyle}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>
-          {t('studio.sectionLabel')}
-        </span>
-        <SegmentedNav size="sm" items={items} activeKey={activeKey} ariaLabel={t('tabs.studio')} />
-      </nav>
-    )
   }
 
   if (isHub) {

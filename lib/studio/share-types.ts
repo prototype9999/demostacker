@@ -335,7 +335,24 @@ export interface ShareKpis {
   avgVisitDeltaMs: number
 }
 
+/** Seven local days of share views, plus the prior week, for the Studio home. */
+export interface HomePulse {
+  /** Oldest first. `date` is a local `YYYY-MM-DD`. */
+  days: { date: string; opens: number }[]
+  /** open + return + item_open events in the current 7 days. */
+  currentOpens: number
+  /** The same events in the 7 days before that. */
+  priorOpens: number
+  /** Shares with at least one `open` event, ever. */
+  presented: number
+  /** Shares with an `open` event in the current 7 days. */
+  presentedThisWeek: number
+  /** Shares ranked by views in the current 7 days. */
+  top: { id: string; title: string; views: number }[]
+}
+
 export interface ShareAnalytics {
   kpis: ShareKpis
   rows: ShareAnalyticsRow[]
+  pulse: HomePulse
 }

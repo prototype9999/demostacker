@@ -1,17 +1,9 @@
 'use client'
 
-import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { useOrg } from '@/lib/org-context'
+import HomeDashboard from '@/components/studio/home/HomeDashboard'
 
-// Studio landing → "My Demos" for creators/admins, "Content Stacks" for viewers
-// (who don't have a Demos tab).
-export default function StudioIndex() {
-  const router = useRouter()
-  const { canCreate, loading } = useOrg()
-  useEffect(() => {
-    if (loading) return
-    router.replace(canCreate ? '/studio/demos' : '/studio/content')
-  }, [router, canCreate, loading])
-  return null
+// Studio landing. Creators and viewers both land here; the rail and the
+// header actions hide authoring when the role cannot create.
+export default function StudioHomePage() {
+  return <HomeDashboard />
 }

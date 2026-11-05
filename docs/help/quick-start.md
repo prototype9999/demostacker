@@ -4,7 +4,7 @@ title: Quick start
 section: getting-started
 order: 2
 summary: From signing in to presenting your first stack in about ten minutes.
-updated: 2026-08-30
+updated: 2026-11-05
 ---
 This walkthrough takes you from a fresh account to presenting your first Stack. You need a **Creator** or **Admin** role to author content; **Viewers** can skip to steps 5–6.
 
@@ -13,7 +13,7 @@ This walkthrough takes you from a fresh account to presenting your first Stack. 
 Create your account from the login page using your organization's company code — it places you directly into your company's workspace. Your role (Viewer, Creator or Admin) is assigned by your org admin.
 
 ### Create your first demo {role=creator}
-In **Studio**, open the **New Demo** screen and pick a creation path: **Standard** (screenshot walkthrough), **Video Mix** (clips on a timeline) or **Sandbox** (a live, editable page clone). See [Create a Standard demo](/help/?article=create-standard-demo) for the full editor tour.
+**Studio** opens on Home: follow-ups, your live hub, recent demos and the last 7 days of views. Choose **New demo** or **Record** and pick a creation path: **Standard** (screenshot walkthrough), **Video Mix** (clips on a timeline) or **Sandbox** (a live, editable page clone). See [Create a Standard demo](/help/?article=create-standard-demo) for the full editor tour.
 
 ### Add reusable assets to your Library {role=creator}
 Upload clips, images and slides in **Studio → Library**, or capture them straight from any web app with the [Chrome capture extension](/help/?article=capture-extension). Library assets flow directly into the editors.
