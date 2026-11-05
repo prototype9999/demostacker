@@ -12,7 +12,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
   // The landing screen is a Hub-only concept. Other sections (Studio, Calculator)
   // must always render their own content, regardless of the persisted view mode.
   const isHub = pathname === '/hub' || pathname.startsWith('/hub/')
-  const isStudio = pathname === '/studio' || pathname.startsWith('/studio/')
 
   if (isHub && viewMode === 'landing') {
     // Landing (attract) mode strips the sub-bar and hands the hub page the
@@ -21,8 +20,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
     return <div className="app-main relative h-[calc(100dvh-48px)]">{children}</div>
   }
 
-  // Hub and Studio show the contextual second bar (40px); other sections don't.
-  const hasSub = isHub || isStudio
+  // Hub keeps the contextual second bar (40px). Studio uses its own side rail,
+  // so it sits directly under the banner.
+  const hasSub = isHub
 
   return (
     <>

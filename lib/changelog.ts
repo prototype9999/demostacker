@@ -26,6 +26,18 @@ export interface Release {
 // Newest first.
 export const RELEASES: Release[] = [
   {
+    version: '26.11-1',
+    date: '2026-11-05',
+    headline: 'Studio Home',
+    items: [
+      {
+        title: 'Studio Home',
+        description:
+          'Studio opens on a dashboard: shares that need a follow-up, your live hub, recent demos, and hub views for the last 7 days. Record and New demo stay one click away.',
+      },
+    ],
+  },
+  {
     version: '26.08-1',
     date: '2026-08-30',
     headline: 'Booth Mode hubs',

@@ -416,6 +416,65 @@ async function fetchAlerts(client: SupabaseClient, shareId?: string): Promise<Fi
   }
 }
 
+const VIEW_EVENTS = new Set(['open', 'return', 'item_open'])
+
+function localDayKey(ms: number): string {
+  const d = new Date(ms)
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${m}-${day}`
+}
+
+function emptyPulse(): ShareAnalytics['pulse'] {
+  const days: ShareAnalytics['pulse']['days'] = []
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date()
+    d.setHours(12, 0, 0, 0)
+    d.setDate(d.getDate() - i)
+    days.push({ date: localDayKey(d.getTime()), opens: 0 })
+  }
+  return { days, currentOpens: 0, priorOpens: 0, presented: 0, presentedThisWeek: 0, top: [] }
+}
+
+/** Last-7-day view bars and the shares behind them. Computed from events the overview already loaded. */
+function buildPulse(shares: Share[], events: ShareEvent[]): ShareAnalytics['pulse'] {
+  const pulse = emptyPulse()
+  const index = new Map(pulse.days.map((d, i) => [d.date, i]))
+  const weekStart = new Date()
+  weekStart.setHours(0, 0, 0, 0)
+  weekStart.setDate(weekStart.getDate() - 6)
+  const priorStart = weekStart.getTime() - 7 * 24 * 60 * 60 * 1000
+  const byShare = new Map<string, number>()
+  for (const e of events) {
+    if (!e.created_at || !VIEW_EVENTS.has(e.event_type)) continue
+    const at = ts(e)
+    const day = index.get(localDayKey(at))
+    if (day != null) {
+      pulse.days[day].opens += 1
+      pulse.currentOpens += 1
+      byShare.set(e.share_id, (byShare.get(e.share_id) ?? 0) + 1)
+    } else if (at >= priorStart && at < weekStart.getTime()) {
+      pulse.priorOpens += 1
+    }
+  }
+  const presented = new Set<string>()
+  const presentedWeek = new Set<string>()
+  for (const e of events) {
+    if (e.event_type !== 'open' || !e.created_at) continue
+    presented.add(e.share_id)
+    const day = index.get(localDayKey(ts(e)))
+    if (day != null) presentedWeek.add(e.share_id)
+  }
+  pulse.presented = presented.size
+  pulse.presentedThisWeek = presentedWeek.size
+  const titles = new Map(shares.map((s) => [s.id, s.title]))
+  pulse.top = Array.from(byShare.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([id, views]) => ({ id, title: titles.get(id) || '—', views }))
+  return pulse
+}
+
 // ─── Overview (dashboard) ─────────────────────────────────────────────────────
 
 /**
@@ -439,6 +498,7 @@ export async function getOverviewAnalytics(
       firstOpens: 0, firstOpensDelta: 0, alertsSent: 0, avgVisitMs: 0, avgVisitDeltaMs: 0,
     },
     rows: [],
+    pulse: emptyPulse(),
   }
   if (shareIds.length === 0) return empty
 
@@ -629,6 +689,7 @@ export async function getOverviewAnalytics(
   const alertsSent = alerts.filter((a) => range === 'all' || a.createdAt >= winStart).length
 
   return {
+    pulse: buildPulse(shares, events),
     kpis: {
       activeShares: shares.filter((s) => s.status === 'active').length,
       activeSharesDelta: cur.createdActive,

@@ -4,14 +4,14 @@ title: What is DemoStacker
 section: getting-started
 order: 1
 summary: One curated hub where every piece of demo content is organized and ready to present.
-updated: 2026-08-30
+updated: 2026-11-05
 ---
 DemoStacker gives your sales team a single, curated hub where every piece of demo content is organized and ready to present. Content is structured as **Stack → Topic → Content item**, so whatever the room asks for — a product demo, a customer story, a live ROI model — it is one click away.
 
 ## The surfaces
 
 - **Demo Hub** — the kiosk-style viewer you present from: video, interactive demos, PDFs and slides, with live annotation on top.
-- **Studio** — the creator workspace: build demos (Standard, Video Mix, Sandbox), manage your Library, review Analytics.
+- **Studio** — the creator workspace. Home is the dashboard (follow-ups, live hub, recent demos, 7-day views). From there you build demos (Standard, Video Mix, Sandbox), manage your Library, and review Analytics.
 - **Library** — your demos plus reusable assets (clips, images, slides), including your organization's certified content.
 - **Content Hubs** — branded, shareable pages that package a Stack or collection for a prospect.
 - **Org admin** — users, roles, teams and content governance, plus the offline USB bundle.

@@ -4,10 +4,10 @@ title: Analytics & engagement
 section: measure-manage
 order: 1
 summary: See who opened what, how far they got, and which content actually moves deals.
-updated: 2026-07-20
+updated: 2026-11-05
 roles: creator
 ---
-**Studio → Analytics** shows how your shared content performs, in three levels of zoom: an overview across everything you've shared, a detail view per share link, and a session view per individual viewer visit.
+**Studio → Home** shows the follow-ups that need you, with hub views for the last 7 days. **Studio → Analytics** is the full picture, in three levels of zoom: an overview across everything you've shared, a detail view per share link, and a session view per individual viewer visit.
 
 ![The Analytics overview with engagement KPIs](/docs/analytics-engagement/analytics.png)
 
