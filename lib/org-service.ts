@@ -3,6 +3,7 @@
 // simply gets empty reads and rejected writes. Mirrors lib/studio/demo-service.ts.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { RoiConfig } from '@/lib/roi-config'
 import type { Organization, OrgFeatures, OrgWithUsage, Profile, ProfileRole } from '@/lib/org-types'
 
 /** Short, human-friendly join code, e.g. "ACME-7Q2K". */
@@ -101,6 +102,12 @@ export async function setProfileOrganization(
  * Admin page uses; its superadmin branch updates any user across orgs and refuses
  * to modify a platform-owner row.
  */
+/** Save this org's ROI calculator settings. Org admin or platform owner. */
+export async function saveRoiConfig(client: SupabaseClient, config: RoiConfig): Promise<void> {
+  const { error } = await client.rpc('org_set_roi_config', { config })
+  if (error) throw error
+}
+
 export async function setProfileRole(
   client: SupabaseClient,
   userId: string,

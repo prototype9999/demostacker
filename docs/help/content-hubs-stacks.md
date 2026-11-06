@@ -4,7 +4,7 @@ title: Content Hubs & Stacks
 section: present
 order: 1
 summary: Package Topics of content into branded, presentable and shareable hubs.
-updated: 2026-08-30
+updated: 2026-11-06
 roles: creator
 ---
 A **Stack** groups content for one engagement — a customer meeting, a campaign, a trade show. Inside a Stack, **Topics** (like *Customer Stories* or *AI Agents*) hold the individual **content items**: demos, videos, PDFs, images, slides, embeds. The **Content Hub** editor turns a Stack into a branded page you can present from or share.
@@ -28,7 +28,7 @@ A **Stack** groups content for one engagement — a customer meeting, a campaign
 - **Topics placement**: left rail (default), right rail, or a horizontal bottom bar for taller media.
 - **Items mode**: *split* (a separate current-topic card) or *nested* (items expand under the active topic card).
 - **Logo**: drop an image in the Design panel, then choose how it sits in its mark — *Fill* crops to cover, *Fit* shows the whole image — and drag the size slider to scale it.
-- **Colour palette**: pick a preset (the *Strategy* orange palette is the default) or open the custom swatch for a full color picker.
+- **Colour palette**: pick a preset (the orange palette is the default) or open the custom swatch for a full color picker.
 - **Typeface**: choose from the predefined families (Plus Jakarta Sans, Inter, Space Grotesk, DM Sans, Lora, IBM Plex Serif); the whole branded page — editor, preview and share — renders in your pick.
 - **Page options**: show or hide the progress bar, autoplay videos, content band, footer and "Powered by" line.
 - Headings, intro copy, content band values and CTAs are edited inline right on the preview — metrics are plain text, so any value works. Selecting any text element shows a formatting toolbar: bold, italic, underline, text-size steps, and — on headings and paragraphs — an alignment button that cycles left, center and right. Hover a band item for controls to reorder or remove it — or grab the drag handle to drop it anywhere in the band — and use the dashed **+** at the end of the band to add a **metric** or a **button** (up to six items). Band buttons are brand-colored pills edited like any other CTA: click the label to rename it, and use the link menu to point it at a web page or a library/certified asset — perfect for pinning a few customer stories. Links open in a new tab.

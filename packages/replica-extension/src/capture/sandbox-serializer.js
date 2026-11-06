@@ -7,9 +7,8 @@
 //     point at the app's JS bundles and other assets we don't inline. The scripts
 //     they preload are already stripped, so left in place they only fire doomed
 //     network requests — and because the clone is served from a Blob URL, a
-//     root-relative href like /javascript/bundles/mstr-vi-react-*.js resolves
-//     against the player's origin and 404s (the symptom on SPA targets like the
-//     MicroStrategy / Strategy Library).
+//     root-relative href like /javascript/bundles/app-*.js resolves
+//     against the player's origin and 404s (the symptom on large SPA targets).
 //   - strips Content-Security-Policy <meta> tags (otherwise they would block the
 //     injected runtime, silently killing click-to-edit / navigation / analytics)
 //   - inlines stylesheets, @imports, fonts, and images as data: URIs so the file
@@ -147,8 +146,8 @@ async function serializeSandbox(doc, opts) {
   //     preconnect / dns-prefetch — plus icons and manifests. They fetch assets we
   //     don't inline (chiefly the app's JS bundles, which we strip), so left in the
   //     clone they only fire failing requests. On a Blob-served page a root-relative
-  //     href resolves against the player's origin and 404s (e.g. MicroStrategy's
-  //     /javascript/bundles/mstr-vi-react-*.js). Remove them all.
+  //     href resolves against the player's origin and 404s (for example
+  //     /javascript/bundles/app-*.js). Remove them all.
   root.querySelectorAll('link').forEach((l) => l.remove())
 
   // 4. Process url() refs inside existing inline <style> blocks.

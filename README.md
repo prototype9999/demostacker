@@ -43,8 +43,8 @@ page (source of truth: [`lib/changelog.ts`](lib/changelog.ts)).
   analytics and follow-ups; reusable brand profiles.
 - **Organizations & roles** — company-code signup, a Viewer / Creator / Admin role
   system, and an Org Admin console for seats and members.
-- **ROI Calculator** — a guided wizard that models cloud savings, exports a
-  branded PDF, and emails a leave-behind report to the prospect.
+- **ROI Calculator** — a generic savings wizard each company configures
+  (segments, rates, currency, product name), with a PDF and an emailed report.
 - **Internationalization** — the UI ships in 6 locales (`en, es, fr, it, ja, ko`).
 
 ---
@@ -119,7 +119,7 @@ architecture, or security questions from IT and procurement teams._
 
 ### Integrations rendered in-product
 
-- **MicroStrategy Library** and **Storylane** interactive demos (embedded via `<iframe>`).
+- **Storylane** interactive demos and other embedded web apps (via `<iframe>`).
 
 ---
 

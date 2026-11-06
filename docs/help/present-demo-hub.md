@@ -4,10 +4,10 @@ title: Present in the Demo Hub & Booth Mode
 section: present
 order: 2
 summary: Run the room from the kiosk-style hub — live, on a booth, or fully offline from a USB stick.
-updated: 2026-08-31
+updated: 2026-11-06
 roles: presenter
 ---
-The **Demo Hub** is the viewer you present from. It plays every format in one place — Vimeo/YouTube video, interactive product tours (Storylane, MicroStrategy Library), inline PDFs, images and slides — organized by Topic, with a configurable **loop video** filling the screen whenever nothing is selected.
+The **Demo Hub** is the viewer you present from. It plays every format in one place — Vimeo/YouTube video, interactive product tours (such as Storylane) and other embedded web apps, inline PDFs, images and slides — organized by Topic, with a configurable **loop video** filling the screen whenever nothing is selected.
 
 ![The hub's attract screen; selecting a Topic swaps the stage to that content](/docs/present-demo-hub/hub.png)
 

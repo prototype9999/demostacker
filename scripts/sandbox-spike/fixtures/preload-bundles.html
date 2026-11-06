@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Preload bundles (MicroStrategy-style)</title>
-  <!-- Resource hints a real SPA (e.g. the MicroStrategy / Strategy Library) emits.
+  <title>Preload bundles</title>
+  <!-- Resource hints a real SPA emits.
        If the serialiser leaves them in the clone, the Blob-served offline page
        refetches them against the network and 404s. The serialiser must strip them.
        They point cross-origin (__ASSET_ORIGIN__) so the offline-render harness —
        which counts any non-data/file/blob request — actually catches a leftover. -->
-  <link rel="modulepreload" href="__ASSET_ORIGIN__/javascript/bundles/mstr-vi-react-85.b04be850ff19980cbacc.js" />
-  <link rel="preload" as="script" href="__ASSET_ORIGIN__/javascript/bundles/mstr-vi-core-12.deadbeefcafef00d1234.js" />
-  <link rel="prefetch" href="__ASSET_ORIGIN__/javascript/bundles/mstr-vi-lazy-3.0123456789abcdef0011.js" />
+  <link rel="modulepreload" href="__ASSET_ORIGIN__/javascript/bundles/app-react-85.b04be850ff19980cbacc.js" />
+  <link rel="preload" as="script" href="__ASSET_ORIGIN__/javascript/bundles/app-core-12.deadbeefcafef00d1234.js" />
+  <link rel="prefetch" href="__ASSET_ORIGIN__/javascript/bundles/app-lazy-3.0123456789abcdef0011.js" />
   <link rel="preload" as="font" href="__ASSET_ORIGIN__/fonts/library.woff2" crossorigin />
   <link rel="icon" href="__ASSET_ORIGIN__/favicon.ico" />
   <style>
@@ -19,9 +19,9 @@
   </style>
 </head>
 <body>
-  <h1>Strategy Library</h1>
+  <h1>Product Library</h1>
   <p id="dossier">Quarterly Revenue Dossier — personalise this text.</p>
   <!-- Bundle the app would normally boot from; the serialiser strips all scripts. -->
-  <script src="__ASSET_ORIGIN__/javascript/bundles/mstr-vi-react-85.b04be850ff19980cbacc.js"></script>
+  <script src="__ASSET_ORIGIN__/javascript/bundles/app-react-85.b04be850ff19980cbacc.js"></script>
 </body>
 </html>

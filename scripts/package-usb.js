@@ -63,8 +63,8 @@ Example config.json entry:
 
 // Write startup scripts
 const bat = `@echo off
-title Strategy DemoStacker
-echo Starting Strategy DemoStacker...
+title DemoStacker
+echo Starting DemoStacker...
 cd /d "%~dp0demostacker"
 start "" "http://localhost:3000"
 npx --yes serve -l 3000 .
@@ -73,7 +73,7 @@ pause
 
 const sh = `#!/bin/bash
 cd "$(dirname "$0")/demostacker"
-echo "Starting Strategy DemoStacker..."
+echo "Starting DemoStacker..."
 open "http://localhost:3000" 2>/dev/null || xdg-open "http://localhost:3000" 2>/dev/null
 python3 -m http.server 3000
 `
@@ -83,7 +83,7 @@ fs.writeFileSync(path.join(BUNDLE, 'start-mac.sh'), sh)
 fs.chmodSync(path.join(BUNDLE, 'start-mac.sh'), 0o755)
 
 // Write USB README (updated to reflect configure-in-app → download zip workflow)
-const readme = `STRATEGY DEMO HUB — USB Bundle
+const readme = `DEMOSTACKER — USB Bundle
 ================================
 
 QUICK START (No install required):

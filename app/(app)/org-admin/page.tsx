@@ -13,9 +13,24 @@ import MembersTab from '@/components/org-admin/MembersTab'
 import TeamsTab from '@/components/org-admin/TeamsTab'
 import SecurityTab from '@/components/org-admin/SecurityTab'
 import UsageTab from '@/components/org-admin/UsageTab'
+import RoiSettings from '@/components/roi/RoiSettings'
+import { applyRoiLocaleDefaults, configIsEmpty, normalizeRoiConfig } from '@/lib/roi-config'
 
-const TABS = ['general', 'members', 'teams', 'security', 'usage'] as const
+const TABS = ['general', 'members', 'teams', 'security', 'usage', 'roi'] as const
 type Tab = (typeof TABS)[number]
+
+function roiInitial(raw: unknown, t: (key: string) => string) {
+  const base = normalizeRoiConfig(raw)
+  if (!configIsEmpty(raw)) return base
+  return applyRoiLocaleDefaults(base, {
+    title: t('roi.defaultTitle'),
+    intro: t('roi.defaultIntro'),
+    productName: t('roi.defaultProduct'),
+    amountLabel: t('roi.defaultAmount'),
+    disclaimer: t('roi.defaultDisclaimer'),
+    segments: [t('roi.defaultSegment0'), t('roi.defaultSegment1'), t('roi.defaultSegment2')],
+  })
+}
 
 function orgInitials(name: string): string {
   return (name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('') || 'O').toUpperCase()
@@ -27,7 +42,7 @@ function orgInitials(name: string): string {
 // / invite-user edge function. Member and team management are wired to the
 // backend; not-yet-available features render greyed-out with a (soon) badge.
 function OrgAdminPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const router = useRouter()
   const searchParams = useSearchParams()
   const { canManageOrg, loading: orgLoading, organization, refreshProfile } = useOrg()
@@ -107,6 +122,7 @@ function OrgAdminPage() {
     { key: 'teams', label: t('orgManage.tabTeams'), onSelect: () => setTab('teams') },
     { key: 'security', label: t('orgManage.tabSecurity'), onSelect: () => setTab('security') },
     { key: 'usage', label: t('orgManage.tabUsage'), onSelect: () => setTab('usage') },
+    { key: 'roi', label: t('orgManage.tabRoi'), onSelect: () => setTab('roi') },
   ]
 
   return (
@@ -161,6 +177,13 @@ function OrgAdminPage() {
       {tab === 'teams' && <TeamsTab flash={flash} />}
       {tab === 'security' && <SecurityTab />}
       {tab === 'usage' && <UsageTab members={members} organization={organization} />}
+      {tab === 'roi' && organization && (
+        <RoiSettings
+          key={i18n.language}
+          initial={roiInitial(organization.roi_config, t)}
+          onSaved={() => flash(t('roi.saved'))}
+        />
+      )}
     </div>
   )
 }

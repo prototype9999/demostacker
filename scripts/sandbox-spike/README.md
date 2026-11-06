@@ -35,7 +35,7 @@ Artifacts (self-contained HTML + offline screenshots) land in `out/` (gitignored
 |--------------------------|--------|
 | `spa-grid.html`          | A grid hydrated by an **external SPA bundle** under a strict `script-src 'self'` CSP is captured from the *rendered* DOM — rows survive offline as editable text. |
 | `external-assets.html`   | Cross-origin stylesheet + `@font-face` + background image + `<img>` all inline to `data:` URIs; zero external requests offline. |
-| `mosaic_calculator.html` | A **real Strategy page** (repo root) — external Google font, jspdf `<script>`. Renders offline with branding, fonts, and stat values intact. |
+| `mosaic_calculator.html` | A **real marketing page** (repo root) — external Google font, jspdf `<script>`. Renders offline with branding, fonts, and stat values intact. |
 | `canvas-chart.html`      | **The known failure mode.** Chart values painted to `<canvas>` are gone once scripts are stripped — the canvas is blank, the labels unrecoverable. |
 
 ## Findings (2026-06-28)
@@ -46,7 +46,7 @@ All four fixtures pass. Concretely:
   Sentinel-shaped case. This is the green light the previous attempt never got.
 - ✅ **Cross-origin CSS/fonts/images inline cleanly**; offline render makes zero
   network requests.
-- ✅ **A real Strategy page reproduces faithfully offline** (`out/mosaic_calculator.out.png`).
+- ✅ **A real marketing page reproduces faithfully offline** (`out/mosaic_calculator.out.png`).
 - ✅ **CSP meta strip works** — the runtime executes inside a clone whose source
   page forbade inline scripts.
 
@@ -62,23 +62,23 @@ All four fixtures pass. Concretely:
 
 ## Real-target validation (2026-06-29)
 
-Probe run on the actual authenticated Strategy app:
+Probe run on an authenticated dashboard app:
 
-- ✅ **Sentinel** (`studio.strategy.com/MosaicSentinel`) — captured in seconds. The
+- ✅ **Sentinel** — captured in seconds. The
   1.4MB clone renders offline with **zero external requests**; the full usage grid
   (model names, owners, sources) comes back as real editable text. This is the
   primary target, confirmed end-to-end.
-- 🐛 **Mosaic Studio** — first run crashed with `RangeError: Invalid string length`:
-  Mosaic inlines large same-origin assets referenced at many `url()` sites, and the
+- 🐛 **A large studio app** — first run crashed with `RangeError: Invalid string length`:
+  the page inlines large same-origin assets referenced at many `url()` sites, and the
   multiplied output blew past V8's ~512MB string cap. Fixed by per-asset
   (`MAX_ASSET_BYTES`) and total-output (`MAX_TOTAL_INLINE_BYTES`) budgets — an
   over-budget asset is left as its original URL and counted in `stats.skippedLarge`
-  instead of crashing the capture. Re-run the probe to measure Mosaic's content.
+  instead of crashing the capture. Re-run the probe to measure that page's content.
 
 ## Validate the *real* targets yourself
 
-This container can't reach authenticated `studio.strategy.com`. To test a real
-Sentinel / Mosaic Studio page, generate the console probe:
+This container can't reach an authenticated studio host. To test a real
+dashboard page, generate the console probe:
 
 ```bash
 node scripts/sandbox-spike/build-snippet.js   # → out/console-snippet.js

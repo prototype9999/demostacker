@@ -12,14 +12,19 @@ const LANGUAGES = [
   { code: 'it', label: 'IT', flag: '🇮🇹' },
 ]
 
-export default function LanguageSelector() {
-  const { i18n } = useTranslation()
+export default function LanguageSelector({ tone = 'onDark' }: { tone?: 'onDark' | 'onLight' }) {
+  const { i18n, t } = useTranslation()
   const [current, setCurrent] = useState('en')
+  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
     const saved = localStorage.getItem('demostacker_language') ?? 'en'
     setCurrent(saved)
+    setMounted(true)
   }, [])
+
+  // Keep the first paint in English so it matches the server render.
+  const label = mounted ? t('account.language') : 'Language'
 
   const change = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -36,8 +41,13 @@ export default function LanguageSelector() {
     <select
       value={current}
       onChange={change}
-      title="Select language"
-      className="bg-transparent text-white/50 hover:text-white/90 transition-colors text-xs rounded px-1 py-0.5 focus:outline-none cursor-pointer"
+      aria-label={label}
+      title={label}
+      className={
+        tone === 'onLight'
+          ? 'mkt-lang bg-transparent transition-colors text-xs rounded px-1 py-0.5 cursor-pointer'
+          : 'bg-transparent text-white/50 hover:text-white/90 transition-colors text-xs rounded px-1 py-0.5 focus:outline-none cursor-pointer'
+      }
       style={{ border: 'none', appearance: 'none', WebkitAppearance: 'none' }}
     >
       {LANGUAGES.map((l) => (

@@ -1,6 +1,6 @@
 # DemoHub — Cloud Savings Calculator Integration Spec
 
-> **Purpose:** This document provides everything needed to replicate the Strategy Mosaic Cloud Savings Calculator as a component inside the DemoHub application. It covers architecture, data model, calculation logic, UI structure, and design system — all extracted from the production HTML app and its internal field guide.
+> **Purpose:** Historical notes for the earlier cloud-savings model. The in-app calculator is now the generic, per-company page described in `docs/help/roi-calculator.md` and `lib/roi-config.ts`. This document covers the previous model’s architecture, data, and UI.
 
 ---
 
@@ -172,8 +172,8 @@ aiSpendYr3 = aiSpendNow × (1 + growthRate/100)²
 ### 4.8 Variable → Predictable Panel
 
 ```javascript
-consumptionYr3 = consumption × (1 + growthRate/100)²  // without Mosaic
-afterYr3       = spendAfter × (1 + growthRate/100)²   // with Mosaic
+consumptionYr3 = consumption × (1 + growthRate/100)²  // without the cache
+afterYr3       = spendAfter × (1 + growthRate/100)²   // with the cache
 ```
 
 ### 4.9 Cost of Inaction
@@ -367,7 +367,7 @@ For credibility when discussing with customers:
 
 When integrating this calculator into DemoHub:
 
-1. **Rebrand:** Replace all "Strategy" / "Mosaic" references with configurable branding. The field guide calls out specific logo assets (base64-encoded PNGs in the HTML) — replace with DemoHub's branding system.
+1. **Rebrand:** Keep logos and product names configurable. The field guide calls out specific logo assets (base64-encoded PNGs in the HTML) — replace them with the host app's branding.
 2. **Component extraction:** The single-file HTML can be decomposed into a component tree (React recommended based on DemoHub's likely stack). Key components: `SegmentSelector`, `PlatformGrid`, `SpendSlider`, `WorkloadMix`, `ScenarioBar`, `SavingsHero`, `AIImpactPanel`, `ProjectionChart`, `LeadsPanel`.
 3. **State management:** Move from module-level vars to React state / context, or a lightweight store.
 4. **Persistence:** Replace raw localStorage with DemoHub's persistence layer if available.

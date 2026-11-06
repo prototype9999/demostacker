@@ -7,7 +7,7 @@ import type { DemoEvent, Topic, Video } from '@/lib/types'
 import BoothKioskButton from '@/components/BoothKioskButton'
 import BoothPlayer from '@/components/BoothPlayer'
 import LandingScreen, { type LandingAction } from '@/components/LandingScreen'
-import MosaicCalculator from '@/components/MosaicCalculator'
+import GenericRoi from '@/components/roi/GenericRoi'
 import type { BoothButton, HubSnapshot } from '@/lib/studio/hub-types'
 import { useIdleCountdown } from './BoothExtras'
 import type { BoothEditing } from './editor/booth-editing'
@@ -198,7 +198,7 @@ export default function BoothExperienceView({
         {/* ROI Calculator — mounted after first open, then kept warm. */}
         {roiOpened && !editing && (
           <div className="presentbody" hidden={active?.target !== 'roi'}>
-            <MosaicCalculator shareToken={shareToken} onLeadCaptured={onRoiLead} />
+            <GenericRoi shareToken={shareToken} onLeadCaptured={onRoiLead} />
           </div>
         )}
 

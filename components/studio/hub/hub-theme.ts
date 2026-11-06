@@ -3,7 +3,7 @@ import type { HubBrand, HubItem, HubPage, HubPaletteKey, HubStat, HubTemplate, H
 
 // Palette / template metadata + inline-editing slot resolution for Content Hub.
 // The customer accent (--acc) is the HUB's brand colour, applied as local
-// inline CSS vars on the branded surfaces. Strategy orange is the default.
+// inline CSS vars on the branded surfaces. Orange is the default.
 
 export interface HubPaletteDef {
   key: Exclude<HubPaletteKey, 'custom'>
@@ -14,7 +14,7 @@ export interface HubPaletteDef {
 }
 
 export const PALETTES: HubPaletteDef[] = [
-  { key: 'demostacker', hex: '#FA7A05', soft: 'rgba(250,122,5,.1)', nameKey: 'paletteStrategy' },
+  { key: 'demostacker', hex: '#FA7A05', soft: 'rgba(250,122,5,.1)', nameKey: 'paletteOrange' },
   { key: 'indigo', hex: '#4f46e5', soft: 'rgba(79,70,229,.1)', nameKey: 'paletteIndigo' },
   { key: 'emerald', hex: '#0f766e', soft: 'rgba(15,118,110,.1)', nameKey: 'paletteEmerald' },
   { key: 'rose', hex: '#be123c', soft: 'rgba(190,18,60,.1)', nameKey: 'paletteRose' },
