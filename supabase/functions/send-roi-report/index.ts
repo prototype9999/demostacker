@@ -32,6 +32,9 @@ interface LeadPayload {
   yr2: number
   yr3: number
   total3yr: number
+  currency?: string
+  productName?: string
+  disclaimer?: string
 }
 
 interface RequestPayload {
@@ -56,10 +59,19 @@ function isEmail(v: unknown): v is string {
   return typeof v === 'string' && EMAIL_RE.test(v)
 }
 
-function fmt(n: number): string {
-  if (n >= 1_000_000) return '$' + (n / 1_000_000).toFixed(1) + 'M'
-  if (n >= 1_000) return '$' + Math.round(n / 1_000) + 'K'
-  return '$' + n.toFixed(0)
+function esc(v: unknown): string {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+function fmt(n: number, currency = '$'): string {
+  const prefix = currency === '¥' ? '¥' : currency
+  if (n >= 1_000_000) return prefix + (n / 1_000_000).toFixed(1) + 'M'
+  if (n >= 1_000) return prefix + Math.round(n / 1_000) + 'K'
+  return prefix + n.toFixed(0)
 }
 
 function buildEmailHtml(lead: LeadPayload): string {
@@ -75,39 +87,40 @@ function buildEmailHtml(lead: LeadPayload): string {
     </div>
     <!-- Body -->
     <div style="background:#ffffff;padding:40px">
-      <h2 style="margin:0 0 12px;font-size:24px;color:#111">Hi ${lead.name},</h2>
+      <h2 style="margin:0 0 12px;font-size:24px;color:#111">Hi ${esc(lead.name)},</h2>
       <p style="margin:0 0 24px;color:#555;line-height:1.7;font-size:15px">
-        Your personalised cloud savings report for <strong>${lead.company}</strong> is attached.
-        Here's a summary of your estimated savings based on your <strong>${fmt(lead.spend)}</strong> annual
-        ${lead.platformLabel} spend:
+        Your savings estimate for <strong>${esc(lead.company)}</strong> is attached.
+        It starts from <strong>${fmt(lead.spend, lead.currency)}</strong> ${esc(lead.platformLabel)}:
       </p>
 
       <!-- Hero savings card -->
       <div style="background:#fff8f4;border:2px solid #fa660f;border-radius:12px;padding:24px;margin-bottom:24px;text-align:center">
         <p style="margin:0 0 4px;font-size:12px;color:#999;text-transform:uppercase;letter-spacing:0.08em">Estimated Year 1 Savings</p>
-        <p style="margin:0;font-size:40px;font-weight:900;color:#fa660f">${fmt(lead.yr1)}</p>
+        <p style="margin:0;font-size:40px;font-weight:900;color:#fa660f">${fmt(lead.yr1, lead.currency)}</p>
       </div>
 
       <!-- 3-year grid -->
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:24px">
         <div style="background:#f9f9f9;border-radius:8px;padding:16px;text-align:center">
           <p style="margin:0 0 4px;font-size:11px;color:#999;text-transform:uppercase">Year 2</p>
-          <p style="margin:0;font-size:20px;font-weight:700;color:#222">${fmt(lead.yr2)}</p>
+          <p style="margin:0;font-size:20px;font-weight:700;color:#222">${fmt(lead.yr2, lead.currency)}</p>
         </div>
         <div style="background:#f9f9f9;border-radius:8px;padding:16px;text-align:center">
           <p style="margin:0 0 4px;font-size:11px;color:#999;text-transform:uppercase">Year 3</p>
-          <p style="margin:0;font-size:20px;font-weight:700;color:#222">${fmt(lead.yr3)}</p>
+          <p style="margin:0;font-size:20px;font-weight:700;color:#222">${fmt(lead.yr3, lead.currency)}</p>
         </div>
         <div style="background:#0f0f0f;border-radius:8px;padding:16px;text-align:center">
           <p style="margin:0 0 4px;font-size:11px;color:#888;text-transform:uppercase">3-Year Total</p>
-          <p style="margin:0;font-size:20px;font-weight:700;color:#fa660f">${fmt(lead.total3yr)}</p>
+          <p style="margin:0;font-size:20px;font-weight:700;color:#fa660f">${fmt(lead.total3yr, lead.currency)}</p>
         </div>
       </div>
 
       <p style="margin:0 0 24px;color:#555;line-height:1.7;font-size:14px">
-        Semantic-layer caching can deflect approximately <strong>${lead.deflectionPct}%</strong>
-        of your cloud queries — reducing your total bill by roughly <strong>${lead.pctBill.toFixed(1)}%</strong>.
-        The full 2-page report with methodology, a 3-year projection, and suggested next steps is attached as a PDF.
+        The estimate applies a <strong>${lead.deflectionPct}%</strong> savings rate to the
+        <strong>${lead.consumptionPct}%</strong> of spend marked as addressable
+        ${lead.productName ? `for <strong>${esc(lead.productName)}</strong>` : ''},
+        about <strong>${lead.pctBill.toFixed(1)}%</strong> of the annual amount in year one.
+        The attached PDF is the leave-behind.
       </p>
 
       <a href="https://app.demostacker.com/calculator/" style="display:inline-block;background:#fa660f;color:#ffffff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px">
@@ -117,7 +130,7 @@ function buildEmailHtml(lead: LeadPayload): string {
     <!-- Footer -->
     <div style="background:#f9f9f9;padding:20px 40px;border-top:1px solid #eee">
       <p style="margin:0;color:#bbb;font-size:11px;line-height:1.6">
-        Estimates are based on typical workload patterns. This report is not a guarantee of results.
+        ${esc(lead.disclaimer || 'Estimates only. This report is not a guarantee of results.')}
         You received this because someone shared an ROI analysis with you.
       </p>
     </div>

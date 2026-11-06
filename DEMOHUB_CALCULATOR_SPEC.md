@@ -1,6 +1,6 @@
 # DemoHub — Cloud Savings Calculator Integration Spec
 
-> **Purpose:** This document provides everything needed to replicate the cloud savings calculator as a component inside the DemoHub application. It covers architecture, data model, calculation logic, UI structure, and design system — all extracted from the production HTML app and its internal field guide.
+> **Purpose:** Historical notes for the earlier cloud-savings model. The in-app calculator is now the generic, per-company page described in `docs/help/roi-calculator.md` and `lib/roi-config.ts`. This document covers the previous model’s architecture, data, and UI.
 
 ---
 

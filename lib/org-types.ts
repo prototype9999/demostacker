@@ -14,6 +14,8 @@ export interface Organization {
   join_code: string
   features: OrgFeatures
   seat_limit: number // 0 = unlimited license
+  /** Company-authored ROI calculator settings. Empty object means built-in defaults. */
+  roi_config?: unknown
   created_at: string
 }
 

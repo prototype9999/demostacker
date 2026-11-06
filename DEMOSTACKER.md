@@ -118,20 +118,13 @@ Pause any content and draw on top of it in real time:
 - Annotations reset on content change
 
 ### ROI Calculator
-An interactive, 3-step wizard that calculates cloud infrastructure savings from semantic-layer query caching:
+A generic 3-step savings estimate each company configures for its own product (`organizations.roi_config`, edited by an org admin under Org Admin → ROI):
 
-1. **Company Size** — Starter / Growth / Enterprise segment
-2. **Cloud Platforms** — Select active platforms (Snowflake, Databricks, BigQuery, Redshift, Azure Synapse, Athena)
-3. **Spend Inputs** — Monthly cloud spend, workload mix, data access rate, deflection assumptions
+1. **Profile** — three named segments and an annual amount (the label and currency are the company's)
+2. **Assumptions** — how much of that amount the product can affect, the savings rate, and a growth rate
+3. **Results** — year-1 savings, conservative / base / aggressive scenarios, and a 3-year total
 
-Outputs include:
-- Year 1 savings headline with Conservative / Base / Aggressive scenarios
-- AI workload impact breakdown
-- 3-year projection at multiple growth rates
-- Cost of inaction estimate
-- **PDF export** — a 2-page savings report ready to leave behind with the prospect
-- **Email distribution** — on lead capture, a personalised HTML email with the PDF attached is sent to the prospect via Resend; an optional CC copy goes to the logged-in salesperson
-- **Lead capture** — contact info and all calculator inputs/outputs are persisted to Supabase (`leads` table) and to `localStorage` as a fallback
+Until a company saves its own settings, the page uses built-in defaults (Small / Mid-market / Enterprise, 40% addressable, 25% savings). Outputs include a one-page PDF and an emailed leave-behind. The lead is stored on the `leads` table. A public booth share that includes the ROI button loads that company's saved settings.
 
 ### Admin Panel
 A configuration interface for managing demo content:

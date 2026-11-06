@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslation } from 'react-i18next'
-import MosaicCalculator from '@/components/MosaicCalculator'
+import GenericRoi from '@/components/roi/GenericRoi'
 import { useOrg } from '@/lib/org-context'
 
 export default function CalculatorPage() {
@@ -38,5 +38,5 @@ export default function CalculatorPage() {
     )
   }
 
-  return <MosaicCalculator />
+  return <GenericRoi />
 }

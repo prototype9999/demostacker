@@ -3,39 +3,47 @@ slug: roi-calculator
 title: ROI Calculator
 section: measure-manage
 order: 3
-summary: A guided wizard that models cloud savings live with a prospect, exports a PDF and captures the lead.
-updated: 2026-08-30
+summary: A generic savings wizard each company configures, then runs live with a prospect.
+updated: 2026-11-06
 roles: presenter
 ---
-The **ROI Calculator** turns a value conversation into numbers, live in the meeting. It models cloud-infrastructure savings from semantic-layer query caching in three guided steps, then leaves the prospect with a branded report.
+The **ROI Calculator** turns a value conversation into numbers. It estimates savings from an annual amount: the share of that amount your product can affect, times a savings rate, grown over three years. The labels, currency, segments, and rates belong to your company, so the page does not assume a particular product or industry.
 
 > [!NOTE]
 > The Calculator is a per-organization feature. It no longer has its own tab in the top bar — add it as a landing button on a [Booth Mode hub](/help/?article=present-demo-hub) (where visitors can run it too), or open `/calculator` directly by URL when enabled for your org.
 
+## Set it up for your company
+
+An org admin opens **Org Admin → ROI** (or **Configure** on the calculator) and sets:
+
+- The page title, a one-line introduction, and the product name shown in the result.
+- What the annual number means (for example “Annual software spend”) and the currency.
+- Three segments, each with a name, a starting amount, and a slider range.
+- The default addressable percent and savings percent, plus three growth rates the presenter can pick.
+- The disclaimer printed on the page, the PDF, and the email.
+
+Until someone saves, everyone in the org sees the built-in defaults. A public booth link that includes the ROI button uses the saved settings of the person who shared it.
+
 ## Run it with a prospect
 
 :::steps
-### Company Profile {role=presenter}
-Pick the segment — Starter, Growth or Enterprise — to load realistic defaults for that scale, tick the cloud platforms in play (Snowflake, Databricks, BigQuery, Azure Synapse, AWS Redshift…), and set the annual cloud spend on the slider.
+### Profile {role=presenter}
+Pick a segment and set the annual amount on the slider.
 
-### Workload Details
-Tune the workload mix (BI vs AI), data-access rate and deflection assumptions. Results update as you adjust.
+### Assumptions
+Adjust how much of that amount the product can affect, the savings rate, and the growth rate. The result updates from these numbers.
 
-### Your ROI
-Walk the prospect through the results — and hand them the report before they leave the room.
+### Results
+Show year-1 savings, switch between conservative, base, and aggressive, and walk the three-year total. Download a one-page PDF or email it to the prospect.
 :::
 
 ## Reading the results
 
-- A **Year-1 savings** headline with **Conservative / Base / Aggressive** scenario toggles, so you control how bold the story is.
-- An **AI workload impact** breakdown and a **3-year projection** at selectable growth rates.
-- A **cost of inaction** estimate for urgency.
-
-![The calculator results with scenario toggles](/docs/roi-calculator/calculator.png)
+Year-1 savings are the annual amount, times the addressable percent, times the savings rate. Conservative multiplies that rate by 0.75. Aggressive multiplies it by 1.2. The rate never goes above 95%. Years 2 and 3 grow the year-1 figure by the selected growth rate.
 
 ## The leave-behind
 
-**Export PDF** produces a two-page branded savings report on the spot. When the prospect enters their contact details, the report is emailed to them automatically (with an optional CC to you), and the lead — inputs, outputs and contact — is captured for follow-up.
+**Download PDF** saves a one-page summary. **Email report** sends that summary to the address the prospect types, and stores the lead for follow-up. On a booth share, the share owner is copied.
 
 > [!WARN]
-> If the email service is unreachable, the lead is still saved and you'll see a "Saved locally" notice — nothing typed in the meeting is lost.
+> If the email service is unreachable, the report is not sent. Download the PDF and keep the conversation on the page.
