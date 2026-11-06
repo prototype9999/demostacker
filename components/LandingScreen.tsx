@@ -357,15 +357,12 @@ function LogoImage() {
   // Tries the high-res PNG; falls back to the SVG already in /public
   return (
     <Image
-      src="/Strategy_Brand_Mark_Orange_HighRes.png"
-      alt="Strategy"
+      src="/demostacker_logo.png"
+      alt="DemoStacker"
       width={400}
       height={110}
       priority
-      style={{ objectFit: 'contain', width: 'clamp(320px, 45vw, 660px)', height: 'auto' }}
-      onError={(e) => {
-        e.currentTarget.src = '/strategy-logo.svg'
-      }}
+      style={{ objectFit: 'contain', width: 'clamp(280px, 40vw, 520px)', height: 'auto' }}
     />
   )
 }

@@ -136,14 +136,14 @@ const CASES = [
   },
   {
     file: 'preload-bundles.html',
-    mustContain: ['Strategy Library', 'Quarterly Revenue Dossier'],
+    mustContain: ['Product Library', 'Quarterly Revenue Dossier'],
     expectNoWarning: true,
     note: 'preload/modulepreload/prefetch <link>s stripped → no 404 bundle refetch',
   },
   {
     file: 'mosaic_calculator.html',
-    mustContain: ['Strategy'],
-    note: 'real-world Strategy marketing page (external font + jspdf script)',
+    mustContain: ['Cloud Savings'],
+    note: 'real-world marketing page (external font + jspdf script)',
   },
 ]
 

@@ -119,7 +119,7 @@ architecture, or security questions from IT and procurement teams._
 
 ### Integrations rendered in-product
 
-- **MicroStrategy Library** and **Storylane** interactive demos (embedded via `<iframe>`).
+- **Storylane** interactive demos and other embedded web apps (via `<iframe>`).
 
 ---
 

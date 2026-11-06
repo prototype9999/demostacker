@@ -70,14 +70,14 @@ function buildEmailHtml(lead: LeadPayload): string {
   <div style="max-width:600px;margin:32px auto;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08)">
     <!-- Header -->
     <div style="background:#0f0f0f;padding:32px 40px">
-      <p style="margin:0;color:#fa660f;font-size:22px;font-weight:800;letter-spacing:-0.5px">Strategy Mosaic</p>
+      <p style="margin:0;color:#fa660f;font-size:22px;font-weight:800;letter-spacing:-0.5px">DemoStacker</p>
       <p style="margin:6px 0 0;color:#888;font-size:13px">Your Personalised ROI Report</p>
     </div>
     <!-- Body -->
     <div style="background:#ffffff;padding:40px">
       <h2 style="margin:0 0 12px;font-size:24px;color:#111">Hi ${lead.name},</h2>
       <p style="margin:0 0 24px;color:#555;line-height:1.7;font-size:15px">
-        Your personalised Mosaic cloud savings report for <strong>${lead.company}</strong> is attached.
+        Your personalised cloud savings report for <strong>${lead.company}</strong> is attached.
         Here's a summary of your estimated savings based on your <strong>${fmt(lead.spend)}</strong> annual
         ${lead.platformLabel} spend:
       </p>
@@ -105,7 +105,7 @@ function buildEmailHtml(lead: LeadPayload): string {
       </div>
 
       <p style="margin:0 0 24px;color:#555;line-height:1.7;font-size:14px">
-        Mosaic's semantic-layer caching can deflect approximately <strong>${lead.deflectionPct}%</strong>
+        Semantic-layer caching can deflect approximately <strong>${lead.deflectionPct}%</strong>
         of your cloud queries — reducing your total bill by roughly <strong>${lead.pctBill.toFixed(1)}%</strong>.
         The full 2-page report with methodology, a 3-year projection, and suggested next steps is attached as a PDF.
       </p>
@@ -117,7 +117,7 @@ function buildEmailHtml(lead: LeadPayload): string {
     <!-- Footer -->
     <div style="background:#f9f9f9;padding:20px 40px;border-top:1px solid #eee">
       <p style="margin:0;color:#bbb;font-size:11px;line-height:1.6">
-        Estimates are based on aggregated data from Mosaic customers. This report is not a guarantee of results.
+        Estimates are based on typical workload patterns. This report is not a guarantee of results.
         You received this because someone shared an ROI analysis with you.
       </p>
     </div>
@@ -255,9 +255,9 @@ serve(async (req) => {
 
     // Send email via Resend
     const resendPayload: Record<string, unknown> = {
-      from: 'Strategy Mosaic <noreply@demostacker.com>',
+      from: 'DemoStacker <noreply@demostacker.com>',
       to: [lead.email],
-      subject: `Your Mosaic ROI Report — ${lead.company}`,
+      subject: `Your ROI Report — ${lead.company}`,
       html: buildEmailHtml(lead),
       attachments: [
         {

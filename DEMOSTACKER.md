@@ -105,7 +105,7 @@ password management, and a locked role.
 ### Demo Hub
 A multi-format content viewer that handles:
 - **Video** — Vimeo and YouTube embeds with play/pause control
-- **Interactive Demos** — Storylane product tours and MicroStrategy Library embeds
+- **Interactive Demos** — Storylane product tours and other embedded web apps
 - **Documents** — PDFs rendered inline
 - **Images & Slides** — Static visual assets
 
@@ -186,10 +186,10 @@ When a prospect submits their contact details in the ROI Calculator, the followi
 2. **Edge Function call** — the browser invokes the `send-roi-report` Supabase Edge Function, passing the lead payload, base64 PDF, and (if the user is logged in) the salesperson's email.
 3. **Lead persistence** — the function writes the full lead record to the `leads` table in Supabase using the service-role client (bypasses RLS).
 4. **Email send** — the function calls the Resend API (`POST https://api.resend.com/emails`) with:
-   - **From:** `Strategy Mosaic <noreply@demostacker.com>`
+   - **From:** `DemoStacker <noreply@demostacker.com>`
    - **To:** prospect's email
    - **CC:** salesperson email (optional, from authenticated session)
-   - **Subject:** `Your Mosaic ROI Report — <Company>`
+   - **Subject:** `Your ROI Report — <Company>`
    - **Attachment:** the base64-encoded PDF
 5. **Fallback** — if the Edge Function call fails, the lead is still saved to `localStorage` and the user sees a "Saved locally" toast.
 
@@ -236,7 +236,7 @@ Set these in the Supabase dashboard under **Project → Edge Functions → send-
 | Framework | [Next.js 14](https://nextjs.org/) (App Router) | Static export (`output: 'export'`) — supports offline mode |
 | Language | TypeScript 5 | |
 | UI | React 18 + Radix UI | Dialog / Dropdown / Select primitives |
-| Styling | Tailwind CSS 3.4 + CSS tokens | Light theme default; dark via `class` strategy |
+| Styling | Tailwind CSS 3.4 + CSS tokens | Light theme default; dark mode is a class on the root |
 | Database | [Supabase](https://supabase.com/) Postgres | Row-Level Security enforced; optional (see below) |
 | Authentication | Supabase Auth | Email/password with email verification |
 | File Storage | Supabase Storage | Demo screens & captured assets (RLS-scoped) |
@@ -250,7 +250,7 @@ Set these in the Supabase dashboard under **Project → Edge Functions → send-
 | Capture Extension | Chrome Manifest V3 | Side-panel screen capture (`packages/replica-extension/`) |
 | Analytics | Vercel Analytics | Aggregate product usage |
 | Deployment | [Vercel](https://vercel.com/) | Auto-deploy on push |
-| Embedded Demos | MicroStrategy Library, Storylane | Rendered via `<iframe>` |
+| Embedded Demos | Storylane and other web apps | Rendered via `<iframe>` |
 
 ### Supabase (Optional)
 Supabase provides authentication and remote config persistence. If the environment variables below are not set, the app runs entirely client-side using `localStorage` — no backend required.
