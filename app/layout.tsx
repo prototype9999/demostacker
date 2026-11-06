@@ -3,13 +3,13 @@ import { Analytics } from '@vercel/analytics/react'
 import './globals.css'
 
 const TITLE = 'DemoStacker'
-const DESCRIPTION = 'The all-in-one demo hub for sales teams'
+const DESCRIPTION = 'Build, organize, present, and share customer-facing demos — walkthroughs, video mixes, booth hubs, and a live ROI calculator.'
 // 2x-resolution card rendered from scripts/og-card.html (see comment there).
 const OG_IMAGE = {
   url: '/og-image.png',
   width: 2400,
   height: 1260,
-  alt: 'DemoStacker — The all-in-one demo hub for sales teams',
+  alt: 'DemoStacker — Demo smarter. Close faster.',
 }
 
 export const metadata: Metadata = {

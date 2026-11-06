@@ -2210,5 +2210,136 @@
       "title": "Condivisi direttamente con me",
       "subtitle": "Elementi che i colleghi hanno condiviso solo con te"
     }
+  },
+  "site": {
+    "nav": {
+      "product": "Prodotto",
+      "studio": "Studio",
+      "present": "Presenta",
+      "share": "Condividi",
+      "whatsNew": "Novità",
+      "help": "Guida",
+      "signIn": "Accedi",
+      "menu": "Menu"
+    },
+    "hero": {
+      "eyebrow": "Per vendite e prevendita",
+      "line1": "Demo più intelligenti.",
+      "line2": "Chiudi più in fretta.",
+      "sub": "Un solo posto per creare, organizzare, presentare e condividere la storia — percorsi interattivi, Video Mix, cloni di pagina, slide e un calcolatore di ROI che il prospect si porta via.",
+      "primary": "Accedi",
+      "secondary": "Vedi il prodotto",
+      "url": "acme.demostacker.app",
+      "steps": "Passi",
+      "step1": "Panoramica",
+      "step2": "Approva la spesa",
+      "step3": "Condividi il risultato",
+      "tileLabel": "Risparmi anno 1",
+      "tileValue": "1,2 M$",
+      "tile2Label": "Scenario",
+      "tile2Value": "Base",
+      "calloutTitle": "Indica il momento",
+      "calloutBody": "La scheda resta finché chi guarda non continua.",
+      "continue": "Continua",
+      "chipVideo": "Video Mix",
+      "chipSandbox": "Sandbox",
+      "chipBooth": "Modalità stand"
+    },
+    "problem": {
+      "title": "La storia giusta, a un clic.",
+      "body": "I contenuti demo vivono spesso in drive condivisi, thread email e cartelle di segnalibri. DemoStacker tiene insieme il percorso, lo stand e il documento da lasciare in un unico spazio."
+    },
+    "verbs": {
+      "buildTitle": "Crea",
+      "buildBody": "Percorsi Standard, Video Mix e cloni Sandbox modificabili.",
+      "organizeTitle": "Organizza",
+      "organizeBody": "Una libreria di demo, clip, immagini e slide, raggruppati in Stack e argomenti.",
+      "presentTitle": "Presenta",
+      "presentBody": "Demo Hub, annotazione dal vivo e una landing in Modalità stand per la fiera.",
+      "shareTitle": "Condividi",
+      "shareBody": "Colleghi, team o un link pubblico con scadenza, richiesta email e analitiche."
+    },
+    "studio": {
+      "eyebrow": "Demo Studio",
+      "title": "Tre modi per creare una demo.",
+      "sub": "Ogni demo ha una barra dei passi, un canvas e pagine di intro e chiusura. Scegli il formato adatto alla storia.",
+      "standardTitle": "Standard",
+      "standardBody": "Trasforma screenshot e registrazioni in passi cliccabili. Gli hotspot uniscono un beacon a una scheda fluttuante; frecce, tooltip, modali e zoom si modificano sul canvas.",
+      "videoTitle": "Video Mix",
+      "videoBody": "Unisci clip e fotogrammi su una timeline. I richiami mettono in pausa il video finché chi guarda non clicca, poi la storia prosegue o salta a un altro capitolo.",
+      "sandboxTitle": "Sandbox",
+      "sandboxBody": "Cattura una pagina web come clone HTML autonomo. Personalizza testi e numeri senza l’ingegneria, poi collega i clic perché si possa esplorare.",
+      "beta": "Beta"
+    },
+    "present": {
+      "eyebrow": "Nella stanza",
+      "title": "Presenta da un solo hub.",
+      "sub": "Video, tour interattivi, PDF, immagini e slide — organizzati come Stack, argomento e contenuto.",
+      "hubTitle": "Demo Hub",
+      "hubBody": "Un viewer da chiosco. Scegli un argomento, riproducilo a pieno stage e lascia che il video in loop prenda il posto quando sei in attesa. Schermo intero in un clic, per proiettore o stand.",
+      "annotateTitle": "Annotazione dal vivo",
+      "annotateBody": "Metti in pausa e disegna sopra — penna, linea, freccia, cerchio, rettangolo, testo o gomma. Il canvas si pulisce quando cambia il contenuto.",
+      "boothTitle": "Modalità stand",
+      "boothBody": "Una landing di richiamo con fino a cinque pulsanti. Ognuno apre uno Stack, il calcolatore di ROI o un link web, e la navigazione resta su ogni pagina.",
+      "roiTitle": "Calcolatore di ROI",
+      "roiBody": "Un modello di risparmio in tre passi: dimensione aziendale, piattaforme cloud e spesa. Esporta un PDF brandizzato e invialo al prospect, con te in copia."
+    },
+    "share": {
+      "eyebrow": "Dopo l’incontro",
+      "title": "Condividilo. Vedi chi si è avvicinato.",
+      "sub": "Una sola finestra di condivisione copre le persone in azienda e il link che mandi fuori.",
+      "colleagueTitle": "La tua azienda.",
+      "colleagueBody": "Condividi con colleghi, un intero team o tutta l’organizzazione. Ricevono un avviso in app e un’email.",
+      "linkTitle": "Un link che puoi chiudere.",
+      "linkBody": "I link esterni usano un token non indovinabile o uno slug personalizzato, con scadenza opzionale e richiesta dell’email.",
+      "analyticsTitle": "Follow-up, non solo conteggi.",
+      "analyticsBody": "Vedi aperture e attenzione, poi agisci su chi è Caldo, Coinvolto o si è fermato.",
+      "offlineTitle": "Offline quando il Wi-Fi non c’è.",
+      "offlineBody": "Un pacchetto USB contiene lo stand — landing, pulsanti e ogni Stack collegato — per le sale senza una rete affidabile.",
+      "dialogTitle": "Condividi",
+      "dialogLive": "Live",
+      "dialogPeople": "Persone",
+      "dialogLink": "Link",
+      "person1": "Team revenue",
+      "person1Meta": "Team · attivo oggi",
+      "person2": "Northwind",
+      "person2Meta": "Prospect · aperto due volte",
+      "hot": "Caldo",
+      "engaged": "Coinvolto",
+      "gate": "Richiedi email"
+    },
+    "flow": {
+      "eyebrow": "Come funziona",
+      "title": "Da un account vuoto alla stanza.",
+      "s1t": "Cattura",
+      "s1b": "Registra un percorso, carica clip e slide, oppure prendi qualsiasi web app con l’estensione a pannello laterale di Chrome.",
+      "s2t": "Componi",
+      "s2b": "Dalle forma in Studio — Standard, Video Mix o Sandbox — e applica un tema colore dello spazio a ogni nuova demo.",
+      "s3t": "Presenta",
+      "s3b": "Raggruppa i contenuti in uno Stack. Apri il Demo Hub, oppure pubblica un hub in Modalità stand per la fiera.",
+      "s4t": "Misura",
+      "s4b": "Condividi con il team o con il prospect. Segui il coinvolgimento e manda il follow-up finché la conversazione è ancora calda."
+    },
+    "platform": {
+      "eyebrow": "Lo spazio di lavoro",
+      "title": "Fatto per un’azienda, non per una cartella di segnalibri.",
+      "rolesTitle": "Ruoli allineati al lavoro",
+      "rolesBody": "Viewer, Creator e Admin. Entra con un codice azienda. L’admin dell’org gestisce i posti, e rimuovere qualcuno disattiva l’account invece di cancellarlo.",
+      "themeTitle": "Un aspetto riutilizzabile",
+      "themeBody": "Temi colore con nome, condivisi nell’organizzazione. Aggiungi una cornice browser, uno sfondo della pagina condivisa e una riproduzione classica o a segmenti — con anteprima live.",
+      "langTitle": "Sei lingue",
+      "langBody": "Il prodotto parla inglese, spagnolo, francese, italiano, giapponese e coreano. Scegli una volta: la scelta resta con te.",
+      "secureTitle": "Isolato per impostazione predefinita",
+      "secureBody": "Row-level security sui dati dell’applicazione. Il browser tiene solo una chiave pubblicabile. L’estensione di cattura legge una pagina solo quando clicchi cattura."
+    },
+    "cta": {
+      "title": "Pronto quando inizia l’incontro.",
+      "body": "Un solo posto per il percorso, lo stand e il documento da lasciare.",
+      "button": "Inizia"
+    },
+    "footer": {
+      "privacy": "Informativa sulla privacy",
+      "rights": "© {{year}} DemoStacker. Tutti i diritti riservati."
+    }
   }
 }
