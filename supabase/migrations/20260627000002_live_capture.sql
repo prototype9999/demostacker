@@ -4,7 +4,7 @@
 -- capture stores ONE entry document (scripts intact) plus a recorded network log
 -- (fetch/XHR responses). The viewer re-runs the app's own JS against that log so
 -- the prospect gets a genuinely interactive sandbox — the only approach that works
--- for canvas-rendered apps like MicroStrategy.
+-- for canvas-rendered apps like analytics SPA.
 --
 -- Both blobs live in the public `media` bucket (heavy; far over the row/Edge limits);
 -- this table just records their URLs. RLS mirrors replica_screens.

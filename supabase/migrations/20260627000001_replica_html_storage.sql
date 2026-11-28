@@ -1,6 +1,6 @@
 -- Replica Mode: store captured screen HTML in Storage instead of a Postgres column.
 --
--- Asset-dense apps (e.g. MicroStrategy Library) produce self-contained HTML far
+-- Asset-dense apps (e.g. analytics library apps) produce self-contained HTML far
 -- larger than the Edge Function request-body limit, which rejected the upload. The
 -- extension now uploads the HTML to the public `media` bucket and records the
 -- object URL here; `html` stays for backward-compat / small inline captures.

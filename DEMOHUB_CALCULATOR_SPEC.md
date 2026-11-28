@@ -1,6 +1,6 @@
 # DemoHub — Cloud Savings Calculator Integration Spec
 
-> **Purpose:** This document provides everything needed to replicate the Strategy Mosaic Cloud Savings Calculator as a component inside the DemoHub application. It covers architecture, data model, calculation logic, UI structure, and design system — all extracted from the production HTML app and its internal field guide.
+> **Purpose:** This document provides everything needed to replicate the DemoStacker Cloud Savings Calculator as a component inside the DemoHub application. It covers architecture, data model, calculation logic, UI structure, and design system — all extracted from the production HTML app and its internal field guide.
 
 ---
 
@@ -172,8 +172,8 @@ aiSpendYr3 = aiSpendNow × (1 + growthRate/100)²
 ### 4.8 Variable → Predictable Panel
 
 ```javascript
-consumptionYr3 = consumption × (1 + growthRate/100)²  // without Mosaic
-afterYr3       = spendAfter × (1 + growthRate/100)²   // with Mosaic
+consumptionYr3 = consumption × (1 + growthRate/100)²  // without DemoStacker
+afterYr3       = spendAfter × (1 + growthRate/100)²   // with DemoStacker
 ```
 
 ### 4.9 Cost of Inaction
@@ -302,7 +302,7 @@ inactionYr3 = spend × (1 + growthRate/100)²
 
 ### 7.1 Lead Capture & Persistence
 
-- Leads stored in `localStorage` under key `mosaic_leads_v3`.
+- Leads stored in `localStorage` under key `demostacker_leads_v1`.
 - Each lead captures: contact info, all inputs, all calculated outputs, timestamp.
 - Slide-out panel (right side, 480px) shows saved leads.
 - Click a lead to restore all calculator state.
@@ -367,13 +367,13 @@ For credibility when discussing with customers:
 
 When integrating this calculator into DemoHub:
 
-1. **Rebrand:** Replace all "Strategy" / "Mosaic" references with configurable branding. The field guide calls out specific logo assets (base64-encoded PNGs in the HTML) — replace with DemoHub's branding system.
+1. **Rebrand:** Replace all "DemoStacker" / "DemoStacker" references with configurable branding. The field guide calls out specific logo assets (base64-encoded PNGs in the HTML) — replace with DemoHub's branding system.
 2. **Component extraction:** The single-file HTML can be decomposed into a component tree (React recommended based on DemoHub's likely stack). Key components: `SegmentSelector`, `PlatformGrid`, `SpendSlider`, `WorkloadMix`, `ScenarioBar`, `SavingsHero`, `AIImpactPanel`, `ProjectionChart`, `LeadsPanel`.
 3. **State management:** Move from module-level vars to React state / context, or a lightweight store.
 4. **Persistence:** Replace raw localStorage with DemoHub's persistence layer if available.
 5. **PDF export:** Keep jsPDF or switch to a server-side PDF generation if DemoHub has that infrastructure.
 6. **Theming:** The dark theme with orange accent is hardcoded — extract to a theme config if DemoHub supports light/dark modes.
-7. **Original source files:** The complete HTML source (`mosaic_calculator.html`, ~194KB) and the field guide (`mosaic_calculator_field_guide.docx`) are available as reference. The HTML is fully self-contained and can be opened in any browser to see the live calculator.
+7. **Original source files:** The complete HTML source (`sample_calculator.html`, ~194KB) and the field guide (`calculator field guide (private)`) are available as reference. The HTML is fully self-contained and can be opened in any browser to see the live calculator.
 
 ---
 

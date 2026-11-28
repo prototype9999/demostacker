@@ -49,6 +49,19 @@ page (source of truth: [`lib/changelog.ts`](lib/changelog.ts)).
 
 ---
 
+## Community Edition vs Cloud
+
+| | **Community Edition** (this repo) | **DemoStacker Cloud** |
+|--|----------------------------------|------------------------|
+| License | [Apache-2.0](LICENSE) | Commercial + CE core |
+| Price | Free to self-host | **$10 / seat / month** |
+| Code | Public — fork and modify | Hosted by us; proprietary plugins (e.g. AI Assist) |
+| Billing | You manage seats locally | Stripe Checkout + Customer Portal |
+
+Self-host guide: [`docs/self-hosting.md`](docs/self-hosting.md). Pricing UI: `/pricing`.
+
+---
+
 ## Quick start
 
 ```bash
@@ -119,7 +132,7 @@ architecture, or security questions from IT and procurement teams._
 
 ### Integrations rendered in-product
 
-- **MicroStrategy Library** and **Storylane** interactive demos (embedded via `<iframe>`).
+- **analytics library apps** and **Storylane** interactive demos (embedded via `<iframe>`).
 
 ---
 

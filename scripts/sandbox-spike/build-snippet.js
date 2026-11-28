@@ -1,6 +1,6 @@
 // Generates a self-contained, paste-into-DevTools-console snippet from the SAME
 // serialiser core + runtime the extension uses — so it never drifts. Paste the
-// output on a real (authenticated) Sentinel / Mosaic page to capture a sandbox
+// output on a real (authenticated) Sentinel / sample page to capture a sandbox
 // clone and download it, to verify the actual target serialises into editable HTML.
 //
 //   node scripts/sandbox-spike/build-snippet.js

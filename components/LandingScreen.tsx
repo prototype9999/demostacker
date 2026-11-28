@@ -186,7 +186,7 @@ export default function LandingScreen({
             {!isHidden('booth.subline') && (
               <InlineText
                 slot="booth.subline"
-                fallback={`${t('landing.withMosaic')} ${t('landing.semanticLayer')}`}
+                fallback={`${t('landing.withDemoStacker')} ${t('landing.semanticLayer')}`}
                 page={page ?? null}
                 editing={editing}
                 as="p"
@@ -217,7 +217,7 @@ export default function LandingScreen({
               components={{ pct: <span style={{ fontSize: '1.2em', color: '#F47B20' }} /> }}
             />
             <br />
-            <span style={{ fontWeight: 600, color: '#14213D' }}>{t('landing.withMosaic')}</span>
+            <span style={{ fontWeight: 600, color: '#14213D' }}>{t('landing.withDemoStacker')}</span>
             {' '}{t('landing.semanticLayer')}
           </p>
         </>
@@ -357,14 +357,14 @@ function LogoImage() {
   // Tries the high-res PNG; falls back to the SVG already in /public
   return (
     <Image
-      src="/Strategy_Brand_Mark_Orange_HighRes.png"
-      alt="Strategy"
+      src="/demostacker_logo.png"
+      alt="DemoStacker"
       width={400}
       height={110}
       priority
       style={{ objectFit: 'contain', width: 'clamp(320px, 45vw, 660px)', height: 'auto' }}
       onError={(e) => {
-        e.currentTarget.src = '/strategy-logo.svg'
+        e.currentTarget.src = '/demostacker-logo.svg'
       }}
     />
   )

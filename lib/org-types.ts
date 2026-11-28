@@ -5,8 +5,12 @@ export interface OrgFeatures {
   calculator?: boolean
   /** Org library: admin-curated folders + certified content on the Shared assets tab. */
   orgLibrary?: boolean
+  /** Cloud-only: AI-powered assist (requires Cloud plugin + paid plan). */
+  aiAssist?: boolean
   [key: string]: boolean | undefined
 }
+
+export type SubscriptionStatus = 'none' | 'trialing' | 'active' | 'past_due' | 'canceled'
 
 export interface Organization {
   id: string
@@ -14,6 +18,11 @@ export interface Organization {
   join_code: string
   features: OrgFeatures
   seat_limit: number // 0 = unlimited license
+  /** Stripe customer id when billed on DemoStacker Cloud. */
+  stripe_customer_id?: string | null
+  /** Stripe subscription id when billed on DemoStacker Cloud. */
+  stripe_subscription_id?: string | null
+  subscription_status?: SubscriptionStatus | null
   created_at: string
 }
 

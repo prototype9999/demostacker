@@ -76,7 +76,7 @@ export default function UsbBundleModal({
       const topics = activeEvent?.topics ?? []
       let logoSvg = ''
       try {
-        const logoRes = await fetch('/strategy-logo.svg')
+        const logoRes = await fetch('/demostacker-logo.svg')
         if (logoRes.ok) logoSvg = await logoRes.text()
       } catch {}
       zip.file('offline.html', buildOfflineHTML(topics, logoSvg, config.booth ?? null))

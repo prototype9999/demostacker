@@ -1,5 +1,5 @@
 // Tiny CSV builder + browser download for the Analytics exports. Same anchor
-// mechanics as the MosaicCalculator lead export; headers stay untranslated
+// mechanics as the RoiCalculator lead export; headers stay untranslated
 // technical tokens (CSVs are data files consumed by spreadsheets/CRMs).
 
 /** Quote-escape a single cell; null/undefined become the empty string. */

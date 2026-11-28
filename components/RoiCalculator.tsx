@@ -908,7 +908,7 @@ function LeadsPanel({ leads, onClose, onDelete, onExportCSV }: {
 
 // ─── Root ──────────────────────────────────────────────────────────────────────
 
-export default function MosaicCalculator({
+export default function RoiCalculator({
   shareToken = null,
   onLeadCaptured,
 }: {
@@ -968,7 +968,7 @@ export default function MosaicCalculator({
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
-    a.href = url; a.download = `mosaic_leads_${new Date().toISOString().slice(0, 10)}.csv`; a.click()
+    a.href = url; a.download = `demostacker_leads_${new Date().toISOString().slice(0, 10)}.csv`; a.click()
     URL.revokeObjectURL(url)
     showToast(t('calc.toastCSV', { count: leads.length }))
   }, [leads, showToast])
@@ -1023,9 +1023,9 @@ export default function MosaicCalculator({
       rf(0, H - 52, W, 52, 0, [20, 20, 20])
       rf(0, H - 52, W, 2, 0, orange)
       doc.setFontSize(14); doc.setTextColor(...orange); doc.setFont(font, 'bold')
-      doc.text('Strategy', 36, H - 20)
+      doc.text('DemoStacker', 36, H - 20)
       doc.setFontSize(7); doc.setTextColor(130, 130, 130); doc.setFont(font, 'normal')
-      doc.text('strategy.com/mosaic', 36, H - 10)
+      doc.text('demostacker.com', 36, H - 10)
       txt(t('calc.pdfFooterPrepared', { company }), W / 2, H - 32, 8, [120, 120, 120], 'center')
       doc.setFontSize(6.5); doc.setTextColor(100, 100, 100); doc.setFont(font, 'normal')
       doc.text(t('calc.pdfFooterDisclaimer'), W / 2, H - 20, { align: 'center', maxWidth: W - 100 })
@@ -1036,7 +1036,7 @@ export default function MosaicCalculator({
     rf(0, 0, W, H, 0, white)
     rf(0, 0, W, 80, 0, [15, 15, 15])
     rf(0, 80, W, 3, 0, orange)
-    doc.setFontSize(26); doc.setTextColor(...orange); doc.setFont(font, 'bold'); doc.text('Strategy', 36, 54)
+    doc.setFontSize(26); doc.setTextColor(...orange); doc.setFont(font, 'bold'); doc.text('DemoStacker', 36, 54)
     txt(t('calc.pdfDocSubtitle'), 36, 68, 8.5, [150, 150, 150])
     txt(dateStr, W - 36, 38, 8, white, 'right')
     txt(t('calc.pdfConfidential', { company }), W - 36, 52, 8, [130, 130, 130], 'right')
@@ -1125,7 +1125,7 @@ export default function MosaicCalculator({
     rf(0, 0, W, H, 0, white)
     rf(0, 0, W, 80, 0, [15, 15, 15])
     rf(0, 80, W, 3, 0, orange)
-    doc.setFontSize(26); doc.setTextColor(...orange); doc.setFont(font, 'bold'); doc.text('Strategy', 36, 54)
+    doc.setFontSize(26); doc.setTextColor(...orange); doc.setFont(font, 'bold'); doc.text('DemoStacker', 36, 54)
     txt(t('calc.pdfPage2Subtitle'), 36, 68, 8.5, [150, 150, 150])
     txt(company, W - 36, 38, 9, white, 'right', true)
     txt(dateStr, W - 36, 52, 8, [130, 130, 130], 'right')
@@ -1203,7 +1203,7 @@ export default function MosaicCalculator({
     txt(t('calc.pdfPotentialSub', { spend: fmt$(state.spend), rate: state.growthRate, deflection: cp }), W / 2, scY + 48, 7, [255, 210, 175], 'center')
 
     footer(2)
-    const filename = `Strategy_Mosaic_${company.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`
+    const filename = `DemoStacker_ROI_${company.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`
     return { doc, filename }
   }, [state, t, i18n.language])
 

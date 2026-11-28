@@ -63,8 +63,8 @@ Example config.json entry:
 
 // Write startup scripts
 const bat = `@echo off
-title Strategy DemoStacker
-echo Starting Strategy DemoStacker...
+title DemoStacker
+echo Starting DemoStacker...
 cd /d "%~dp0demostacker"
 start "" "http://localhost:3000"
 npx --yes serve -l 3000 .
@@ -73,7 +73,7 @@ pause
 
 const sh = `#!/bin/bash
 cd "$(dirname "$0")/demostacker"
-echo "Starting Strategy DemoStacker..."
+echo "Starting DemoStacker..."
 open "http://localhost:3000" 2>/dev/null || xdg-open "http://localhost:3000" 2>/dev/null
 python3 -m http.server 3000
 `

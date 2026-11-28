@@ -1,6 +1,6 @@
 # Chrome Web Store — Submission Pack (DemoStacker Replica)
 
-Everything you need to paste into the Web Store developer dashboard. Strategy:
+Everything you need to paste into the Web Store developer dashboard. Approach:
 **publish unlisted first**, convert to public once capture quality is proven.
 
 ## Item name

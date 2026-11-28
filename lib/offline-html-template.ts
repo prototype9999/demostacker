@@ -43,7 +43,7 @@ export function buildOfflineHTML(topics: Topic[], logoSvg: string, booth?: Offli
           : ov['booth.tagline']?.text || 'Reduce your AI and Cloud Spending by 50%',
         subline: ov['booth.subline']?.hidden
           ? null
-          : ov['booth.subline']?.text || 'With Mosaic, the Universal Semantic Layer',
+          : ov['booth.subline']?.text || 'With DemoStacker, the Universal Semantic Layer',
         buttons: (booth.buttons ?? []).filter((b) => {
           if (!b.label?.trim()) return false
           if (b.target === 'hub') return !!(b.hub_id && booth.stacks?.[b.hub_id])

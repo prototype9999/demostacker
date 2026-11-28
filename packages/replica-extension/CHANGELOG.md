@@ -94,7 +94,7 @@ release, and add an entry here.
   scripts but left its `<link rel="preload">` / `modulepreload` / `prefetch` resource
   hints, which pointed at the app's JS bundles. In the clone those bundles no longer
   exist, so the browser fired failing requests (e.g. `mstr-vi-react-*.js` 404s on the
-  MicroStrategy / Strategy Library). Those hints — plus leftover icons/manifests — are
+  heavy analytics SPAs). Those hints — plus leftover icons/manifests — are
   now removed, so the clone loads cleanly.
 - **Plain-language capture warnings.** When a page contains things Sandbox capture
   can't fully reproduce — charts drawn on a `<canvas>`, content embedded from another
@@ -127,14 +127,14 @@ release, and add an entry here.
 
 - **Captures are now gzipped in storage.** The HTML is compressed before upload
   (and inflated in the editor on read), which shrinks a heavy capture roughly
-  5–10×. This keeps large dashboards like MicroStrategy comfortably under the
+  5–10×. This keeps large dashboards like analytics SPA comfortably under the
   storage per-file size limit — often without needing a higher limit at all — with
   no loss of fidelity.
 
 ## 1.2.0
 
 - **Large, heavy apps now capture.** Captures of asset-dense apps (e.g.
-  MicroStrategy Library, with dozens of visualization plugins and canvas charts)
+  analytics library apps, with dozens of visualization plugins and canvas charts)
   produced a self-contained HTML blob bigger than Chrome's 64 MiB
   `runtime.sendMessage` limit, so the upload silently failed and the recorder bar
   hung until it reported "Upload timed out". The screen is now streamed to the
@@ -157,7 +157,7 @@ release, and add an entry here.
   so the full requested width fits on screen.
 - **Routine font/image misses no longer show up as extension "Errors."** When a
   captured page references fonts or background images that 404 or are CORS-blocked
-  (e.g. MicroStrategy's vendored Google Fonts), the summary is logged at `debug`
+  (e.g. analytics apps' vendored Google Fonts), the summary is logged at `debug`
   level instead of `warn`, so it stays out of Chrome's extension Errors panel. The
   capture itself is unaffected — those assets fall back to a system font, exactly
   as the live site does.

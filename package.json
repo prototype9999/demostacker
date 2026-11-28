@@ -1,7 +1,7 @@
 {
   "name": "demostacker",
   "version": "1.0.0",
-  "description": "",
+  "description": "Demo enablement platform \u2014 Community Edition (Apache-2.0)",
   "main": "index.js",
   "scripts": {
     "predev": "node scripts/copy-pdf-worker.mjs && node scripts/build-help.mjs",
@@ -18,9 +18,14 @@
     "type": "git",
     "url": "http://local_proxy@127.0.0.1:39591/git/prototype9999/demohub"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "demostacker",
+    "demos",
+    "sales-enablement",
+    "open-source"
+  ],
+  "author": "DemoStacker contributors",
+  "license": "Apache-2.0",
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.16",
     "@radix-ui/react-dropdown-menu": "^2.1.17",

@@ -1,0 +1,15 @@
+# DemoStacker CE — app + optional local Postgres reminder.
+# Auth/storage/RLS still expect a Supabase project (hosted or local CLI).
+# See docs/self-hosting.md for the full path.
+
+services:
+  web:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      NEXT_PUBLIC_DEMOSTACKER_EDITION: ${NEXT_PUBLIC_DEMOSTACKER_EDITION:-ce}
+      DEMOSTACKER_SERVER: "1"
+    restart: unless-stopped

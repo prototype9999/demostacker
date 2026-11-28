@@ -17,7 +17,7 @@ const path = require('path')
 
 const ROOT = path.resolve(__dirname, '..')
 const CONFIG_PATH = path.join(ROOT, 'public', 'config.json')
-const LOGO_PATH = path.join(ROOT, 'public', 'strategy-logo.svg')
+const LOGO_PATH = path.join(ROOT, 'public', 'demostacker-logo.svg')
 const OUT_PATH = path.join(ROOT, 'public', 'offline.html')
 
 // ── Load assets ──────────────────────────────────────────────────
@@ -33,7 +33,7 @@ let logoSvg = ''
 try {
   logoSvg = fs.readFileSync(LOGO_PATH, 'utf8').trim()
 } catch {
-  console.warn('⚠  Could not read strategy-logo.svg — logo will be blank')
+  console.warn('⚠  Could not read demostacker-logo.svg — logo will be blank')
 }
 
 // ── Resolve config format ────────────────────────────────────────

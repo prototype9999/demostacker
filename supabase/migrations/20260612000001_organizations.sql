@@ -142,5 +142,5 @@ update public.profiles set is_superadmin = true
 
 -- Starter org so the owner can register test accounts immediately (safe to delete later).
 insert into public.organizations (name, join_code, features, seat_limit)
-  values ('Strategy', 'STRATEGY', '{"calculator": true}'::jsonb, 0)
+  values ('DemoStacker', 'STRATEGY', '{"calculator": true}'::jsonb, 0)
   on conflict (join_code) do nothing;

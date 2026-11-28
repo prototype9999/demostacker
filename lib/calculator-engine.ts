@@ -1,4 +1,4 @@
-// Pure calculation engine ported from mosaic_calculator.html
+// Pure calculation engine for the DemoStacker ROI / cloud-savings calculator
 
 export const SEGMENTS = {
   small: {
@@ -75,7 +75,7 @@ export type ScenarioKey = keyof typeof SENSITIVITY
 
 export const GROWTH_RATES = [15, 25, 35] as const
 
-export const LS_KEY = 'mosaic_leads_v3'
+export const LS_KEY = 'demostacker_leads_v1'
 
 export interface CalcInputs {
   size: SegmentKey

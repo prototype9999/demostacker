@@ -79,9 +79,9 @@ function startFixturesServer(assetOrigin) {
   const server = http.createServer((req, res) => {
     const name = decodeURIComponent(req.url.split('?')[0].replace(/^\//, ''))
     let file
-    if (name === 'mosaic_calculator.html') file = path.join(ROOT, 'mosaic_calculator.html')
+    if (name === 'sample_calculator.html') file = path.join(ROOT, 'sample_calculator.html')
     else file = path.join(FIX, name)
-    if (!file.startsWith(FIX) && !file.endsWith('mosaic_calculator.html')) {
+    if (!file.startsWith(FIX) && !file.endsWith('sample_calculator.html')) {
       res.writeHead(403)
       return res.end('forbidden')
     }
@@ -136,14 +136,14 @@ const CASES = [
   },
   {
     file: 'preload-bundles.html',
-    mustContain: ['Strategy Library', 'Quarterly Revenue Dossier'],
+    mustContain: ['Demo Library', 'Quarterly Revenue Dossier'],
     expectNoWarning: true,
     note: 'preload/modulepreload/prefetch <link>s stripped → no 404 bundle refetch',
   },
   {
-    file: 'mosaic_calculator.html',
-    mustContain: ['Strategy'],
-    note: 'real-world Strategy marketing page (external font + jspdf script)',
+    file: 'sample_calculator.html',
+    mustContain: ['DemoStacker'],
+    note: 'real-world marketing page (external font + jspdf script)',
   },
 ]
 

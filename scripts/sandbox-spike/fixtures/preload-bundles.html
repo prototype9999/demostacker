@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Preload bundles (MicroStrategy-style)</title>
-  <!-- Resource hints a real SPA (e.g. the MicroStrategy / Strategy Library) emits.
+  <title>Preload bundles (SPA-style)</title>
+  <!-- Resource hints a real SPA (e.g. the heavy analytics SPAs) emits.
        If the serialiser leaves them in the clone, the Blob-served offline page
        refetches them against the network and 404s. The serialiser must strip them.
        They point cross-origin (__ASSET_ORIGIN__) so the offline-render harness —
@@ -19,7 +19,7 @@
   </style>
 </head>
 <body>
-  <h1>Strategy Library</h1>
+  <h1>Demo Library</h1>
   <p id="dossier">Quarterly Revenue Dossier — personalise this text.</p>
   <!-- Bundle the app would normally boot from; the serialiser strips all scripts. -->
   <script src="__ASSET_ORIGIN__/javascript/bundles/mstr-vi-react-85.b04be850ff19980cbacc.js"></script>

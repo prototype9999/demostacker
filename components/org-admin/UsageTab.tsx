@@ -8,6 +8,7 @@ import type { OrgMemberFull } from '@/lib/studio/org-admin-service'
 import { getOrgUsageStats, type MemberUsageStats } from '@/lib/studio/org-usage-service'
 import { formatWatch } from '@/lib/studio/share-service'
 import { Bar, Card, CardHead, Kpi } from './ui'
+import ManageBillingButton from '@/components/cloud/ManageBillingButton'
 
 // USAGE tab — member counts + seat usage come from the roster and the org's
 // seat_limit; demos-delivered and the per-member table come from the
@@ -62,6 +63,10 @@ export default function UsageTab({
         <Kpi icon={UsersIcon} label={t('orgManage.kpiActive')} value={<>{active}<span style={{ fontSize: 18, color: 'var(--text-dim)' }}> / {total}</span></>} sub={t('orgManage.kpiActiveSub')} />
         <Kpi icon={SeatIcon} label={t('orgManage.kpiSeats')} value={seatsValue} sub={seatLimit > 0 ? t('orgManage.kpiSeatsSub') : t('orgManage.kpiSeatsUnlimited')} />
         <Kpi icon={PlayIcon} label={t('orgManage.kpiDemos')} value={totalSessions ?? '—'} sub={t('orgManage.kpiDemosSub')} />
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <ManageBillingButton />
       </div>
 
       <Card style={{ overflow: 'hidden' }}>
