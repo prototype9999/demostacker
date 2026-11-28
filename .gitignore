@@ -16,3 +16,6 @@ lib/help/content.generated.json
 .env.*.local
 .claude/
 usb-bundle.zip
+
+# Parked during DEMOSTACKER_STATIC builds
+.api-static-park/

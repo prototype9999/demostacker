@@ -8,10 +8,11 @@
     "dev": "next dev",
     "prebuild": "node scripts/copy-pdf-worker.mjs && node scripts/build-help.mjs",
     "build": "next build",
+    "build:static": "node scripts/build-static.mjs",
     "start": "next start",
     "build:help": "node scripts/build-help.mjs",
     "build:html": "node scripts/generate-html.js",
-    "build:usb": "npm run build && node scripts/generate-html.js && node scripts/package-usb.js",
+    "build:usb": "npm run build:static && node scripts/generate-html.js && node scripts/package-usb.js",
     "validate-replica": "node replica/validator/validator.js"
   },
   "repository": {

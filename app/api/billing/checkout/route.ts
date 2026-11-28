@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server'
 import { billingConfigured, getSeatPriceId, stripeForm, SEAT_UNIT_AMOUNT_USD } from '@/lib/billing/stripe-server'
-import { getServiceSupabase } from '@/lib/billing/supabase-admin'
+import { requireBillingAdmin } from '@/lib/billing/require-billing-admin'
 
 /**
  * POST { organizationId, seats, customerEmail, successUrl, cancelUrl }
  * Creates a Stripe Checkout session for $10/seat/month.
+ * Requires Authorization: Bearer <supabase access token> of an org admin / superadmin.
+ * Seat limits are applied only by the Stripe webhook after payment — not here.
  */
 export async function POST(req: Request) {
   if (!billingConfigured()) {
@@ -29,9 +31,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'organizationId and STRIPE_SEAT_PRICE_ID required' }, { status: 400 })
   }
 
+  const auth = await requireBillingAdmin(req, organizationId)
+  if ('error' in auth) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status })
+  }
+
   const origin = new URL(req.url).origin
   const successUrl = body?.successUrl || `${origin}/pricing?checkout=success`
   const cancelUrl = body?.cancelUrl || `${origin}/pricing?checkout=cancel`
+  const customerEmail = body?.customerEmail || auth.email || undefined
 
   const session = await stripeForm('/checkout/sessions', {
     mode: 'subscription',
@@ -41,19 +49,10 @@ export async function POST(req: Request) {
     cancel_url: cancelUrl,
     client_reference_id: organizationId,
     'metadata[organization_id]': organizationId,
-    'metadata[seats]': seats,
+    'metadata[seats]': String(seats),
     'subscription_data[metadata][organization_id]': organizationId,
-    ...(body?.customerEmail ? { customer_email: body.customerEmail } : {}),
+    ...(customerEmail ? { customer_email: customerEmail } : {}),
   })
-
-  // Best-effort: stash pending seat count on the org.
-  const admin = getServiceSupabase()
-  if (admin) {
-    await admin
-      .from('organizations')
-      .update({ seat_limit: seats, subscription_status: 'trialing' })
-      .eq('id', organizationId)
-  }
 
   return NextResponse.json({
     url: session.url,

@@ -47,7 +47,15 @@ npm start
 Org Admin (and the platform owner `/admin` console) manage `seat_limit`.
 `0` means unlimited. Login blocks new members when the org is full.
 
-## 3. Docker
+## 3. Builds
+
+| Command | Use |
+|---------|-----|
+| `npm run build` | Server build (includes `/api/billing/*` for Cloud) |
+| `npm run build:static` / `build:usb` | Static export for USB/CDN — parks `app/api` during the build |
+| `DEMOSTACKER_SERVER=1` or `NEXT_PUBLIC_DEMOSTACKER_EDITION=cloud` | Standalone Node output for Docker/Cloud |
+
+## 4. Docker
 
 ```bash
 cp .env.example .env
@@ -55,9 +63,9 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The image expects Next.js `output: 'standalone'` (enabled in `next.config.mjs`).
+The image expects Next.js `output: 'standalone'` (`DEMOSTACKER_SERVER=1` in the Dockerfile).
 
-## 4. Community vs Cloud
+## 5. Community vs Cloud
 
 | | Community (this repo) | Cloud (hosted by us) |
 |--|----------------------|----------------------|

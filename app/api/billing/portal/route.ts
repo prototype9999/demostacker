@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { billingConfigured, stripeForm } from '@/lib/billing/stripe-server'
 import { getServiceSupabase } from '@/lib/billing/supabase-admin'
+import { requireBillingAdmin } from '@/lib/billing/require-billing-admin'
 
 /** POST { organizationId, returnUrl } → Stripe Customer Portal URL */
 export async function POST(req: Request) {
@@ -19,6 +20,11 @@ export async function POST(req: Request) {
   const organizationId = body?.organizationId
   if (!organizationId) {
     return NextResponse.json({ error: 'organizationId required' }, { status: 400 })
+  }
+
+  const auth = await requireBillingAdmin(req, organizationId)
+  if ('error' in auth) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status })
   }
 
   const admin = getServiceSupabase()

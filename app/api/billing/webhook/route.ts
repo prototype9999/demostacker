@@ -87,20 +87,17 @@ export async function POST(req: Request) {
     if (quantity > 0) patch.seat_limit = quantity
 
     const apply = async (id: string) => {
-      if (mapped === 'canceled') {
-        const { data: org } = await admin
-          .from('organizations')
-          .select('features')
-          .eq('id', id)
-          .maybeSingle()
-        const features = {
-          ...((org?.features as Record<string, boolean> | null) || {}),
-          aiAssist: false,
-        }
-        await admin.from('organizations').update({ ...patch, features }).eq('id', id)
-      } else {
-        await admin.from('organizations').update(patch).eq('id', id)
+      const { data: org } = await admin
+        .from('organizations')
+        .select('features')
+        .eq('id', id)
+        .maybeSingle()
+      const entitled = mapped === 'active' || mapped === 'trialing'
+      const features = {
+        ...((org?.features as Record<string, boolean> | null) || {}),
+        aiAssist: entitled,
       }
+      await admin.from('organizations').update({ ...patch, features }).eq('id', id)
     }
 
     if (organizationId) {

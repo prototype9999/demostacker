@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useOrg } from '@/lib/org-context'
 import { isCloudEdition } from '@/lib/edition'
+import { billingAuthHeaders } from '@/lib/billing/client-auth-header'
 
 /** Opens Stripe Customer Portal for the current org (Cloud only). */
 export default function ManageBillingButton() {
@@ -18,7 +19,7 @@ export default function ManageBillingButton() {
     try {
       const res = await fetch('/api/billing/portal', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await billingAuthHeaders(),
         body: JSON.stringify({ organizationId: organization.id }),
       })
       const data = await res.json()

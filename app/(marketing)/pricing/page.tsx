@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { SEAT_UNIT_AMOUNT_USD } from '@/lib/billing/constants'
+import { billingAuthHeaders } from '@/lib/billing/client-auth-header'
 import { isCloudEdition } from '@/lib/edition'
 
 const NAVY = '#162447'
@@ -27,11 +28,16 @@ export default function PricingPage() {
       setError('Enter your organization id (from Org Admin).')
       return
     }
+    const headers = await billingAuthHeaders()
+    if (!headers.Authorization) {
+      setError('Sign in as an org admin before starting checkout.')
+      return
+    }
     setBusy(true)
     try {
       const res = await fetch('/api/billing/checkout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           organizationId: orgId.trim(),
           seats,

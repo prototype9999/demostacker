@@ -1,13 +1,20 @@
 /** @type {import('next').NextConfig} */
 
-// Community static hosts can keep `output: 'export'`.
-// Cloud / Docker / Stripe billing need a Node server → standalone.
+// Static USB / CDN export cannot include App Router API routes.
+// Use DEMOSTACKER_STATIC=1 (see scripts/prepare-static-build.mjs + build:usb).
+// Cloud / Docker / local server builds keep API routes (billing).
+const staticExport = process.env.DEMOSTACKER_STATIC === '1'
 const serverMode =
-  process.env.DEMOSTACKER_SERVER === '1' ||
-  process.env.NEXT_PUBLIC_DEMOSTACKER_EDITION === 'cloud'
+  !staticExport &&
+  (process.env.DEMOSTACKER_SERVER === '1' ||
+    process.env.NEXT_PUBLIC_DEMOSTACKER_EDITION === 'cloud')
 
 const nextConfig = {
-  ...(serverMode ? { output: 'standalone' } : { output: 'export' }),
+  ...(staticExport
+    ? { output: 'export' }
+    : serverMode
+      ? { output: 'standalone' }
+      : {}),
   images: { unoptimized: true },
   trailingSlash: true,
 }
