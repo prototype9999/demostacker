@@ -18,8 +18,12 @@ export default function ManageBillingButton() {
 
   const status = organization.subscription_status || 'none'
   const hasCustomer = !!organization.stripe_customer_id
+  const hasLiveSubscription = !!organization.stripe_subscription_id
+  // past_due only counts while a subscription id remains (canceled clears it).
   const subscribed =
-    status === 'active' || status === 'trialing' || status === 'past_due'
+    status === 'active' ||
+    status === 'trialing' ||
+    (status === 'past_due' && hasLiveSubscription)
 
   const openPortal = async () => {
     setBusy(true)

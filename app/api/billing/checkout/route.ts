@@ -63,15 +63,20 @@ export async function POST(req: Request) {
   }
 
   const admin = getServiceSupabase()
+  let existingCustomerId: string | null = null
   if (admin) {
     const { data: org } = await admin
       .from('organizations')
-      .select('stripe_customer_id, subscription_status')
+      .select('stripe_customer_id, stripe_subscription_id, subscription_status')
       .eq('id', organizationId)
       .maybeSingle()
+    existingCustomerId = org?.stripe_customer_id || null
     const status = org?.subscription_status
+    const hasLiveSub = !!org?.stripe_subscription_id
+    // Block new Checkout while a subscription is still live (incl. past_due).
+    // Canceled orgs (subscription id cleared) may start Checkout again.
     if (
-      org?.stripe_customer_id &&
+      hasLiveSub &&
       (status === 'active' || status === 'trialing' || status === 'past_due')
     ) {
       return NextResponse.json(
@@ -91,7 +96,10 @@ export async function POST(req: Request) {
   const customerEmail = body?.customerEmail || auth.email || undefined
 
   if (isStripeMockMode()) {
-    const mockCustomer = `cus_mock_${organizationId.slice(0, 8)}`
+    const mockCustomer =
+      existingCustomerId && existingCustomerId.startsWith('cus_mock_')
+        ? existingCustomerId
+        : `cus_mock_${organizationId.slice(0, 8)}`
     const mockSub = `sub_mock_${organizationId.slice(0, 8)}_${interval}`
     if (admin) {
       await applyOrgEntitlements(admin, organizationId, {
@@ -126,7 +134,12 @@ export async function POST(req: Request) {
     'metadata[billing_interval]': interval,
     'subscription_data[metadata][organization_id]': organizationId,
     'subscription_data[metadata][billing_interval]': interval,
-    ...(customerEmail ? { customer_email: customerEmail } : {}),
+    // Reuse the Stripe Customer on resubscribe so payment methods stay attached.
+    ...(existingCustomerId
+      ? { customer: existingCustomerId }
+      : customerEmail
+        ? { customer_email: customerEmail }
+        : {}),
   })
 
   return NextResponse.json({

@@ -89,15 +89,15 @@ export async function POST(req: Request) {
       (dataObject.metadata as { organization_id?: string } | undefined)?.organization_id || '',
     )
     const billingInterval = intervalFromSubscription(dataObject)
+    const deleted = type === 'customer.subscription.deleted'
 
-    const mapped: SubscriptionStatus =
-      type === 'customer.subscription.deleted'
-        ? 'canceled'
-        : status === 'active' || status === 'trialing'
-          ? status
-          : status === 'past_due'
-            ? 'past_due'
-            : 'canceled'
+    const mapped: SubscriptionStatus = deleted
+      ? 'canceled'
+      : status === 'active' || status === 'trialing'
+        ? status
+        : status === 'past_due'
+          ? 'past_due'
+          : 'canceled'
 
     const findIds = async (): Promise<string[]> => {
       if (organizationId) return [organizationId]
@@ -114,6 +114,9 @@ export async function POST(req: Request) {
         subscription_status: mapped,
         seat_limit: quantity > 0 ? quantity : undefined,
         billing_interval: billingInterval,
+        // Drop the subscription id on delete so late invoice.payment_failed
+        // events cannot revive past_due and block resubscribe. Keep customer id.
+        ...(deleted ? { stripe_subscription_id: null } : {}),
       })
     }
   }
@@ -121,22 +124,28 @@ export async function POST(req: Request) {
   if (type === 'invoice.payment_failed') {
     const subscriptionId = String(dataObject.subscription || '')
     const customerId = String(dataObject.customer || '')
-    let ids: string[] = []
+    let candidates: { id: string; subscription_status: string | null; stripe_subscription_id: string | null }[] =
+      []
     if (subscriptionId) {
       const { data: rows } = await admin
         .from('organizations')
-        .select('id')
+        .select('id, subscription_status, stripe_subscription_id')
         .eq('stripe_subscription_id', subscriptionId)
-      ids = (rows || []).map((r) => r.id as string)
+      candidates = rows || []
     } else if (customerId) {
       const { data: rows } = await admin
         .from('organizations')
-        .select('id')
+        .select('id, subscription_status, stripe_subscription_id')
         .eq('stripe_customer_id', customerId)
-      ids = (rows || []).map((r) => r.id as string)
+      candidates = rows || []
     }
-    for (const id of ids) {
-      await applyOrgEntitlements(admin, id, { subscription_status: 'past_due' })
+    for (const row of candidates) {
+      const status = row.subscription_status
+      // Ignore failures for orgs that already canceled/ended — do not block
+      // a later Checkout by flipping them back to past_due.
+      if (status === 'canceled' || status === 'none' || !row.stripe_subscription_id) continue
+      if (status !== 'active' && status !== 'trialing' && status !== 'past_due') continue
+      await applyOrgEntitlements(admin, row.id, { subscription_status: 'past_due' })
     }
   }
 

@@ -59,14 +59,18 @@ export function parseBillingInterval(value: unknown, fallback: BillingInterval =
   return isBillingInterval(value) ? value : fallback
 }
 
-/** Best-effort interval from a Stripe Subscription object. */
+/**
+ * Interval from a Stripe Subscription object.
+ * Prefer the live price recurring interval (portal plan switches update the
+ * price but not checkout metadata).
+ */
 export function intervalFromSubscription(sub: Record<string, unknown>): BillingInterval | null {
-  const meta = sub.metadata as { billing_interval?: string } | undefined
-  if (isBillingInterval(meta?.billing_interval)) return meta.billing_interval
-
   const items = sub.items as { data?: { price?: { recurring?: { interval?: string } } }[] } | undefined
   const stripeInterval = items?.data?.[0]?.price?.recurring?.interval
   if (stripeInterval === 'year' || stripeInterval === 'month') return stripeInterval
+
+  const meta = sub.metadata as { billing_interval?: string } | undefined
+  if (isBillingInterval(meta?.billing_interval)) return meta.billing_interval
   return null
 }
 
