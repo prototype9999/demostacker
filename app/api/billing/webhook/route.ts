@@ -82,31 +82,35 @@ export async function POST(req: Request) {
       const currentSub = org?.stripe_subscription_id || null
 
       // Never replace a different stored subscription via session metadata alone.
-      if (currentSub && currentSub !== subscriptionId) {
-        // no-op
-      } else {
+      if (!(currentSub && currentSub !== subscriptionId)) {
         // Always derive status from the live Stripe subscription — a delayed
         // completed must not overwrite past_due back to active just because
         // the stored id matches.
         let mapped: SubscriptionStatus | null = isStripeMockMode() ? 'active' : null
         if (!isStripeMockMode()) {
+          let sub: Record<string, unknown>
           try {
-            const sub = await stripeForm(`/subscriptions/${subscriptionId}`, {}, 'GET')
-            const subStatus = String(sub.status || '')
-            if (subStatus === 'active' || subStatus === 'trialing') {
-              mapped = subStatus
-            } else if (
-              subStatus === 'past_due' ||
-              subStatus === 'unpaid' ||
-              subStatus === 'incomplete' ||
-              subStatus === 'paused'
-            ) {
-              mapped = 'past_due'
-            } else {
-              // canceled / incomplete_expired / unknown terminal — no-op
-              mapped = null
-            }
+            sub = await stripeForm(`/subscriptions/${subscriptionId}`, {}, 'GET')
           } catch {
+            // Transient retrieve failure — non-2xx so Stripe retries. A silent
+            // 200 would leave the org unlinked (updated only matches stored ids).
+            return NextResponse.json(
+              { error: 'Failed to retrieve Stripe subscription; retry' },
+              { status: 503 },
+            )
+          }
+          const subStatus = String(sub.status || '')
+          if (subStatus === 'active' || subStatus === 'trialing') {
+            mapped = subStatus
+          } else if (
+            subStatus === 'past_due' ||
+            subStatus === 'unpaid' ||
+            subStatus === 'incomplete' ||
+            subStatus === 'paused'
+          ) {
+            mapped = 'past_due'
+          } else {
+            // canceled / incomplete_expired / unknown terminal — intentional no-op
             mapped = null
           }
         }
