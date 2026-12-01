@@ -163,7 +163,7 @@ export async function POST(req: Request) {
           ids.add(org.id as string)
         }
       }
-      return [...ids]
+      return Array.from(ids)
     }
 
     for (const id of await findTargets()) {
