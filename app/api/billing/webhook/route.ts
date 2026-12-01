@@ -63,8 +63,9 @@ export async function POST(req: Request) {
     const meta = dataObject.metadata as
       | { seats?: string; billing_interval?: string }
       | undefined
-    const seats = Number(meta?.seats || 0)
-    const billingInterval = parseBillingInterval(meta?.billing_interval, 'month')
+    // Metadata is fallback only — prefer live subscription item fields below.
+    const metaSeats = Number(meta?.seats || 0)
+    const metaInterval = parseBillingInterval(meta?.billing_interval, 'month')
 
     const paidOk =
       paymentStatus === 'paid' ||
@@ -83,10 +84,12 @@ export async function POST(req: Request) {
 
       // Never replace a different stored subscription via session metadata alone.
       if (!(currentSub && currentSub !== subscriptionId)) {
-        // Always derive status from the live Stripe subscription — a delayed
-        // completed must not overwrite past_due back to active just because
-        // the stored id matches.
+        // Always derive status / seats / interval from the live Stripe
+        // subscription so a retried completed after a portal change cannot
+        // restore stale Checkout metadata.
         let mapped: SubscriptionStatus | null = isStripeMockMode() ? 'active' : null
+        let seats = metaSeats
+        let billingInterval = metaInterval
         if (!isStripeMockMode()) {
           let sub: Record<string, unknown>
           try {
@@ -113,6 +116,15 @@ export async function POST(req: Request) {
             // canceled / incomplete_expired / unknown terminal — intentional no-op
             mapped = null
           }
+
+          const liveQty =
+            Number(
+              (sub.items as { data?: { quantity?: number }[] } | undefined)?.data?.[0]
+                ?.quantity || 0,
+            ) || 0
+          if (liveQty > 0) seats = liveQty
+          const liveInterval = intervalFromSubscription(sub)
+          if (liveInterval) billingInterval = liveInterval
         }
 
         if (mapped) {
