@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server'
 import {
   allowUnsignedMockWebhook,
   intervalFromSubscription,
+  isStripeMockMode,
   parseBillingInterval,
+  stripeForm,
   verifyStripeWebhook,
 } from '@/lib/billing/stripe-server'
 import { getServiceSupabase } from '@/lib/billing/supabase-admin'
@@ -57,20 +59,59 @@ export async function POST(req: Request) {
     )
     const customerId = String(dataObject.customer || '')
     const subscriptionId = String(dataObject.subscription || '')
+    const paymentStatus = String(dataObject.payment_status || '')
     const meta = dataObject.metadata as
       | { seats?: string; billing_interval?: string }
       | undefined
     const seats = Number(meta?.seats || 0)
     const billingInterval = parseBillingInterval(meta?.billing_interval, 'month')
 
-    if (organizationId) {
-      await applyOrgEntitlements(admin, organizationId, {
-        subscription_status: 'active',
-        seat_limit: seats > 0 ? seats : undefined,
-        billing_interval: billingInterval,
-        stripe_customer_id: customerId || null,
-        stripe_subscription_id: subscriptionId || null,
-      })
+    const paidOk =
+      paymentStatus === 'paid' ||
+      paymentStatus === 'no_payment_required' ||
+      // Local mock sessions may omit payment_status.
+      (isStripeMockMode() && !paymentStatus)
+
+    if (organizationId && subscriptionId && paidOk) {
+      const { data: org } = await admin
+        .from('organizations')
+        .select('stripe_subscription_id, subscription_status')
+        .eq('id', organizationId)
+        .maybeSingle()
+
+      const currentSub = org?.stripe_subscription_id || null
+
+      // Never replace a different stored subscription via session metadata alone.
+      if (currentSub && currentSub !== subscriptionId) {
+        // no-op
+      } else {
+        // current null (first subscribe / after cancel) or same id (idempotent).
+        // When null, verify the session subscription is still live so a delayed
+        // completed cannot revive a canceled sub after delete.
+        let subscriptionStillLive = true
+        if (!currentSub && !isStripeMockMode()) {
+          try {
+            const sub = await stripeForm(`/subscriptions/${subscriptionId}`, {}, 'GET')
+            const subStatus = String(sub.status || '')
+            subscriptionStillLive =
+              subStatus === 'active' ||
+              subStatus === 'trialing' ||
+              subStatus === 'past_due'
+          } catch {
+            subscriptionStillLive = false
+          }
+        }
+
+        if (subscriptionStillLive) {
+          await applyOrgEntitlements(admin, organizationId, {
+            subscription_status: 'active',
+            seat_limit: seats > 0 ? seats : undefined,
+            billing_interval: billingInterval,
+            stripe_customer_id: customerId || null,
+            stripe_subscription_id: subscriptionId,
+          })
+        }
+      }
     }
   }
 
@@ -90,14 +131,16 @@ export async function POST(req: Request) {
     )
     const billingInterval = intervalFromSubscription(dataObject)
     const deleted = type === 'customer.subscription.deleted'
+    // Only true terminal ends clear the stored subscription id.
+    const terminal =
+      deleted || status === 'canceled' || status === 'incomplete_expired'
 
-    const mapped: SubscriptionStatus = deleted
+    const mapped: SubscriptionStatus = terminal
       ? 'canceled'
       : status === 'active' || status === 'trialing'
         ? status
-        : status === 'past_due'
-          ? 'past_due'
-          : 'canceled'
+        : // unpaid / incomplete / paused / past_due — keep linked for recovery
+          'past_due'
 
     // Only touch orgs whose *current* stripe_subscription_id matches this
     // event. Metadata organization_id alone is not enough — a delayed
@@ -119,21 +162,17 @@ export async function POST(req: Request) {
         if (org && org.stripe_subscription_id === subscriptionId) {
           ids.add(org.id as string)
         }
-        // Delayed cancel after we already cleared the id: no-op (do not
-        // re-apply canceled onto a null/mismatched current subscription).
       }
       return [...ids]
     }
 
-    const clearSubId = deleted || mapped === 'canceled'
     for (const id of await findTargets()) {
       await applyOrgEntitlements(admin, id, {
         subscription_status: mapped,
         seat_limit: quantity > 0 ? quantity : undefined,
         billing_interval: billingInterval,
-        // Clear only the matching current subscription id (findTargets
-        // already ensured equality). Keep stripe_customer_id for resubscribe.
-        ...(clearSubId ? { stripe_subscription_id: null } : {}),
+        // Clear only on terminal cancel/delete for this matching subscription.
+        ...(terminal ? { stripe_subscription_id: null } : {}),
       })
     }
   }
