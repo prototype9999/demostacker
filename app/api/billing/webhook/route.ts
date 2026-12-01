@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import {
+  allowUnsignedMockWebhook,
   intervalFromSubscription,
-  isStripeMockMode,
   parseBillingInterval,
   verifyStripeWebhook,
 } from '@/lib/billing/stripe-server'
@@ -15,13 +15,16 @@ import type { SubscriptionStatus } from '@/lib/org-types'
  *
  * Events: checkout.session.completed, customer.subscription.updated|deleted,
  * invoice.payment_failed.
+ *
+ * Unsigned JSON is local-mock only (never on Vercel / production). When
+ * STRIPE_WEBHOOK_SECRET is set, signatures are always required.
  */
 export async function POST(req: Request) {
   const rawBody = await req.text()
+  const signature = req.headers.get('stripe-signature')
 
-  // Mock mode accepts unsigned JSON for local webhook simulation.
   let event: Record<string, unknown>
-  if (isStripeMockMode() && !req.headers.get('stripe-signature')) {
+  if (allowUnsignedMockWebhook() && !signature) {
     try {
       event = JSON.parse(rawBody) as Record<string, unknown>
     } catch {
@@ -29,7 +32,7 @@ export async function POST(req: Request) {
     }
   } else {
     try {
-      event = await verifyStripeWebhook(rawBody, req.headers.get('stripe-signature'))
+      event = await verifyStripeWebhook(rawBody, signature)
     } catch (err) {
       return NextResponse.json(
         { error: err instanceof Error ? err.message : 'Invalid signature' },

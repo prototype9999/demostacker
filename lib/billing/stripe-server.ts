@@ -16,9 +16,25 @@ export type { BillingInterval } from '@/lib/billing/constants'
 
 const STRIPE_API = 'https://api.stripe.com/v1'
 
-/** Local/dev path: Cloud UI + APIs without real Stripe secrets. */
+/**
+ * Local-only Cloud QA path (checkout/portal without real Stripe secrets).
+ * Hard-disabled on any Vercel deploy and when NODE_ENV=production so a
+ * mistaken STRIPE_BILLING_MODE=mock cannot skip webhook auth in hosted envs.
+ */
 export function isStripeMockMode(): boolean {
-  return process.env.STRIPE_BILLING_MODE === 'mock' && isCloudEdition()
+  if (process.env.STRIPE_BILLING_MODE !== 'mock' || !isCloudEdition()) return false
+  // Vercel sets VERCEL=1 on production, preview, and Vercel-hosted development.
+  if (process.env.VERCEL === '1' || process.env.VERCEL === 'true') return false
+  if (process.env.VERCEL_ENV === 'production' || process.env.VERCEL_ENV === 'preview') {
+    return false
+  }
+  if (process.env.NODE_ENV === 'production') return false
+  return true
+}
+
+/** Unsigned mock webhook JSON is allowed only in local mock mode without a real secret. */
+export function allowUnsignedMockWebhook(): boolean {
+  return isStripeMockMode() && !process.env.STRIPE_WEBHOOK_SECRET
 }
 
 export function billingConfigured(): boolean {
