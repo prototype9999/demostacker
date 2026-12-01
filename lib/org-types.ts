@@ -12,6 +12,9 @@ export interface OrgFeatures {
 
 export type SubscriptionStatus = 'none' | 'trialing' | 'active' | 'past_due' | 'canceled'
 
+/** Cloud seat billing cadence synced from Stripe. */
+export type OrgBillingInterval = 'month' | 'year'
+
 export interface Organization {
   id: string
   name: string
@@ -23,6 +26,8 @@ export interface Organization {
   /** Stripe subscription id when billed on DemoStacker Cloud. */
   stripe_subscription_id?: string | null
   subscription_status?: SubscriptionStatus | null
+  /** month | year when subscribed on Cloud; null if never billed. */
+  billing_interval?: OrgBillingInterval | null
   created_at: string
 }
 

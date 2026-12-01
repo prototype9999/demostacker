@@ -1,21 +1,41 @@
 import { NextResponse } from 'next/server'
-import { verifyStripeWebhook } from '@/lib/billing/stripe-server'
+import {
+  intervalFromSubscription,
+  isStripeMockMode,
+  parseBillingInterval,
+  verifyStripeWebhook,
+} from '@/lib/billing/stripe-server'
 import { getServiceSupabase } from '@/lib/billing/supabase-admin'
+import { applyOrgEntitlements } from '@/lib/billing/apply-entitlements'
+import type { SubscriptionStatus } from '@/lib/org-types'
 
 /**
- * Stripe webhook — keeps organizations.seat_limit + subscription_status in sync.
- * Configure endpoint: /api/billing/webhook
+ * Stripe webhook — keeps organizations.seat_limit + subscription_status +
+ * billing_interval in sync. Configure endpoint: /api/billing/webhook
+ *
+ * Events: checkout.session.completed, customer.subscription.updated|deleted,
+ * invoice.payment_failed.
  */
 export async function POST(req: Request) {
   const rawBody = await req.text()
+
+  // Mock mode accepts unsigned JSON for local webhook simulation.
   let event: Record<string, unknown>
-  try {
-    event = await verifyStripeWebhook(rawBody, req.headers.get('stripe-signature'))
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Invalid signature' },
-      { status: 400 },
-    )
+  if (isStripeMockMode() && !req.headers.get('stripe-signature')) {
+    try {
+      event = JSON.parse(rawBody) as Record<string, unknown>
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+    }
+  } else {
+    try {
+      event = await verifyStripeWebhook(rawBody, req.headers.get('stripe-signature'))
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Invalid signature' },
+        { status: 400 },
+      )
+    }
   }
 
   const admin = getServiceSupabase()
@@ -34,30 +54,20 @@ export async function POST(req: Request) {
     )
     const customerId = String(dataObject.customer || '')
     const subscriptionId = String(dataObject.subscription || '')
-    const seats = Number(
-      (dataObject.metadata as { seats?: string } | undefined)?.seats || 0,
-    )
+    const meta = dataObject.metadata as
+      | { seats?: string; billing_interval?: string }
+      | undefined
+    const seats = Number(meta?.seats || 0)
+    const billingInterval = parseBillingInterval(meta?.billing_interval, 'month')
 
     if (organizationId) {
-      const { data: org } = await admin
-        .from('organizations')
-        .select('features')
-        .eq('id', organizationId)
-        .maybeSingle()
-      const features = {
-        ...((org?.features as Record<string, boolean> | null) || {}),
-        aiAssist: true,
-      }
-      await admin
-        .from('organizations')
-        .update({
-          stripe_customer_id: customerId || null,
-          stripe_subscription_id: subscriptionId || null,
-          subscription_status: 'active',
-          ...(seats > 0 ? { seat_limit: seats } : {}),
-          features,
-        })
-        .eq('id', organizationId)
+      await applyOrgEntitlements(admin, organizationId, {
+        subscription_status: 'active',
+        seat_limit: seats > 0 ? seats : undefined,
+        billing_interval: billingInterval,
+        stripe_customer_id: customerId || null,
+        stripe_subscription_id: subscriptionId || null,
+      })
     }
   }
 
@@ -75,39 +85,55 @@ export async function POST(req: Request) {
     const organizationId = String(
       (dataObject.metadata as { organization_id?: string } | undefined)?.organization_id || '',
     )
+    const billingInterval = intervalFromSubscription(dataObject)
 
-    const mapped =
-      status === 'active' || status === 'trialing'
-        ? status
-        : status === 'past_due'
-          ? 'past_due'
-          : 'canceled'
+    const mapped: SubscriptionStatus =
+      type === 'customer.subscription.deleted'
+        ? 'canceled'
+        : status === 'active' || status === 'trialing'
+          ? status
+          : status === 'past_due'
+            ? 'past_due'
+            : 'canceled'
 
-    const patch: Record<string, unknown> = { subscription_status: mapped }
-    if (quantity > 0) patch.seat_limit = quantity
-
-    const apply = async (id: string) => {
-      const { data: org } = await admin
-        .from('organizations')
-        .select('features')
-        .eq('id', id)
-        .maybeSingle()
-      const entitled = mapped === 'active' || mapped === 'trialing'
-      const features = {
-        ...((org?.features as Record<string, boolean> | null) || {}),
-        aiAssist: entitled,
-      }
-      await admin.from('organizations').update({ ...patch, features }).eq('id', id)
-    }
-
-    if (organizationId) {
-      await apply(organizationId)
-    } else if (subscriptionId) {
+    const findIds = async (): Promise<string[]> => {
+      if (organizationId) return [organizationId]
+      if (!subscriptionId) return []
       const { data: rows } = await admin
         .from('organizations')
         .select('id')
         .eq('stripe_subscription_id', subscriptionId)
-      for (const row of rows || []) await apply(row.id)
+      return (rows || []).map((r) => r.id as string)
+    }
+
+    for (const id of await findIds()) {
+      await applyOrgEntitlements(admin, id, {
+        subscription_status: mapped,
+        seat_limit: quantity > 0 ? quantity : undefined,
+        billing_interval: billingInterval,
+      })
+    }
+  }
+
+  if (type === 'invoice.payment_failed') {
+    const subscriptionId = String(dataObject.subscription || '')
+    const customerId = String(dataObject.customer || '')
+    let ids: string[] = []
+    if (subscriptionId) {
+      const { data: rows } = await admin
+        .from('organizations')
+        .select('id')
+        .eq('stripe_subscription_id', subscriptionId)
+      ids = (rows || []).map((r) => r.id as string)
+    } else if (customerId) {
+      const { data: rows } = await admin
+        .from('organizations')
+        .select('id')
+        .eq('stripe_customer_id', customerId)
+      ids = (rows || []).map((r) => r.id as string)
+    }
+    for (const id of ids) {
+      await applyOrgEntitlements(admin, id, { subscription_status: 'past_due' })
     }
   }
 

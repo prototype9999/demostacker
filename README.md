@@ -54,7 +54,7 @@ page (source of truth: [`lib/changelog.ts`](lib/changelog.ts)).
 | | **Community Edition** (this repo) | **DemoStacker Cloud** |
 |--|----------------------------------|------------------------|
 | License | [Apache-2.0](LICENSE) | Commercial + CE core |
-| Price | Free to self-host | **$10 / seat / month** |
+| Price | Free to self-host | **$10 / seat / month** (yearly option on `/pricing`) |
 | Code | Public — fork and modify | Hosted by us; proprietary plugins (e.g. AI Assist) |
 | Billing | You manage seats locally | Stripe Checkout + Customer Portal |
 

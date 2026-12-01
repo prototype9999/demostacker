@@ -1,9 +1,29 @@
-import { isBillingEnabled } from '@/lib/edition'
-export { SEAT_UNIT_AMOUNT_USD } from '@/lib/billing/constants'
+import { isBillingEnabled, isCloudEdition } from '@/lib/edition'
+import {
+  SEAT_UNIT_AMOUNT_USD,
+  SEAT_YEARLY_AMOUNT_USD,
+  type BillingInterval,
+  isBillingInterval,
+} from '@/lib/billing/constants'
+
+export {
+  SEAT_UNIT_AMOUNT_USD,
+  SEAT_YEARLY_AMOUNT_USD,
+  seatAmountForInterval,
+  isBillingInterval,
+} from '@/lib/billing/constants'
+export type { BillingInterval } from '@/lib/billing/constants'
 
 const STRIPE_API = 'https://api.stripe.com/v1'
 
+/** Local/dev path: Cloud UI + APIs without real Stripe secrets. */
+export function isStripeMockMode(): boolean {
+  return process.env.STRIPE_BILLING_MODE === 'mock' && isCloudEdition()
+}
+
 export function billingConfigured(): boolean {
+  if (isStripeMockMode()) return true
+  // Monthly Price is the minimum; yearly Price is required only when that interval is chosen.
   return (
     isBillingEnabled() &&
     !!process.env.STRIPE_SECRET_KEY &&
@@ -12,8 +32,26 @@ export function billingConfigured(): boolean {
   )
 }
 
-export function getSeatPriceId(): string | null {
+export function getSeatPriceId(interval: BillingInterval = 'month'): string | null {
+  if (interval === 'year') {
+    return process.env.STRIPE_SEAT_PRICE_ID_YEARLY || null
+  }
   return process.env.STRIPE_SEAT_PRICE_ID || null
+}
+
+export function parseBillingInterval(value: unknown, fallback: BillingInterval = 'month'): BillingInterval {
+  return isBillingInterval(value) ? value : fallback
+}
+
+/** Best-effort interval from a Stripe Subscription object. */
+export function intervalFromSubscription(sub: Record<string, unknown>): BillingInterval | null {
+  const meta = sub.metadata as { billing_interval?: string } | undefined
+  if (isBillingInterval(meta?.billing_interval)) return meta.billing_interval
+
+  const items = sub.items as { data?: { price?: { recurring?: { interval?: string } } }[] } | undefined
+  const stripeInterval = items?.data?.[0]?.price?.recurring?.interval
+  if (stripeInterval === 'year' || stripeInterval === 'month') return stripeInterval
+  return null
 }
 
 export async function stripeForm(

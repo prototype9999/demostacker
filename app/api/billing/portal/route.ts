@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { billingConfigured, stripeForm } from '@/lib/billing/stripe-server'
+import { billingConfigured, isStripeMockMode, stripeForm } from '@/lib/billing/stripe-server'
 import { getServiceSupabase } from '@/lib/billing/supabase-admin'
 import { requireBillingAdmin } from '@/lib/billing/require-billing-admin'
 
@@ -43,9 +43,18 @@ export async function POST(req: Request) {
   }
 
   const origin = new URL(req.url).origin
+  const returnUrl = body?.returnUrl || `${origin}/org`
+
+  if (isStripeMockMode()) {
+    return NextResponse.json({
+      url: `${returnUrl}${returnUrl.includes('?') ? '&' : '?'}billing=mock-portal`,
+      mock: true,
+    })
+  }
+
   const session = await stripeForm('/billing_portal/sessions', {
     customer: org.stripe_customer_id,
-    return_url: body?.returnUrl || `${origin}/org`,
+    return_url: returnUrl,
   })
 
   return NextResponse.json({ url: session.url })

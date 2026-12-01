@@ -70,7 +70,7 @@ The image expects Next.js `output: 'standalone'` (`DEMOSTACKER_SERVER=1` in the 
 | | Community (this repo) | Cloud (hosted by us) |
 |--|----------------------|----------------------|
 | License | Apache-2.0 | Commercial + CE core |
-| Price | $0 software | $10 / seat / month |
+| Price | $0 software | $10 / seat / month or yearly seat plan (see `/pricing`) |
 | AI Assist | Not included | Paid plugin |
 | Who runs infra | You | DemoStacker |
 

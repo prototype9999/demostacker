@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/lib/org-context'
 import { hasPlugin } from '@/lib/plugins/registry'
 import { isCloudEdition } from '@/lib/edition'
@@ -15,6 +16,7 @@ export default function AiAssistGate({
   children: React.ReactNode
   upgradeHref?: string
 }) {
+  const { t } = useTranslation()
   const { hasFeature } = useOrg()
   const entitled = hasFeature('aiAssist')
   const pluginReady = hasPlugin('aiAssist')
@@ -34,9 +36,9 @@ export default function AiAssistGate({
         color: 'var(--text-muted, #6b7280)',
       }}
     >
-      AI Assist is available on DemoStacker Cloud ($10/seat/month).{' '}
+      {t('billing.aiAssistPrompt')}{' '}
       <a href={upgradeHref} style={{ color: 'var(--acc, #FA7A05)', fontWeight: 600 }}>
-        View pricing
+        {t('billing.viewPricing')}
       </a>
     </div>
   )
