@@ -99,24 +99,41 @@ export async function POST(req: Request) {
           ? 'past_due'
           : 'canceled'
 
-    const findIds = async (): Promise<string[]> => {
-      if (organizationId) return [organizationId]
+    // Only touch orgs whose *current* stripe_subscription_id matches this
+    // event. Metadata organization_id alone is not enough — a delayed
+    // deleted/updated for an old sub must not wipe a newer resubscribe.
+    const findTargets = async (): Promise<string[]> => {
       if (!subscriptionId) return []
-      const { data: rows } = await admin
+      const bySub = await admin
         .from('organizations')
         .select('id')
         .eq('stripe_subscription_id', subscriptionId)
-      return (rows || []).map((r) => r.id as string)
+      const ids = new Set((bySub.data || []).map((r) => r.id as string))
+
+      if (organizationId) {
+        const { data: org } = await admin
+          .from('organizations')
+          .select('id, stripe_subscription_id')
+          .eq('id', organizationId)
+          .maybeSingle()
+        if (org && org.stripe_subscription_id === subscriptionId) {
+          ids.add(org.id as string)
+        }
+        // Delayed cancel after we already cleared the id: no-op (do not
+        // re-apply canceled onto a null/mismatched current subscription).
+      }
+      return [...ids]
     }
 
-    for (const id of await findIds()) {
+    const clearSubId = deleted || mapped === 'canceled'
+    for (const id of await findTargets()) {
       await applyOrgEntitlements(admin, id, {
         subscription_status: mapped,
         seat_limit: quantity > 0 ? quantity : undefined,
         billing_interval: billingInterval,
-        // Drop the subscription id on delete so late invoice.payment_failed
-        // events cannot revive past_due and block resubscribe. Keep customer id.
-        ...(deleted ? { stripe_subscription_id: null } : {}),
+        // Clear only the matching current subscription id (findTargets
+        // already ensured equality). Keep stripe_customer_id for resubscribe.
+        ...(clearSubId ? { stripe_subscription_id: null } : {}),
       })
     }
   }
