@@ -85,26 +85,35 @@ export async function POST(req: Request) {
       if (currentSub && currentSub !== subscriptionId) {
         // no-op
       } else {
-        // current null (first subscribe / after cancel) or same id (idempotent).
-        // When null, verify the session subscription is still live so a delayed
-        // completed cannot revive a canceled sub after delete.
-        let subscriptionStillLive = true
-        if (!currentSub && !isStripeMockMode()) {
+        // Always derive status from the live Stripe subscription — a delayed
+        // completed must not overwrite past_due back to active just because
+        // the stored id matches.
+        let mapped: SubscriptionStatus | null = isStripeMockMode() ? 'active' : null
+        if (!isStripeMockMode()) {
           try {
             const sub = await stripeForm(`/subscriptions/${subscriptionId}`, {}, 'GET')
             const subStatus = String(sub.status || '')
-            subscriptionStillLive =
-              subStatus === 'active' ||
-              subStatus === 'trialing' ||
-              subStatus === 'past_due'
+            if (subStatus === 'active' || subStatus === 'trialing') {
+              mapped = subStatus
+            } else if (
+              subStatus === 'past_due' ||
+              subStatus === 'unpaid' ||
+              subStatus === 'incomplete' ||
+              subStatus === 'paused'
+            ) {
+              mapped = 'past_due'
+            } else {
+              // canceled / incomplete_expired / unknown terminal — no-op
+              mapped = null
+            }
           } catch {
-            subscriptionStillLive = false
+            mapped = null
           }
         }
 
-        if (subscriptionStillLive) {
+        if (mapped) {
           await applyOrgEntitlements(admin, organizationId, {
-            subscription_status: 'active',
+            subscription_status: mapped,
             seat_limit: seats > 0 ? seats : undefined,
             billing_interval: billingInterval,
             stripe_customer_id: customerId || null,
