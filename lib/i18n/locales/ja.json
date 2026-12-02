@@ -180,6 +180,7 @@
     "breadcrumbRoot": "ドキュメント",
     "onThisPage": "このページの内容",
     "updated": "更新日: {{date}}",
+    "newBadge": "新着",
     "editOnGitHub": "GitHub で編集",
     "previous": "前へ",
     "next": "次へ",

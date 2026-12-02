@@ -180,6 +180,7 @@
     "breadcrumbRoot": "Documentation",
     "onThisPage": "Sur cette page",
     "updated": "Mis à jour le {{date}}",
+    "newBadge": "Nouveau",
     "editOnGitHub": "Modifier sur GitHub",
     "previous": "Précédent",
     "next": "Suivant",

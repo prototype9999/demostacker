@@ -69,6 +69,19 @@ export default function HelpArticleView({
         }}
       >
         <span>{t('help.updated', { date: formatDate(article.updated, i18n.language) })}</span>
+        {Date.now() - new Date(article.updated).getTime() < 60 * 86400000 && (
+          <span
+            style={{
+              background: 'var(--green-soft)',
+              color: 'var(--green)',
+              borderRadius: 'var(--r-pill)',
+              padding: '1px 8px',
+              fontWeight: 700,
+            }}
+          >
+            {t('help.newBadge')}
+          </span>
+        )}
         <span aria-hidden>·</span>
         <span className="mono">v{HELP_VERSION}</span>
         <span aria-hidden>·</span>
