@@ -1,9 +1,45 @@
-import { isBillingEnabled } from '@/lib/edition'
-export { SEAT_UNIT_AMOUNT_USD } from '@/lib/billing/constants'
+import { isBillingEnabled, isCloudEdition } from '@/lib/edition'
+import {
+  SEAT_UNIT_AMOUNT_USD,
+  SEAT_YEARLY_AMOUNT_USD,
+  type BillingInterval,
+  isBillingInterval,
+} from '@/lib/billing/constants'
+
+export {
+  SEAT_UNIT_AMOUNT_USD,
+  SEAT_YEARLY_AMOUNT_USD,
+  seatAmountForInterval,
+  isBillingInterval,
+} from '@/lib/billing/constants'
+export type { BillingInterval } from '@/lib/billing/constants'
 
 const STRIPE_API = 'https://api.stripe.com/v1'
 
+/**
+ * Local-only Cloud QA path (checkout/portal without real Stripe secrets).
+ * Hard-disabled on any Vercel deploy and when NODE_ENV=production so a
+ * mistaken STRIPE_BILLING_MODE=mock cannot skip webhook auth in hosted envs.
+ */
+export function isStripeMockMode(): boolean {
+  if (process.env.STRIPE_BILLING_MODE !== 'mock' || !isCloudEdition()) return false
+  // Vercel sets VERCEL=1 on production, preview, and Vercel-hosted development.
+  if (process.env.VERCEL === '1' || process.env.VERCEL === 'true') return false
+  if (process.env.VERCEL_ENV === 'production' || process.env.VERCEL_ENV === 'preview') {
+    return false
+  }
+  if (process.env.NODE_ENV === 'production') return false
+  return true
+}
+
+/** Unsigned mock webhook JSON is allowed only in local mock mode without a real secret. */
+export function allowUnsignedMockWebhook(): boolean {
+  return isStripeMockMode() && !process.env.STRIPE_WEBHOOK_SECRET
+}
+
 export function billingConfigured(): boolean {
+  if (isStripeMockMode()) return true
+  // Monthly Price is the minimum; yearly Price is required only when that interval is chosen.
   return (
     isBillingEnabled() &&
     !!process.env.STRIPE_SECRET_KEY &&
@@ -12,8 +48,30 @@ export function billingConfigured(): boolean {
   )
 }
 
-export function getSeatPriceId(): string | null {
+export function getSeatPriceId(interval: BillingInterval = 'month'): string | null {
+  if (interval === 'year') {
+    return process.env.STRIPE_SEAT_PRICE_ID_YEARLY || null
+  }
   return process.env.STRIPE_SEAT_PRICE_ID || null
+}
+
+export function parseBillingInterval(value: unknown, fallback: BillingInterval = 'month'): BillingInterval {
+  return isBillingInterval(value) ? value : fallback
+}
+
+/**
+ * Interval from a Stripe Subscription object.
+ * Prefer the live price recurring interval (portal plan switches update the
+ * price but not checkout metadata).
+ */
+export function intervalFromSubscription(sub: Record<string, unknown>): BillingInterval | null {
+  const items = sub.items as { data?: { price?: { recurring?: { interval?: string } } }[] } | undefined
+  const stripeInterval = items?.data?.[0]?.price?.recurring?.interval
+  if (stripeInterval === 'year' || stripeInterval === 'month') return stripeInterval
+
+  const meta = sub.metadata as { billing_interval?: string } | undefined
+  if (isBillingInterval(meta?.billing_interval)) return meta.billing_interval
+  return null
 }
 
 export async function stripeForm(
