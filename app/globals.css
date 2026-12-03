@@ -1535,10 +1535,10 @@ html.light .help-app { --help-warn-ink: #B45309; --help-indigo: #6366F1; --help-
 .mkt-text-link:hover { text-decoration: underline; }
 .mkt-list { margin: 0; padding-left: 18px; color: var(--text-muted); line-height: 1.75; font-size: 14px; }
 .mkt-list li + li { margin-top: 4px; }
-.mkt-page-intro { max-width: 820px; margin: 0 auto; padding: 56px 24px 24px; }
+.mkt-page-intro { max-width: 1120px; margin: 0 auto; padding: 56px 24px 24px; }
 .mkt-page-intro h1 {
   font-size: clamp(32px, 5vw, 42px); font-weight: 800; letter-spacing: -0.5px;
-  color: var(--mkt-navy); margin: 0 0 12px;
+  color: var(--mkt-navy); margin: 0 0 12px; max-width: 760px;
 }
 .mkt-page-intro p { color: var(--text-muted); font-size: 18px; line-height: 1.55; margin: 0; max-width: 640px; }
 @keyframes mkt-rise {
