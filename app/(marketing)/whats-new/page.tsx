@@ -1,13 +1,11 @@
-import Link from 'next/link'
-import Image from 'next/image'
 import { RELEASES } from '@/lib/changelog'
+import MarketingShell from '@/components/marketing/MarketingShell'
 
-// Public release-notes page (no login required). Uses the marketing site's
-// light styling. Content comes from lib/changelog.ts.
-const NAVY = '#162447'
-const ORANGE = '#F47B20'
-const TEXT = '#162447'
-const MUTED = '#5B6880'
+// Public release-notes page (no login required). Content from lib/changelog.ts
+// stays English-only (same policy as Help article bodies).
+const NAVY = '#14213D'
+const ORANGE = '#FA7A05'
+const MUTED = 'rgba(20, 33, 61, 0.55)'
 const GREEN = '#15803d'
 
 function fmtDate(iso: string): string {
@@ -18,30 +16,8 @@ function fmtDate(iso: string): string {
 
 export default function WhatsNewPage() {
   return (
-    <div style={{ background: '#fff', color: TEXT, fontFamily: 'Inter, system-ui, sans-serif', minHeight: '100vh' }}>
-      {/* Nav — matches the landing page */}
-      <nav style={{
-        position: 'sticky', top: 0, zIndex: 50,
-        background: 'rgba(255,255,255,0.92)',
-        borderBottom: '1px solid rgba(22,36,71,0.08)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
-      }}>
-        <div style={{ maxWidth: 1120, margin: '0 auto', padding: '0 24px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
-            <Image src="/demostacker_logo.png" alt="DemoStacker" width={200} height={48} priority style={{ height: 40, width: 'auto' }} />
-          </Link>
-          <Link href="/login" style={{
-            background: ORANGE, color: '#fff', fontWeight: 600, fontSize: 14,
-            padding: '9px 22px', borderRadius: 999, textDecoration: 'none',
-          }}>
-            Sign In
-          </Link>
-        </div>
-      </nav>
-
-      {/* Content */}
-      <div style={{ maxWidth: 820, margin: '0 auto', padding: '48px 24px 80px' }}>
+    <MarketingShell>
+      <div style={{ maxWidth: 820, margin: '0 auto', padding: '48px 24px 80px', fontFamily: 'var(--font-sans)' }}>
         <h1 style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-0.02em', margin: 0, color: NAVY }}>What&apos;s New</h1>
         <p style={{ color: MUTED, fontSize: 16, marginTop: 8 }}>Major enhancements and new features, by release.</p>
 
@@ -52,15 +28,24 @@ export default function WhatsNewPage() {
         {RELEASES.map((release, i) => (
           <div
             key={release.version}
-            style={{ border: '1px solid rgba(22,36,71,0.1)', borderRadius: 18, background: '#fff', boxShadow: '0 1px 2px rgba(22,36,71,0.04)', padding: '20px 22px', marginBottom: 18 }}
+            style={{
+              border: '1px solid rgba(20,33,61,0.1)', borderRadius: 18, background: '#fff',
+              boxShadow: '0 1px 2px rgba(20,33,61,0.04)', padding: '20px 22px', marginBottom: 18,
+            }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 800, fontSize: 13, color: ORANGE, background: 'rgba(244,123,32,0.12)', padding: '3px 10px', borderRadius: 999 }}>
+                <span style={{
+                  fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: 13, color: ORANGE,
+                  background: 'rgba(250,122,5,0.12)', padding: '3px 10px', borderRadius: 999,
+                }}>
                   {release.version}
                 </span>
                 {i === 0 && (
-                  <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase', color: GREEN, background: 'rgba(21,128,61,0.12)', padding: '3px 9px', borderRadius: 999 }}>
+                  <span style={{
+                    fontSize: 11, fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase',
+                    color: GREEN, background: 'rgba(21,128,61,0.12)', padding: '3px 9px', borderRadius: 999,
+                  }}>
                     Latest
                   </span>
                 )}
@@ -85,6 +70,6 @@ export default function WhatsNewPage() {
           </div>
         ))}
       </div>
-    </div>
+    </MarketingShell>
   )
 }

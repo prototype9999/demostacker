@@ -1,15 +1,14 @@
-import Link from 'next/link'
-import Image from 'next/image'
 import type { Metadata } from 'next'
+import MarketingShell from '@/components/marketing/MarketingShell'
 
 // Public privacy policy (no login required). Uses the marketing site's light
 // styling. Written as a single canonical English legal document — the same
 // approach as the public /whats-new page — so it stays consistent for the
 // Chrome Web Store review of the DemoStacker browser extension.
-const NAVY = '#162447'
-const ORANGE = '#F47B20'
-const TEXT = '#162447'
-const MUTED = '#5B6880'
+const NAVY = '#14213D'
+const ORANGE = '#FA7A05'
+const TEXT = '#14213D'
+const MUTED = 'rgba(20, 33, 61, 0.55)'
 
 const LAST_UPDATED = 'June 26, 2026'
 const CONTACT_EMAIL = 'privacy@demostacker.com'
@@ -38,30 +37,8 @@ const linkStyle: React.CSSProperties = { color: ORANGE, fontWeight: 600, textDec
 
 export default function PrivacyPage() {
   return (
-    <div style={{ background: '#fff', color: TEXT, fontFamily: 'Inter, system-ui, sans-serif', minHeight: '100vh' }}>
-      {/* Nav — matches the landing page */}
-      <nav style={{
-        position: 'sticky', top: 0, zIndex: 50,
-        background: 'rgba(255,255,255,0.92)',
-        borderBottom: '1px solid rgba(22,36,71,0.08)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
-      }}>
-        <div style={{ maxWidth: 1120, margin: '0 auto', padding: '0 24px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
-            <Image src="/demostacker_logo.png" alt="DemoStacker" width={200} height={48} priority style={{ height: 40, width: 'auto' }} />
-          </Link>
-          <Link href="/login" style={{
-            background: ORANGE, color: '#fff', fontWeight: 600, fontSize: 14,
-            padding: '9px 22px', borderRadius: 999, textDecoration: 'none',
-          }}>
-            Sign In
-          </Link>
-        </div>
-      </nav>
-
-      {/* Content */}
-      <article style={{ maxWidth: 820, margin: '0 auto', padding: '48px 24px 80px' }}>
+    <MarketingShell>
+      <article style={{ maxWidth: 820, margin: '0 auto', padding: '48px 24px 80px', color: TEXT, fontFamily: 'var(--font-sans)' }}>
         <h1 style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-0.02em', margin: 0, color: NAVY }}>Privacy Policy</h1>
         <p style={{ color: MUTED, fontSize: 15, marginTop: 8 }}>Last updated: {LAST_UPDATED}</p>
 
@@ -207,18 +184,6 @@ export default function PrivacyPage() {
           </p>
         </Section>
       </article>
-
-      {/* Footer — matches the landing page */}
-      <footer style={{
-        background: NAVY,
-        borderTop: '1px solid rgba(255,255,255,0.06)',
-        padding: '24px',
-        textAlign: 'center',
-        fontSize: 13,
-        color: 'rgba(255,255,255,0.28)',
-      }}>
-        © {new Date().getFullYear()} DemoStacker. All rights reserved.
-      </footer>
-    </div>
+    </MarketingShell>
   )
 }
