@@ -2221,7 +2221,9 @@
       "help": "ヘルプ",
       "signIn": "サインイン",
       "menu": "メニューを開く",
-      "closeMenu": "メニューを閉じる"
+      "closeMenu": "メニューを閉じる",
+      "language": "言語",
+      "primary": "メイン"
     },
     "footer": {
       "privacy": "プライバシーポリシー",

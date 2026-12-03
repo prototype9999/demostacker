@@ -2221,7 +2221,9 @@
       "help": "도움말",
       "signIn": "로그인",
       "menu": "메뉴 열기",
-      "closeMenu": "메뉴 닫기"
+      "closeMenu": "메뉴 닫기",
+      "language": "언어",
+      "primary": "기본"
     },
     "footer": {
       "privacy": "개인정보 처리방침",

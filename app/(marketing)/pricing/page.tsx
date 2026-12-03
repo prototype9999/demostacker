@@ -88,7 +88,7 @@ export default function PricingPage() {
             </p>
           </section>
 
-          <section className="mkt-card" style={{ border: '2px solid var(--primary)', boxShadow: '0 12px 40px rgba(250,122,5,0.12)' }}>
+          <section className="mkt-card mkt-card-featured">
             <h3 style={{ fontSize: 22 }}>{t('marketing.pricing.cloudTitle')}</h3>
             <p style={{ margin: '8px 0 16px', fontSize: 32, fontWeight: 800, color: 'var(--mkt-navy)' }}>
               ${SEAT_UNIT_AMOUNT_USD}

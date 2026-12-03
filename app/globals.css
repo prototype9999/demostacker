@@ -1485,6 +1485,15 @@ html.light .help-app { --help-warn-ink: #B45309; --help-indigo: #6366F1; --help-
 .mkt-section-navy {
   background: var(--mkt-navy); color: #fff; position: relative; overflow: hidden;
 }
+.mkt-section-navy-glow {
+  position: absolute; top: 50%; right: -5%; transform: translateY(-50%);
+  width: 500px; height: 500px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, var(--primary-soft) 0%, transparent 65%);
+}
+.mkt-section-navy-lead {
+  font-size: 17px; color: color-mix(in srgb, #fff 65%, transparent);
+  margin: 0 0 36px; line-height: 1.7;
+}
 .mkt-section-head { text-align: center; margin-bottom: 40px; }
 .mkt-section-head h2 {
   font-size: clamp(26px, 4vw, 38px); font-weight: 800; letter-spacing: -0.5px;
@@ -1514,6 +1523,10 @@ html.light .help-app { --help-warn-ink: #B45309; --help-indigo: #6366F1; --help-
 .mkt-card {
   background: var(--panel); border: 1.5px solid rgba(20,33,61,0.08);
   border-radius: 16px; padding: 28px; box-shadow: var(--sh-sm);
+}
+.mkt-card-featured {
+  border: 2px solid var(--primary);
+  box-shadow: var(--sh-primary);
 }
 .mkt-card h3 { font-size: 17px; font-weight: 700; color: var(--mkt-navy); margin: 0 0 10px; }
 .mkt-card p { font-size: 14px; line-height: 1.75; color: var(--text-muted); margin: 0; }

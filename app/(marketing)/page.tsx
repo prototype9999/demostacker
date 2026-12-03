@@ -77,21 +77,12 @@ export default function LandingPage() {
       </section>
 
       <section className="mkt-section mkt-section-navy">
-        <div
-          aria-hidden
-          style={{
-            position: 'absolute', top: '50%', right: '-5%', transform: 'translateY(-50%)',
-            width: 500, height: 500, borderRadius: '50%', pointerEvents: 'none',
-            background: 'radial-gradient(circle, rgba(250,122,5,0.15) 0%, transparent 65%)',
-          }}
-        />
+        <div className="mkt-section-navy-glow" aria-hidden />
         <div className="mkt-wrap-narrow" style={{ textAlign: 'center', position: 'relative' }}>
           <div className="mkt-section-head" style={{ marginBottom: 20 }}>
             <h2>{t('marketing.home.finalTitle')}</h2>
           </div>
-          <p style={{ fontSize: 17, color: 'rgba(255,255,255,0.65)', margin: '0 0 36px', lineHeight: 1.7 }}>
-            {t('marketing.home.finalBody')}
-          </p>
+          <p className="mkt-section-navy-lead">{t('marketing.home.finalBody')}</p>
           <Link href="/login/" className="mkt-btn mkt-btn-primary">{t('marketing.home.finalCta')}</Link>
         </div>
       </section>

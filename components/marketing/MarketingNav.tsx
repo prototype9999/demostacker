@@ -29,14 +29,14 @@ function normalizePath(path: string | null): string {
 }
 
 function MarketingLangSelect() {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const current = (i18n.language || 'en').slice(0, 2)
 
   return (
     <select
       className="mkt-lang"
       value={LANGS.some((l) => l.code === current) ? current : 'en'}
-      aria-label="Language"
+      aria-label={t('marketing.nav.language')}
       onChange={(e) => {
         const lang = e.target.value
         void i18n.changeLanguage(lang)
@@ -69,7 +69,7 @@ export default function MarketingNav() {
   ))
 
   return (
-    <nav className="mkt-nav" aria-label="Primary">
+    <nav className="mkt-nav" aria-label={t('marketing.nav.primary')}>
       <div className="mkt-nav-inner">
         <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
           <Image

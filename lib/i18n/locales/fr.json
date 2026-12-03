@@ -2221,7 +2221,9 @@
       "help": "Aide",
       "signIn": "Connexion",
       "menu": "Ouvrir le menu",
-      "closeMenu": "Fermer le menu"
+      "closeMenu": "Fermer le menu",
+      "language": "Langue",
+      "primary": "Principale"
     },
     "footer": {
       "privacy": "Politique de confidentialité",
