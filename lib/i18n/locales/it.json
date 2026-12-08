@@ -2211,5 +2211,552 @@
       "title": "Condivisi direttamente con me",
       "subtitle": "Elementi che i colleghi hanno condiviso solo con te"
     }
+  },
+  "marketing": {
+    "nav": {
+      "features": "Funzionalità",
+      "pricing": "Prezzi",
+      "community": "Community",
+      "whatsNew": "Novità",
+      "about": "Chi siamo",
+      "help": "Aiuto",
+      "signIn": "Accedi",
+      "getStarted": "Inizia gratis",
+      "openMenu": "Apri menu",
+      "closeMenu": "Chiudi menu",
+      "language": "Lingua",
+      "home": "Home di DemoStacker",
+      "primary": "Principale",
+      "skip": "Vai al contenuto"
+    },
+    "footer": {
+      "tagline": "La piattaforma di demo enablement per i team che vincono nella conversazione dal vivo.",
+      "openSource": "Open source · Apache-2.0",
+      "product": "Prodotto",
+      "resources": "Risorse",
+      "company": "Azienda",
+      "helpCenter": "Centro assistenza",
+      "selfHost": "Guida al self-hosting",
+      "contact": "Contatta le vendite",
+      "privacy": "Informativa sulla privacy",
+      "copyright": "© {{year}} DemoStacker. Tutti i diritti riservati."
+    },
+    "mock": {
+      "tabStudio": "Studio",
+      "tabHub": "Hub",
+      "tabRoi": "ROI",
+      "tabBooth": "Stand",
+      "stacks": "Stack",
+      "stack1": "Lancio piattaforma Q4",
+      "stack2": "Approfondimento sicurezza",
+      "stack3": "Onboarding partner",
+      "stack4": "Fiera 2026",
+      "live": "Live",
+      "demo1": "Tour guidato del prodotto",
+      "demo2": "Novità della release",
+      "demo3": "Console di amministrazione",
+      "typeInteractive": "Demo interattiva",
+      "typeVideo": "Video Mix",
+      "typeSandbox": "Sandbox",
+      "roiLabel": "Risparmio previsto",
+      "roiSub": "in 3 anni",
+      "roiPdf": "Invia report PDF",
+      "shareTitle": "Visto da Acme Corp",
+      "shareSub": "3 spettatori · 2 min fa"
+    },
+    "home": {
+      "hero": {
+        "eyebrow": "Demo enablement per i team di vendita",
+        "title1": "Demo più efficaci.",
+        "title2": "Chiusure più rapide.",
+        "lead": "Crea demo interattive, presentale dal vivo o allo stand, condividi link tracciati e dimostra il ROI all'istante. Tutta la tua storia di demo, in un unico posto.",
+        "ctaPrimary": "Inizia gratis",
+        "ctaSecondary": "Scopri le funzionalità",
+        "note": "Community Edition gratuita e open source · Cloud da ${{price}}/utente/mese"
+      },
+      "trust": {
+        "openSource": "Open source (Apache-2.0)",
+        "offline": "Funziona offline allo stand",
+        "languages": "6 lingue integrate",
+        "deploy": "Self-hosted o Cloud"
+      },
+      "pillars": {
+        "kicker": "Come funziona",
+        "title": "Dal primo clic al contratto firmato",
+        "lead": "Un unico flusso per tutti quelli che lavorano su una demo: da chi la crea al commerciale che la presenta.",
+        "build": {
+          "title": "Crea",
+          "body": "Trasforma screenshot, registrazioni e pagine web in demo guidate e cliccabili, senza bisogno di sviluppatori."
+        },
+        "present": {
+          "title": "Presenta",
+          "body": "Organizza le demo in Stack e hub: la storia giusta è sempre a un clic, in call o in fiera."
+        },
+        "share": {
+          "title": "Condividi",
+          "body": "Invia un solo link a clienti o colleghi. Esplorano con calma e tu vedi chi ha interagito."
+        },
+        "measure": {
+          "title": "Misura",
+          "body": "Ricontatta gli account più caldi e lascia un report ROI con il tuo brand che fa avanzare la trattativa."
+        }
+      },
+      "studio": {
+        "kicker": "Demo Studio",
+        "title": "Demo interattive senza ticket agli sviluppatori",
+        "body": "Cattura qualsiasi web app con l'estensione del browser, poi aggiungi passaggi, hotspot, callout e zoom. Combina clip video con callout temporizzati, o clona una pagina reale in una sandbox personalizzata.",
+        "b1": "Tipi di demo Standard, Video Mix e Sandbox",
+        "b2": "I temi del workspace mantengono ogni demo in linea con il brand",
+        "b3": "Un'unica libreria per clip, immagini e slide",
+        "step1": "Cattura",
+        "step1Sub": "Estensione del browser o upload",
+        "step2": "Aggiungi hotspot",
+        "step2Sub": "Callout, frecce, aree di zoom",
+        "step3": "Personalizza",
+        "step3Sub": "Tema e cornice del workspace",
+        "step4": "Pubblica",
+        "step4Sub": "Su un hub, un link o uno stand"
+      },
+      "booth": {
+        "kicker": "Hub e modalità stand",
+        "title": "Conquista la fiera",
+        "body": "Trasforma qualsiasi Stack in un chiosco a schermo intero con una pagina di benvenuto accattivante e pulsanti grandi e chiari. I visitatori fanno da soli e ogni lead finisce nelle tue analisi.",
+        "b1": "Editor della pagina: modifica titolo e pulsanti direttamente",
+        "b2": "Pacchetto offline / USB per location con Wi-Fi scadente",
+        "b3": "Link pubblici dello stand che non richiedono account",
+        "visualTitle": "Scopri cosa è possibile",
+        "visualSub": "Tocca un pulsante per iniziare",
+        "btn1": "Tour del prodotto",
+        "btn2": "Storie dei clienti",
+        "btn3": "Calcolatore ROI",
+        "btn4": "Parla con noi"
+      },
+      "roi": {
+        "kicker": "Calcolatore ROI",
+        "title": "Costruisci il business case prima della fine della call",
+        "body": "Guida i clienti attraverso un modello di risparmio dal vivo, poi invia loro un report PDF con il tuo brand. Sei in copia e il lead viene acquisito automaticamente.",
+        "b1": "Procedura guidata in tre passaggi",
+        "b2": "PDF con il tuo brand inviato via email",
+        "b3": "Funziona anche sui link pubblici dello stand",
+        "row1": "Infrastruttura",
+        "row2": "Produttività del team",
+        "row3": "Licenze",
+        "total": "Risparmio in 3 anni"
+      },
+      "roles": {
+        "kicker": "Per chi è",
+        "title": "Pensato per tutti i protagonisti della vendita",
+        "se": {
+          "title": "Solutions engineer",
+          "body": "Crea una volta, riusa ovunque. Basta ricostruire lo stesso ambiente demo per ogni call."
+        },
+        "ae": {
+          "title": "Account executive",
+          "body": "Invia una demo autoguidata e curata dopo ogni incontro e vedi esattamente chi l'ha aperta."
+        },
+        "events": {
+          "title": "Field marketing ed eventi",
+          "body": "Avvia un chiosco per lo stand in pochi minuti, online o completamente offline, e acquisisci ogni visitatore."
+        },
+        "enablement": {
+          "title": "Responsabili enablement",
+          "body": "Seleziona contenuti certificati e coerenti con il brand per tutti i team e lancia nuove storie all'istante."
+        }
+      },
+      "editions": {
+        "kicker": "Due modi di usarlo",
+        "title": "Open core. Scegli tu.",
+        "lead": "Lo stesso core di DemoStacker alimenta entrambe le edizioni. Ospitalo gratis o lascia che lo gestiamo noi.",
+        "ce": {
+          "title": "Community Edition",
+          "body": "Gratuita e open source con licenza Apache-2.0. Studio completo, hub, condivisione e calcolatore ROI, sulla tua infrastruttura.",
+          "cta": "Scopri Community"
+        },
+        "cloud": {
+          "title": "DemoStacker Cloud",
+          "body": "Completamente ospitato, sempre aggiornato, con AI Assist esclusivo del Cloud. ${{price}} per utente al mese, fatturato tramite Stripe.",
+          "cta": "Vedi i prezzi"
+        }
+      },
+      "faq": {
+        "kicker": "FAQ",
+        "title": "Domande e risposte",
+        "what": {
+          "q": "Cos'è DemoStacker?",
+          "a": "DemoStacker è una piattaforma di demo enablement. I team la usano per creare demo di prodotto interattive, organizzarle in hub, presentarle dal vivo o negli stand fieristici, condividere link tracciati e modellare il ROI per i clienti."
+        },
+        "free": {
+          "q": "Esiste davvero una versione gratuita?",
+          "a": "Sì. La Community Edition è open source con licenza Apache-2.0 e gratuita da ospitare, senza limiti di utenti. Hosting e database li gestisci tu."
+        },
+        "ai": {
+          "q": "Che differenza c'è tra Community e Cloud?",
+          "a": "Cloud è lo stesso core, ospitato e gestito da noi a ${{price}} per utente al mese. Aggiunge funzionalità esclusive come AI Assist, aggiornamenti automatici e fatturazione Stripe."
+        },
+        "offline": {
+          "q": "Funziona senza internet?",
+          "a": "Sì. Ogni hub può essere esportato come pacchetto offline da avviare da un laptop o da una chiavetta USB, ideale per location con Wi-Fi inaffidabile."
+        },
+        "data": {
+          "q": "Dove vengono archiviati i miei dati?",
+          "a": "Con la Community Edition, interamente sull'infrastruttura che controlli tu. Con Cloud, nel nostro ambiente gestito. Consulta la nostra Informativa sulla privacy per i dettagli."
+        }
+      },
+      "cta": {
+        "title": "Pronto a fare demo migliori?",
+        "body": "Inizia gratis in pochi minuti. Coinvolgi il team quando vuoi.",
+        "primary": "Inizia gratis",
+        "secondary": "Confronta i piani"
+      }
+    },
+    "features": {
+      "eyebrow": "Funzionalità",
+      "title": "Tutto ciò che serve alla tua demo",
+      "lead": "Crea, presenta, condividi e misura: un'unica piattaforma per l'intero ciclo di vita della demo.",
+      "tags": {
+        "beta": "Beta",
+        "cloud": "Cloud"
+      },
+      "groups": {
+        "build": {
+          "kicker": "Crea",
+          "title": "Demo che le persone esplorano davvero"
+        },
+        "present": {
+          "kicker": "Presenta",
+          "title": "La storia giusta, a un clic"
+        },
+        "share": {
+          "kicker": "Condividi e misura",
+          "title": "Segui ogni demo dopo l'incontro"
+        }
+      },
+      "items": {
+        "standard": {
+          "title": "Demo standard",
+          "body": "Percorsi con screenshot e registrazioni dello schermo, con passaggi cliccabili, hotspot, schede callout, frecce, aree di zoom e pagine di intro e chiusura."
+        },
+        "videoMix": {
+          "title": "Video Mix",
+          "body": "Combina clip registrate e fotogrammi su una timeline, con callout temporizzati che mettono in pausa il video finché lo spettatore non fa clic."
+        },
+        "sandbox": {
+          "title": "Modalità Sandbox",
+          "body": "Cattura una pagina web come clone reale e autonomo. Personalizza testi e numeri e rendila cliccabile, senza sviluppatori."
+        },
+        "library": {
+          "title": "Libreria",
+          "body": "Un'unica casa per le tue demo e per tutte le clip, immagini e slide che catturi o carichi, riutilizzabili in tutto lo studio."
+        },
+        "extension": {
+          "title": "Estensione di cattura",
+          "body": "Un'estensione a pannello laterale che cattura qualsiasi schermata di una web app direttamente nella tua Libreria tramite un token autorizzato a breve scadenza."
+        },
+        "themes": {
+          "title": "Temi e aspetto",
+          "body": "Temi colore condivisi, stili di accento e beacon, cornici del browser e navigazione del player, con anteprima dal vivo."
+        },
+        "stacks": {
+          "title": "Stack e hub",
+          "body": "Raggruppa i contenuti in Stack per argomento, segmento o evento. Passa da una griglia a riquadri alla navigazione laterale nell'hub."
+        },
+        "booth": {
+          "title": "Modalità stand",
+          "body": "Un chiosco per eventi a schermo intero con pagina di benvenuto, fino a cinque pulsanti e una navigazione sempre visibile."
+        },
+        "annotate": {
+          "title": "Annotazioni dal vivo",
+          "body": "Disegna frecce, cerchi e note sui contenuti in pausa in tempo reale, poi pulisci tutto con un clic."
+        },
+        "offline": {
+          "title": "Pacchetto offline e USB",
+          "body": "Esporta un hub come pacchetto autonomo da avviare da un laptop o da una chiavetta USB, senza internet."
+        },
+        "links": {
+          "title": "Link di condivisione",
+          "body": "Link interni ed esterni da un'unica finestra. Condividi con colleghi, interi team o tutta l'azienda."
+        },
+        "analytics": {
+          "title": "Analisi e follow-up",
+          "body": "Scopri chi ha visto cosa e quando. Studio Home mette in evidenza le condivisioni da ricontattare."
+        },
+        "roi": {
+          "title": "Calcolatore ROI",
+          "body": "Una procedura guidata che modella il risparmio, esporta un PDF con il tuo brand e lo invia via email al cliente."
+        },
+        "teams": {
+          "title": "Organizzazioni e ruoli",
+          "body": "Registrazione con codice aziendale, ruoli Viewer / Creator / Admin, team e una console di amministrazione per utenti e membri."
+        },
+        "languages": {
+          "title": "Sei lingue",
+          "body": "L'intera interfaccia è disponibile in inglese, spagnolo, francese, italiano, giapponese e coreano."
+        },
+        "ai": {
+          "title": "AI Assist",
+          "body": "Assistenza basata sull'IA per creare e presentare, disponibile nei piani DemoStacker Cloud."
+        }
+      },
+      "cta": {
+        "title": "Provalo con i tuoi contenuti",
+        "body": "Registrati gratis e crea la tua prima demo in pochi minuti.",
+        "secondary": "Vedi i prezzi"
+      }
+    },
+    "pricing": {
+      "eyebrow": "Prezzi",
+      "title": "Prezzi semplici. Core aperto.",
+      "lead": "Ospita gratis la Community Edition, oppure lascia che gestiamo noi DemoStacker Cloud: fatturazione per utente, disdetta in qualsiasi momento.",
+      "popular": "Il più scelto",
+      "seats": {
+        "label": "Utenti",
+        "count_one": "{{count}} utente",
+        "count_other": "{{count}} utenti",
+        "estimate": "Stima",
+        "perMonth": "/mese"
+      },
+      "status": {
+        "success": "Grazie! Il tuo abbonamento è attivo. Gli utenti della tua organizzazione si aggiorneranno entro un minuto.",
+        "cancel": "Il pagamento è stato annullato: non ti è stato addebitato nulla."
+      },
+      "tiers": {
+        "community": {
+          "name": "Community",
+          "unit": "per sempre",
+          "desc": "Open source e self-hosted. Per i team con una propria infrastruttura.",
+          "cta": "Vedi su GitHub",
+          "foot": "Come funziona il self-hosting",
+          "f1": "Demo Studio e Libreria completi",
+          "f2": "Hub, Stack e modalità stand",
+          "f3": "Condivisione, analisi e calcolatore ROI",
+          "f4": "Utenti illimitati",
+          "f5": "Apache-2.0: fai fork e modifica"
+        },
+        "cloud": {
+          "name": "Cloud",
+          "unit": "/ utente / mese",
+          "desc": "Completamente ospitato e gestito da noi. Operativo in pochi minuti.",
+          "cta": "Inizia con Cloud",
+          "foot": "Fatturazione mensile tramite Stripe. Modifica gli utenti quando vuoi.",
+          "f1": "Tutto di Community",
+          "f2": "Ospitato, con backup e sempre aggiornato",
+          "f3": "AI Assist (esclusivo Cloud)",
+          "f4": "Gestione utenti in self-service",
+          "f5": "Supporto via email"
+        },
+        "enterprise": {
+          "name": "Enterprise",
+          "price": "Su misura",
+          "desc": "Per implementazioni estese che richiedono prezzi a volume e supporto all'avvio.",
+          "cta": "Contatta le vendite",
+          "foot": "Rispondiamo entro un giorno lavorativo.",
+          "f1": "Tutto di Cloud",
+          "f2": "Prezzi a volume per utente",
+          "f3": "Pagamento su fattura e condizioni personalizzate",
+          "f4": "Assistenza all'onboarding",
+          "f5": "Supporto prioritario"
+        }
+      },
+      "compare": {
+        "title": "Confronta i piani",
+        "feature": "Funzionalità",
+        "included": "Incluso",
+        "notIncluded": "Non incluso",
+        "rows": {
+          "studio": "Demo Studio (Standard, Video Mix, Sandbox)",
+          "hubs": "Hub, Stack e modalità stand",
+          "sharing": "Link di condivisione e analisi",
+          "roi": "Calcolatore ROI e report PDF",
+          "offline": "Pacchetto offline / USB",
+          "ai": "AI Assist",
+          "hosting": "Hosting",
+          "updates": "Aggiornamenti",
+          "billing": "Fatturazione",
+          "support": "Supporto"
+        },
+        "values": {
+          "you": "Tu",
+          "us": "Noi",
+          "usOrYou": "Noi o tu",
+          "manual": "Manuali",
+          "automatic": "Automatici",
+          "none": "—",
+          "card": "Carta (Stripe)",
+          "invoice": "Fattura",
+          "community": "Community",
+          "email": "Email",
+          "priority": "Prioritario"
+        }
+      },
+      "faq": {
+        "title": "FAQ sui prezzi",
+        "seat": {
+          "q": "Cosa conta come utente?",
+          "a": "Un utente è un membro della tua organizzazione che può accedere. Viewer, creator e admin occupano ciascuno un posto."
+        },
+        "change": {
+          "q": "Posso aggiungere o rimuovere utenti in seguito?",
+          "a": "Sì. Gli admin possono modificare il numero di utenti in qualsiasi momento dal portale di fatturazione; Stripe calcola automaticamente la differenza pro rata."
+        },
+        "switch": {
+          "q": "Posso passare da Community a Cloud?",
+          "a": "Sì. Le due edizioni condividono lo stesso core e lo stesso modello di contenuti. Contattaci e ti aiuteremo a trasferire il tuo workspace."
+        },
+        "payment": {
+          "q": "Come si paga?",
+          "a": "Gli abbonamenti Cloud sono fatturati mensilmente con carta tramite Stripe. I piani Enterprise possono essere pagati su fattura."
+        },
+        "cancel": {
+          "q": "Posso disdire quando voglio?",
+          "a": "Sì. Disdici dal portale di fatturazione e il piano resta attivo fino alla fine del periodo di fatturazione corrente."
+        }
+      }
+    },
+    "checkout": {
+      "eyebrow": "DemoStacker Cloud",
+      "title": "Avvia il tuo abbonamento",
+      "plan": "Piano Cloud",
+      "forOrg": "Per {{org}}",
+      "seatMath_one": "{{count}} utente × ${{price}}",
+      "seatMath_other": "{{count}} utenti × ${{price}}",
+      "email": "Email di fatturazione",
+      "cta": "Continua al pagamento sicuro",
+      "redirecting": "Reindirizzamento…",
+      "secure": "I pagamenti sono elaborati in modo sicuro da Stripe.",
+      "loading": "Caricamento della tua organizzazione…",
+      "backToPricing": "Torna ai prezzi",
+      "error": "Qualcosa è andato storto. Riprova.",
+      "cancelled": "Il pagamento è stato annullato: non ti è stato addebitato nulla.",
+      "unavailable": {
+        "title": "Il pagamento avviene su DemoStacker Cloud",
+        "body": "Questa installazione è la Community Edition self-hosted, che non include la fatturazione. Continua su DemoStacker Cloud per abbonarti.",
+        "cta": "Continua su Cloud"
+      },
+      "noOrg": {
+        "title": "Prima unisciti a un'organizzazione o creane una",
+        "body": "Gli abbonamenti appartengono a un'organizzazione. Creane una dal tuo account, poi torna qui per scegliere gli utenti."
+      },
+      "notAdmin": {
+        "title": "Chiedi a un admin di abbonarsi",
+        "body": "Solo un admin di {{org}} può avviare o modificare l'abbonamento. Chiedigli di aprire questa pagina."
+      },
+      "subscribed": {
+        "title": "{{org}} è già su Cloud",
+        "body_one": "Il tuo piano copre {{count}} utente. Modifica utenti, metodo di pagamento o fatture nel portale di fatturazione.",
+        "body_other": "Il tuo piano copre {{count}} utenti. Modifica utenti, metodo di pagamento o fatture nel portale di fatturazione.",
+        "cta": "Gestisci fatturazione"
+      },
+      "success": {
+        "title": "Tutto pronto!",
+        "body": "Il tuo abbonamento è attivo. I nuovi utenti e le funzionalità Cloud appariranno nella tua organizzazione entro un minuto.",
+        "cta": "Apri lo Studio"
+      }
+    },
+    "community": {
+      "eyebrow": "Community Edition",
+      "title": "Gratis. Open source. Tuo.",
+      "lead": "Il core di DemoStacker è Apache-2.0. Ospita l'intera piattaforma sulla tua infrastruttura, senza limiti di utenti né chiavi di licenza.",
+      "ctaGithub": "Vedi su GitHub",
+      "ctaGuide": "Leggi la guida al self-hosting",
+      "included": {
+        "kicker": "Cosa include",
+        "title": "Il core completo, non una prova",
+        "body": "La Community Edition è lo stesso core di DemoStacker Cloud. Restano esclusi solo i moduli riservati al Cloud, come AI Assist e la fatturazione Stripe.",
+        "items": {
+          "studio": "Demo Studio, Libreria ed estensione di cattura",
+          "hubs": "Hub, Stack e modalità stand",
+          "sharing": "Link di condivisione, team e analisi",
+          "roi": "Calcolatore ROI con report PDF",
+          "orgs": "Organizzazioni, ruoli e amministrazione",
+          "languages": "Sei lingue dell'interfaccia"
+        }
+      },
+      "quickstart": {
+        "comment1": "Scarica il codice",
+        "comment2": "Avvialo in locale (senza backend)",
+        "comment3": "Oppure avvia lo stack completo con Supabase + Docker"
+      },
+      "deploy": {
+        "kicker": "Distribuisci ovunque",
+        "title": "Dove lavora il tuo team",
+        "docker": {
+          "title": "Docker",
+          "body": "Un solo comando docker compose ti dà un server di produzione. Collegalo al tuo progetto Supabase."
+        },
+        "vercel": {
+          "title": "Vercel o qualsiasi host Node",
+          "body": "Distribuisci l'app Next.js sulla piattaforma che usi già, con Supabase per account e archiviazione."
+        },
+        "usb": {
+          "title": "Offline e USB",
+          "body": "Genera un pacchetto completamente statico da avviare da un laptop o da una chiavetta USB, perfetto per stand e sale isolate."
+        }
+      },
+      "contribute": {
+        "kicker": "Partecipa",
+        "title": "Sviluppato alla luce del sole",
+        "body": "Segnalazioni di bug, traduzioni, documentazione e codice: ogni contributo è benvenuto.",
+        "code": {
+          "title": "Contribuisci al codice",
+          "body": "Leggi la guida per contribuire, scegli una issue e apri una pull request."
+        },
+        "issues": {
+          "title": "Segnala un problema",
+          "body": "Hai trovato un bug o hai un'idea? Apri una issue su GitHub."
+        },
+        "star": {
+          "title": "Metti una stella",
+          "body": "Segui le release e aiuta altri team a scoprire DemoStacker."
+        }
+      },
+      "cloudCta": {
+        "title": "Preferisci non gestire server?",
+        "body": "DemoStacker Cloud è lo stesso core, completamente ospitato, con AI Assist e aggiornamenti automatici.",
+        "cta": "Vedi i prezzi Cloud"
+      }
+    },
+    "about": {
+      "eyebrow": "Chi siamo",
+      "title": "Creiamo per il momento dal vivo",
+      "lead": "DemoStacker esiste per chi sta davanti ai clienti e ha bisogno della storia giusta nell'istante in cui la conversazione cambia direzione.",
+      "story": {
+        "kicker": "La nostra storia",
+        "title": "Le demo meritano strumenti migliori",
+        "p1": "Le buone demo fanno vincere le trattative, eppure la maggior parte dei team si destreggia ancora tra presentazioni, ambienti demo fragili e link sparsi tra mille cartelle. Quando un cliente fa una domanda precisa, la risorsa giusta non si trova.",
+        "p2": "Abbiamo creato DemoStacker per risolvere il problema: un unico posto per creare demo interattive, organizzarle per storia, presentarle dal vivo o allo stand e fare follow-up con prove di valore.",
+        "p3": "Abbiamo scelto un modello open core perché ogni team possa usare DemoStacker gratis, e chi preferisce non gestire server possa affidarci l'hosting."
+      },
+      "values": {
+        "kicker": "In cosa crediamo",
+        "title": "I nostri principi",
+        "live": {
+          "title": "Pensato per il dal vivo",
+          "body": "Ogni funzionalità risponde a una domanda: aiuta davanti a un cliente?"
+        },
+        "open": {
+          "title": "Aperto per scelta",
+          "body": "Il core è Apache-2.0. Puoi leggerlo, farne un fork ed eseguirlo da solo."
+        },
+        "privacy": {
+          "title": "Rispetto per i dati",
+          "body": "Raccogliamo solo ciò che serve, e la Community Edition tiene tutto sulla tua infrastruttura."
+        },
+        "global": {
+          "title": "Globale fin dal primo giorno",
+          "body": "Sei lingue incluse, perché le grandi demo avvengono in ogni mercato."
+        }
+      },
+      "cta": {
+        "title": "Facciamo demo migliori insieme",
+        "body": "Prova DemoStacker gratis, oppure parlaci di come adottarlo nel tuo team.",
+        "contact": "Contattaci"
+      }
+    },
+    "whatsNew": {
+      "eyebrow": "Changelog",
+      "title": "Novità",
+      "lead": "Miglioramenti importanti e nuove funzionalità, dalle più recenti.",
+      "latest": "Ultima"
+    }
   }
 }

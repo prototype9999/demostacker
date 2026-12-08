@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { billingConfigured, getSeatPriceId, stripeForm, SEAT_UNIT_AMOUNT_USD } from '@/lib/billing/stripe-server'
 import { requireBillingAdmin } from '@/lib/billing/require-billing-admin'
+import { sameOriginUrl } from '@/lib/billing/same-origin'
 
 /**
  * POST { organizationId, seats, customerEmail, successUrl, cancelUrl }
@@ -37,8 +38,9 @@ export async function POST(req: Request) {
   }
 
   const origin = new URL(req.url).origin
-  const successUrl = body?.successUrl || `${origin}/pricing?checkout=success`
-  const cancelUrl = body?.cancelUrl || `${origin}/pricing?checkout=cancel`
+  // Only same-origin return URLs — never let a caller bounce Stripe to another site.
+  const successUrl = sameOriginUrl(body?.successUrl, origin, `${origin}/checkout/?status=success`)
+  const cancelUrl = sameOriginUrl(body?.cancelUrl, origin, `${origin}/pricing/?checkout=cancel`)
   const customerEmail = body?.customerEmail || auth.email || undefined
 
   const session = await stripeForm('/checkout/sessions', {
