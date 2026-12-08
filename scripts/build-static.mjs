@@ -15,6 +15,14 @@ function run(args, env = {}) {
   })
 }
 
+// `npx next build` skips npm's prebuild hook, so run its steps here: the pdf.js
+// worker copy and the Help Center compile (lib/help/content.generated.json is
+// gitignored — without this a fresh checkout, e.g. on Vercel, fails to build).
+for (const step of ['copy-pdf-worker.mjs', 'build-help.mjs']) {
+  const r = run([path.join(root, 'scripts', step)])
+  if (r.status !== 0) process.exit(r.status ?? 1)
+}
+
 run([prepare, 'park'])
 const build = spawnSync(
   process.platform === 'win32' ? 'npx.cmd' : 'npx',
