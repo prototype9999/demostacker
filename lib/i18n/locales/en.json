@@ -2211,5 +2211,552 @@
       "title": "Shared with me directly",
       "subtitle": "Items colleagues shared just with you"
     }
+  },
+  "marketing": {
+    "nav": {
+      "features": "Features",
+      "pricing": "Pricing",
+      "community": "Community",
+      "whatsNew": "What's New",
+      "about": "About",
+      "help": "Help",
+      "signIn": "Sign in",
+      "getStarted": "Get started free",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu",
+      "language": "Language",
+      "home": "DemoStacker home",
+      "primary": "Primary",
+      "skip": "Skip to content"
+    },
+    "footer": {
+      "tagline": "The demo enablement platform for teams who win in the live conversation.",
+      "openSource": "Open source · Apache-2.0",
+      "product": "Product",
+      "resources": "Resources",
+      "company": "Company",
+      "helpCenter": "Help Center",
+      "selfHost": "Self-hosting guide",
+      "contact": "Contact sales",
+      "privacy": "Privacy Policy",
+      "copyright": "© {{year}} DemoStacker. All rights reserved."
+    },
+    "mock": {
+      "tabStudio": "Studio",
+      "tabHub": "Hub",
+      "tabRoi": "ROI",
+      "tabBooth": "Booth",
+      "stacks": "Stacks",
+      "stack1": "Q4 Platform Launch",
+      "stack2": "Security deep-dive",
+      "stack3": "Partner onboarding",
+      "stack4": "Trade show 2026",
+      "live": "Live",
+      "demo1": "Guided product tour",
+      "demo2": "Release highlights",
+      "demo3": "Admin console",
+      "typeInteractive": "Interactive demo",
+      "typeVideo": "Video Mix",
+      "typeSandbox": "Sandbox",
+      "roiLabel": "Projected savings",
+      "roiSub": "over 3 years",
+      "roiPdf": "Email PDF report",
+      "shareTitle": "Viewed by Acme Corp",
+      "shareSub": "3 viewers · 2 min ago"
+    },
+    "home": {
+      "hero": {
+        "eyebrow": "Demo enablement for sales teams",
+        "title1": "Demo smarter.",
+        "title2": "Close faster.",
+        "lead": "Build interactive demos, present them live or at the booth, share trackable links, and prove ROI on the spot. Your whole demo story, in one place.",
+        "ctaPrimary": "Get started free",
+        "ctaSecondary": "Explore features",
+        "note": "Free, open-source Community Edition · Cloud from ${{price}}/seat/month"
+      },
+      "trust": {
+        "openSource": "Open source (Apache-2.0)",
+        "offline": "Works offline at the booth",
+        "languages": "6 languages built in",
+        "deploy": "Self-host or Cloud"
+      },
+      "pillars": {
+        "kicker": "How it works",
+        "title": "From first click to closed deal",
+        "lead": "One workflow for everyone who touches a demo — from the person who builds it to the rep who presents it.",
+        "build": {
+          "title": "Build",
+          "body": "Turn screenshots, recordings and live web pages into guided, clickable demos — no engineering required."
+        },
+        "present": {
+          "title": "Present",
+          "body": "Organize demos into Stacks and hubs so the right story is always one click away, on a call or on the show floor."
+        },
+        "share": {
+          "title": "Share",
+          "body": "Send one link to prospects or colleagues. They explore at their own pace; you see who engaged."
+        },
+        "measure": {
+          "title": "Measure",
+          "body": "Follow up on hot accounts and leave behind a branded ROI report that keeps the deal moving."
+        }
+      },
+      "studio": {
+        "kicker": "Demo Studio",
+        "title": "Interactive demos without the engineering ticket",
+        "body": "Capture any web app with the browser extension, then add steps, hotspots, callouts and zooms. Mix in video clips with timed callouts, or clone a live page into a personalised sandbox.",
+        "b1": "Standard, Video Mix and Sandbox demo types",
+        "b2": "Workspace themes keep every demo on-brand",
+        "b3": "One library for clips, images and slides",
+        "step1": "Capture",
+        "step1Sub": "Browser extension or upload",
+        "step2": "Add hotspots",
+        "step2Sub": "Callouts, arrows, zoom areas",
+        "step3": "Style",
+        "step3Sub": "Workspace theme & frame",
+        "step4": "Publish",
+        "step4Sub": "To a hub, link or booth"
+      },
+      "booth": {
+        "kicker": "Hubs & Booth Mode",
+        "title": "Own the show floor",
+        "body": "Turn any Stack into a full-screen booth kiosk with an attract landing and big, friendly buttons. Visitors self-serve, and every lead lands in your analytics.",
+        "b1": "Landing designer — edit headline and buttons in place",
+        "b2": "Offline / USB bundle for venues with bad Wi-Fi",
+        "b3": "Public booth links that need no account",
+        "visualTitle": "See what's possible",
+        "visualSub": "Tap a button to start exploring",
+        "btn1": "Product tour",
+        "btn2": "Customer stories",
+        "btn3": "ROI calculator",
+        "btn4": "Talk to us"
+      },
+      "roi": {
+        "kicker": "ROI Calculator",
+        "title": "Make the business case before the call ends",
+        "body": "Walk prospects through a guided savings model live, then email them a branded PDF report. You're copied, and the lead is captured automatically.",
+        "b1": "Guided three-step wizard",
+        "b2": "Branded PDF leave-behind by email",
+        "b3": "Runs on public booth links, too",
+        "row1": "Infrastructure",
+        "row2": "Team productivity",
+        "row3": "Licensing",
+        "total": "3-year savings"
+      },
+      "roles": {
+        "kicker": "Who it's for",
+        "title": "Built for everyone in the deal",
+        "se": {
+          "title": "Solutions engineers",
+          "body": "Build once, reuse everywhere. Stop rebuilding the same demo environment for every call."
+        },
+        "ae": {
+          "title": "Account executives",
+          "body": "Send a polished, self-guided demo after every meeting and see exactly who opened it."
+        },
+        "events": {
+          "title": "Field marketing & events",
+          "body": "Launch a booth kiosk in minutes — online or fully offline — and capture every visitor."
+        },
+        "enablement": {
+          "title": "Enablement leaders",
+          "body": "Curate certified, on-brand content across teams and roll out new stories instantly."
+        }
+      },
+      "editions": {
+        "kicker": "Two ways to run it",
+        "title": "Open core. Your choice.",
+        "lead": "The same DemoStacker core powers both editions. Self-host it for free, or let us run it for you.",
+        "ce": {
+          "title": "Community Edition",
+          "body": "Free and open source under Apache-2.0. The full studio, hubs, sharing and ROI calculator — on your own infrastructure.",
+          "cta": "Explore Community"
+        },
+        "cloud": {
+          "title": "DemoStacker Cloud",
+          "body": "Fully hosted, always up to date, with Cloud-only AI Assist. ${{price}} per seat per month, billed through Stripe.",
+          "cta": "See pricing"
+        }
+      },
+      "faq": {
+        "kicker": "FAQ",
+        "title": "Questions, answered",
+        "what": {
+          "q": "What is DemoStacker?",
+          "a": "DemoStacker is a demo enablement platform. Teams use it to build interactive product demos, organize them into hubs, present them live or at trade-show booths, share trackable links, and model ROI for prospects."
+        },
+        "free": {
+          "q": "Is there really a free version?",
+          "a": "Yes. The Community Edition is open source under Apache-2.0 and free to self-host, with no seat limits. You run the hosting and database yourself."
+        },
+        "ai": {
+          "q": "What's the difference between Community and Cloud?",
+          "a": "Cloud is the same core, hosted and operated by us for ${{price}} per seat per month. It adds Cloud-only features such as AI Assist, automatic updates and Stripe billing."
+        },
+        "offline": {
+          "q": "Does it work without internet?",
+          "a": "Yes. Any hub can be exported as an offline bundle you run from a laptop or USB stick — ideal for venues with unreliable Wi-Fi."
+        },
+        "data": {
+          "q": "Where is my data stored?",
+          "a": "With Community Edition, entirely on infrastructure you control. With Cloud, in our managed environment. See our Privacy Policy for details."
+        }
+      },
+      "cta": {
+        "title": "Ready to run better demos?",
+        "body": "Start free in minutes. Bring your team when you're ready.",
+        "primary": "Get started free",
+        "secondary": "Compare plans"
+      }
+    },
+    "features": {
+      "eyebrow": "Features",
+      "title": "Everything your demo story needs",
+      "lead": "Build, present, share and measure — one platform for the whole demo lifecycle.",
+      "tags": {
+        "beta": "Beta",
+        "cloud": "Cloud"
+      },
+      "groups": {
+        "build": {
+          "kicker": "Build",
+          "title": "Create demos people actually click through"
+        },
+        "present": {
+          "kicker": "Present",
+          "title": "The right story, one click away"
+        },
+        "share": {
+          "kicker": "Share & measure",
+          "title": "Follow every demo after the meeting"
+        }
+      },
+      "items": {
+        "standard": {
+          "title": "Standard demos",
+          "body": "Screenshot and screen-recording walkthroughs with clickable steps, hotspots, callout cards, arrows, zoom areas and intro/outro pages."
+        },
+        "videoMix": {
+          "title": "Video Mix",
+          "body": "Combine recorded clips and still frames on a timeline, with timed callouts that pause the footage until the viewer clicks."
+        },
+        "sandbox": {
+          "title": "Sandbox Mode",
+          "body": "Capture a web page as a live, self-contained clone. Personalise text and numbers and make it clickable — no engineering required."
+        },
+        "library": {
+          "title": "Library",
+          "body": "One home for your demos and every clip, image and slide you capture or upload, reusable across the studio."
+        },
+        "extension": {
+          "title": "Browser capture extension",
+          "body": "A side-panel extension that captures any web app screen straight into your Library over a short-lived, authorized token."
+        },
+        "themes": {
+          "title": "Themes & appearance",
+          "body": "Shared workspace colour themes, accent and beacon styles, browser frames and player navigation — with a live preview."
+        },
+        "stacks": {
+          "title": "Stacks & hubs",
+          "body": "Group content into Stacks by topic, segment or event. Switch between a tile grid and sidebar navigation in the hub."
+        },
+        "booth": {
+          "title": "Booth Mode",
+          "body": "A full-screen event kiosk with an attract landing, up to five buttons and a navigation that stays visible on every page."
+        },
+        "annotate": {
+          "title": "Live annotation",
+          "body": "Draw arrows, circles and notes on paused content in real time, then clear the canvas with one click."
+        },
+        "offline": {
+          "title": "Offline & USB bundle",
+          "body": "Export a hub as a self-contained bundle that runs from a laptop or USB stick — no internet required."
+        },
+        "links": {
+          "title": "Share links",
+          "body": "Internal and external links from one Share modal. Share with colleagues, whole teams or everyone at your company."
+        },
+        "analytics": {
+          "title": "Analytics & follow-ups",
+          "body": "See who viewed what and when. Studio Home surfaces the shares that need a follow-up."
+        },
+        "roi": {
+          "title": "ROI Calculator",
+          "body": "A guided wizard that models savings, exports a branded PDF and emails the report to your prospect."
+        },
+        "teams": {
+          "title": "Organizations & roles",
+          "body": "Company-code signup, Viewer / Creator / Admin roles, Teams and an Org Admin console for seats and members."
+        },
+        "languages": {
+          "title": "Six languages",
+          "body": "The whole interface ships in English, Spanish, French, Italian, Japanese and Korean."
+        },
+        "ai": {
+          "title": "AI Assist",
+          "body": "AI-powered help for authoring and presenting, available on DemoStacker Cloud plans."
+        }
+      },
+      "cta": {
+        "title": "See it with your own content",
+        "body": "Sign up free and build your first demo in minutes.",
+        "secondary": "View pricing"
+      }
+    },
+    "pricing": {
+      "eyebrow": "Pricing",
+      "title": "Simple pricing. Open core.",
+      "lead": "Self-host the Community Edition for free, or let us run DemoStacker Cloud for you — billed per seat, cancel anytime.",
+      "popular": "Most popular",
+      "seats": {
+        "label": "Seats",
+        "count_one": "{{count}} seat",
+        "count_other": "{{count}} seats",
+        "estimate": "Estimated",
+        "perMonth": "/month"
+      },
+      "status": {
+        "success": "Thanks! Your subscription is active. Seats update on your organization within a minute.",
+        "cancel": "Checkout was cancelled — you have not been charged."
+      },
+      "tiers": {
+        "community": {
+          "name": "Community",
+          "unit": "forever",
+          "desc": "Open-source and self-hosted. For teams with their own infrastructure.",
+          "cta": "View on GitHub",
+          "foot": "How self-hosting works",
+          "f1": "Full Demo Studio and Library",
+          "f2": "Hubs, Stacks and Booth Mode",
+          "f3": "Sharing, analytics and ROI calculator",
+          "f4": "Unlimited seats",
+          "f5": "Apache-2.0 — fork and modify"
+        },
+        "cloud": {
+          "name": "Cloud",
+          "unit": "/ seat / month",
+          "desc": "Fully hosted and maintained by us. Up and running in minutes.",
+          "cta": "Start with Cloud",
+          "foot": "Billed monthly via Stripe. Change seats anytime.",
+          "f1": "Everything in Community",
+          "f2": "Hosted, backed up and always up to date",
+          "f3": "AI Assist (Cloud-only)",
+          "f4": "Self-serve seat management",
+          "f5": "Email support"
+        },
+        "enterprise": {
+          "name": "Enterprise",
+          "price": "Custom",
+          "desc": "For larger rollouts that need volume pricing and a hand getting started.",
+          "cta": "Contact sales",
+          "foot": "We'll reply within one business day.",
+          "f1": "Everything in Cloud",
+          "f2": "Volume seat pricing",
+          "f3": "Invoice billing and custom terms",
+          "f4": "Onboarding assistance",
+          "f5": "Priority support"
+        }
+      },
+      "compare": {
+        "title": "Compare plans",
+        "feature": "Feature",
+        "included": "Included",
+        "notIncluded": "Not included",
+        "rows": {
+          "studio": "Demo Studio (Standard, Video Mix, Sandbox)",
+          "hubs": "Hubs, Stacks & Booth Mode",
+          "sharing": "Share links & analytics",
+          "roi": "ROI Calculator & PDF reports",
+          "offline": "Offline / USB bundle",
+          "ai": "AI Assist",
+          "hosting": "Hosting",
+          "updates": "Updates",
+          "billing": "Billing",
+          "support": "Support"
+        },
+        "values": {
+          "you": "You",
+          "us": "Us",
+          "usOrYou": "Us or you",
+          "manual": "Manual",
+          "automatic": "Automatic",
+          "none": "—",
+          "card": "Card (Stripe)",
+          "invoice": "Invoice",
+          "community": "Community",
+          "email": "Email",
+          "priority": "Priority"
+        }
+      },
+      "faq": {
+        "title": "Pricing FAQ",
+        "seat": {
+          "q": "What counts as a seat?",
+          "a": "One seat is one member of your organization who can sign in. Viewers, creators and admins each use a seat."
+        },
+        "change": {
+          "q": "Can I add or remove seats later?",
+          "a": "Yes. Org admins can change the seat count anytime from the billing portal; Stripe prorates the difference automatically."
+        },
+        "switch": {
+          "q": "Can I move from Community to Cloud?",
+          "a": "Yes. Both editions share the same core and content model. Contact us and we'll help you move your workspace."
+        },
+        "payment": {
+          "q": "How do you take payment?",
+          "a": "Cloud subscriptions are billed monthly by card through Stripe. Enterprise plans can be invoiced."
+        },
+        "cancel": {
+          "q": "Can I cancel anytime?",
+          "a": "Yes. Cancel from the billing portal and your plan stays active until the end of the current billing period."
+        }
+      }
+    },
+    "checkout": {
+      "eyebrow": "DemoStacker Cloud",
+      "title": "Start your subscription",
+      "plan": "Cloud plan",
+      "forOrg": "For {{org}}",
+      "seatMath_one": "{{count}} seat × ${{price}}",
+      "seatMath_other": "{{count}} seats × ${{price}}",
+      "email": "Billing email",
+      "cta": "Continue to secure checkout",
+      "redirecting": "Redirecting…",
+      "secure": "Payments are processed securely by Stripe.",
+      "loading": "Loading your organization…",
+      "backToPricing": "Back to pricing",
+      "error": "Something went wrong. Please try again.",
+      "cancelled": "Checkout was cancelled — you have not been charged.",
+      "unavailable": {
+        "title": "Checkout runs on DemoStacker Cloud",
+        "body": "This deployment is the self-hosted Community Edition, which doesn't include billing. Continue on DemoStacker Cloud to subscribe.",
+        "cta": "Continue to Cloud"
+      },
+      "noOrg": {
+        "title": "Join or create an organization first",
+        "body": "Subscriptions belong to an organization. Create one from your account, then come back to choose seats."
+      },
+      "notAdmin": {
+        "title": "Ask an admin to subscribe",
+        "body": "Only an admin of {{org}} can start or change the subscription. Ask them to open this page."
+      },
+      "subscribed": {
+        "title": "{{org}} is already on Cloud",
+        "body_one": "Your plan covers {{count}} seat. Change seats, payment method or invoices in the billing portal.",
+        "body_other": "Your plan covers {{count}} seats. Change seats, payment method or invoices in the billing portal.",
+        "cta": "Manage billing"
+      },
+      "success": {
+        "title": "You're all set!",
+        "body": "Your subscription is active. New seats and Cloud features appear on your organization within a minute.",
+        "cta": "Open the Studio"
+      }
+    },
+    "community": {
+      "eyebrow": "Community Edition",
+      "title": "Free. Open source. Yours to run.",
+      "lead": "DemoStacker's core is Apache-2.0. Self-host the full platform on your own infrastructure — no seat limits, no licence keys.",
+      "ctaGithub": "View on GitHub",
+      "ctaGuide": "Read the self-hosting guide",
+      "included": {
+        "kicker": "What's included",
+        "title": "The full core, not a trial",
+        "body": "Community Edition is the same core that powers DemoStacker Cloud. Only Cloud-only modules such as AI Assist and Stripe billing are left out.",
+        "items": {
+          "studio": "Demo Studio, Library and capture extension",
+          "hubs": "Hubs, Stacks and Booth Mode",
+          "sharing": "Share links, teams and analytics",
+          "roi": "ROI Calculator with PDF reports",
+          "orgs": "Organizations, roles and Org Admin",
+          "languages": "Six interface languages"
+        }
+      },
+      "quickstart": {
+        "comment1": "Get the code",
+        "comment2": "Run locally (no backend needed)",
+        "comment3": "Or run the full stack with Supabase + Docker"
+      },
+      "deploy": {
+        "kicker": "Deploy anywhere",
+        "title": "Run it where your team works",
+        "docker": {
+          "title": "Docker",
+          "body": "One docker compose command gives you a production server. Point it at your own Supabase project."
+        },
+        "vercel": {
+          "title": "Vercel or any Node host",
+          "body": "Deploy the Next.js app to the platform you already use, with Supabase for accounts and storage."
+        },
+        "usb": {
+          "title": "Offline & USB",
+          "body": "Build a fully static bundle that runs from a laptop or USB stick — perfect for booths and air-gapped rooms."
+        }
+      },
+      "contribute": {
+        "kicker": "Get involved",
+        "title": "Built in the open",
+        "body": "Bug reports, translations, docs and code are all welcome.",
+        "code": {
+          "title": "Contribute code",
+          "body": "Read the contributing guide, pick an issue and open a pull request."
+        },
+        "issues": {
+          "title": "Report an issue",
+          "body": "Found a bug or have an idea? Open an issue on GitHub."
+        },
+        "star": {
+          "title": "Star the repo",
+          "body": "Follow releases and help more teams discover DemoStacker."
+        }
+      },
+      "cloudCta": {
+        "title": "Rather not run servers?",
+        "body": "DemoStacker Cloud is the same core, fully hosted — plus AI Assist and automatic updates.",
+        "cta": "See Cloud pricing"
+      }
+    },
+    "about": {
+      "eyebrow": "About us",
+      "title": "We build for the live moment",
+      "lead": "DemoStacker exists for the people who stand in front of customers — and need the right story ready the second the conversation turns.",
+      "story": {
+        "kicker": "Our story",
+        "title": "Demos deserve better tools",
+        "p1": "Great demos win deals, yet most teams still juggle slide decks, fragile demo environments and links scattered across drives. When a prospect asks a sharp question, the right asset is nowhere to be found.",
+        "p2": "We built DemoStacker to fix that: one place to build interactive demos, organize them by story, present them live or at a booth, and follow up with proof of value.",
+        "p3": "We chose an open-core model so any team can run DemoStacker for free, and teams who'd rather not manage servers can let us host it for them."
+      },
+      "values": {
+        "kicker": "What we believe",
+        "title": "Our principles",
+        "live": {
+          "title": "Built for the live moment",
+          "body": "Every feature is judged by one question: does it help in front of a customer?"
+        },
+        "open": {
+          "title": "Open by default",
+          "body": "The core is Apache-2.0. You can read it, fork it and run it yourself."
+        },
+        "privacy": {
+          "title": "Respect for data",
+          "body": "We collect only what we need, and Community Edition keeps everything on your infrastructure."
+        },
+        "global": {
+          "title": "Global from day one",
+          "body": "Six languages ship in the box, because great demos happen in every market."
+        }
+      },
+      "cta": {
+        "title": "Let's build better demos together",
+        "body": "Try DemoStacker free, or talk to us about rolling it out to your team.",
+        "contact": "Contact us"
+      }
+    },
+    "whatsNew": {
+      "eyebrow": "Changelog",
+      "title": "What's New",
+      "lead": "Major enhancements and new features, newest first.",
+      "latest": "Latest"
+    }
   }
 }

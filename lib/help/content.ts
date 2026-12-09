@@ -5,6 +5,7 @@
 // complains it is missing.
 
 import { RELEASES } from '@/lib/changelog'
+import { GITHUB_REPO_URL } from '@/lib/marketing/site'
 import generated from './content.generated.json'
 import type { HelpArticle, HelpContent } from './types'
 
@@ -19,11 +20,11 @@ export const ARTICLES: HelpArticle[] = content.articles
 /** Docs are versioned with the app: the newest release stamps every page. */
 export const HELP_VERSION = RELEASES[0].version
 
-/** Base URL for "Edit on GitHub" links; append an article's `file`. */
-export const GITHUB_DOC_BASE = 'https://github.com/prototype9999/demostacker/blob/main/docs/help/'
+/** Repo root link for the sidebar footer (single source: lib/marketing/site.ts). */
+export { GITHUB_REPO_URL }
 
-/** Repo root link for the sidebar footer. */
-export const GITHUB_REPO_URL = 'https://github.com/prototype9999/demostacker'
+/** Base URL for "Edit on GitHub" links; append an article's `file`. */
+export const GITHUB_DOC_BASE = `${GITHUB_REPO_URL}/blob/main/docs/help/`
 
 export function getArticle(slug: string): HelpArticle | undefined {
   return ARTICLES.find((a) => a.slug === slug)

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { billingConfigured, stripeForm } from '@/lib/billing/stripe-server'
 import { getServiceSupabase } from '@/lib/billing/supabase-admin'
 import { requireBillingAdmin } from '@/lib/billing/require-billing-admin'
+import { sameOriginUrl } from '@/lib/billing/same-origin'
 
 /** POST { organizationId, returnUrl } → Stripe Customer Portal URL */
 export async function POST(req: Request) {
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
   const origin = new URL(req.url).origin
   const session = await stripeForm('/billing_portal/sessions', {
     customer: org.stripe_customer_id,
-    return_url: body?.returnUrl || `${origin}/org`,
+    return_url: sameOriginUrl(body?.returnUrl, origin, `${origin}/org`),
   })
 
   return NextResponse.json({ url: session.url })
