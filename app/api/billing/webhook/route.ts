@@ -2,8 +2,32 @@ import { NextResponse } from 'next/server'
 import { verifyStripeWebhook } from '@/lib/billing/stripe-server'
 import { getServiceSupabase } from '@/lib/billing/supabase-admin'
 
+type Admin = NonNullable<ReturnType<typeof getServiceSupabase>>
+
 /**
- * Stripe webhook — keeps organizations.seat_limit + subscription_status in sync.
+ * Downgrade to Free: keep at most ONE hub shared externally. Extra hub links are
+ * paused (never deleted) — newest hub stays live; the owner can re-activate a
+ * different one after revoking it. Mirrors the PLAN_HUB_LIMIT trigger.
+ */
+async function pauseExtraHubShares(admin: Admin, organizationId: string): Promise<void> {
+  const { data: members } = await admin.from('profiles').select('id').eq('organization_id', organizationId)
+  const ids = (members || []).map((m) => m.id as string)
+  if (!ids.length) return
+  const { data: shares } = await admin
+    .from('shares')
+    .select('id, hub_id, created_at')
+    .eq('target_kind', 'hub')
+    .eq('status', 'active')
+    .in('user_id', ids)
+    .order('created_at', { ascending: false })
+  const rows = (shares || []) as { id: string; hub_id: string | null }[]
+  const keepHub = rows.find((r) => r.hub_id)?.hub_id
+  const toPause = rows.filter((r) => r.hub_id && r.hub_id !== keepHub).map((r) => r.id)
+  if (toPause.length) await admin.from('shares').update({ status: 'paused' }).in('id', toPause)
+}
+
+/**
+ * Stripe webhook — keeps organizations.seat_limit + subscription_status + plan in sync.
  * Configure endpoint: /api/billing/webhook
  */
 export async function POST(req: Request) {
@@ -41,7 +65,7 @@ export async function POST(req: Request) {
     if (organizationId) {
       const { data: org } = await admin
         .from('organizations')
-        .select('features')
+        .select('features, plan')
         .eq('id', organizationId)
         .maybeSingle()
       const features = {
@@ -54,6 +78,9 @@ export async function POST(req: Request) {
           stripe_customer_id: customerId || null,
           stripe_subscription_id: subscriptionId || null,
           subscription_status: 'active',
+          // Self-serve (free/trial) orgs become paid; `unlimited` orgs stay as-is.
+          // (Only when the column exists — pre-migration databases skip it.)
+          ...(org?.plan === 'free' ? { plan: 'paid' } : {}),
           ...(seats > 0 ? { seat_limit: seats } : {}),
           features,
         })
@@ -89,7 +116,7 @@ export async function POST(req: Request) {
     const apply = async (id: string) => {
       const { data: org } = await admin
         .from('organizations')
-        .select('features')
+        .select('features, plan')
         .eq('id', id)
         .maybeSingle()
       const entitled = mapped === 'active' || mapped === 'trialing'
@@ -97,7 +124,22 @@ export async function POST(req: Request) {
         ...((org?.features as Record<string, boolean> | null) || {}),
         aiAssist: entitled,
       }
-      await admin.from('organizations').update({ ...patch, features }).eq('id', id)
+      // Cancelled Cloud subscription → permanent Free plan (1 shared hub, badge).
+      // Only self-serve orgs move; `unlimited` (legacy / enterprise / manually
+      // provisioned, or pre-migration rows with no plan column) are never touched.
+      const selfServe = org?.plan === 'free' || org?.plan === 'paid'
+      const plan = !selfServe
+        ? undefined
+        : mapped === 'canceled'
+          ? 'free'
+          : mapped === 'past_due'
+            ? undefined
+            : 'paid'
+      await admin
+        .from('organizations')
+        .update({ ...patch, features, ...(plan ? { plan } : {}) })
+        .eq('id', id)
+      if (plan === 'free') await pauseExtraHubShares(admin, id)
     }
 
     if (organizationId) {

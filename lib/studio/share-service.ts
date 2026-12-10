@@ -4,6 +4,7 @@ import type { DemoWithSteps } from './types'
 import { assembleDemo } from './demo-service'
 import type { HubSnapshot } from './hub-types'
 import { type BrandProfile, toBrandSnapshot } from './brand-types'
+import { PlanHubLimitError, isPlanHubLimitError } from '@/lib/billing/entitlements'
 import {
   type Share,
   type ShareRecipient,
@@ -99,6 +100,8 @@ export async function createShare(
   const { data, error } = await client.from('shares').insert(row).select('*').single()
   if (error) {
     if (error.code === UNIQUE_VIOLATION) throw new SlugTakenError()
+    // Trial / Free Cloud plans may share only one hub externally (DB trigger).
+    if (isPlanHubLimitError(error)) throw new PlanHubLimitError()
     throw error
   }
   return data as Share
@@ -351,6 +354,7 @@ export async function getShareByToken(
     gate_mode: (row.gate_mode as ShareGateMode | null) ?? (row.require_email ? 'email' : 'none'),
     allowed_email_domains: (row.allowed_email_domains as string[] | null) ?? null,
     owner_email_domain: (row.owner_email_domain as string | null) ?? null,
+    branding_required: !!row.branding_required,
     // Fields not exposed to viewers (kept for type-compatibility only).
     user_id: '',
     share_token: token,

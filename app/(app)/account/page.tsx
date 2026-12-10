@@ -16,6 +16,7 @@ import Modal from '@/components/ui/Modal'
 import SegmentedNav from '@/components/ui/SegmentedNav'
 import Select from '@/components/ui/Select'
 import UserAvatar from '@/components/account/UserAvatar'
+import PlanRow from '@/components/cloud/PlanRow'
 import AvatarArt from '@/components/account/AvatarArt'
 import { AVATARS, DEFAULT_AVATAR, parseAvatar, type AvatarDescriptor } from '@/lib/avatars'
 
@@ -92,7 +93,7 @@ function AccountPage() {
     setTimeout(() => setToastMsg(''), 2400)
   }, [])
 
-  const { role, isSuperadmin, canManageOrg, refreshProfile } = useOrg()
+  const { role, isSuperadmin, canManageOrg, refreshProfile, plan } = useOrg()
 
   // The user's real DemoStacker role (Viewer / Creator / Admin), shown read-only.
   // Superadmins present as Admin; the null/loading fallback is the least-privileged Viewer.
@@ -450,8 +451,9 @@ function AccountPage() {
                 <div className="card-body">
                   <div className="pref-row">
                     <span className="event-ic" style={{ width: 40, height: 40 }}><Icons.building size={20} /></span>
-                    <div className="pr-txt"><b>{formCompany || '—'}</b><span>{t('account.workspacePlan')}</span></div>
+                    <div className="pr-txt"><b>{formCompany || '—'}</b><span>{plan === 'unlimited' ? t('account.workspacePlan') : t(`plan.name.${plan}`)}</span></div>
                   </div>
+                  <PlanRow />
                   {canManageOrg && (
                     <div className="pref-row">
                       <div className="pr-txt"><b>{t('account.teams')}</b><span>{t('account.teamsSub')}</span></div>

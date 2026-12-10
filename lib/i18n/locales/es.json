@@ -868,7 +868,16 @@
     "resetSend": "Enviar enlace",
     "resetSending": "Enviando…",
     "resetSent": "Si existe una cuenta con ese correo, te enviaremos un enlace para restablecerla.",
-    "backToSignIn": "Volver a iniciar sesión"
+    "backToSignIn": "Volver a iniciar sesión",
+    "free": {
+      "title": "Empieza gratis",
+      "subtitle": "Crea tu espacio de trabajo: 14 días de prueba, sin tarjeta.",
+      "terms": "Incluye todas las funciones durante 14 días y luego sigue siendo gratis con 1 hub compartido externamente.",
+      "haveCode": "¿Tienes un código de invitación? Únete a tu equipo →",
+      "startFree": "¿Sin código? Crea un espacio de trabajo gratis →",
+      "cta": "Empezar gratis",
+      "created": "¡Espacio de trabajo creado! Revisa tu correo para confirmarlo y luego inicia sesión."
+    }
   },
   "reset": {
     "title": "Establece una nueva contraseña",
@@ -2609,7 +2618,16 @@
         "cancel": {
           "q": "¿Puedo cancelar cuando quiera?",
           "a": "Sí. Cancela desde el portal de facturación y tu plan seguirá activo hasta el final del periodo de facturación actual."
+        },
+        "trial": {
+          "q": "¿Cómo funciona la prueba gratuita?",
+          "a": "Regístrate sin tarjeta y disfruta de 14 días de toda la plataforma Cloud: crea, presenta y comparte. Durante la prueba y en el plan gratuito puedes compartir 1 hub fuera de tu organización; mejora el plan para compartir más. Si no mejoras, tu espacio de trabajo pasa simplemente al plan gratuito."
         }
+      },
+      "free": {
+        "cta": "Empieza gratis: 14 días, sin tarjeta",
+        "title": "Plan gratuito",
+        "body": "Cada espacio de trabajo en Cloud empieza con 14 días de prueba de toda la plataforma, incluido AI Assist. Después sigue siendo gratis para siempre con 1 hub compartido externamente y la marca “Con la tecnología de DemoStacker”. Mejora cuando quieras para compartir más."
       }
     },
     "checkout": {
@@ -2758,5 +2776,35 @@
       "lead": "Mejoras importantes y nuevas funciones, de la más reciente a la más antigua.",
       "latest": "Última"
     }
+  },
+  "plan": {
+    "upgrade": "Mejorar plan",
+    "manage": "Gestionar facturación",
+    "chip": {
+      "trial_one": "Prueba · queda {{count}} día",
+      "trial_other": "Prueba · quedan {{count}} días",
+      "free": "Plan gratuito"
+    },
+    "limit": {
+      "title_one": "Tu plan incluye {{count}} hub compartido externamente",
+      "title_other": "Tu plan incluye {{count}} hubs compartidos externamente",
+      "body": "Mejora a DemoStacker Cloud para compartir más hubs fuera de tu organización. Puedes seguir creando hubs ilimitados y compartirlos con tus compañeros.",
+      "bodyMember": "Pide al administrador de tu espacio de trabajo que mejore el plan para compartir más hubs fuera de tu organización. Puedes seguir compartiendo este hub con tus compañeros."
+    },
+    "name": {
+      "trial": "Prueba gratuita",
+      "free": "Gratis",
+      "paid": "Cloud"
+    },
+    "account": {
+      "title": "Plan: {{plan}}",
+      "trialEnds_one": "La prueba termina el {{date}} (queda {{count}} día)",
+      "trialEnds_other": "La prueba termina el {{date}} (quedan {{count}} días)",
+      "freeDetail": "Gratis para siempre · “Con la tecnología de DemoStacker” en los hubs públicos",
+      "paidDetail": "Todas las funciones, hubs compartidos ilimitados",
+      "hubsUsed": "{{used}} de {{limit}} hubs compartidos externamente"
+    },
+    "hubsMeter": "Compartidos externamente: {{used}} de {{limit}} hubs",
+    "poweredByRequired": "Obligatorio en el plan gratuito."
   }
 }

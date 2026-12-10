@@ -25,7 +25,7 @@ const COMPARE: { key: string; cells: [Cell, Cell, Cell] }[] = [
   { key: 'support', cells: ['community', 'email', 'priority'] },
 ]
 
-const FAQ = ['seat', 'change', 'switch', 'payment', 'cancel'] as const
+const FAQ = ['trial', 'seat', 'change', 'switch', 'payment', 'cancel'] as const
 
 export default function PricingPage() {
   const { t } = useTranslation()
@@ -41,6 +41,8 @@ export default function PricingPage() {
 
   // A Cloud build runs checkout itself; a Community build hands off to the hosted product.
   const checkoutHref = `${cloud ? '' : CLOUD_URL}/checkout/?seats=${seats}`
+  // Self-serve free trial (no card) → permanent Free plan afterwards.
+  const freeHref = `${cloud ? '' : CLOUD_URL}/login/?mode=free`
 
   const tiers = [
     {
@@ -80,6 +82,9 @@ export default function PricingPage() {
           </div>
           <a href={checkoutHref} className="mkt-btn mkt-btn-primary mkt-btn-block">
             {p('tiers.cloud.cta')} <IconArrow size={18} />
+          </a>
+          <a href={freeHref} className="mkt-btn mkt-btn-ghost mkt-btn-block" style={{ marginTop: 10 }}>
+            {p('free.cta')}
           </a>
         </>
       ),
@@ -138,6 +143,17 @@ export default function PricingPage() {
               <div className="mkt-plan-foot">{tier.foot}</div>
             </div>
           ))}
+        </div>
+
+        {/* Free plan: what a self-serve trial becomes if nobody upgrades. */}
+        <div className="mkt-card" style={{ marginTop: 24, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 18 }}>
+          <div style={{ flex: '1 1 320px' }}>
+            <div className="mkt-plan-name">{p('free.title')}</div>
+            <p className="mkt-body" style={{ margin: '6px 0 0' }}>{p('free.body')}</p>
+          </div>
+          <a href={freeHref} className="mkt-btn mkt-btn-primary">
+            {p('free.cta')} <IconArrow size={18} />
+          </a>
         </div>
       </section>
 

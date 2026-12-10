@@ -26,6 +26,23 @@ export interface Release {
 // Newest first.
 export const RELEASES: Release[] = [
   {
+    version: '26.12-1',
+    date: '2026-12-10',
+    headline: 'Start free on DemoStacker Cloud',
+    items: [
+      {
+        title: 'Free 14-day trial, no card',
+        description:
+          'Sign up without a company code and get every Cloud feature, including AI Assist, for 14 days. The top bar shows how many trial days are left.',
+      },
+      {
+        title: 'Free plan',
+        description:
+          'After the trial your workspace stays free: keep building and presenting, with one hub shared externally and "Powered by DemoStacker" in its public footer. Upgrade anytime to share more.',
+      },
+    ],
+  },
+  {
     version: '26.11-1',
     date: '2026-11-05',
     headline: 'Studio Home',

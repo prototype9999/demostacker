@@ -1,9 +1,10 @@
 'use client'
 
-import { Suspense, useState, useCallback } from 'react'
+import { Suspense, useState, useCallback, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
+import { isCloudEdition } from '@/lib/edition'
 import Image from 'next/image'
 import Link from 'next/link'
 
@@ -22,8 +23,19 @@ function LoginForm() {
   const { t } = useTranslation()
 
   const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>(
-    searchParams.get('mode') === 'signup' ? 'signup' : 'signin'
+    searchParams.get('mode') === 'signup' || searchParams.get('mode') === 'free' ? 'signup' : 'signin'
   )
+  // Cloud self-serve: sign up without a company code into a new workspace on a
+  // free trial. Only offered when the deployment is Cloud AND the database has
+  // self-serve enabled (app_settings.self_serve_signup) — self-hosted installs
+  // keep the invite-code-only flow.
+  const [freeAvailable, setFreeAvailable] = useState(false)
+  const [joinWithCode, setJoinWithCode] = useState(!!searchParams.get('code'))
+  useEffect(() => {
+    if (!supabase || !isCloudEdition()) return
+    supabase.rpc('free_signup_enabled').then(({ data }) => setFreeAvailable(data === true), () => {})
+  }, [])
+  const freeSignup = mode === 'signup' && freeAvailable && !joinWithCode
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
@@ -52,6 +64,28 @@ function LoginForm() {
           if (error) throw error
           // Generic message on purpose — never confirm whether the email exists.
           setSuccess(t('login.resetSent'))
+          return
+        }
+        if (mode === 'signup' && freeSignup) {
+          const { data: signUpData, error } = await supabase.auth.signUp({
+            email,
+            password,
+            options: {
+              data: {
+                signup_mode: 'free',
+                full_name: fullName.trim(),
+                company_name: companyName.trim(),
+              },
+              emailRedirectTo: `${window.location.origin}/login`,
+            },
+          })
+          if (error) throw error
+          if (signUpData?.session) {
+            router.push(redirect)
+            return
+          }
+          setSuccess(t('login.free.created'))
+          setMode('signin')
           return
         }
         if (mode === 'signup') {
@@ -107,7 +141,7 @@ function LoginForm() {
         setLoading(false)
       }
     },
-    [mode, email, password, fullName, companyName, companyCode, redirect, router, t],
+    [mode, freeSignup, email, password, fullName, companyName, companyCode, redirect, router, t],
   )
 
   const switchMode = useCallback(() => {
@@ -150,10 +184,10 @@ function LoginForm() {
           </Link>
 
           <h1 style={{ fontSize: 26, fontWeight: 800, color: NAVY, margin: '0 0 6px', letterSpacing: '-0.5px' }}>
-            {mode === 'signin' ? 'Welcome back' : mode === 'signup' ? 'Create account' : t('login.resetTitle')}
+            {mode === 'signin' ? 'Welcome back' : freeSignup ? t('login.free.title') : mode === 'signup' ? 'Create account' : t('login.resetTitle')}
           </h1>
           <p style={{ fontSize: 14, color: 'rgba(22,36,71,0.5)', margin: '0 0 40px' }}>
-            {mode === 'signin' ? 'Sign in to access your demo hub.' : mode === 'signup' ? 'Set up your DemoStacker account.' : t('login.resetSubtitle')}
+            {mode === 'signin' ? 'Sign in to access your demo hub.' : freeSignup ? t('login.free.subtitle') : mode === 'signup' ? 'Set up your DemoStacker account.' : t('login.resetSubtitle')}
           </p>
 
           <form onSubmit={handleSubmit}>
@@ -232,19 +266,41 @@ function LoginForm() {
                     onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
                   />
                 </div>
-                <div style={{ marginBottom: 36 }}>
-                  <label style={labelStyle}>{t('login.companyCode')}</label>
-                  <input
-                    type="text"
-                    value={companyCode}
-                    onChange={e => setCompanyCode(e.target.value)}
-                    required
-                    placeholder={t('login.companyCodePlaceholder')}
-                    style={inputStyle}
-                    onFocus={e => { e.currentTarget.style.borderBottomColor = ORANGE }}
-                    onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
-                  />
-                </div>
+                {!freeSignup && (
+                  <div style={{ marginBottom: freeAvailable ? 12 : 36 }}>
+                    <label style={labelStyle}>{t('login.companyCode')}</label>
+                    <input
+                      type="text"
+                      value={companyCode}
+                      onChange={e => setCompanyCode(e.target.value)}
+                      required
+                      placeholder={t('login.companyCodePlaceholder')}
+                      style={inputStyle}
+                      onFocus={e => { e.currentTarget.style.borderBottomColor = ORANGE }}
+                      onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
+                    />
+                  </div>
+                )}
+                {freeAvailable && (
+                  <div style={{ marginBottom: 36 }}>
+                    {freeSignup && (
+                      <p style={{ fontSize: 12.5, color: 'rgba(22,36,71,0.55)', margin: '0 0 8px', lineHeight: 1.5 }}>
+                        {t('login.free.terms')}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => { setJoinWithCode(v => !v); setError(null) }}
+                      style={{
+                        background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                        fontSize: 12.5, fontWeight: 600, color: ORANGE,
+                        fontFamily: 'Inter, system-ui, sans-serif',
+                      }}
+                    >
+                      {freeSignup ? t('login.free.haveCode') : t('login.free.startFree')}
+                    </button>
+                  </div>
+                )}
               </>
             )}
 
@@ -331,7 +387,7 @@ function LoginForm() {
                     opacity: loading && mode === 'signup' ? 0.6 : 1,
                   } as React.CSSProperties}
                 >
-                  {loading && mode === 'signup' ? 'Creating…' : 'Create Account'}
+                  {loading && mode === 'signup' ? 'Creating…' : freeSignup ? t('login.free.cta') : 'Create Account'}
                 </button>
               </div>
             )}

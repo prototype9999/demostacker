@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, useCallback, type React
 import { supabase } from '@/lib/supabase'
 import type { Organization, OrgFeatures, ProfileRole } from '@/lib/org-types'
 import { parseAvatar, type AvatarDescriptor } from '@/lib/avatars'
+import { effectivePlan, trialDaysLeft, type EffectivePlan } from '@/lib/billing/entitlements'
 
 // Loads the signed-in user's profile + organization once and exposes per-org
 // feature gating to the authenticated app. Mirrors the StudioAuthGate pattern:
@@ -32,6 +33,10 @@ interface OrgContextValue {
   canCreate: boolean
   /** admin tier (or owner): may manage teams and the Org Admin page. */
   canManageOrg: boolean
+  /** Effective Cloud plan — `unlimited` for self-host / legacy orgs. */
+  plan: EffectivePlan
+  /** Whole days left on the self-serve trial (0 when not trialing). */
+  trialDaysLeft: number
 }
 
 const OrgContext = createContext<OrgContextValue>({
@@ -48,6 +53,8 @@ const OrgContext = createContext<OrgContextValue>({
   hasFeature: () => false,
   canCreate: false,
   canManageOrg: false,
+  plan: 'unlimited',
+  trialDaysLeft: 0,
 })
 
 export function useOrg(): OrgContextValue {
@@ -136,13 +143,17 @@ export function OrgProvider({ children }: { children: ReactNode }) {
   }, [reloadKey])
 
   const features: OrgFeatures = organization?.features ?? {}
-  const hasFeature = (key: keyof OrgFeatures) => isSuperadmin || !!features[key]
+  const plan = effectivePlan(organization)
+  const daysLeft = plan === 'trial' ? trialDaysLeft(organization?.trial_ends_at) : 0
+  // Trial and paid Cloud plans include AI Assist; otherwise respect the org flag.
+  const hasFeature = (key: keyof OrgFeatures) =>
+    isSuperadmin || !!features[key] || (key === 'aiAssist' && (plan === 'trial' || plan === 'paid'))
   const canCreate = isSuperadmin || role === 'creator' || role === 'admin'
   const canManageOrg = isSuperadmin || role === 'admin'
 
   return (
     <OrgContext.Provider
-      value={{ organization, features, role, isSuperadmin, loading, fullName, profileTitle, avatar, showBoothTab, refreshProfile, hasFeature, canCreate, canManageOrg }}
+      value={{ organization, features, role, isSuperadmin, loading, fullName, profileTitle, avatar, showBoothTab, refreshProfile, hasFeature, canCreate, canManageOrg, plan, trialDaysLeft: daysLeft }}
     >
       {children}
     </OrgContext.Provider>

@@ -868,7 +868,16 @@
     "resetSend": "Envoyer le lien",
     "resetSending": "Envoi…",
     "resetSent": "Si un compte existe pour cet e-mail, un lien de réinitialisation est en route.",
-    "backToSignIn": "Retour à la connexion"
+    "backToSignIn": "Retour à la connexion",
+    "free": {
+      "title": "Commencer gratuitement",
+      "subtitle": "Créez votre espace : 14 jours d’essai, sans carte bancaire.",
+      "terms": "Toutes les fonctionnalités pendant 14 jours, puis reste gratuit avec 1 hub partagé en externe.",
+      "haveCode": "Vous avez un code d’invitation ? Rejoignez votre équipe →",
+      "startFree": "Pas de code ? Créez un espace gratuit →",
+      "cta": "Commencer gratuitement",
+      "created": "Espace créé ! Consultez votre e-mail pour confirmer, puis connectez-vous."
+    }
   },
   "reset": {
     "title": "Définir un nouveau mot de passe",
@@ -2609,7 +2618,16 @@
         "cancel": {
           "q": "Puis-je résilier à tout moment ?",
           "a": "Oui. Résiliez depuis le portail de facturation : votre offre reste active jusqu'à la fin de la période en cours."
+        },
+        "trial": {
+          "q": "Comment fonctionne l’essai gratuit ?",
+          "a": "Inscrivez-vous sans carte bancaire et profitez de 14 jours de toute la plateforme Cloud : créez, présentez et partagez. Pendant l’essai et avec l’offre gratuite, vous pouvez partager 1 hub en dehors de votre organisation ; passez à l’offre payante pour en partager davantage. Sans mise à niveau, votre espace passe simplement à l’offre gratuite."
         }
+      },
+      "free": {
+        "cta": "Commencer gratuitement — 14 jours, sans carte",
+        "title": "Offre gratuite",
+        "body": "Chaque espace Cloud démarre avec 14 jours d’essai de toute la plateforme, AI Assist compris. Ensuite, il reste gratuit pour toujours avec 1 hub partagé en externe et la mention « Propulsé par DemoStacker ». Passez à l’offre payante à tout moment pour partager davantage."
       }
     },
     "checkout": {
@@ -2758,5 +2776,35 @@
       "lead": "Améliorations majeures et nouvelles fonctionnalités, des plus récentes aux plus anciennes.",
       "latest": "Dernière"
     }
+  },
+  "plan": {
+    "upgrade": "Passer à la version payante",
+    "manage": "Gérer la facturation",
+    "chip": {
+      "trial_one": "Essai · {{count}} jour restant",
+      "trial_other": "Essai · {{count}} jours restants",
+      "free": "Offre gratuite"
+    },
+    "limit": {
+      "title_one": "Votre offre inclut {{count}} hub partagé en externe",
+      "title_other": "Votre offre inclut {{count}} hubs partagés en externe",
+      "body": "Passez à DemoStacker Cloud pour partager davantage de hubs en dehors de votre organisation. Vous pouvez toujours créer des hubs en illimité et les partager avec vos collègues.",
+      "bodyMember": "Demandez à l’administrateur de votre espace de passer à l’offre payante pour partager davantage de hubs en dehors de votre organisation. Vous pouvez toujours partager ce hub avec vos collègues."
+    },
+    "name": {
+      "trial": "Essai gratuit",
+      "free": "Gratuit",
+      "paid": "Cloud"
+    },
+    "account": {
+      "title": "Offre : {{plan}}",
+      "trialEnds_one": "L’essai se termine le {{date}} ({{count}} jour restant)",
+      "trialEnds_other": "L’essai se termine le {{date}} ({{count}} jours restants)",
+      "freeDetail": "Gratuit pour toujours · « Propulsé par DemoStacker » sur les hubs publics",
+      "paidDetail": "Toutes les fonctionnalités, hubs partagés illimités",
+      "hubsUsed": "{{used}} hub(s) sur {{limit}} partagé(s) en externe"
+    },
+    "hubsMeter": "Partagés en externe : {{used}} sur {{limit}} hubs",
+    "poweredByRequired": "Obligatoire avec l’offre gratuite."
   }
 }

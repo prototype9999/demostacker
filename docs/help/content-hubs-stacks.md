@@ -4,7 +4,7 @@ title: Content Hubs & Stacks
 section: present
 order: 1
 summary: Package Topics of content into branded, presentable and shareable hubs.
-updated: 2026-08-30
+updated: 2026-12-10
 roles: creator
 ---
 A **Stack** groups content for one engagement — a customer meeting, a campaign, a trade show. Inside a Stack, **Topics** (like *Customer Stories* or *AI Agents*) hold the individual **content items**: demos, videos, PDFs, images, slides, embeds. The **Content Hub** editor turns a Stack into a branded page you can present from or share.
@@ -22,6 +22,9 @@ A **Stack** groups content for one engagement — a customer meeting, a campaign
 - The **Add content** picker pulls from your Demos, Library, External links — and a **Certified** tab when your org uses the [Org Library](/help/?article=certify-content).
 - The External tab's dropzone takes **several files at once** — select or drop them together and they upload to your Library in turn, each added to the hub as it lands. Files up to 500 MB are accepted; anything that can't upload is called out by name with the reason.
 - Pasted external links are typed automatically: known video hosts become playable video, everything else embeds as a website (with a toggle to override).
+
+> [!NOTE]
+> Creating hubs is unlimited on every plan. On a DemoStacker Cloud Free trial or Free plan, one hub can be shared externally — see [Free trial & plans](/help/?article=plans-and-trial).
 
 ## Layout and branding
 

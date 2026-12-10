@@ -868,7 +868,16 @@
     "resetSend": "Send reset link",
     "resetSending": "Sending…",
     "resetSent": "If an account exists for that email, a reset link is on its way.",
-    "backToSignIn": "Back to sign in"
+    "backToSignIn": "Back to sign in",
+    "free": {
+      "title": "Start free",
+      "subtitle": "Create your workspace — 14-day trial, no card needed.",
+      "terms": "Includes every feature for 14 days, then stays free with 1 externally shared hub.",
+      "haveCode": "Have an invite code? Join your team →",
+      "startFree": "No code? Start a free workspace →",
+      "cta": "Start free",
+      "created": "Workspace created! Check your email to confirm, then sign in."
+    }
   },
   "reset": {
     "title": "Set a new password",
@@ -2609,7 +2618,16 @@
         "cancel": {
           "q": "Can I cancel anytime?",
           "a": "Yes. Cancel from the billing portal and your plan stays active until the end of the current billing period."
+        },
+        "trial": {
+          "q": "How does the free trial work?",
+          "a": "Sign up without a card and get 14 days of the full Cloud platform — create, present and share. You can share 1 hub outside your organization during the trial and on the Free plan; upgrade to share more. If you don’t upgrade, your workspace simply moves to the Free plan."
         }
+      },
+      "free": {
+        "cta": "Start free — 14 days, no card",
+        "title": "Free plan",
+        "body": "Every Cloud workspace starts with a 14-day trial of the full platform, including AI Assist. Afterwards it stays free forever with 1 externally shared hub and “Powered by DemoStacker” branding. Upgrade anytime to share more."
       }
     },
     "checkout": {
@@ -2758,5 +2776,35 @@
       "lead": "Major enhancements and new features, newest first.",
       "latest": "Latest"
     }
+  },
+  "plan": {
+    "upgrade": "Upgrade",
+    "manage": "Manage billing",
+    "chip": {
+      "trial_one": "Trial · {{count}} day left",
+      "trial_other": "Trial · {{count}} days left",
+      "free": "Free plan"
+    },
+    "limit": {
+      "title_one": "Your plan includes {{count}} externally shared hub",
+      "title_other": "Your plan includes {{count}} externally shared hubs",
+      "body": "Upgrade to DemoStacker Cloud to share more hubs outside your organization. You can still build unlimited hubs and share them with colleagues.",
+      "bodyMember": "Ask your workspace admin to upgrade to share more hubs outside your organization. You can still share this hub with colleagues."
+    },
+    "name": {
+      "trial": "Free trial",
+      "free": "Free",
+      "paid": "Cloud"
+    },
+    "account": {
+      "title": "Plan: {{plan}}",
+      "trialEnds_one": "Trial ends {{date}} ({{count}} day left)",
+      "trialEnds_other": "Trial ends {{date}} ({{count}} days left)",
+      "freeDetail": "Free forever · “Powered by DemoStacker” on public hubs",
+      "paidDetail": "All features, unlimited shared hubs",
+      "hubsUsed": "{{used}} of {{limit}} hubs shared externally"
+    },
+    "hubsMeter": "Shared externally: {{used}} of {{limit}} hubs",
+    "poweredByRequired": "Required on the Free plan."
   }
 }

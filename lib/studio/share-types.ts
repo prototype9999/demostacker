@@ -8,7 +8,8 @@ import type { HubSnapshot } from './hub-types'
 
 export type ShareTargetKind = 'demo' | 'stack' | 'hub'
 export type ShareAudience = 'public' | 'invite'
-export type ShareStatus = 'active' | 'revoked'
+/** `paused`: an extra hub link parked when a paid org downgrades to Free. */
+export type ShareStatus = 'active' | 'revoked' | 'paused'
 /** What a public link asks the viewer for before opening. */
 export type ShareGateMode = 'none' | 'email' | 'name_email'
 
@@ -49,6 +50,9 @@ export interface Share {
   owner_email_domain?: string | null
   /** Send the owner an in-app + email alert when a viewer first opens this share. */
   notify_on_first_open?: boolean
+  /** Viewer-side only: the owner's org is on the Free plan, so the public page
+   *  must show the "Powered by DemoStacker" footer (from get_share_by_token). */
+  branding_required?: boolean
   status: ShareStatus
   created_at: string
   updated_at: string

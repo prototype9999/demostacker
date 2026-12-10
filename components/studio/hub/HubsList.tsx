@@ -7,6 +7,7 @@ import type { HubEngagement } from '@/lib/studio/hub-service'
 import Menu, { type MenuItem } from '@/components/ui/Menu'
 import HubTile, { type HubTileActions } from './HubTile'
 import { HubIcons as I } from './hub-icons'
+import SharedHubsMeter from '@/components/cloud/SharedHubsMeter'
 
 export type HubTab = 'my' | 'team' | 'shared' | 'archived'
 type ViewMode = 'grid' | 'list'
@@ -87,6 +88,7 @@ export default function HubsList({
           <span className="eyebrow">{t('contentHub.list.eyebrow')}</span>
           <h1 className="h1">{t('contentHub.list.title')}</h1>
           <p className="sub">{t('contentHub.list.subtitle')}</p>
+          <SharedHubsMeter />
         </div>
         <div className="f1" />
         <button className="btn btnp" onClick={onCreate}>
