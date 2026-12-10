@@ -32,6 +32,8 @@ import {
 } from '@/lib/studio/share-service'
 import type { Share, ShareGateMode } from '@/lib/studio/share-types'
 import Modal from '@/components/ui/Modal'
+import UpgradePrompt from '@/components/cloud/UpgradePrompt'
+import { PlanHubLimitError } from '@/lib/billing/entitlements'
 
 export type ShareDialogTarget =
   | { kind: 'demo'; demoId: string; title: string }
@@ -509,6 +511,8 @@ function ExternalTab({
   const [copied, setCopied] = useState(false)
   const [embedCopied, setEmbedCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Trial / Free plan: this would be a 2nd externally shared hub (DB-enforced).
+  const [limitHit, setLimitHit] = useState(false)
   // Real link engagement for hub shares ("Link active · N views, M leads captured").
   const [linkStats, setLinkStats] = useState<{ views: number; leads: number } | null>(null)
 
@@ -589,6 +593,7 @@ function ExternalTab({
     if (!lookedUp || busy) return
     setBusy(true)
     setError(null)
+    setLimitHit(false)
     try {
       if (share) {
         await revokeShare(supabase, share.id)
@@ -613,7 +618,8 @@ function ExternalTab({
         setSlug(created.slug ?? '')
       }
     } catch (e) {
-      setError(e instanceof SlugTakenError ? t('share.slugTaken') : errorMessage(e))
+      if (e instanceof PlanHubLimitError) setLimitHit(true)
+      else setError(e instanceof SlugTakenError ? t('share.slugTaken') : errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -829,6 +835,7 @@ function ExternalTab({
         </>
       )}
 
+      {limitHit && <UpgradePrompt />}
       {error && <p style={{ fontSize: 12, marginTop: 12, color: 'var(--rose)' }}>{error}</p>}
 
       <div style={FOOTER}>

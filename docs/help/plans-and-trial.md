@@ -1,0 +1,51 @@
+---
+slug: plans-and-trial
+title: Free trial & plans
+section: getting-started
+order: 4
+summary: Start free on DemoStacker Cloud — a 14-day trial of everything, then a Free plan with one externally shared hub.
+updated: 2026-12-10
+roles: creator, org-admin
+---
+DemoStacker Cloud lets anyone start without a card. Your workspace gets the **full platform for 14 days** — Demo Studio, hubs, sharing, analytics and AI Assist — and then stays on a **Free plan** for as long as you like.
+
+> [!NOTE]
+> Plans apply to **DemoStacker Cloud** only. Self-hosted Community Edition installs, and workspaces you joined with a company code, have no plan limits.
+
+## Start free
+
+:::steps
+### Create your workspace {role=creator}
+On the sign-in page choose **Start free**, enter your name, company, email and a password. No company code or card is needed — you become the **Admin** of a new workspace.
+
+### Invite your team {role=org-admin}
+Share your workspace's company code from **Org Admin** so colleagues can join.
+
+### Build and share {role=creator}
+Create demos and hubs, present them, and share **one hub** externally with a public link.
+:::
+
+## What each plan includes
+
+- **Free trial (14 days)** — every feature, including AI Assist. One hub can be shared outside your organization.
+- **Free (after the trial)** — keep creating and presenting. One hub can be shared outside your organization, and its public page always shows **Powered by DemoStacker** in the footer (the hub editor locks that toggle on). AI Assist is not included.
+- **Cloud (paid, per seat)** — every feature, unlimited externally shared hubs, and the "Powered by" footer is optional.
+
+The top bar shows your current plan and, during the trial, how many days are left. **Account → Workspace** shows your plan and how many hubs you share externally.
+
+## The shared hub limit
+
+The limit counts **hubs shared outside your organization** with a public link — not hubs you create. You can:
+
+- Build as many hubs as you want.
+- Share any hub with colleagues, Teams or your whole company.
+- Create several links to your one externally shared hub (for example, one per prospect).
+
+Turning on a public link for a second hub shows an upgrade prompt. To swap which hub is shared, turn off the existing hub's public link first.
+
+> [!WARN]
+> If a paid subscription is cancelled, the workspace moves to the Free plan. Nothing is deleted: the most recently shared hub stays live and other hub links are **paused** until you upgrade again.
+
+## Upgrade
+
+Admins choose **Upgrade** in the top bar or on **Account → Workspace** and pick a number of seats. The plan changes as soon as payment completes. See [Sharing & permissions](/help/?article=sharing-permissions) for how external links work.

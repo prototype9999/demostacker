@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import { useOrg } from '@/lib/org-context'
 import type { HubBrand, HubLayout, HubPage } from '@/lib/studio/hub-types'
 import { DELETABLE_SLOTS, MAX_PARTNER_LOGOS, PALETTES, SLOT_LABEL_KEYS, accentOf, brandInitial } from '../hub-theme'
 import { DEFAULT_TYPEFACE, HUB_TYPEFACES, typefaceDef, useHubTypefacePreviews } from '../hub-fonts'
@@ -331,15 +332,7 @@ export default function BrandPanel({
           onClick={() => onBrand({ show_footer: brand.show_footer === false })}
         />
       </div>
-      <div className="crow">
-        <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.showPoweredBy')}</span>
-        <span
-          className={`tglsm ${brand.show_powered_by !== false ? 'on' : ''}`}
-          role="switch"
-          aria-checked={brand.show_powered_by !== false}
-          onClick={() => onBrand({ show_powered_by: brand.show_powered_by === false })}
-        />
-      </div>
+      <PoweredByToggle brand={brand} onBrand={onBrand} />
       {layout === 'collection' && (
         <div className="crow">
           <span className="cn" style={{ fontWeight: 600 }}>{t('contentHub.editor.openInNewTab')}</span>
@@ -390,5 +383,35 @@ export default function BrandPanel({
         </>
       )}
     </>
+  )
+}
+
+/** "Show Powered by" toggle. Locked on for Free-plan Cloud orgs — the public page
+ *  forces it on server-side anyway (get_share_by_token.branding_required). */
+function PoweredByToggle({ brand, onBrand }: { brand: HubBrand; onBrand: (patch: Partial<HubBrand>) => void }) {
+  const { t } = useTranslation()
+  const { plan } = useOrg()
+  const locked = plan === 'free'
+  const on = locked || brand.show_powered_by !== false
+  return (
+    <div className="crow">
+      <span className="cn" style={{ fontWeight: 600 }}>
+        {t('contentHub.editor.showPoweredBy')}
+        {locked && (
+          <span style={{ display: 'block', fontWeight: 400, fontSize: 11.5, color: 'var(--text-muted)' }}>
+            {t('plan.poweredByRequired')}{' '}
+            <a href="/checkout/" style={{ color: 'var(--primary)', fontWeight: 600 }}>{t('plan.upgrade')}</a>
+          </span>
+        )}
+      </span>
+      <span
+        className={`tglsm ${on ? 'on' : ''}`}
+        role="switch"
+        aria-checked={on}
+        aria-disabled={locked}
+        style={locked ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
+        onClick={locked ? undefined : () => onBrand({ show_powered_by: brand.show_powered_by === false })}
+      />
+    </div>
   )
 }

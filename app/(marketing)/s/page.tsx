@@ -56,7 +56,7 @@ function SharedContent() {
           ? 'email'
           : r.share.gate_mode ?? (r.share.require_email ? 'email' : 'none')
         if (gate === 'none') setGatePassed(true)
-        setResolved(r)
+        setResolved(withPlanBranding(r))
         setState('ready')
       })
       .catch(() => setState('error'))
@@ -132,6 +132,18 @@ function SharedContent() {
       </div>
     </div>
   )
+}
+
+// Free Cloud plan: the hub's own "Powered by DemoStacker" footer is forced on.
+// Decided server-side (get_share_by_token.branding_required), so switching the
+// toggle off in the hub (and thus the snapshot) can't remove it.
+function withPlanBranding(r: ResolvedShare): ResolvedShare {
+  const snap = r.share.hub_snapshot
+  if (!r.share.branding_required || !snap) return r
+  return {
+    ...r,
+    share: { ...r.share, hub_snapshot: { ...snap, brand: { ...snap.brand, show_powered_by: true } } },
+  }
 }
 
 function Centered({ children }: { children: React.ReactNode }) {

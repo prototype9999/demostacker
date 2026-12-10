@@ -12,6 +12,7 @@ import Menu from './ui/Menu'
 import NotificationBell from './collab/NotificationBell'
 import SearchPalette from './search/SearchPalette'
 import UserAvatar from './account/UserAvatar'
+import PlanChip from './cloud/PlanChip'
 import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 
@@ -116,6 +117,7 @@ export default function Banner() {
           z-40 for the same reason as the mobile menu: popovers (notifications,
           language, avatar) must paint above the page's sticky chrome. */}
       <div className="banner-controls flex items-center gap-3 z-40">
+        <PlanChip />
         <SearchPalette />
         <NotificationBell />
         <LanguageSelector />

@@ -12,6 +12,9 @@ export interface OrgFeatures {
 
 export type SubscriptionStatus = 'none' | 'trialing' | 'active' | 'past_due' | 'canceled'
 
+/** Stored plan. `unlimited` = self-host / legacy / enterprise (never limited). */
+export type OrgPlan = 'unlimited' | 'free' | 'paid'
+
 export interface Organization {
   id: string
   name: string
@@ -23,6 +26,10 @@ export interface Organization {
   /** Stripe subscription id when billed on DemoStacker Cloud. */
   stripe_subscription_id?: string | null
   subscription_status?: SubscriptionStatus | null
+  /** Stored plan (absent on databases that predate the freemium migration). */
+  plan?: OrgPlan | null
+  /** Cloud self-serve trial end; while in the future a free org is on trial. */
+  trial_ends_at?: string | null
   created_at: string
 }
 

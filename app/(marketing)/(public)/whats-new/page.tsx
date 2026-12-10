@@ -20,9 +20,9 @@ export default function WhatsNewPage() {
       <section className="mkt-page-hero" style={{ paddingBottom: 24 }}>
         <div className="mkt-hero-bg" />
         <div className="mkt-wrap" style={{ position: 'relative' }}>
-          <span className="mkt-eyebrow mkt-rise">{t('marketing.whatsNew.eyebrow')}</span>
-          <h1 className="mkt-h1 mkt-rise mkt-rise-1">{t('marketing.whatsNew.title')}</h1>
-          <p className="mkt-lead mkt-rise mkt-rise-2">{t('marketing.whatsNew.lead')}</p>
+          <span className="mkt-eyebrow mkt-rise">{t('whatsNew.eyebrow')}</span>
+          <h1 className="mkt-h1 mkt-rise mkt-rise-1">{t('whatsNew.title')}</h1>
+          <p className="mkt-lead mkt-rise mkt-rise-2">{t('whatsNew.lead')}</p>
         </div>
       </section>
 
@@ -32,7 +32,7 @@ export default function WhatsNewPage() {
             <div className="mkt-release-meta">
               <span className="mkt-release-ver">{release.version}</span>
               <span className="mkt-release-date">{fmtDate(release.date, lang)}</span>
-              {i === 0 && <span className="mkt-release-latest">{t('marketing.whatsNew.latest')}</span>}
+              {i === 0 && <span className="mkt-release-latest">{t('whatsNew.latest')}</span>}
             </div>
             <div>
               {release.headline && <h2 lang="en">{release.headline}</h2>}

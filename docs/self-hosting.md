@@ -74,7 +74,10 @@ The image expects Next.js `output: 'standalone'` (`DEMOSTACKER_SERVER=1` in the 
 | AI Assist | Not included | Paid plugin |
 | Who runs infra | You | DemoStacker |
 
-See `/pricing` in a Cloud deploy, or [README](../README.md#community-edition-vs-cloud).
+See [www.demostacker.com/pricing](https://www.demostacker.com/pricing/), or [README](../README.md#community-edition-vs-cloud).
+
+Opening `/` on your install takes you straight to the studio (or the sign-in page).
+The marketing website is not part of this repository.
 
 Open-core plugin hooks live in `lib/plugins/`. Cloud AI ships only from the
 private `demostacker-cloud` package `@demostacker/cloud-ai`.

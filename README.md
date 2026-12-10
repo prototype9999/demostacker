@@ -10,7 +10,7 @@ in front of a prospect.
 
 For the full product/feature reference, see [`DEMOSTACKER.md`](DEMOSTACKER.md).
 For the design language, see [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
-For release history, see the in-app [What's New](app/(marketing)/whats-new/page.tsx)
+For release history, see the in-app [What's New](app/(marketing)/(public)/whats-new/page.tsx)
 page (source of truth: [`lib/changelog.ts`](lib/changelog.ts)).
 
 ---
@@ -58,7 +58,12 @@ page (source of truth: [`lib/changelog.ts`](lib/changelog.ts)).
 | Code | Public — fork and modify | Hosted by us; proprietary plugins (e.g. AI Assist) |
 | Billing | You manage seats locally | Stripe Checkout + Customer Portal |
 
-Self-host guide: [`docs/self-hosting.md`](docs/self-hosting.md). Pricing UI: `/pricing`.
+Self-host guide: [`docs/self-hosting.md`](docs/self-hosting.md). Pricing and product info:
+[www.demostacker.com](https://www.demostacker.com) — the marketing website is maintained
+separately and is not part of this repository.
+
+The DemoStacker name and logo are trademarks and are **not** licensed under Apache-2.0;
+see [`TRADEMARKS.md`](TRADEMARKS.md).
 
 ---
 
@@ -205,7 +210,9 @@ isolated and access-controlled. Highlights for security review:
 
 ```
 app/                      # Next.js App Router
-  (marketing)/            # Public site: landing, login, privacy, what's-new, share viewers
+  page.tsx                # `/` → redirects to /studio (signed in) or /login
+  (marketing)/            # Signed-out routes: login, reset, help, share viewers (/s, /d),
+                          #   and (public)/ checkout + what's-new
   (app)/                  # Authenticated app: studio, hub, admin, org-admin, account, calculator
 components/               # React components (studio editor, viewers, UI primitives)
 lib/                      # Business logic

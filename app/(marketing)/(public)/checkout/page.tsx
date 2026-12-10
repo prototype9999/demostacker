@@ -7,8 +7,8 @@ import { supabase } from '@/lib/supabase'
 import { isCloudEdition } from '@/lib/edition'
 import { SEAT_UNIT_AMOUNT_USD } from '@/lib/billing/constants'
 import { billingAuthHeaders } from '@/lib/billing/client-auth-header'
-import { CLOUD_URL } from '@/lib/marketing/site'
-import { IconArrow, IconCheck } from '@/components/marketing/icons'
+import { CLOUD_APP_URL, SITE_URL } from '@/lib/site'
+import { IconArrow, IconCheck } from '@/components/public/icons'
 import type { Organization, ProfileRole } from '@/lib/org-types'
 
 type State =
@@ -30,7 +30,7 @@ function clampSeats(n: number) {
 // pasted id. Stripe returns to this page with ?status=success|cancel.
 export default function CheckoutPage() {
   const { t } = useTranslation()
-  const c = (k: string, o?: Record<string, unknown>) => t(`marketing.checkout.${k}`, o)
+  const c = (k: string, o?: Record<string, unknown>) => t(`checkout.${k}`, o)
   const cloud = useMemo(() => isCloudEdition(), [])
 
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -148,7 +148,7 @@ export default function CheckoutPage() {
         <h2 className="mkt-h3">{c('unavailable.title')}</h2>
         <p className="mkt-body">{c('unavailable.body')}</p>
         <div className="mkt-actions" style={{ justifyContent: 'flex-start', marginTop: 22 }}>
-          <a href={`${CLOUD_URL}/checkout/?seats=${seats}`} className="mkt-btn mkt-btn-primary">{c('unavailable.cta')}</a>
+          <a href={`${CLOUD_APP_URL}/checkout/?seats=${seats}`} className="mkt-btn mkt-btn-primary">{c('unavailable.cta')}</a>
         </div>
       </div>
     )
@@ -189,7 +189,7 @@ export default function CheckoutPage() {
 
         <div className="mkt-seats">
           <div className="mkt-seats-row">
-            <label htmlFor="mkt-co-seats">{t('marketing.pricing.seats.label')}</label>
+            <label htmlFor="mkt-co-seats">{t('checkout.seats.label')}</label>
             <input
               id="mkt-co-seats"
               type="number"
@@ -201,9 +201,9 @@ export default function CheckoutPage() {
               style={{ width: 96, textAlign: 'right', color: 'var(--text)', background: 'var(--input-bg)' }}
             />
           </div>
-          <input type="range" min={1} max={100} value={Math.min(seats, 100)} onChange={(e) => setSeats(Number(e.target.value))} aria-label={t('marketing.pricing.seats.label')} />
+          <input type="range" min={1} max={100} value={Math.min(seats, 100)} onChange={(e) => setSeats(Number(e.target.value))} aria-label={t('checkout.seats.label')} />
           <div className="mkt-seats-total">
-            {c('seatMath', { count: seats, price: SEAT_UNIT_AMOUNT_USD })} = <b>${total.toLocaleString()}</b>{t('marketing.pricing.seats.perMonth')}
+            {c('seatMath', { count: seats, price: SEAT_UNIT_AMOUNT_USD })} = <b>${total.toLocaleString()}</b>{t('checkout.seats.perMonth')}
           </div>
         </div>
 
@@ -241,7 +241,7 @@ export default function CheckoutPage() {
       <section className="mkt-wrap" style={{ maxWidth: 560 }}>
         {body}
         <p style={{ textAlign: 'center', marginTop: 20 }}>
-          <Link href="/pricing/" className="mkt-text-link">← {c('backToPricing')}</Link>
+          <Link href={`${SITE_URL}/pricing/`} className="mkt-text-link">← {c('backToPricing')}</Link>
         </p>
       </section>
     </>

@@ -467,6 +467,10 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
   50%      { box-shadow: 0 0 0 6px var(--ds-glow, rgba(250, 122, 5, 0.2)); }
 }
 
+/* Plan chip (Cloud trial/free): drop the "· Upgrade" suffix where the
+   centered nav gets close to the right-hand controls. */
+@media (max-width: 1240px) { .plan-chip > span[aria-hidden] { display: none; } }
+
 /* The top banner's hamburger menu only exists on mobile (see @media below);
    on desktop the inline segmented nav is used instead. */
 .banner-menu { display: none; }
@@ -497,6 +501,7 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
   .banner-wordmark { display: none !important; }
   .banner-hide-mobile { display: none !important; }
   .banner-nav { display: none !important; }
+  .plan-chip { display: none !important; }
   .banner-menu { display: flex !important; align-items: center; }
   .banner-controls { gap: 10px !important; }
 

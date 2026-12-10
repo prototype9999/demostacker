@@ -20,6 +20,14 @@ When adding/most editing UI text:
 - Keep purely technical tokens untranslated (e.g. `URL`, `https://…`).
 - Invalid JSON breaks `npm run build`, so a successful build also validates the locale edits.
 
+## Repository scope
+This public repo is the **product only**. The marketing website (landing, features,
+pricing, about, community, privacy) lives in a separate private repo
+(`demostacker-website`) at www.demostacker.com — do not add marketing pages here.
+Link out with `SITE_URL` / `CLOUD_APP_URL` from `lib/site.ts`. App routes that stay
+here even for signed-out visitors: `/login`, `/reset`, `/help`, `/checkout`,
+`/whats-new`, `/s`, `/d`; `/` redirects into the studio.
+
 ## Design system
 The visual language (colour tokens, type, radii, shadows, buttons, and the Radix
 primitives in `components/ui/`) is documented in [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
