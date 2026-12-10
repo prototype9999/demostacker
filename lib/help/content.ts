@@ -5,7 +5,7 @@
 // complains it is missing.
 
 import { RELEASES } from '@/lib/changelog'
-import { GITHUB_REPO_URL } from '@/lib/marketing/site'
+import { GITHUB_REPO_URL } from '@/lib/site'
 import generated from './content.generated.json'
 import type { HelpArticle, HelpContent } from './types'
 
@@ -20,7 +20,7 @@ export const ARTICLES: HelpArticle[] = content.articles
 /** Docs are versioned with the app: the newest release stamps every page. */
 export const HELP_VERSION = RELEASES[0].version
 
-/** Repo root link for the sidebar footer (single source: lib/marketing/site.ts). */
+/** Repo root link for the sidebar footer (single source: lib/site.ts). */
 export { GITHUB_REPO_URL }
 
 /** Base URL for "Edit on GitHub" links; append an article's `file`. */

@@ -10,7 +10,7 @@ import { isCloudEdition } from '@/lib/edition'
  */
 export default function AiAssistGate({
   children,
-  upgradeHref = '/pricing',
+  upgradeHref = '/checkout/',
 }: {
   children: React.ReactNode
   upgradeHref?: string

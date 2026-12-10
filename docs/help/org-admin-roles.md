@@ -4,7 +4,7 @@ title: Org admin & roles
 section: measure-manage
 order: 2
 summary: Company-code signup, the Viewer/Creator/Admin model, and the Org Admin console.
-updated: 2026-12-08
+updated: 2026-12-10
 roles: org-admin
 ---
 Every DemoStacker user belongs to an **Organization**. Signup with your company code lands people in the right workspace automatically, and a three-tier role model keeps permissions simple.
@@ -41,7 +41,7 @@ On DemoStacker Cloud, seats are billed per member per month through Stripe. Only
 
 :::steps
 ### Choose your seats {role=org-admin}
-Open [Pricing](/pricing/), pick a seat count and choose **Start with Cloud**. If you're signed out, you'll sign in first and come straight back.
+Choose **Upgrade** in the top bar (or go to [Checkout](/checkout/)) and pick a seat count. If you're signed out, you'll sign in first and come straight back. Plan details are on [the DemoStacker website](https://www.demostacker.com/pricing/).
 
 ### Check out {role=org-admin}
 The checkout page picks up your organization automatically. Confirm the seats and billing email, then pay on Stripe's secure page. Your seat limit and Cloud features update within a minute.

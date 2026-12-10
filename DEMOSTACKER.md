@@ -266,7 +266,7 @@ Email distribution additionally requires `RESEND_API_KEY` and `SUPABASE_SERVICE_
 ```
 demostacker/
 ├── app/
-│   ├── (marketing)/            # Public site: landing, login, privacy, whats-new, share viewers (/s, /d)
+│   ├── (marketing)/            # Signed-out routes: login, help, checkout, whats-new, share viewers (/s, /d)
 │   └── (app)/                  # Authenticated app
 │       ├── studio/             # Demo Studio: edit, record, demos, content, brand, teams, analytics
 │       ├── hub/                # Booth View / hosted hub
