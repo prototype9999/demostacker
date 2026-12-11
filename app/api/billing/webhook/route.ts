@@ -28,7 +28,9 @@ async function pauseExtraHubShares(admin: Admin, organizationId: string): Promis
 
 /**
  * Stripe webhook — keeps organizations.seat_limit + subscription_status + plan in sync.
- * Configure endpoint: /api/billing/webhook
+ * Configure endpoint: https://<app host>/api/billing/webhook/ — with the trailing
+ * slash: next.config sets trailingSlash, so the bare path answers 308 and Stripe
+ * does not follow redirects.
  */
 export async function POST(req: Request) {
   const rawBody = await req.text()

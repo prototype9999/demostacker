@@ -52,19 +52,28 @@ export async function verifyStripeWebhook(
   rawBody: string,
   signatureHeader: string | null,
 ): Promise<Record<string, unknown>> {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET
+  // Trim: a secret pasted into a dashboard often carries a trailing newline/space.
+  const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim()
   if (!secret) throw new Error('STRIPE_WEBHOOK_SECRET is not set')
   if (!signatureHeader) throw new Error('Missing Stripe-Signature')
 
-  const parts = Object.fromEntries(
-    signatureHeader.split(',').map((p) => {
-      const [k, v] = p.split('=')
-      return [k, v]
-    }),
-  )
-  const timestamp = parts.t
-  const v1 = parts.v1
-  if (!timestamp || !v1) throw new Error('Invalid Stripe-Signature')
+  // `t=…,v1=…,v1=…,v0=…` — there can be several v1 signatures (e.g. while a
+  // secret is being rolled), so keep them all.
+  let timestamp = ''
+  const signatures: string[] = []
+  for (const part of signatureHeader.split(',')) {
+    const i = part.indexOf('=')
+    if (i < 0) continue
+    const k = part.slice(0, i).trim()
+    const v = part.slice(i + 1).trim()
+    if (k === 't') timestamp = v
+    else if (k === 'v1') signatures.push(v)
+  }
+  if (!timestamp || !signatures.length) throw new Error('Invalid Stripe-Signature')
+
+  // Reject replays older than Stripe's default 5-minute tolerance.
+  const age = Math.abs(Date.now() / 1000 - Number(timestamp))
+  if (!Number.isFinite(age) || age > 300) throw new Error('Webhook timestamp outside tolerance')
 
   const encoder = new TextEncoder()
   const key = await crypto.subtle.importKey(
@@ -83,7 +92,16 @@ export async function verifyStripeWebhook(
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('')
 
-  if (digest !== v1) throw new Error('Invalid webhook signature')
+  if (!signatures.some((sig) => timingSafeEqual(sig, digest))) {
+    throw new Error('Invalid webhook signature')
+  }
 
   return JSON.parse(rawBody) as Record<string, unknown>
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
 }
