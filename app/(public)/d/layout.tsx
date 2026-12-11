@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 
-// Same idea as app/(marketing)/s/layout.tsx: recipient-facing unfurl copy for
+// Same idea as app/(public)/s/layout.tsx: recipient-facing unfurl copy for
 // direct demo links, generic because the static export can't know the demo's
 // title, and English-only because scrapers have no viewer language.
 const TITLE = 'Watch this interactive demo'

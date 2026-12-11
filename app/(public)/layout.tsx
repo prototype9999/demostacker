@@ -1,6 +1,6 @@
 import { I18nProvider } from '@/components/I18nProvider'
 
-export default function MarketingLayout({
+export default function PublicLayout({
   children,
 }: {
   children: React.ReactNode

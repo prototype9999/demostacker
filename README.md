@@ -10,7 +10,7 @@ in front of a prospect.
 
 For the full product/feature reference, see [`DEMOSTACKER.md`](DEMOSTACKER.md).
 For the design language, see [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
-For release history, see the in-app [What's New](app/(marketing)/(public)/whats-new/page.tsx)
+For release history, see the in-app [What's New](app/(public)/(pages)/whats-new/page.tsx)
 page (source of truth: [`lib/changelog.ts`](lib/changelog.ts)).
 
 ---
@@ -211,8 +211,8 @@ isolated and access-controlled. Highlights for security review:
 ```
 app/                      # Next.js App Router
   page.tsx                # `/` → redirects to /studio (signed in) or /login
-  (marketing)/            # Signed-out routes: login, reset, help, share viewers (/s, /d),
-                          #   and (public)/ checkout + what's-new
+  (public)/               # Signed-out routes: login, reset, help, share viewers (/s, /d),
+                          #   and (pages)/ checkout + what's-new
   (app)/                  # Authenticated app: studio, hub, admin, org-admin, account, calculator
 components/               # React components (studio editor, viewers, UI primitives)
 lib/                      # Business logic

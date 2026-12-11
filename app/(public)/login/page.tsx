@@ -395,8 +395,8 @@ function LoginForm() {
         </div>
       </div>
 
-      {/* ── Right panel (marketing) — hidden on mobile ── */}
-      <div className="login-pane-marketing" style={{
+      {/* ── Right panel (brand) — hidden on mobile ── */}
+      <div className="login-pane-brand" style={{
         flex: 1, background: NAVY,
         display: 'flex', flexDirection: 'column', justifyContent: 'center',
         padding: '56px 64px', position: 'relative', overflow: 'hidden',

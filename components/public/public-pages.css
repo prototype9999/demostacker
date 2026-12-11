@@ -1,0 +1,53 @@
+/* App public pages (/checkout, /whats-new). Layout only — buttons, cards and
+   inputs come from the .cs-app design system in app/globals.css. Tokens only. */
+.pp { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
+.pp-bar {
+  display: flex; align-items: center; gap: 12px; padding: 14px 28px;
+  border-bottom: 1px solid var(--border); background: var(--panel);
+}
+.pp-logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
+.pp-logo img { border-radius: 7px; }
+.pp-spacer { flex: 1; }
+.cs-app .pp-lang { width: auto; padding: 7px 10px; font-size: 13px; }
+.pp-main { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 44px 24px 64px; }
+.pp-head { margin-bottom: 26px; }
+.pp-head h1 { margin: 6px 0 0; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
+.pp-head p { margin: 8px 0 0; color: var(--ink-2); font-size: 15px; line-height: 1.55; }
+.pp-narrow { max-width: 520px; margin-left: auto; margin-right: auto; }
+.pp-text { color: var(--ink-2); font-size: 14.5px; line-height: 1.6; margin: 8px 0 0; }
+.pp-title { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.pp-actions { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+.pp-label { display: block; font-size: 13px; font-weight: 700; margin: 18px 0 6px; }
+.pp-note { padding: 11px 14px; border-radius: var(--r-md); font-size: 13.5px; margin-top: 16px; background: var(--primary-soft); color: var(--primary-ink); }
+.pp-note[data-tone='error'] { background: var(--rose-soft); color: var(--rose); }
+.pp-seats-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pp-seats-row .pp-label { margin: 0; }
+.pp-range { width: 100%; margin: 12px 0 6px; accent-color: var(--primary); }
+.pp-total { font-size: 14px; color: var(--ink-2); }
+.pp-total b { color: var(--ink); font-size: 18px; }
+.pp-block { width: 100%; margin-top: 20px; }
+.pp-foot-note { text-align: center; font-size: 12.5px; color: var(--ink-3); margin: 12px 0 0; }
+.pp-back { display: block; text-align: center; margin-top: 18px; font-size: 14px; color: var(--ink-2); }
+.pp-back:hover { color: var(--primary); }
+.pp-release { display: grid; grid-template-columns: 150px 1fr; gap: 20px; padding: 22px 24px; }
+.pp-release-meta { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.pp-release-ver { font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 15px; }
+.pp-release-date { font-size: 13px; color: var(--ink-3); }
+.pp-release-latest { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--primary-ink); background: var(--primary-soft); padding: 3px 8px; border-radius: 99px; }
+.pp-release h2 { margin: 0 0 10px; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+.pp-release ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.pp-release li b { display: block; font-size: 14px; }
+.pp-release li span { display: block; font-size: 14px; color: var(--ink-2); line-height: 1.55; margin-top: 2px; }
+.pp-foot { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; padding: 22px 28px; border-top: 1px solid var(--border); font-size: 13px; color: var(--ink-3); }
+.pp-foot-links { display: flex; gap: 18px; }
+.pp-foot a { color: var(--ink-2); }
+.pp-foot a:hover { color: var(--primary); }
+@media (max-width: 640px) {
+  .pp-bar { padding: 12px 16px; }
+  .pp-logo span { display: none; }
+  .pp-release { grid-template-columns: 1fr; gap: 10px; }
+}
+.pp-check { width: 48px; height: 48px; margin: 0 auto 16px; border-radius: 99px; display: grid; place-items: center; background: var(--green-soft); color: var(--green); }
+.pp-skip { position: absolute; left: 12px; top: -48px; z-index: 10; padding: 8px 12px; border-radius: var(--r-sm); background: var(--panel); color: var(--ink); box-shadow: var(--sh-md); }
+.pp-skip:focus { top: 12px; }
+.cs-app.pp .card.card-body { padding: 24px; }
