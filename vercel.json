@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run build:usb",
+  "buildCommand": "node scripts/vercel-build.mjs",
   "headers": [
     {
       "source": "/(.*)",

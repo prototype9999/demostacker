@@ -72,6 +72,7 @@ export default function NotificationBell() {
         : t('notifications.certRejected', { title })
     }
     if (n.type === 'org_folder_request') return t('notifications.folderRequested', { actor, title })
+    if (n.type === 'org_join_request') return t('notifications.joinRequested', { actor })
     if (n.type === 'hub_question') {
       return n.payload.viewer_label
         ? t('notifications.hubQuestion', { viewer: n.payload.viewer_label, title })
@@ -124,6 +125,12 @@ export default function NotificationBell() {
     await markRead(n.id)
     setOpen(false)
     router.push('/studio/demos?view=shared&queue=1')
+  }
+
+  const viewJoinRequests = async (n: AppNotification) => {
+    await markRead(n.id)
+    setOpen(false)
+    router.push('/org-admin/?tab=members')
   }
 
   const viewAnalytics = async (n: AppNotification) => {
@@ -220,6 +227,9 @@ export default function NotificationBell() {
                       )}
                       {n.type === 'org_cert_submitted' && (
                         <button onClick={() => viewQueue(n)} className="btn btn-primary btn-sm">{t('notifications.review')}</button>
+                      )}
+                      {n.type === 'org_join_request' && (
+                        <button onClick={() => viewJoinRequests(n)} className="btn btn-primary btn-sm">{t('notifications.review')}</button>
                       )}
                       {n.type === 'org_cert_reviewed' && (
                         <button onClick={() => viewDemo(n)} className="btn btn-ghost btn-sm">{t('notifications.view')}</button>

@@ -16,6 +16,7 @@ import type { DemoListItem, DemoType } from '@/lib/studio/types'
 import type { Hub } from '@/lib/studio/hub-types'
 import type { FollowUpStatus, ShareAnalyticsRow } from '@/lib/studio/share-types'
 import SegmentedNav from '@/components/ui/SegmentedNav'
+import SetupChecklist from '@/components/cloud/SetupChecklist'
 import { StatusChip } from '@/components/studio/analytics/ui'
 
 type Filter = 'all' | FollowUpStatus
@@ -177,6 +178,8 @@ export default function HomeDashboard() {
           </div>
         )}
       </div>
+
+      <SetupChecklist demoCount={demos.length} hubCount={hubs.length} ready={listsReady} />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14 }}>
         <Kpi

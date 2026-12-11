@@ -60,3 +60,44 @@ export async function generateDemoSteps(
   }
   return (data as GenerateStepsResult) ?? { steps: [] }
 }
+
+/** Steps the AI can read: their screenshot lives in Supabase Storage (the
+ *  Cloud function only fetches images from its own project's storage). */
+export function aiReadableSteps<T extends { id: string; image_url: string }>(steps: T[]): T[] {
+  return steps.filter((s) => /^https:\/\/.+\/storage\/v1\/object\//.test(s.image_url || ''))
+}
+
+/**
+ * Merge AI suggestions into steps without overwriting the author's work:
+ * a title or caption is filled only when empty, and highlights are added
+ * only to steps that have no elements yet. Returns the new steps and how
+ * many of them changed.
+ */
+export function applyAiSuggestions<T extends { id: string; title?: string; caption?: string; hotspots: Hotspot[] }>(
+  steps: T[],
+  suggestions: AiStepSuggestion[],
+): { steps: T[]; changed: number } {
+  const byId = new Map(suggestions.map((s) => [s.stepId, s]))
+  let changed = 0
+  const next = steps.map((step) => {
+    const s = byId.get(step.id)
+    if (!s) return step
+    const patch: Partial<T> = {}
+    if (!step.title?.trim() && s.title) patch.title = s.title as T['title']
+    if (!step.caption?.trim() && s.caption) patch.caption = s.caption as T['caption']
+    if (step.hotspots.length === 0 && s.hotspots?.length) {
+      patch.hotspots = s.hotspots.map((h) => ({
+        id: crypto.randomUUID(),
+        type: 'hotspot' as const,
+        x: h.x,
+        y: h.y,
+        w: h.w,
+        h: h.h,
+      })) as T['hotspots']
+    }
+    if (Object.keys(patch).length === 0) return step
+    changed++
+    return { ...step, ...patch }
+  })
+  return { steps: next, changed }
+}

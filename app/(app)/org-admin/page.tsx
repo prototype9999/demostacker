@@ -10,6 +10,7 @@ import { listOrgUsers, type OrgMemberFull } from '@/lib/studio/org-admin-service
 import SegmentedNav from '@/components/ui/SegmentedNav'
 import GeneralTab from '@/components/org-admin/GeneralTab'
 import MembersTab from '@/components/org-admin/MembersTab'
+import JoinRequestsCard from '@/components/org-admin/JoinRequestsCard'
 import TeamsTab from '@/components/org-admin/TeamsTab'
 import SecurityTab from '@/components/org-admin/SecurityTab'
 import UsageTab from '@/components/org-admin/UsageTab'
@@ -148,6 +149,7 @@ function OrgAdminPage() {
       {tab === 'general' && (
         <GeneralTab name={name} onNameChange={setName} joinCode={organization?.join_code ?? null} />
       )}
+      {tab === 'members' && <JoinRequestsCard onApproved={refresh} flash={flash} />}
       {tab === 'members' && (
         <MembersTab
           members={members}

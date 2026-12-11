@@ -25,6 +25,7 @@ import StepCanvas from '@/components/studio/editor/StepCanvas'
 import ViewportZoomControl, { useViewportZoom } from '@/components/studio/editor/ViewportZoomControl'
 import EditorToolbar, { type EditorTool } from '@/components/studio/editor/EditorToolbar'
 import EditorTopBar, { type AddElementKind } from '@/components/studio/editor/EditorTopBar'
+import AiSuggestButton from '@/components/cloud/AiSuggestButton'
 import PropertiesPanel from '@/components/studio/editor/PropertiesPanel'
 import DemoSettingsDialog from '@/components/studio/editor/DemoSettingsDialog'
 import StepAutoplayDialog, { applyAutoplayPatch, type StepAutoplayPatch } from '@/components/studio/editor/StepAutoplayDialog'
@@ -773,6 +774,9 @@ function StandardEditor() {
                     </>
                   }
                 />
+              </div>
+              <div className="absolute z-30" style={{ top: 12, left: 16 }}>
+                <AiSuggestButton demoId={demo.id} steps={steps} activeIndex={activeIndex} onApply={(next) => { setSteps(next); setDirty(true) }} />
               </div>
               <div className="absolute z-30" style={{ top: 12, right: 16 }}>
                 <ViewportZoomControl zoom={zoom} onZoom={setZoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />

@@ -876,7 +876,15 @@
       "haveCode": "¿Tienes un código de invitación? Únete a tu equipo →",
       "startFree": "¿Sin código? Crea un espacio de trabajo gratis →",
       "cta": "Empezar gratis",
-      "created": "¡Espacio de trabajo creado! Revisa tu correo para confirmarlo y luego inicia sesión."
+      "created": "¡Espacio de trabajo creado! Revisa tu correo para confirmarlo y luego inicia sesión.",
+      "workEmail": "Usa tu correo de trabajo. Las direcciones personales (Gmail, Outlook, Yahoo…) no pueden crear un espacio de trabajo.",
+      "requestSent": "¡Solicitud enviada! Confirma tu correo y luego inicia sesión. Tendrás acceso en cuanto un administrador la apruebe.",
+      "workspaceExists": {
+        "title": "Tu empresa ya usa DemoStacker",
+        "body": "Alguien de tu empresa tiene un espacio de trabajo. Solicita unirte o crea un espacio de trabajo propio.",
+        "join": "Solicitar unirme",
+        "createNew": "Crear un espacio nuevo"
+      }
     }
   },
   "reset": {
@@ -1932,7 +1940,8 @@
     "viewAnalytics": "Ver analíticas",
     "hubQuestion": "{{viewer}} hizo una pregunta en “{{title}}”",
     "hubQuestionAnon": "Un visitante hizo una pregunta en “{{title}}”",
-    "reply": "Responder por correo"
+    "reply": "Responder por correo",
+    "joinRequested": "{{actor}} pidió unirse a tu espacio de trabajo"
   },
   "teams": {
     "title": "Equipos",
@@ -2083,7 +2092,17 @@
     "tempPwSuccess": "Contraseña temporal establecida.",
     "tempPwCopy": "Copiar",
     "tempPwCopied": "Copiado",
-    "tempPwTooShort": "La contraseña debe tener al menos 8 caracteres."
+    "tempPwTooShort": "La contraseña debe tener al menos 8 caracteres.",
+    "joinRequests": {
+      "title": "Solicitudes para unirse",
+      "desc": "Personas con el dominio de correo de tu empresa que pidieron unirse. Quienes se aprueben se unen como Visualizadores.",
+      "approve": "Aprobar",
+      "decline": "Rechazar",
+      "approved": "{{name}} se unió al espacio de trabajo.",
+      "declined": "Se rechazó la solicitud de {{name}}.",
+      "seatsFull": "No hay licencias libres. Añade licencias o quita a un miembro y vuelve a aprobar.",
+      "failed": "No se pudo actualizar la solicitud. Inténtalo de nuevo."
+    }
   },
   "orgLibrary": {
     "bar": {
@@ -2316,6 +2335,63 @@
       "body": "AI Assist forma parte de DemoStacker Cloud con un plan de prueba o de pago."
     },
     "notAvailable": "AI Assist no está disponible en esta implementación.",
-    "failed": "AI Assist no pudo completar la solicitud. Inténtalo de nuevo."
+    "failed": "AI Assist no pudo completar la solicitud. Inténtalo de nuevo.",
+    "suggest": {
+      "button": "Sugerir con IA",
+      "busy": "Sugiriendo…",
+      "hint": "Completa los títulos y descripciones vacíos y resalta los controles clave. Se conservan tus textos y elementos.",
+      "thisStep": "Este paso",
+      "allSteps": "Todos los pasos ({{count}})",
+      "done_one": "La IA actualizó {{count}} paso. Deshacer lo revierte.",
+      "done_other": "La IA actualizó {{count}} pasos. Deshacer los revierte.",
+      "nothing": "No hay nada que completar: estos pasos ya tienen títulos, descripciones y elementos.",
+      "noImages": "Guarda la demo primero para que la IA pueda leer las capturas."
+    }
+  },
+  "onboarding": {
+    "join": {
+      "eyebrow": "Tu espacio de trabajo",
+      "pendingTitle": "Esperando la aprobación de {{org}}",
+      "pendingBody": "Hemos avisado a los administradores del espacio de trabajo. Tendrás acceso en cuanto uno de ellos apruebe tu solicitud. Esta página se actualiza sola.",
+      "declinedTitle": "Tu solicitud no fue aprobada",
+      "declinedBody": "Un administrador de {{org}} rechazó tu solicitud. Pídele que te invite o crea tu propio espacio de trabajo a continuación.",
+      "createTitle": "¿Prefieres tu propio espacio de trabajo?",
+      "createBody": "Crea un espacio de trabajo independiente con una prueba gratuita de 14 días. Serás su administrador.",
+      "createCta": "Crear espacio",
+      "createUnavailable": "Ahora no se pueden crear espacios de trabajo nuevos. Inténtalo más tarde.",
+      "createFailed": "No pudimos crear el espacio de trabajo. Inténtalo de nuevo.",
+      "signOut": "Cerrar sesión"
+    },
+    "checklist": {
+      "title": "Configura tu espacio de trabajo",
+      "progress": "{{done}} de {{total}} completados",
+      "trialLeft_one": "Queda {{count}} día de prueba",
+      "trialLeft_other": "Quedan {{count}} días de prueba",
+      "dismiss": "Descartar",
+      "done": "hecho",
+      "todo": "pendiente",
+      "items": {
+        "demo": {
+          "title": "Crea tu primera demo",
+          "body": "Graba tu pantalla o sube capturas.",
+          "cta": "Crear demo"
+        },
+        "ai": {
+          "title": "Deja que la IA redacte los pasos",
+          "body": "En el editor de demos, usa Sugerir con IA para completar títulos, descripciones y resaltados.",
+          "cta": "Abrir demos"
+        },
+        "hub": {
+          "title": "Crea un hub",
+          "body": "Reúne demos, vídeos y archivos en una sola página para un comprador.",
+          "cta": "Crear hub"
+        },
+        "invite": {
+          "title": "Invita a tu equipo",
+          "body": "Suma compañeros para crear y presentar contigo.",
+          "cta": "Invitar"
+        }
+      }
+    }
   }
 }

@@ -876,7 +876,15 @@
       "haveCode": "Have an invite code? Join your team →",
       "startFree": "No code? Start a free workspace →",
       "cta": "Start free",
-      "created": "Workspace created! Check your email to confirm, then sign in."
+      "created": "Workspace created! Check your email to confirm, then sign in.",
+      "workEmail": "Please use your work email. Personal addresses (Gmail, Outlook, Yahoo…) can't start a workspace.",
+      "requestSent": "Request sent! Confirm your email, then sign in. You'll get access as soon as an admin approves.",
+      "workspaceExists": {
+        "title": "Your company is already on DemoStacker",
+        "body": "Someone from your company has a workspace. Ask to join it, or start a separate workspace of your own.",
+        "join": "Request to join",
+        "createNew": "Create a new workspace"
+      }
     }
   },
   "reset": {
@@ -1932,7 +1940,8 @@
     "viewAnalytics": "View analytics",
     "hubQuestion": "{{viewer}} asked a question on “{{title}}”",
     "hubQuestionAnon": "A visitor asked a question on “{{title}}”",
-    "reply": "Reply by email"
+    "reply": "Reply by email",
+    "joinRequested": "{{actor}} asked to join your workspace"
   },
   "teams": {
     "title": "Teams",
@@ -2083,7 +2092,17 @@
     "tempPwSuccess": "Temporary password set.",
     "tempPwCopy": "Copy",
     "tempPwCopied": "Copied",
-    "tempPwTooShort": "Password must be at least 8 characters."
+    "tempPwTooShort": "Password must be at least 8 characters.",
+    "joinRequests": {
+      "title": "Requests to join",
+      "desc": "People from your company's email domain who asked to join. Approved people join as Viewers.",
+      "approve": "Approve",
+      "decline": "Decline",
+      "approved": "{{name}} joined the workspace.",
+      "declined": "Declined {{name}}'s request.",
+      "seatsFull": "No free seats. Add seats or remove a member, then approve again.",
+      "failed": "Couldn't update the request. Please try again."
+    }
   },
   "orgLibrary": {
     "bar": {
@@ -2316,6 +2335,63 @@
       "body": "AI Assist is part of DemoStacker Cloud on a trial or paid plan."
     },
     "notAvailable": "AI Assist isn't available on this deployment.",
-    "failed": "AI Assist couldn't complete the request. Please try again."
+    "failed": "AI Assist couldn't complete the request. Please try again.",
+    "suggest": {
+      "button": "Suggest with AI",
+      "busy": "Suggesting…",
+      "hint": "Fill in empty titles and captions, and highlight the key controls. Your existing text and elements are kept.",
+      "thisStep": "This step",
+      "allSteps": "All steps ({{count}})",
+      "done_one": "AI updated {{count}} step. Undo reverts it.",
+      "done_other": "AI updated {{count}} steps. Undo reverts them.",
+      "nothing": "Nothing to fill in: these steps already have titles, captions and elements.",
+      "noImages": "Save the demo first so AI can read the screenshots."
+    }
+  },
+  "onboarding": {
+    "join": {
+      "eyebrow": "Your workspace",
+      "pendingTitle": "Waiting for approval from {{org}}",
+      "pendingBody": "We've told the workspace admins. You'll get access as soon as one of them approves your request. This page updates on its own.",
+      "declinedTitle": "Your request wasn't approved",
+      "declinedBody": "An admin of {{org}} declined your request. Ask them to invite you, or start your own workspace below.",
+      "createTitle": "Prefer your own workspace?",
+      "createBody": "Start a separate workspace with a 14-day free trial. You'll be its admin.",
+      "createCta": "Create workspace",
+      "createUnavailable": "New workspaces can't be created right now. Please try again later.",
+      "createFailed": "We couldn't create the workspace. Please try again.",
+      "signOut": "Sign out"
+    },
+    "checklist": {
+      "title": "Get your workspace set up",
+      "progress": "{{done}} of {{total}} done",
+      "trialLeft_one": "{{count}} day left in your trial",
+      "trialLeft_other": "{{count}} days left in your trial",
+      "dismiss": "Dismiss",
+      "done": "done",
+      "todo": "to do",
+      "items": {
+        "demo": {
+          "title": "Create your first demo",
+          "body": "Record your screen or upload screenshots.",
+          "cta": "Create demo"
+        },
+        "ai": {
+          "title": "Let AI draft your steps",
+          "body": "In the demo editor, use Suggest with AI to fill titles, captions and highlights.",
+          "cta": "Open demos"
+        },
+        "hub": {
+          "title": "Build a hub",
+          "body": "Collect demos, videos and files into one page for a buyer.",
+          "cta": "Build hub"
+        },
+        "invite": {
+          "title": "Invite your team",
+          "body": "Bring in teammates to create and present with you.",
+          "cta": "Invite"
+        }
+      }
+    }
   }
 }
