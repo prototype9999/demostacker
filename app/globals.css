@@ -484,10 +484,10 @@ html.light .cs-app { --cs-card: var(--panel); --cs-card-2: #EEF0F3; }
    ============================================================ */
 @media (max-width: 768px) {
 
-  /* — Login (app/(marketing)/login) —
-     Drop the navy marketing panel and give the sign-in form the full,
+  /* — Login (app/(public)/login) —
+     Drop the navy brand panel and give the sign-in form the full,
      comfortably-padded width instead of a crushed 44% column. */
-  .login-pane-marketing { display: none !important; }
+  .login-pane-brand { display: none !important; }
   .login-pane-form {
     flex: 1 1 100% !important;
     padding: 40px 24px max(40px, env(safe-area-inset-bottom)) !important;

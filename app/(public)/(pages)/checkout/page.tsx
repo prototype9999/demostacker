@@ -8,7 +8,7 @@ import { isCloudEdition } from '@/lib/edition'
 import { SEAT_UNIT_AMOUNT_USD } from '@/lib/billing/constants'
 import { billingAuthHeaders } from '@/lib/billing/client-auth-header'
 import { CLOUD_APP_URL, SITE_URL } from '@/lib/site'
-import { IconArrow, IconCheck } from '@/components/public/icons'
+import { Icons } from '@/components/studio/content/icons'
 import type { Organization, ProfileRole } from '@/lib/org-types'
 
 type State =
@@ -131,49 +131,49 @@ export default function CheckoutPage() {
   let body: React.ReactNode
   if (status === 'success') {
     body = (
-      <div className="mkt-card" style={{ textAlign: 'center', padding: 44 }}>
-        <div className="mkt-icon" style={{ margin: '0 auto 18px' }}><IconCheck /></div>
-        <h2 className="mkt-h3" style={{ fontSize: 24 }}>{c('success.title')}</h2>
-        <p className="mkt-body">{c('success.body')}</p>
-        <div className="mkt-actions" style={{ marginTop: 24 }}>
-          <Link href="/studio/" className="mkt-btn mkt-btn-primary">{c('success.cta')} <IconArrow size={18} /></Link>
+      <div className="card card-body" style={{ textAlign: 'center', padding: 40 }}>
+        <div className="pp-check" aria-hidden><Icons.check size={22} /></div>
+        <h2 className="pp-title">{c('success.title')}</h2>
+        <p className="pp-text">{c('success.body')}</p>
+        <div className="pp-actions" style={{ justifyContent: 'center' }}>
+          <Link href="/studio/" className="btn btn-primary">{c('success.cta')}</Link>
         </div>
       </div>
     )
   } else if (state.kind === 'loading') {
-    body = <div className="mkt-card"><p className="mkt-body">{c('loading')}</p></div>
+    body = <div className="card card-body"><p className="pp-text" style={{ margin: 0 }}>{c('loading')}</p></div>
   } else if (state.kind === 'unavailable') {
     body = (
-      <div className="mkt-card">
-        <h2 className="mkt-h3">{c('unavailable.title')}</h2>
-        <p className="mkt-body">{c('unavailable.body')}</p>
-        <div className="mkt-actions" style={{ justifyContent: 'flex-start', marginTop: 22 }}>
-          <a href={`${CLOUD_APP_URL}/checkout/?seats=${seats}`} className="mkt-btn mkt-btn-primary">{c('unavailable.cta')}</a>
+      <div className="card card-body">
+        <h2 className="pp-title">{c('unavailable.title')}</h2>
+        <p className="pp-text">{c('unavailable.body')}</p>
+        <div className="pp-actions">
+          <a href={`${CLOUD_APP_URL}/checkout/?seats=${seats}`} className="btn btn-primary">{c('unavailable.cta')}</a>
         </div>
       </div>
     )
   } else if (state.kind === 'noOrg') {
     body = (
-      <div className="mkt-card">
-        <h2 className="mkt-h3">{c('noOrg.title')}</h2>
-        <p className="mkt-body">{c('noOrg.body')}</p>
+      <div className="card card-body">
+        <h2 className="pp-title">{c('noOrg.title')}</h2>
+        <p className="pp-text">{c('noOrg.body')}</p>
       </div>
     )
   } else if (state.kind === 'notAdmin') {
     body = (
-      <div className="mkt-card">
-        <h2 className="mkt-h3">{c('notAdmin.title')}</h2>
-        <p className="mkt-body">{c('notAdmin.body', { org: state.org.name })}</p>
+      <div className="card card-body">
+        <h2 className="pp-title">{c('notAdmin.title')}</h2>
+        <p className="pp-text">{c('notAdmin.body', { org: state.org.name })}</p>
       </div>
     )
   } else if (state.kind === 'subscribed') {
     body = (
-      <div className="mkt-card">
-        <h2 className="mkt-h3">{c('subscribed.title', { org: state.org.name })}</h2>
-        <p className="mkt-body">{c('subscribed.body', { count: state.org.seat_limit })}</p>
-        {error && <div className="mkt-banner" data-tone="error" style={{ margin: '18px 0 0' }}>{error}</div>}
-        <div className="mkt-actions" style={{ justifyContent: 'flex-start', marginTop: 22 }}>
-          <button type="button" className="mkt-btn mkt-btn-primary" onClick={openPortal} disabled={busy}>
+      <div className="card card-body">
+        <h2 className="pp-title">{c('subscribed.title', { org: state.org.name })}</h2>
+        <p className="pp-text">{c('subscribed.body', { count: state.org.seat_limit })}</p>
+        {error && <div className="pp-note" data-tone="error" role="alert">{error}</div>}
+        <div className="pp-actions">
+          <button type="button" className="btn btn-primary" onClick={openPortal} disabled={busy}>
             {busy ? c('redirecting') : c('subscribed.cta')}
           </button>
         </div>
@@ -181,69 +181,60 @@ export default function CheckoutPage() {
     )
   } else {
     body = (
-      <div className="mkt-card mkt-plan" data-featured="true">
-        <div className="mkt-plan-name">{c('plan')}</div>
-        <p className="mkt-plan-desc" style={{ minHeight: 0 }}>{c('forOrg', { org: state.org.name })}</p>
+      <div className="card card-body">
+        <div className="card-eyebrow">{c('plan')}</div>
+        <p className="pp-text">{c('forOrg', { org: state.org.name })}</p>
 
-        {status === 'cancel' && <div className="mkt-banner" data-tone="info">{c('cancelled')}</div>}
+        {status === 'cancel' && <div className="pp-note">{c('cancelled')}</div>}
 
-        <div className="mkt-seats">
-          <div className="mkt-seats-row">
-            <label htmlFor="mkt-co-seats">{t('checkout.seats.label')}</label>
+        <div style={{ marginTop: 22 }}>
+          <div className="pp-seats-row">
+            <label className="pp-label" htmlFor="pp-co-seats">{t('checkout.seats.label')}</label>
             <input
-              id="mkt-co-seats"
+              id="pp-co-seats"
+              className="input"
               type="number"
               min={1}
               max={MAX_SEATS}
               value={seats}
               onChange={(e) => setSeats(clampSeats(Number(e.target.value)))}
-              className="mkt-lang"
-              style={{ width: 96, textAlign: 'right', color: 'var(--text)', background: 'var(--input-bg)' }}
+              style={{ width: 96, textAlign: 'right' }}
             />
           </div>
-          <input type="range" min={1} max={100} value={Math.min(seats, 100)} onChange={(e) => setSeats(Number(e.target.value))} aria-label={t('checkout.seats.label')} />
-          <div className="mkt-seats-total">
+          <input className="pp-range" type="range" min={1} max={100} value={Math.min(seats, 100)} onChange={(e) => setSeats(Number(e.target.value))} aria-label={t('checkout.seats.label')} />
+          <div className="pp-total">
             {c('seatMath', { count: seats, price: SEAT_UNIT_AMOUNT_USD })} = <b>${total.toLocaleString()}</b>{t('checkout.seats.perMonth')}
           </div>
         </div>
 
-        <label htmlFor="mkt-co-email" style={{ fontSize: 13.5, fontWeight: 700, display: 'block', marginBottom: 6 }}>{c('email')}</label>
+        <label className="pp-label" htmlFor="pp-co-email">{c('email')}</label>
         <input
-          id="mkt-co-email"
+          id="pp-co-email"
+          className="input"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@company.com"
-          style={{
-            width: '100%', padding: '12px 14px', borderRadius: 'var(--r-sm)', border: '1px solid var(--border)',
-            background: 'var(--input-bg)', color: 'var(--text)', font: 'inherit', marginBottom: 18,
-          }}
         />
 
-        {error && <div className="mkt-banner" data-tone="error" style={{ marginBottom: 18 }}>{error}</div>}
+        {error && <div className="pp-note" data-tone="error" role="alert">{error}</div>}
 
-        <button type="button" className="mkt-btn mkt-btn-primary mkt-btn-block mkt-btn-lg" onClick={startCheckout} disabled={busy}>
-          {busy ? c('redirecting') : c('cta')} {!busy && <IconArrow size={18} />}
+        <button type="button" className="btn btn-primary pp-block" onClick={startCheckout} disabled={busy}>
+          {busy ? c('redirecting') : c('cta')}
         </button>
-        <p className="mkt-plan-foot">{c('secure')}</p>
+        <p className="pp-foot-note">{c('secure')}</p>
       </div>
     )
   }
 
   return (
-    <>
-      <section className="mkt-page-hero" style={{ paddingBottom: 36 }}>
-        <div className="mkt-wrap" style={{ position: 'relative' }}>
-          <span className="mkt-eyebrow">{c('eyebrow')}</span>
-          <h1 className="mkt-h1">{c('title')}</h1>
-        </div>
-      </section>
-      <section className="mkt-wrap" style={{ maxWidth: 560 }}>
-        {body}
-        <p style={{ textAlign: 'center', marginTop: 20 }}>
-          <Link href={`${SITE_URL}/pricing/`} className="mkt-text-link">← {c('backToPricing')}</Link>
-        </p>
-      </section>
-    </>
+    <div className="pp-narrow">
+      <header className="pp-head">
+        <div className="card-eyebrow">{c('eyebrow')}</div>
+        <h1>{c('title')}</h1>
+      </header>
+      {body}
+      <a href={`${SITE_URL}/pricing/`} className="pp-back">← {c('backToPricing')}</a>
+    </div>
   )
 }

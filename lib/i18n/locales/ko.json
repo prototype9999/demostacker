@@ -2309,7 +2309,6 @@
     "skip": "본문으로 건너뛰기",
     "language": "언어",
     "help": "도움말",
-    "openApp": "앱 열기",
-    "website": "웹사이트"
+    "openApp": "앱 열기"
   }
 }
