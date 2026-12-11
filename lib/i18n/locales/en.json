@@ -2316,6 +2316,17 @@
       "body": "AI Assist is part of DemoStacker Cloud on a trial or paid plan."
     },
     "notAvailable": "AI Assist isn't available on this deployment.",
-    "failed": "AI Assist couldn't complete the request. Please try again."
+    "failed": "AI Assist couldn't complete the request. Please try again.",
+    "suggest": {
+      "button": "Suggest with AI",
+      "busy": "Suggesting…",
+      "hint": "Fill in empty titles and captions, and highlight the key controls. Your existing text and elements are kept.",
+      "thisStep": "This step",
+      "allSteps": "All steps ({{count}})",
+      "done_one": "AI updated {{count}} step. Undo reverts it.",
+      "done_other": "AI updated {{count}} steps. Undo reverts them.",
+      "nothing": "Nothing to fill in: these steps already have titles, captions and elements.",
+      "noImages": "Save the demo first so AI can read the screenshots."
+    }
   }
 }

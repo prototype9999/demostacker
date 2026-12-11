@@ -2316,6 +2316,17 @@
       "body": "AI Assist forma parte de DemoStacker Cloud con un plan de prueba o de pago."
     },
     "notAvailable": "AI Assist no está disponible en esta implementación.",
-    "failed": "AI Assist no pudo completar la solicitud. Inténtalo de nuevo."
+    "failed": "AI Assist no pudo completar la solicitud. Inténtalo de nuevo.",
+    "suggest": {
+      "button": "Sugerir con IA",
+      "busy": "Sugiriendo…",
+      "hint": "Completa los títulos y descripciones vacíos y resalta los controles clave. Se conservan tus textos y elementos.",
+      "thisStep": "Este paso",
+      "allSteps": "Todos los pasos ({{count}})",
+      "done_one": "La IA actualizó {{count}} paso. Deshacer lo revierte.",
+      "done_other": "La IA actualizó {{count}} pasos. Deshacer los revierte.",
+      "nothing": "No hay nada que completar: estos pasos ya tienen títulos, descripciones y elementos.",
+      "noImages": "Guarda la demo primero para que la IA pueda leer las capturas."
+    }
   }
 }

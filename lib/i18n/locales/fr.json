@@ -2316,6 +2316,17 @@
       "body": "AI Assist est inclus dans DemoStacker Cloud avec un essai ou un forfait payant."
     },
     "notAvailable": "AI Assist n'est pas disponible sur ce déploiement.",
-    "failed": "AI Assist n'a pas pu traiter la demande. Veuillez réessayer."
+    "failed": "AI Assist n'a pas pu traiter la demande. Veuillez réessayer.",
+    "suggest": {
+      "button": "Suggérer avec l'IA",
+      "busy": "Suggestion en cours…",
+      "hint": "Remplit les titres et légendes vides et met en évidence les contrôles clés. Vos textes et éléments existants sont conservés.",
+      "thisStep": "Cette étape",
+      "allSteps": "Toutes les étapes ({{count}})",
+      "done_one": "L'IA a mis à jour {{count}} étape. Annuler pour revenir en arrière.",
+      "done_other": "L'IA a mis à jour {{count}} étapes. Annuler pour revenir en arrière.",
+      "nothing": "Rien à remplir : ces étapes ont déjà des titres, des légendes et des éléments.",
+      "noImages": "Enregistrez d'abord la démo pour que l'IA puisse lire les captures."
+    }
   }
 }

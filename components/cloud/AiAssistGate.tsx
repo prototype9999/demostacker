@@ -13,15 +13,20 @@ import { isCloudEdition } from '@/lib/edition'
 export default function AiAssistGate({
   children,
   upgradeHref = '/checkout/',
+  fallback,
 }: {
   children: React.ReactNode
   upgradeHref?: string
+  /** Rendered instead of the upgrade prompt when the org isn't entitled
+   *  (pass `null` to hide the feature entirely). */
+  fallback?: React.ReactNode
 }) {
   const { t } = useTranslation()
   const { hasFeature } = useOrg()
 
   if (!isCloudEdition()) return null
   if (hasFeature('aiAssist')) return <>{children}</>
+  if (fallback !== undefined) return <>{fallback}</>
 
   return (
     <div
