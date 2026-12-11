@@ -876,7 +876,15 @@
       "haveCode": "Hai un codice di invito? Unisciti al tuo team →",
       "startFree": "Nessun codice? Crea un workspace gratuito →",
       "cta": "Inizia gratis",
-      "created": "Workspace creato! Controlla la tua email per confermare, poi accedi."
+      "created": "Workspace creato! Controlla la tua email per confermare, poi accedi.",
+      "workEmail": "Usa la tua email di lavoro. Gli indirizzi personali (Gmail, Outlook, Yahoo…) non possono creare un workspace.",
+      "requestSent": "Richiesta inviata! Conferma la tua email, poi accedi. Avrai accesso non appena un amministratore la approva.",
+      "workspaceExists": {
+        "title": "La tua azienda usa già DemoStacker",
+        "body": "Qualcuno della tua azienda ha un workspace. Chiedi di entrare oppure crea un workspace tutto tuo.",
+        "join": "Chiedi di entrare",
+        "createNew": "Crea un nuovo workspace"
+      }
     }
   },
   "reset": {
@@ -1932,7 +1940,8 @@
     "viewAnalytics": "Vedi analisi",
     "hubQuestion": "{{viewer}} ha fatto una domanda su “{{title}}”",
     "hubQuestionAnon": "Un visitatore ha fatto una domanda su “{{title}}”",
-    "reply": "Rispondi via email"
+    "reply": "Rispondi via email",
+    "joinRequested": "{{actor}} ha chiesto di entrare nel tuo workspace"
   },
   "teams": {
     "title": "Team",
@@ -2083,7 +2092,17 @@
     "tempPwSuccess": "Password temporanea impostata.",
     "tempPwCopy": "Copia",
     "tempPwCopied": "Copiato",
-    "tempPwTooShort": "La password deve contenere almeno 8 caratteri."
+    "tempPwTooShort": "La password deve contenere almeno 8 caratteri.",
+    "joinRequests": {
+      "title": "Richieste di accesso",
+      "desc": "Persone con il dominio email della tua azienda che hanno chiesto di entrare. Chi viene approvato entra come Visualizzatore.",
+      "approve": "Approva",
+      "decline": "Rifiuta",
+      "approved": "{{name}} è entrato nel workspace.",
+      "declined": "Richiesta di {{name}} rifiutata.",
+      "seatsFull": "Nessuna licenza libera. Aggiungi licenze o rimuovi un membro, poi approva di nuovo.",
+      "failed": "Impossibile aggiornare la richiesta. Riprova."
+    }
   },
   "orgLibrary": {
     "bar": {
@@ -2327,6 +2346,52 @@
       "done_other": "L'IA ha aggiornato {{count}} passaggi. Annulla per ripristinare.",
       "nothing": "Niente da compilare: questi passaggi hanno già titoli, didascalie ed elementi.",
       "noImages": "Salva prima la demo perché l'IA possa leggere gli screenshot."
+    }
+  },
+  "onboarding": {
+    "join": {
+      "eyebrow": "Il tuo workspace",
+      "pendingTitle": "In attesa di approvazione da {{org}}",
+      "pendingBody": "Abbiamo avvisato gli amministratori del workspace. Avrai accesso non appena uno di loro approva la tua richiesta. Questa pagina si aggiorna da sola.",
+      "declinedTitle": "La tua richiesta non è stata approvata",
+      "declinedBody": "Un amministratore di {{org}} ha rifiutato la tua richiesta. Chiedigli di invitarti oppure crea il tuo workspace qui sotto.",
+      "createTitle": "Preferisci un workspace tuo?",
+      "createBody": "Crea un workspace separato con una prova gratuita di 14 giorni. Ne sarai l'amministratore.",
+      "createCta": "Crea workspace",
+      "createUnavailable": "Al momento non è possibile creare nuovi workspace. Riprova più tardi.",
+      "createFailed": "Non è stato possibile creare il workspace. Riprova.",
+      "signOut": "Esci"
+    },
+    "checklist": {
+      "title": "Configura il tuo workspace",
+      "progress": "{{done}} di {{total}} completati",
+      "trialLeft_one": "Resta {{count}} giorno di prova",
+      "trialLeft_other": "Restano {{count}} giorni di prova",
+      "dismiss": "Chiudi",
+      "done": "fatto",
+      "todo": "da fare",
+      "items": {
+        "demo": {
+          "title": "Crea la tua prima demo",
+          "body": "Registra lo schermo o carica degli screenshot.",
+          "cta": "Crea demo"
+        },
+        "ai": {
+          "title": "Lascia che l'IA scriva i passaggi",
+          "body": "Nell'editor della demo, usa Suggerisci con l'IA per compilare titoli, didascalie ed evidenziazioni.",
+          "cta": "Apri demo"
+        },
+        "hub": {
+          "title": "Crea un hub",
+          "body": "Raccogli demo, video e file in un'unica pagina per un acquirente.",
+          "cta": "Crea hub"
+        },
+        "invite": {
+          "title": "Invita il tuo team",
+          "body": "Coinvolgi i colleghi per creare e presentare insieme.",
+          "cta": "Invita"
+        }
+      }
     }
   }
 }

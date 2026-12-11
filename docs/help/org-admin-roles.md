@@ -4,7 +4,7 @@ title: Org admin & roles
 section: measure-manage
 order: 2
 summary: Company-code signup, the Viewer/Creator/Admin model, and the Org Admin console.
-updated: 2026-12-10
+updated: 2026-12-11
 roles: org-admin
 ---
 Every DemoStacker user belongs to an **Organization**. Signup with your company code lands people in the right workspace automatically, and a three-tier role model keeps permissions simple.
@@ -24,6 +24,9 @@ Roles are set by admins and locked on the profile — users see their real role 
 :::steps
 ### Manage members {role=org-admin}
 Invite by email or share the company code. The Members tab shows the roster with roles and seats; removal is a reversible **disable/enable**, so no work is ever destroyed by an offboarding.
+
+### Approve requests to join {role=org-admin}
+On DemoStacker Cloud, colleagues who sign up with your company's email domain can ask to join instead of starting their own workspace. You get a notification in the bell, and a **Requests to join** list appears at the top of the Members tab. **Approve** adds the person as a Viewer (within your seat limit); **Decline** lets them start their own workspace instead. Only requests from confirmed email addresses are shown.
 
 ### Organize Teams {role=org-admin}
 Create **Teams** (org-shared groups) that anyone can share content to in one step — regional teams, product pods, partner desks.

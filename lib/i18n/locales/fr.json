@@ -876,7 +876,15 @@
       "haveCode": "Vous avez un code d’invitation ? Rejoignez votre équipe →",
       "startFree": "Pas de code ? Créez un espace gratuit →",
       "cta": "Commencer gratuitement",
-      "created": "Espace créé ! Consultez votre e-mail pour confirmer, puis connectez-vous."
+      "created": "Espace créé ! Consultez votre e-mail pour confirmer, puis connectez-vous.",
+      "workEmail": "Utilisez votre e-mail professionnel. Les adresses personnelles (Gmail, Outlook, Yahoo…) ne permettent pas de créer un espace.",
+      "requestSent": "Demande envoyée ! Confirmez votre e-mail, puis connectez-vous. Vous aurez accès dès qu'un administrateur l'aura approuvée.",
+      "workspaceExists": {
+        "title": "Votre entreprise utilise déjà DemoStacker",
+        "body": "Quelqu'un de votre entreprise a un espace. Demandez à le rejoindre ou créez votre propre espace.",
+        "join": "Demander à rejoindre",
+        "createNew": "Créer un nouvel espace"
+      }
     }
   },
   "reset": {
@@ -1932,7 +1940,8 @@
     "viewAnalytics": "Voir les analyses",
     "hubQuestion": "{{viewer}} a posé une question sur « {{title}} »",
     "hubQuestionAnon": "Un visiteur a posé une question sur « {{title}} »",
-    "reply": "Répondre par e-mail"
+    "reply": "Répondre par e-mail",
+    "joinRequested": "{{actor}} a demandé à rejoindre votre espace"
   },
   "teams": {
     "title": "Équipes",
@@ -2083,7 +2092,17 @@
     "tempPwSuccess": "Mot de passe temporaire défini.",
     "tempPwCopy": "Copier",
     "tempPwCopied": "Copié",
-    "tempPwTooShort": "Le mot de passe doit contenir au moins 8 caractères."
+    "tempPwTooShort": "Le mot de passe doit contenir au moins 8 caractères.",
+    "joinRequests": {
+      "title": "Demandes d'accès",
+      "desc": "Personnes du domaine e-mail de votre entreprise qui ont demandé à rejoindre l'espace. Elles rejoignent l'espace en tant que Lecteurs.",
+      "approve": "Approuver",
+      "decline": "Refuser",
+      "approved": "{{name}} a rejoint l'espace.",
+      "declined": "Demande de {{name}} refusée.",
+      "seatsFull": "Aucune licence disponible. Ajoutez des licences ou retirez un membre, puis approuvez à nouveau.",
+      "failed": "Impossible de mettre à jour la demande. Veuillez réessayer."
+    }
   },
   "orgLibrary": {
     "bar": {
@@ -2327,6 +2346,52 @@
       "done_other": "L'IA a mis à jour {{count}} étapes. Annuler pour revenir en arrière.",
       "nothing": "Rien à remplir : ces étapes ont déjà des titres, des légendes et des éléments.",
       "noImages": "Enregistrez d'abord la démo pour que l'IA puisse lire les captures."
+    }
+  },
+  "onboarding": {
+    "join": {
+      "eyebrow": "Votre espace",
+      "pendingTitle": "En attente de l'approbation de {{org}}",
+      "pendingBody": "Nous avons prévenu les administrateurs de l'espace. Vous aurez accès dès que l'un d'eux aura approuvé votre demande. Cette page se met à jour automatiquement.",
+      "declinedTitle": "Votre demande n'a pas été approuvée",
+      "declinedBody": "Un administrateur de {{org}} a refusé votre demande. Demandez-lui de vous inviter ou créez votre propre espace ci-dessous.",
+      "createTitle": "Vous préférez votre propre espace ?",
+      "createBody": "Créez un espace distinct avec un essai gratuit de 14 jours. Vous en serez l'administrateur.",
+      "createCta": "Créer l'espace",
+      "createUnavailable": "Impossible de créer de nouveaux espaces pour le moment. Réessayez plus tard.",
+      "createFailed": "Impossible de créer l'espace. Veuillez réessayer.",
+      "signOut": "Se déconnecter"
+    },
+    "checklist": {
+      "title": "Configurez votre espace",
+      "progress": "{{done}} sur {{total}} terminés",
+      "trialLeft_one": "{{count}} jour d'essai restant",
+      "trialLeft_other": "{{count}} jours d'essai restants",
+      "dismiss": "Masquer",
+      "done": "terminé",
+      "todo": "à faire",
+      "items": {
+        "demo": {
+          "title": "Créez votre première démo",
+          "body": "Enregistrez votre écran ou importez des captures.",
+          "cta": "Créer une démo"
+        },
+        "ai": {
+          "title": "Laissez l'IA rédiger les étapes",
+          "body": "Dans l'éditeur de démo, utilisez Suggérer avec l'IA pour remplir titres, légendes et mises en évidence.",
+          "cta": "Ouvrir les démos"
+        },
+        "hub": {
+          "title": "Créez un hub",
+          "body": "Rassemblez démos, vidéos et fichiers sur une seule page pour un acheteur.",
+          "cta": "Créer un hub"
+        },
+        "invite": {
+          "title": "Invitez votre équipe",
+          "body": "Ajoutez des collègues pour créer et présenter avec vous.",
+          "cta": "Inviter"
+        }
+      }
     }
   }
 }

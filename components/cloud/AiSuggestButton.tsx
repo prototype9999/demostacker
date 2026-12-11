@@ -11,6 +11,7 @@ import {
   generateDemoSteps,
 } from '@/lib/studio/ai-client'
 import AiAssistGate from './AiAssistGate'
+import { AI_USED_KEY } from './SetupChecklist'
 
 // The Cloud endpoint accepts at most 50 steps per request.
 const BATCH = 50
@@ -98,6 +99,7 @@ function SuggestMenu({
       }
       const { steps: next, changed } = applyAiSuggestions(stepsRef.current, suggestions)
       if (changed > 0) onApply(next)
+      try { localStorage.setItem(AI_USED_KEY, '1') } catch { /* private mode */ }
       setNotice({ text: changed > 0 ? t('ai.suggest.done', { count: changed }) : t('ai.suggest.nothing') })
     } catch (err) {
       setNotice({ text: t(aiErrorMessageKey(err)), error: true })

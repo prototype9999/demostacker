@@ -4,6 +4,7 @@ import { type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import SubNav from '@/components/SubNav'
 import { useViewMode } from '@/lib/view-mode-context'
+import JoinRequestGate from '@/components/cloud/JoinRequestGate'
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const { viewMode } = useViewMode()
@@ -28,7 +29,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <>
       <SubNav />
       <main className={`app-main ${hasSub ? 'h-[calc(100dvh-96px)]' : 'h-[calc(100dvh-48px)]'}`}>
-        {children}
+        <JoinRequestGate>{children}</JoinRequestGate>
       </main>
     </>
   )

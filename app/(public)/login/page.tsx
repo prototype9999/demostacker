@@ -46,6 +46,53 @@ function LoginForm() {
   )
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState<string | null>(null)
+  // Free sign-up: the email's company already has a workspace → offer to
+  // request to join it or to start a separate workspace anyway.
+  const [workspaceFound, setWorkspaceFound] = useState(false)
+
+  // Self-serve sign-up: 'new' starts a free-trial workspace (the person becomes
+  // its admin); 'join' asks the company's existing workspace to let them in.
+  const selfServeSignUp = useCallback(
+    async (choice: 'new' | 'join') => {
+      if (!supabase) return
+      const { data: signUpData, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            signup_mode: choice === 'join' ? 'join_request' : 'free',
+            full_name: fullName.trim(),
+            company_name: companyName.trim(),
+          },
+          emailRedirectTo: `${window.location.origin}/login`,
+        },
+      })
+      if (error) throw error
+      setWorkspaceFound(false)
+      if (signUpData?.session) {
+        router.push(choice === 'join' ? '/studio/' : redirect)
+        return
+      }
+      setSuccess(choice === 'join' ? t('login.free.requestSent') : t('login.free.created'))
+      setMode('signin')
+    },
+    [email, password, fullName, companyName, redirect, router, t],
+  )
+
+  const chooseWorkspace = useCallback(
+    async (choice: 'new' | 'join') => {
+      setError(null)
+      setLoading(true)
+      try {
+        await selfServeSignUp(choice)
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : t('login.somethingWrong'))
+      } finally {
+        setLoading(false)
+      }
+    },
+    [selfServeSignUp, t],
+  )
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -67,25 +114,13 @@ function LoginForm() {
           return
         }
         if (mode === 'signup' && freeSignup) {
-          const { data: signUpData, error } = await supabase.auth.signUp({
-            email,
-            password,
-            options: {
-              data: {
-                signup_mode: 'free',
-                full_name: fullName.trim(),
-                company_name: companyName.trim(),
-              },
-              emailRedirectTo: `${window.location.origin}/login`,
-            },
-          })
-          if (error) throw error
-          if (signUpData?.session) {
-            router.push(redirect)
-            return
-          }
-          setSuccess(t('login.free.created'))
-          setMode('signin')
+          // Work email only, and spot an existing company workspace. The DB
+          // trigger stays the authoritative gate for both.
+          const { data: status, error: statusError } = await supabase.rpc('signup_email_status', { p_email: email.trim() })
+          if (statusError) throw statusError
+          if (status?.personal) { setError(t('login.free.workEmail')); return }
+          if (status?.workspace) { setWorkspaceFound(true); return }
+          await selfServeSignUp('new')
           return
         }
         if (mode === 'signup') {
@@ -141,7 +176,7 @@ function LoginForm() {
         setLoading(false)
       }
     },
-    [mode, freeSignup, email, password, fullName, companyName, companyCode, redirect, router, t],
+    [mode, freeSignup, email, password, fullName, companyName, companyCode, redirect, router, t, selfServeSignUp],
   )
 
   const switchMode = useCallback(() => {
@@ -196,7 +231,7 @@ function LoginForm() {
               <input
                 type="email"
                 value={email}
-                onChange={e => setEmail(e.target.value)}
+                onChange={e => { setEmail(e.target.value); setWorkspaceFound(false) }}
                 required
                 placeholder="you@company.com"
                 style={inputStyle}
@@ -302,6 +337,43 @@ function LoginForm() {
                   </div>
                 )}
               </>
+            )}
+
+            {freeSignup && workspaceFound && (
+              <div style={{
+                marginBottom: 20, padding: '14px 16px', borderRadius: 10,
+                background: 'rgba(250,122,5,0.07)', border: '1px solid rgba(250,122,5,0.35)',
+                color: NAVY, fontSize: 13, lineHeight: 1.5,
+              }}>
+                <div style={{ fontWeight: 700, marginBottom: 4 }}>{t('login.free.workspaceExists.title')}</div>
+                <div style={{ color: 'rgba(22,36,71,0.7)', marginBottom: 12 }}>{t('login.free.workspaceExists.body')}</div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => chooseWorkspace('join')}
+                    style={{
+                      padding: '8px 14px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                      background: ORANGE, color: '#fff', fontWeight: 700, fontSize: 13,
+                      opacity: loading ? 0.6 : 1, fontFamily: 'Inter, system-ui, sans-serif',
+                    }}
+                  >
+                    {t('login.free.workspaceExists.join')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => chooseWorkspace('new')}
+                    style={{
+                      padding: '8px 14px', borderRadius: 8, cursor: 'pointer',
+                      background: 'transparent', color: NAVY, fontWeight: 600, fontSize: 13,
+                      border: '1.5px solid rgba(22,36,71,0.25)', fontFamily: 'Inter, system-ui, sans-serif',
+                    }}
+                  >
+                    {t('login.free.workspaceExists.createNew')}
+                  </button>
+                </div>
+              </div>
             )}
 
             {error && (
