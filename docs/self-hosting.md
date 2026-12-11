@@ -79,5 +79,7 @@ See [www.demostacker.com/pricing](https://www.demostacker.com/pricing/), or [REA
 Opening `/` on your install takes you straight to the studio (or the sign-in page).
 The marketing website is not part of this repository.
 
-Open-core plugin hooks live in `lib/plugins/`. Cloud AI ships only from the
-private `demostacker-cloud` package `@demostacker/cloud-ai`.
+AI Assist's UI is in this repo, but the AI runs only on DemoStacker Cloud. The
+`generate-demo-steps` Edge Function here is a stub that answers
+`501 AI_NOT_AVAILABLE`, and the AI buttons stay hidden in Community Edition.
+See [Cloud extensions](cloud-extensions.md) for the contract.

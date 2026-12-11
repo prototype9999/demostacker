@@ -1,14 +1,13 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-// Phase 2: generate step titles, captions and highlight hotspots from screenshots
-// using Claude (vision). The Anthropic key stays server-side in Supabase secrets.
+// Community Edition STUB for AI Assist (step titles, captions and hotspots).
 //
-// This is the MVP STUB: it validates input and returns empty suggestions so the
-// client wiring (lib/studio/ai-client.ts) and deploy path exist. Fill in the
-// Anthropic call where indicated.
+// The real implementation is proprietary and lives in the private
+// `demostacker-cloud` repo, which deploys a function with this same name to the
+// DemoStacker Cloud project only. Do not implement AI logic here.
+// Contract (request/response/error codes): docs/cloud-extensions.md.
 
-const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY') ?? ''
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? ''
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
 
@@ -72,21 +71,10 @@ serve(async (req) => {
       return json({ error: 'steps[] required' }, 400)
     }
 
-    // ── TODO (Phase 2): call Anthropic ────────────────────────────────────────
-    // For each step, send the screenshot (by URL) to a vision-capable Claude model
-    // and ask for: a short title, a one-sentence caption, and 1–3 highlight regions
-    // as normalized rects { x, y, w, h } in 0..1. Map the response into the
-    // AiStepSuggestion shape below. Use ANTHROPIC_API_KEY for auth.
-    const _hasKey = ANTHROPIC_API_KEY.length > 0
-
-    const suggestions = steps.map((s) => ({
-      stepId: s.stepId,
-      title: undefined,
-      caption: undefined,
-      hotspots: [] as unknown[],
-    }))
-
-    return json({ steps: suggestions }, 200)
+    return json(
+      { error: 'AI Assist is not available on this deployment. It is part of DemoStacker Cloud.', code: 'AI_NOT_AVAILABLE' },
+      501,
+    )
   } catch (err) {
     return json({ error: err instanceof Error ? err.message : 'Unknown error' }, 500)
   }

@@ -2310,5 +2310,12 @@
     "language": "言語",
     "help": "ヘルプ",
     "openApp": "アプリを開く"
+  },
+  "ai": {
+    "gate": {
+      "body": "AI Assist は DemoStacker Cloud のトライアルまたは有料プランでご利用いただけます。"
+    },
+    "notAvailable": "この環境では AI Assist を利用できません。",
+    "failed": "AI Assist でリクエストを完了できませんでした。もう一度お試しください。"
   }
 }

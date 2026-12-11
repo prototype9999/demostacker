@@ -28,6 +28,14 @@ Link out with `SITE_URL` / `CLOUD_APP_URL` from `lib/site.ts`. App routes that s
 here even for signed-out visitors: `/login`, `/reset`, `/help`, `/checkout`,
 `/whats-new`, `/s`, `/d`; `/` redirects into the studio.
 
+## Paid / Cloud-only features (open core)
+UI, entitlement checks and endpoint *contracts* live here; proprietary logic (AI
+prompts, model calls) lives in the private `demostacker-cloud` repo, which deploys
+Edge Functions with the same names to the Cloud project only. Never implement paid
+logic in this repo, and never load private code in the browser. This repo ships
+stubs that answer `501 { code: 'AI_NOT_AVAILABLE' }`. Contract:
+[`docs/cloud-extensions.md`](docs/cloud-extensions.md).
+
 ## Design system
 The visual language (colour tokens, type, radii, shadows, buttons, and the Radix
 primitives in `components/ui/`) is documented in [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).

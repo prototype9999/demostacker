@@ -2310,5 +2310,12 @@
     "language": "Langue",
     "help": "Aide",
     "openApp": "Ouvrir l'application"
+  },
+  "ai": {
+    "gate": {
+      "body": "AI Assist est inclus dans DemoStacker Cloud avec un essai ou un forfait payant."
+    },
+    "notAvailable": "AI Assist n'est pas disponible sur ce déploiement.",
+    "failed": "AI Assist n'a pas pu traiter la demande. Veuillez réessayer."
   }
 }

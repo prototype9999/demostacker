@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/react'
-import PluginsBootstrap from '@/components/PluginsBootstrap'
 import './globals.css'
 
 const TITLE = 'DemoStacker'
@@ -70,7 +69,6 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen font-sans">
-        <PluginsBootstrap />
         {children}
         <Analytics />
       </body>
