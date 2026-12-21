@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
+import PrivacyLink from '@/components/PrivacyLink'
 import { emailMatchesDomains } from '@/lib/studio/share-service'
 import type { ResolvedShare, ShareGateMode } from '@/lib/studio/share-types'
 
@@ -117,7 +118,7 @@ export default function ShareWelcome({
           {brand?.cta_label || t('share.continue')}
         </button>
 
-        <p className="text-[11px] mt-5" style={{ color: 'var(--text-dim)' }}>{t('share.privacyNote')}</p>
+        <p className="text-xs leading-relaxed mt-5" style={{ color: 'var(--text-muted)' }}>{t('share.privacyNote')} <PrivacyLink /></p>
       </div>
     </div>
   )

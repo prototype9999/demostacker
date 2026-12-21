@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { HubBrand, HubPage } from '@/lib/studio/hub-types'
 import { accentStyle, resolveSlot } from './hub-theme'
-import { typefaceStyle, useHubTypeface } from './hub-fonts'
+import { typefaceStyle } from './hub-fonts'
 import { HubIcons as I } from './hub-icons'
 import InlineText, { type InlineEditingApi } from './editor/InlineText'
 
@@ -50,7 +50,6 @@ export default function QuestionForm({
   const [emptyErr, setEmptyErr] = useState(false)
   // Editor-only: flip between the form and the thank-you state so both are editable.
   const [showThanks, setShowThanks] = useState(false)
-  useHubTypeface(brand.typeface)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

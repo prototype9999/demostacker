@@ -4,7 +4,7 @@ title: Analytics & engagement
 section: measure-manage
 order: 1
 summary: See who opened what, how far they got, and which content actually moves deals.
-updated: 2026-11-05
+updated: 2026-12-22
 roles: creator
 ---
 **Studio → Home** shows the follow-ups that need you, with hub views for the last 7 days. **Studio → Analytics** is the full picture, in three levels of zoom: an overview across everything you've shared, a detail view per share link, and a session view per individual viewer visit.
@@ -16,7 +16,10 @@ roles: creator
 - **Opens and viewers** — who opened a share (email-gated links identify the viewer) and when; first-open alerts hit your notification bell in real time.
 - **Item-level engagement** — which hub items were viewed, video watch milestones, downloads and CTA clicks.
 - **Attention and funnels** — how far viewers progressed and where they dropped off.
-- **Session replay** — a reconstructed cursor-and-scroll replay of a visit, so you can watch how a prospect actually moved through your content.
+- **Session replay** — a reconstructed cursor-and-scroll replay of a visit, so you can watch how a prospect actually moved through your content. Replays exist only for viewers who choose **Allow** when the shared page asks; everything else on this list works either way.
+
+> [!NOTE]
+> Returning visitors are recognised only if they allowed replay or opened a personal invite link. Other repeat visits count as new viewers. Booth kiosk links (`booth=1`) and embedded players never ask and never record a replay.
 
 ## Working the data
 

@@ -67,10 +67,7 @@ export default function HubShareView({
 
   const captureLead = async (email: string): Promise<'ok' | 'preview'> => {
     if (!supabase) return 'ok'
-    let sessionId: string | null = null
-    try {
-      sessionId = localStorage.getItem(`demostacker_share_session_${resolved.share.id}`)
-    } catch {}
+    const sessionId = tracker.getSessionId()
     await logShareEvent(supabase, {
       share_id: resolved.share.id,
       recipient_id: resolved.recipient?.id ?? null,
@@ -86,10 +83,7 @@ export default function HubShareView({
   // analytics event afterwards is best-effort, like every other tracker write.
   const submitQuestion = async (question: string): Promise<boolean> => {
     if (!supabase || !urlToken) return false
-    let sessionId: string | null = null
-    try {
-      sessionId = localStorage.getItem(`demostacker_share_session_${resolved.share.id}`)
-    } catch {}
+    const sessionId = tracker.getSessionId()
     try {
       const { error } = await supabase.functions.invoke('notify-hub-question', {
         body: {

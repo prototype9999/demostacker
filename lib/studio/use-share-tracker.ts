@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { logReplayBatch, logShareEvent } from './share-service'
+import { shareSessionKey } from './replay-consent'
 import type { ResolvedShare, ReplaySample, ShareEventMeta } from './share-types'
 
 const HEARTBEAT_MS = 10_000
 
 // Session-replay capture (phase 2): passive, throttled sampling of cursor,
-// scroll and clicks — no permission prompt, no screen/keystroke capture. Flushed
+// scroll and clicks, only after the viewer allows it (ReplayConsentBar). No
+// screen/keystroke capture. Flushed
 // as coalesced batches so the owner can reconstruct the visit as a scrubbable
 // playback without recording any pixels.
 const REPLAY_FLUSH_MS = 8_000
@@ -40,6 +42,9 @@ export interface ShareTracker {
   trackCta: (slot: string, href?: string) => void
   /** Point watch-time attribution at an item (or back at the page with null). */
   setCurrentItem: (item: TrackableItem | null) => void
+  /** This visit's session id (null before tracking starts). Kept in memory; it is
+   *  stored in the browser only when the viewer allowed replay. */
+  getSessionId: () => string | null
 }
 
 /** Coarse, dependency-free user-agent label ("Mac · Chrome"). Stored as data. */
@@ -99,6 +104,8 @@ export function useShareTracker(
   email: string | null,
   viewerName: string | null,
   active: boolean,
+  /** The viewer said yes to replay and to being recognised on return. */
+  replayAllowed: boolean,
 ): ShareTracker {
   const sessionRef = useRef<string | null>(null)
   const startedRef = useRef(false)
@@ -107,6 +114,8 @@ export function useShareTracker(
   const currentItem = useRef<TrackableItem | null>(null)
   const firedMilestones = useRef<Set<string>>(new Set())
   const lastBeat = useRef(Date.now())
+  const replayAllowedRef = useRef(replayAllowed)
+  replayAllowedRef.current = replayAllowed
 
   // Replay-capture buffers.
   const replayBuf = useRef<ReplaySample[]>([])
@@ -120,18 +129,14 @@ export function useShareTracker(
     if (!supabase || !shareId || !active || startedRef.current) return
     startedRef.current = true
 
-    const key = `demostacker_share_session_${shareId}`
     let sid: string | null = null
-    try {
-      sid = localStorage.getItem(key)
-    } catch {}
-    const isReturn = !!sid
-    if (!sid) {
-      sid = crypto.randomUUID()
+    if (replayAllowedRef.current) {
       try {
-        localStorage.setItem(key, sid)
+        sid = localStorage.getItem(shareSessionKey(shareId))
       } catch {}
     }
+    const isReturn = !!sid
+    if (!sid) sid = crypto.randomUUID()
     sessionRef.current = sid
 
     logShareEvent(supabase, {
@@ -179,12 +184,20 @@ export function useShareTracker(
     return () => clearInterval(iv)
   }, [shareId, recipientId, email, viewerName, active, urlToken])
 
-  // Passive replay capture. Attaches once the gate is passed; every listener is
-  // passive and timestamp-throttled, so it never blocks scrolling or input and
-  // is invisible to the viewer. Only cursor/scroll/click positions are sampled —
+  // Remember this browser only once the viewer has allowed it.
+  useEffect(() => {
+    if (!shareId || !active || !replayAllowed || !sessionRef.current) return
+    try {
+      localStorage.setItem(shareSessionKey(shareId), sessionRef.current)
+    } catch {}
+  }, [shareId, active, replayAllowed])
+
+  // Passive replay capture. Attaches once the gate is passed AND the viewer has
+  // allowed replay; stops as soon as they withdraw. Every listener is passive and
+  // timestamp-throttled, so it never blocks scrolling or input. Only cursor/scroll/click positions are sampled —
   // never keystroke content, the screen, or other tabs.
   useEffect(() => {
-    if (!supabase || !shareId || !active) return
+    if (!supabase || !shareId || !active || !replayAllowed) return
 
     let lastMove = 0
     let lastScroll = 0
@@ -270,7 +283,7 @@ export function useShareTracker(
       document.removeEventListener('visibilitychange', onHidden)
       window.removeEventListener('pagehide', flush)
     }
-  }, [shareId, recipientId, active])
+  }, [shareId, recipientId, active, replayAllowed])
 
   const emit = useCallback(
     (event: Omit<Parameters<typeof logShareEvent>[1], 'share_id' | 'recipient_id' | 'session_id'>) => {
@@ -357,5 +370,7 @@ export function useShareTracker(
     [emit],
   )
 
-  return { trackStep, trackComplete, trackItemOpen, trackItemProgress, trackDownload, trackCta, setCurrentItem }
+  const getSessionId = useCallback(() => sessionRef.current, [])
+
+  return { trackStep, trackComplete, trackItemOpen, trackItemProgress, trackDownload, trackCta, setCurrentItem, getSessionId }
 }

@@ -26,6 +26,22 @@ export interface Release {
 // Newest first.
 export const RELEASES: Release[] = [
   {
+    version: '26.12-2',
+    date: '2026-12-22',
+    headline: 'Clearer privacy for viewers',
+    items: [
+      {
+        title: 'Viewers choose whether to allow session replay',
+        description:
+          'Shared links now ask before recording cursor, scroll and click replays, and viewers can stop at any time. Opens, watch time and item views work as before.',
+      },
+      {
+        title: 'Self-hosted fonts',
+        description: 'All fonts, including hub brand fonts, now load from DemoStacker itself instead of Google.',
+      },
+    ],
+  },
+  {
     version: '26.12-1',
     date: '2026-12-10',
     headline: 'Start free on DemoStacker Cloud',
