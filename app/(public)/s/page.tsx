@@ -7,12 +7,14 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { resolveShare, getPublishedDemoById } from '@/lib/studio/share-service'
 import { useShareTracker } from '@/lib/studio/use-share-tracker'
+import { readReplayConsent, saveReplayConsent, type ReplayConsent } from '@/lib/studio/replay-consent'
 import type { ResolvedShare } from '@/lib/studio/share-types'
 import type { DemoWithSteps } from '@/lib/studio/types'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
 import SharedStackPlayer from '@/components/share/SharedStackPlayer'
 import SandboxShare from '@/components/studio/sandbox/SandboxShare'
 import ShareWelcome from '@/components/share/ShareWelcome'
+import ReplayConsentBar from '@/components/share/ReplayConsentBar'
 import HubShareView from '@/components/studio/hub/HubShareView'
 
 function SharedContent() {
@@ -27,7 +29,12 @@ function SharedContent() {
   const [email, setEmail] = useState<string | null>(null)
   const [viewerName, setViewerName] = useState<string | null>(null)
 
-  const tracker = useShareTracker(resolved, token, email, viewerName, gatePassed)
+  const [consent, setConsent] = useState<ReplayConsent>(null)
+  // Never ask or replay on a booth kiosk (one visitor can't answer for the next) or
+  // inside an embed (no room to ask on someone else's page).
+  const canReplay = !embed && params.get('booth') !== '1'
+
+  const tracker = useShareTracker(resolved, token, email, viewerName, gatePassed, canReplay && consent === 'yes')
   const { trackStep, trackComplete } = tracker
 
   useEffect(() => {
@@ -56,6 +63,7 @@ function SharedContent() {
           ? 'email'
           : r.share.gate_mode ?? (r.share.require_email ? 'email' : 'none')
         if (gate === 'none') setGatePassed(true)
+        setConsent(readReplayConsent(r.share.id))
         setResolved(withPlanBranding(r))
         setState('ready')
       })
@@ -78,19 +86,32 @@ function SharedContent() {
     )
   }
 
+  const consentBar = canReplay && (
+    <ReplayConsentBar
+      consent={consent}
+      onChange={(value) => {
+        saveReplayConsent(resolved.share.id, value)
+        setConsent(value)
+      }}
+    />
+  )
+
   // Hub shares are fully branded pages — they carry their own chrome, so no
   // navy header. Booth mode on a kiosk display via ?booth=1.
   if (resolved.share.target_kind === 'hub' && resolved.share.hub_snapshot) {
     return (
-      <HubShareView
-        resolved={resolved}
-        boothParam={params.get('booth') === '1'}
-        tracker={tracker}
-        urlToken={token}
-        initialView={params.get('view')}
-        viewerEmail={email}
-        viewerName={viewerName}
-      />
+      <>
+        <HubShareView
+          resolved={resolved}
+          boothParam={params.get('booth') === '1'}
+          tracker={tracker}
+          urlToken={token}
+          initialView={params.get('view')}
+          viewerEmail={email}
+          viewerName={viewerName}
+        />
+        {consentBar}
+      </>
     )
   }
 
@@ -130,6 +151,7 @@ function SharedContent() {
           <Centered>{t('share.unavailable')}</Centered>
         )}
       </div>
+      {consentBar}
     </div>
   )
 }

@@ -3,6 +3,8 @@
 import { Suspense, useState, useCallback, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
+import PrivacyLink from '@/components/PrivacyLink'
+import { PRIVACY_URL } from '@/lib/site'
 import { supabase } from '@/lib/supabase'
 import { isCloudEdition } from '@/lib/edition'
 import Image from 'next/image'
@@ -462,6 +464,11 @@ function LoginForm() {
                   {loading && mode === 'signup' ? 'Creating…' : freeSignup ? t('login.free.cta') : 'Create Account'}
                 </button>
               </div>
+            )}
+            {mode === 'signup' && PRIVACY_URL && (
+              <p style={{ fontSize: 12.5, color: 'rgba(22,36,71,0.7)', margin: '16px 0 0', lineHeight: 1.5 }}>
+                {t('login.privacyNote')} <PrivacyLink />
+              </p>
             )}
           </form>
         </div>

@@ -4,7 +4,7 @@ title: Sharing & permissions
 section: present
 order: 4
 summary: One Share modal for colleagues, Teams, your whole company — and secure external links.
-updated: 2026-12-10
+updated: 2026-12-22
 ---
 Everything shareable in DemoStacker — demos, Stacks, hubs, even Library assets — goes through **one Share modal** with two audiences: people inside your organization, and external links for prospects.
 
@@ -39,4 +39,4 @@ Sharing for an event booth? Share a **Booth Mode hub** — its public link opens
 Sharing respects the [role model](/help/?article=org-admin-roles): Viewers consume what is shared with them, Creators share what they own, Admins govern the org. Row-level security enforces this server-side — a link or a login only ever exposes what its owner explicitly shared.
 
 > [!NOTE]
-> Every external share starts reporting the moment it is opened — first-open alerts land in your bell in real time, and the full picture lives in [Analytics & engagement](/help/?article=analytics-engagement).
+> Every external share starts reporting the moment it is opened, and viewers are asked before session replay records anything — first-open alerts land in your bell in real time, and the full picture lives in [Analytics & engagement](/help/?article=analytics-engagement).

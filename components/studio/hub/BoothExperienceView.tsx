@@ -12,7 +12,7 @@ import type { BoothButton, HubSnapshot } from '@/lib/studio/hub-types'
 import { useIdleCountdown } from './BoothExtras'
 import type { BoothEditing } from './editor/booth-editing'
 import { accentStyle, brandInitial } from './hub-theme'
-import { typefaceStyle, useHubTypeface } from './hub-fonts'
+import { typefaceStyle } from './hub-fonts'
 
 /** The current page: 'landing' or the id of the active button. */
 type BoothView = string
@@ -69,7 +69,6 @@ export default function BoothExperienceView({
   const { t } = useTranslation()
   const brand = snapshot.brand ?? {}
   const brandName = brand.brand_name || snapshot.name
-  useHubTypeface(brand.typeface)
   const rootStyle = { ...accentStyle(brand), ...typefaceStyle(brand) }
 
   // Effective buttons: unrenderable entries dropped for viewers (empty label,

@@ -6,7 +6,7 @@ import type { HubItem, HubQaEntry, HubSnapshot, HubStat, HubTopic } from '@/lib/
 import { flattenItems, visibleQaTopics, visibleTopics } from '@/lib/studio/hub-types'
 import { itemThumbUrl } from '@/lib/studio/item-thumb'
 import { accentStyle, brandInitial, defaultStats, kindLabel, MAX_BAND_ITEMS, MAX_QA_ASSETS, resolveSlot, templateDef } from './hub-theme'
-import { typefaceStyle, useHubTypeface } from './hub-fonts'
+import { typefaceStyle } from './hub-fonts'
 import { HubIcons as I } from './hub-icons'
 import ItemCover from './ItemCover'
 import InlineText, { type InlineEditingApi } from './editor/InlineText'
@@ -66,7 +66,6 @@ export default function CollectionPage({
   const brandName = brand.brand_name || snapshot.name
   const stats: HubStat[] = editing?.stats ?? page.stats ?? defaultStats(t)
   const gridRef = useRef<HTMLDivElement | null>(null)
-  useHubTypeface(brand.typeface)
 
   // Topic tabs — shared by the grid templates and the Q&A template (they are
   // mutually exclusive, so one activeId serves both). Creators see every topic

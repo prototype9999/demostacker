@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { useOrg } from '@/lib/org-context'
 import type { HubBrand, HubLayout, HubPage } from '@/lib/studio/hub-types'
 import { DELETABLE_SLOTS, MAX_PARTNER_LOGOS, PALETTES, SLOT_LABEL_KEYS, accentOf, brandInitial } from '../hub-theme'
-import { DEFAULT_TYPEFACE, HUB_TYPEFACES, typefaceDef, useHubTypefacePreviews } from '../hub-fonts'
+import { DEFAULT_TYPEFACE, HUB_TYPEFACES, typefaceDef } from '../hub-fonts'
 import Select from '@/components/ui/Select'
 import { HubIcons as I } from '../hub-icons'
 
@@ -61,7 +61,6 @@ export default function BrandPanel({
   const { acc } = accentOf(brand)
   const logoSize = brand.logo_size ?? (layout === 'stack' ? 32 : 30)
   const typeface = typefaceDef(brand.typeface).key
-  useHubTypefacePreviews()
 
   // Keep the hex text field in sync when the colour picker updates the brand.
   useEffect(() => {
