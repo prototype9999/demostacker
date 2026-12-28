@@ -43,6 +43,7 @@ export default function WelcomePage() {
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
+  const [loadFailed, setLoadFailed] = useState(false)
   const [demoCount, setDemoCount] = useState(0)
   const [hubCount, setHubCount] = useState(0)
   const [listsReady, setListsReady] = useState(false)
@@ -71,17 +72,23 @@ export default function WelcomePage() {
         const { demos, hubs } = await loadWorkspaceLists(user)
         if (cancelled) return
         applyLists(demos, hubs)
+        setLoadFailed(false)
         // Only seed when we successfully confirmed the workspace is empty.
         // A failed list must not look like "no content" or samples would land
         // in an existing workspace.
         if (canAuthor && !current.samplesProvisioned && workspaceLooksNew(demos, hubs)) {
           setBusy(true)
-          const next = await seedSampleContent(supabase, user, organization?.id ?? null)
-          if (!cancelled) setState(next)
-          if (!cancelled) await refreshLists()
+          try {
+            const next = await seedSampleContent(supabase, user, organization?.id ?? null)
+            if (!cancelled) setState(next)
+            if (!cancelled) await refreshLists()
+          } catch {
+            if (!cancelled) setError(t('welcome.seedFailed'))
+          }
         }
       } catch {
         if (!cancelled) {
+          setLoadFailed(true)
           setError(t('welcome.loadFailed'))
           setListsReady(true)
         }
@@ -105,6 +112,7 @@ export default function WelcomePage() {
   const addSamples = async () => {
     setBusy(true)
     setError('')
+    setLoadFailed(false)
     try {
       const next = await seedSampleContent(supabase, user, organization?.id ?? null)
       setState(next)
@@ -188,7 +196,7 @@ export default function WelcomePage() {
           <section style={card} aria-labelledby="welcome-samples">
             <h2 id="welcome-samples" style={h2}>{t('welcome.samplesTitle')}</h2>
             <p style={muted}>{t('welcome.samplesBody')}</p>
-            {!showSamples && !isNew && listsReady && !error && (
+            {!showSamples && !loadFailed && listsReady && (!isNew || !!error) && (
               <button type="button" className="btn btn-primary" disabled={busy} onClick={addSamples}>
                 {busy ? t('common.loading') : t('welcome.addSamples')}
               </button>

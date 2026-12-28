@@ -1,6 +1,6 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { createDemo, duplicateDemo, listDemos, replaceSteps, setDemoStatus, updateDemo } from '@/lib/studio/demo-service'
-import { createHub, listOwnHubs, updateHub } from '@/lib/studio/hub-service'
+import { createHub, deleteHub, listOwnHubs, updateHub } from '@/lib/studio/hub-service'
 import type { Hub } from '@/lib/studio/hub-types'
 import type { DemoListItem, DemoWithSteps } from '@/lib/studio/types'
 import {
@@ -25,15 +25,18 @@ export function isSampleHub(hub: Hub): boolean {
   return hub.page?.sampleKey === SAMPLE_HUB_KEY
 }
 
-async function persistDemo(
+function sampleDemoReady(demo: DemoListItem | undefined, source: DemoWithSteps): boolean {
+  return !!demo && demo.status === 'published' && demo.stepCount >= source.steps.length
+}
+
+async function writeDemoBody(
   client: SupabaseClient,
-  user: User,
+  id: string,
   source: DemoWithSteps,
-): Promise<DemoListItem> {
-  const created = await createDemo(client, user, source.title, source.demo_type)
+): Promise<void> {
   // Tag immediately so a later failure cannot leave an untagged starter demo
   // that the next seed attempt would treat as ordinary user content.
-  await updateDemo(client, created.id, {
+  await updateDemo(client, id, {
     description: source.description,
     intro: source.intro,
     outro: source.outro,
@@ -43,12 +46,82 @@ async function persistDemo(
   })
   await replaceSteps(
     client,
-    created.id,
+    id,
     source.steps.map((s) => ({ ...s, id: crypto.randomUUID() })),
   )
-  await setDemoStatus(client, created.id, 'published')
+  await setDemoStatus(client, id, 'published')
+}
+
+async function persistDemo(
+  client: SupabaseClient,
+  user: User,
+  source: DemoWithSteps,
+): Promise<DemoListItem> {
+  const created = await createDemo(client, user, source.title, source.demo_type)
+  await writeDemoBody(client, created.id, source)
   const listed = (await listDemos(client, user)).find((d) => d.id === created.id)
   return listed ?? { ...created, status: 'published', tags: source.tags, cover: source.steps[0]?.image_url, stepCount: source.steps.length }
+}
+
+/** Reuse a tagged sample only when it is complete; otherwise finish the same row. */
+async function ensureDemo(
+  client: SupabaseClient,
+  user: User,
+  existing: DemoListItem | undefined,
+  source: DemoWithSteps,
+): Promise<DemoListItem> {
+  if (existing && sampleDemoReady(existing, source)) return existing
+  if (!existing) return persistDemo(client, user, source)
+  await writeDemoBody(client, existing.id, source)
+  const listed = (await listDemos(client, user)).find((d) => d.id === existing.id)
+  return listed ?? { ...existing, status: 'published', tags: source.tags, cover: source.steps[0]?.image_url, stepCount: source.steps.length }
+}
+
+function hubHasContent(hub: Hub): boolean {
+  return (hub.content?.topics ?? []).some((topic) => (topic.videos ?? []).length > 0)
+}
+
+async function markSampleHub(
+  client: SupabaseClient | null,
+  user: User | null,
+  hub: Hub,
+): Promise<void> {
+  try {
+    await updateHub(client, user, hub.id, { page: { ...(hub.page ?? {}), sampleKey: SAMPLE_HUB_KEY } })
+  } catch (first) {
+    try {
+      await updateHub(client, user, hub.id, { page: { ...(hub.page ?? {}), sampleKey: SAMPLE_HUB_KEY } })
+    } catch {
+      await deleteHub(client, user, hub.id).catch(() => {})
+      throw first
+    }
+  }
+}
+
+async function ensureSampleHub(
+  client: SupabaseClient | null,
+  user: User | null,
+  existing: Hub | undefined,
+  input: { name: string; organizationId: string | null; content: ReturnType<typeof sampleHubContent> },
+): Promise<Hub> {
+  let hub = existing
+  if (!hub) {
+    hub = await createHub(client, user, {
+      name: input.name,
+      layout: 'stack',
+      boothEnabled: false,
+      organizationId: input.organizationId,
+    })
+    await markSampleHub(client, user, hub)
+  }
+  if (!isSampleHub(hub) || !hubHasContent(hub)) {
+    await updateHub(client, user, hub.id, {
+      content: input.content,
+      page: { ...(hub.page ?? {}), sampleKey: SAMPLE_HUB_KEY },
+      brand: { ...(hub.brand ?? {}), stack_items: 'nested' },
+    })
+  }
+  return { ...hub, page: { ...(hub.page ?? {}), sampleKey: SAMPLE_HUB_KEY }, content: hubHasContent(hub) ? hub.content : input.content }
 }
 
 /**
@@ -88,16 +161,11 @@ async function seedSampleContentInner(
     const explainer = explainerDemo(t)
     const template = lumenTemplateDemo(t)
     seedLocalSamples([getting, explainer, template])
-    const hub = await createHub(null, null, {
+    const hubs = await listOwnHubs(null, null)
+    const hub = await ensureSampleHub(null, null, hubs.find((h) => isSampleHub(h)), {
       name: sampleHubName(t),
-      layout: 'stack',
-      boothEnabled: false,
       organizationId: null,
-    })
-    await updateHub(null, null, hub.id, {
       content: sampleHubContent(samplePlayUrl(SAMPLE_IDS.gettingStarted), t),
-      page: { sampleKey: SAMPLE_HUB_KEY },
-      brand: { stack_items: 'nested' },
     })
     return saveWelcomeState(null, null, {
       samplesProvisioned: true,
@@ -118,22 +186,14 @@ async function seedSampleContentInner(
   let tm = existing.find((d) => d.tags?.includes(TEMPLATE_TAG))
   let hub = hubs.find((h) => isSampleHub(h))
 
-  if (!gs) gs = await persistDemo(client, user, gettingStartedDemo(t))
-  if (!ex) ex = await persistDemo(client, user, explainerDemo(t))
-  if (!tm) tm = await persistDemo(client, user, lumenTemplateDemo(t))
-  if (!hub) {
-    hub = await createHub(client, user, {
-      name: sampleHubName(t),
-      layout: 'stack',
-      boothEnabled: false,
-      organizationId,
-    })
-    await updateHub(client, user, hub.id, {
-      content: sampleHubContent(samplePlayUrl(SAMPLE_IDS.gettingStarted, gs.share_token), t),
-      page: { sampleKey: SAMPLE_HUB_KEY },
-      brand: { stack_items: 'nested' },
-    })
-  }
+  gs = await ensureDemo(client, user, gs, gettingStartedDemo(t))
+  ex = await ensureDemo(client, user, ex, explainerDemo(t))
+  tm = await ensureDemo(client, user, tm, lumenTemplateDemo(t))
+  hub = await ensureSampleHub(client, user, hub, {
+    name: sampleHubName(t),
+    organizationId,
+    content: sampleHubContent(samplePlayUrl(SAMPLE_IDS.gettingStarted, gs.share_token), t),
+  })
   // Leave the sample hub as Draft so it does not take over the sidebar Live hub
   // switch, and never create a public share (that would spend the Free plan slot).
   return saveWelcomeState(client, user, {

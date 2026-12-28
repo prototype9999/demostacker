@@ -104,6 +104,7 @@ function demoShell(
   demo_type: DemoWithSteps['demo_type'],
   steps: DemoStep[],
   extra?: Partial<DemoWithSteps>,
+  t?: SampleText,
 ): DemoWithSteps {
   return {
     id,
@@ -121,12 +122,12 @@ function demoShell(
       eyebrow: 'DemoStacker',
       title,
       body: description,
-      buttonLabel: 'Start',
+      buttonLabel: tx(t, 'start'),
     },
     outro: extra?.outro ?? {
       enabled: true,
-      title: 'You have the idea',
-      body: 'Copy the template or start a demo of your own from Studio.',
+      title: tx(t, 'tourOutroTitle'),
+      body: tx(t, 'tourOutroBody'),
     },
     assets: extra?.assets,
     created_at: NOW,
@@ -162,6 +163,7 @@ export function gettingStartedDemo(t?: SampleText): DemoWithSteps {
       intro: { enabled: true, eyebrow: 'DemoStacker', title, body: description, buttonLabel: tx(t, 'start') },
       outro: { enabled: true, title: tx(t, 'tourOutroTitle'), body: tx(t, 'tourOutroBody') },
     },
+    t,
   )
 }
 
@@ -191,6 +193,7 @@ export function explainerDemo(t?: SampleText): DemoWithSteps {
     {
       assets: [{ id: 'explainer-src', url: src, name: tx(t, 'videoTitle'), duration: 89, width: 1200, height: 710 }],
     },
+    t,
   )
 }
 
@@ -224,6 +227,7 @@ export function lumenTemplateDemo(t?: SampleText): DemoWithSteps {
         logoUrl: '/onboarding/lumen-logo.png',
       },
     },
+    t,
   )
 }
 

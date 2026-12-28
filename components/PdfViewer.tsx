@@ -21,9 +21,14 @@ export default function PdfViewer({ url, title }: { url: string; title: string }
     ;(async () => {
       try {
         const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+        if (cancelled) return
         pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
         const task = pdfjs.getDocument({ url, withCredentials: false })
         destroy = () => task.destroy().catch(() => {})
+        if (cancelled) {
+          void destroy()
+          return
+        }
         const doc = await task.promise
         if (cancelled || !host.current) return
         for (let n = 1; n <= doc.numPages; n++) {

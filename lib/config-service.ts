@@ -18,7 +18,7 @@ export function migrateConfig(raw: unknown): AppConfig {
 
   // Already new format
   if (Array.isArray(obj.events) && obj.events.length > 0) {
-    return raw as AppConfig
+    return boothFields(raw as AppConfig)
   }
 
   // Legacy format: { topics }
@@ -33,6 +33,21 @@ export function migrateConfig(raw: unknown): AppConfig {
   }
 
   return makeEmpty()
+}
+
+/** Booth fields only. Sibling keys such as welcome flags stay on the stored row. */
+function boothFields(config: AppConfig): AppConfig {
+  return {
+    events: config.events,
+    activeEventId: config.activeEventId,
+    ...(config.booth ? { booth: config.booth } : {}),
+  }
+}
+
+function isBoothConfig(raw: unknown): boolean {
+  if (!raw || typeof raw !== 'object') return false
+  const obj = raw as { events?: unknown; topics?: unknown }
+  return Array.isArray(obj.events) || Array.isArray(obj.topics)
 }
 
 // The shared local cache + shipped starter are for the ANONYMOUS booth / offline
@@ -61,7 +76,9 @@ export async function loadConfig(
         .eq('user_id', user.id)
         .maybeSingle()
       const raw = data?.config
-      if (raw && typeof raw === 'object' && Array.isArray((raw as { events?: unknown }).events)) {
+      // Accept current `{ events }` rows and legacy `{ topics }` rows. A
+      // welcome-only object is not a booth config, so it must not hide the cache.
+      if (isBoothConfig(raw)) {
         return migrateConfig(raw)
       }
     } catch {}
@@ -108,8 +125,13 @@ export async function saveConfig(
         const { data, error } = await supabaseClient.from('user_configs').select('config').eq('user_id', user.id).maybeSingle()
         if (error) return
         const prev = data?.config && typeof data.config === 'object' ? (data.config as Record<string, unknown>) : {}
+        // Write booth fields only. Spreading a previously loaded config would
+        // restore welcome flags captured at load time and undo a later skip.
+        const next: Record<string, unknown> = { ...prev, ...boothFields(config) }
+        if (prev.welcome !== undefined) next.welcome = prev.welcome
+        else delete next.welcome
         await supabaseClient.from('user_configs').upsert(
-          { user_id: user.id, config: { ...prev, ...(config as unknown as Record<string, unknown>) } },
+          { user_id: user.id, config: next },
           { onConflict: 'user_id' },
         )
       })
