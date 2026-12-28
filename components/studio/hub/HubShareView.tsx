@@ -155,7 +155,7 @@ export default function HubShareView({
       setOpenItem(null)
     }
     return (
-      <div className="hub-app" style={{ minHeight: '100vh', background: '#fff' }}>
+      <div className="hub-app" style={{ minHeight: '100%', background: '#fff' }}>
         <CollectionPage
           snapshot={snapshot}
           onOpenItem={open}
@@ -185,7 +185,7 @@ export default function HubShareView({
 
   const mode = snapshot.booth_enabled && boothParam ? 'booth' : 'guided'
   return (
-    <div className="hub-app" style={{ minHeight: '100vh', background: 'var(--bg)' }}>
+    <div className="hub-app" style={{ minHeight: '100%', background: 'var(--bg)' }}>
       <StackPlayerPage
         snapshot={snapshot}
         mode={mode}
