@@ -117,7 +117,7 @@ function buildEmailHtml(lead: LeadPayload): string {
     <!-- Footer -->
     <div style="background:#f9f9f9;padding:20px 40px;border-top:1px solid #eee">
       <p style="margin:0;color:#bbb;font-size:11px;line-height:1.6">
-        Estimates are based on aggregated data from DemoStacker customers. This report is not a guarantee of results.
+        Estimates are based on the inputs provided. This report is not a guarantee of results.
         You received this because someone shared an ROI analysis with you.
       </p>
     </div>
