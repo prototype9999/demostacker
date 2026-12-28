@@ -18,6 +18,10 @@ import type { FollowUpStatus, ShareAnalyticsRow } from '@/lib/studio/share-types
 import SegmentedNav from '@/components/ui/SegmentedNav'
 import SetupChecklist from '@/components/cloud/SetupChecklist'
 import { StatusChip } from '@/components/studio/analytics/ui'
+import { isSampleDemo } from '@/lib/onboarding/sample-catalog'
+import { isSampleHub, workspaceLooksNew } from '@/lib/onboarding/seed-samples'
+import { loadWelcomeState } from '@/lib/onboarding/welcome-state'
+import { listLocalDemos } from '@/lib/onboarding/local-demos'
 
 type Filter = 'all' | FollowUpStatus
 
@@ -76,7 +80,7 @@ export default function HomeDashboard() {
   const { t, i18n } = useTranslation()
   const router = useRouter()
   const { user } = useStudioAuth()
-  const { canCreate, hasFeature, organization, fullName } = useOrg()
+  const { canCreate, hasFeature, organization, fullName, loading: orgLoading } = useOrg()
   const { data, loading: analyticsLoading, refresh } = useDashboardData()
   const [filter, setFilter] = useState<Filter>('all')
   const [demos, setDemos] = useState<DemoListItem[]>([])
@@ -88,7 +92,11 @@ export default function HomeDashboard() {
 
   useEffect(() => {
     if (!supabase || !user) {
-      setListsReady(true)
+      listOwnHubs(null, null).then((h) => {
+        setHubs(h)
+        setDemos(listLocalDemos())
+        setListsReady(true)
+      }).catch(() => setListsReady(true))
       return
     }
     let cancelled = false
@@ -107,6 +115,17 @@ export default function HomeDashboard() {
     })
     return () => { cancelled = true }
   }, [user, organization])
+
+  useEffect(() => {
+    if (!listsReady || orgLoading) return
+    const author = !supabase || canCreate
+    if (!author) return
+    loadWelcomeState(supabase, user).then((state) => {
+      if (!state.welcomeSeen && workspaceLooksNew(demos, hubs)) {
+        router.replace('/studio/welcome/')
+      }
+    })
+  }, [listsReady, orgLoading, canCreate, demos, hubs, user, router])
 
   const followRows = useMemo(
     () => (data?.rows ?? []).filter((r) => r.status === 'hot' || r.status === 'engaged' || r.status === 'stalled'),
@@ -128,7 +147,7 @@ export default function HomeDashboard() {
 
   const upcoming = hubs.filter((h) => !h.archived_at).slice(0, 3)
   const recent = demos.slice(0, 3)
-  const name = firstName(fullName, user?.email)
+  const name = orgLoading ? '' : firstName(fullName, user?.email)
   const followCount = visibleFollows.length + (showReviews ? reviews.length : 0)
   const dateLabel = new Intl.DateTimeFormat(i18n.language, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
 
@@ -179,7 +198,15 @@ export default function HomeDashboard() {
         )}
       </div>
 
-      <SetupChecklist demoCount={demos.length} hubCount={hubs.length} ready={listsReady} />
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <Link href="/studio/welcome/" className="btn btn-ghost btn-sm">{t('welcome.openGuide')}</Link>
+      </div>
+
+      <SetupChecklist
+        demoCount={demos.filter((d) => !isSampleDemo(d.tags)).length}
+        hubCount={hubs.filter((h) => !isSampleHub(h)).length}
+        ready={listsReady}
+      />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14 }}>
         <Kpi

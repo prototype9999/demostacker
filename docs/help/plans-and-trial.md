@@ -18,8 +18,8 @@ DemoStacker Cloud lets anyone start without a card. Your workspace gets the **fu
 ### Create your workspace {role=creator}
 On the sign-in page choose **Start free**, enter your name, company, **work email** and a password. No company code or card is needed — you become the **Admin** of a new workspace. Personal addresses such as Gmail, Outlook or Yahoo can't start a workspace.
 
-### Follow the setup checklist {role=org-admin}
-Studio's home page shows a **Get your workspace set up** checklist: create your first demo, let AI draft its steps, build a hub and invite your team. Each item ticks itself as you go, and **Dismiss** hides the list.
+### Follow the welcome guide and setup checklist {role=org-admin}
+A new Cloud workspace opens the **Welcome** page, then Studio home shows a **Get your workspace set up** checklist: create your first demo, let AI draft its steps (when AI Assist is on), build a hub and invite your team. Sample demos and the sample hub do not tick those items. Each item ticks itself as you go, and **Dismiss** hides the list.
 
 ### Invite your team {role=org-admin}
 Share your workspace's company code from **Org Admin** so colleagues can join. Colleagues who sign up with your company's email domain can also **request to join**; you approve them in **Org Admin → Members**.

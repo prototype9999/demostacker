@@ -58,7 +58,7 @@ export async function loadConfig(
         .from('user_configs')
         .select('config')
         .eq('user_id', user.id)
-        .single()
+        .maybeSingle()
       if (data?.config) return migrateConfig(data.config)
     } catch {}
 
@@ -99,8 +99,11 @@ export async function saveConfig(
 
   if (supabaseClient && user) {
     try {
+      // Keep sibling keys such as welcome flags when the booth/config editor saves.
+      const { data } = await supabaseClient.from('user_configs').select('config').eq('user_id', user.id).maybeSingle()
+      const prev = data?.config && typeof data.config === 'object' ? (data.config as Record<string, unknown>) : {}
       await supabaseClient.from('user_configs').upsert(
-        { user_id: user.id, config: config as unknown as Record<string, unknown> },
+        { user_id: user.id, config: { ...prev, ...(config as unknown as Record<string, unknown>) } },
         { onConflict: 'user_id' },
       )
     } catch {}

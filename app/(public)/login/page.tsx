@@ -70,7 +70,7 @@ function LoginForm() {
       if (error) throw error
       setWorkspaceFound(false)
       if (signUpData?.session) {
-        router.push(choice === 'join' ? '/studio/' : redirect)
+        router.push(choice === 'join' ? '/studio/' : (redirect === '/studio' || redirect === '/studio/' ? '/studio/welcome/' : redirect))
         return
       }
       setSuccess(choice === 'join' ? t('login.free.requestSent') : t('login.free.created'))
@@ -148,7 +148,7 @@ function LoginForm() {
           // Supabase returned a session immediately (email confirmation disabled
           // in Auth settings) — go straight into the app.
           if (signUpData?.session) {
-            router.push(redirect)
+            router.push(redirect === '/studio' || redirect === '/studio/' ? '/studio/welcome/' : redirect)
             return
           }
 
@@ -160,7 +160,7 @@ function LoginForm() {
           const sc = supabase
           setTimeout(async () => {
             const { error: siErr } = await sc.auth.signInWithPassword({ email, password })
-            if (!siErr) router.push(redirect)
+            if (!siErr) router.push(redirect === '/studio' || redirect === '/studio/' ? '/studio/welcome/' : redirect)
           }, 2500)
         } else {
           const { error } = await supabase.auth.signInWithPassword({ email, password })

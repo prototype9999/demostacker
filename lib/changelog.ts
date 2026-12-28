@@ -26,6 +26,23 @@ export interface Release {
 // Newest first.
 export const RELEASES: Release[] = [
   {
+    version: '26.12-2',
+    date: '2026-12-28',
+    headline: 'Welcome guide and starter samples',
+    items: [
+      {
+        title: 'Welcome page for new workspaces',
+        description:
+          'New accounts open a welcome guide that can be skipped and stays available from Studio home. Viewers are not given authoring samples.',
+      },
+      {
+        title: 'Starter demos and a sample hub',
+        description:
+          'A getting-started tour, an explainer video, a copyable Lumen Analytics template and a draft sample hub are added once. They are not shared externally.',
+      },
+    ],
+  },
+  {
     version: '26.12-1',
     date: '2026-12-10',
     headline: 'Start free on DemoStacker Cloud',

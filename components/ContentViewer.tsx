@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import VideoPlayer from './VideoPlayer'
+import PdfViewer from './PdfViewer'
 import { detectContentType } from '@/lib/content-type'
 import { isVideoUrl } from '@/lib/studio/item-thumb'
 import { Video } from '@/lib/types'
@@ -28,7 +29,8 @@ function toEmbedUrl(url: string): string {
   try {
     const parsed = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'https://localhost')
     const path = parsed.pathname.replace(/\/$/, '')
-    if ((path === '/d' || path === '/s') && parsed.searchParams.has('token') && !parsed.searchParams.has('embed')) {
+    const playable = parsed.searchParams.has('token') || parsed.searchParams.has('sample') || parsed.searchParams.has('local')
+    if ((path === '/d' || path === '/s') && playable && !parsed.searchParams.has('embed')) {
       parsed.searchParams.set('embed', '1')
       return parsed.toString()
     }
@@ -73,15 +75,7 @@ export default function ContentViewer({ item, playing, loop, muted = false, onPa
   }
 
   if (type === 'pdf') {
-    return (
-      <div className="absolute inset-0">
-        <iframe
-          src={item.url}
-          style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }}
-          title={item.title}
-        />
-      </div>
-    )
+    return <PdfViewer url={item.url} title={item.title} />
   }
 
   if (type === 'slides') {

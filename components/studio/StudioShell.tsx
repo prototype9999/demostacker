@@ -12,12 +12,13 @@ import { DashboardDataProvider } from '@/components/studio/home/DashboardData'
 export default function StudioShell({ children }: { children: ReactNode }) {
   const path = usePathname().replace(/\/$/, '') || '/'
   const editor = path.startsWith('/studio/edit')
+  const welcome = path.startsWith('/studio/welcome')
   const home = path === '/studio'
 
   return (
     <DashboardDataProvider>
-      <div className={`flex h-full min-h-0 ${editor ? '' : 'flex-wrap'}`} style={{ background: 'var(--bg)' }}>
-        {editor ? null : <StudioRail />}
+      <div className={`flex h-full min-h-0 ${editor || welcome ? '' : 'flex-wrap'}`} style={{ background: 'var(--bg)' }}>
+        {editor || welcome ? null : <StudioRail />}
         <div
           className={editor ? 'min-w-0 h-full flex-1 overflow-hidden' : 'min-w-0 h-full flex-1 overflow-auto'}
           style={{

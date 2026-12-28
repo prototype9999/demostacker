@@ -832,6 +832,7 @@ export default function HubEditor({
           user={user}
           existing={(draft.content?.topics ?? []).flatMap((tp) => tp.videos)}
           itemCount={(draft.content?.topics ?? []).reduce((n, tp) => n + tp.videos.length, 0)}
+          topicName={(draft.content?.topics ?? []).find((tp) => tp.id === picker.topicId)?.name ?? null}
           onAdd={addItem}
           onClose={() => setPicker({ open: false, topicId: null })}
         />

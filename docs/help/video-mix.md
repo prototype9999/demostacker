@@ -19,6 +19,8 @@ The **source capture panel** in the editor lets you mark exact in/out points on 
 
 ## Edit on the timeline
 
+Type an in or out point as `0:14` or as seconds (`14`). The field keeps what you type until you leave it, then stores the time.
+
 :::steps
 ### Split a clip into parts
 Toggle the **scissors** and click anywhere on the clip track to add cut points — click as many times as you like, then press Esc to exit (pressing `S` splits at the playhead without entering the mode). The clip stays one step; the cuts divide it into **parts** you can click to select. Clip edges keep their drag handles to shorten or extend it against the source recording, which shows the clip against the dimmed remainder.
