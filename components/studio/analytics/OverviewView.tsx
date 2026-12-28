@@ -124,7 +124,10 @@ export default function OverviewView({
                   const isStalled = row.status === 'stalled'
                   const canBook = !!row.share.brand_snapshot?.booking_url
                   const reason =
-                    row.status === 'hot' ? t('share.reasonHot', { pct: row.completionPct })
+                    row.status === 'hot'
+                      ? (row.completionPct > 0
+                        ? t('share.reasonHot', { pct: row.completionPct })
+                        : t('share.reasonHotWatch', { watch: formatWatch(row.totalWatchMs) }))
                     : isStalled ? (row.opens === 0 ? t('share.reasonUnopened') : t('share.reasonStalled'))
                     : t('share.reasonEngaged')
                   const actionDisabled = isStalled ? row.share.audience !== 'invite' : !canBook

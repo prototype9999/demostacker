@@ -8,17 +8,43 @@ import { getDemoByToken } from '@/lib/studio/demo-service'
 import type { DemoWithSteps } from '@/lib/studio/types'
 import DemoPlayer from '@/components/studio/player/DemoPlayer'
 import SandboxShare from '@/components/studio/sandbox/SandboxShare'
+import { bundledSampleDemo } from '@/lib/onboarding/sample-catalog'
+import { getLocalDemo } from '@/lib/onboarding/local-demos'
+import i18n from '@/lib/i18n'
 
 // Public, unauthenticated share player. Static page that reads ?token= and
 // fetches a PUBLISHED demo via the anon client (allowed by public-read RLS).
+// Bundled ?sample= and offline ?local= copies play without a database.
 function SharedDemo() {
   const params = useSearchParams()
   const token = params.get('token')
+  const sample = params.get('sample')
+  const local = params.get('local')
   const embed = params.get('embed') === '1'
   const [demo, setDemo] = useState<DemoWithSteps | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
 
   useEffect(() => {
+    if (sample) {
+      const bundled = bundledSampleDemo(sample, (key) => String(i18n.t(key)))
+      if (bundled) {
+        setDemo(bundled)
+        setState('ready')
+      } else {
+        setState('error')
+      }
+      return
+    }
+    if (local) {
+      const stored = getLocalDemo(local)
+      if (stored) {
+        setDemo(stored)
+        setState('ready')
+      } else {
+        setState('error')
+      }
+      return
+    }
     if (!supabase || !token) {
       setState('error')
       return
@@ -33,7 +59,7 @@ function SharedDemo() {
         }
       })
       .catch(() => setState('error'))
-  }, [token])
+  }, [token, sample, local])
 
   if (state === 'loading') {
     return <Centered>Loading demo…</Centered>

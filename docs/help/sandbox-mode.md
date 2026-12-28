@@ -4,7 +4,7 @@ title: Sandbox Mode (beta)
 section: build-content
 order: 3
 summary: Capture a web page as a live, editable clone viewers can click through like the real app.
-updated: 2026-07-14
+updated: 2026-12-28
 roles: creator
 ---
 **Sandbox Mode** captures a web page as a live, self-contained HTML clone: the page's structure is preserved, styles, fonts and images are inlined, and scripts are stripped. The result is real, editable HTML — not a screenshot — so it stays crisp at any zoom and can be personalized without engineering help.
@@ -12,7 +12,7 @@ roles: creator
 ## What you can do with a clone
 
 - **Edit text and numbers in place** — rename the customer, adjust the metrics, localize the story. The **Edit text** tab makes any on-screen text editable.
-- **Wire interactions** — from the **Interactions** tab, click an element and choose what it does: **In place (navigate)** switches the view like the real app, or **Overlay** opens content on top. Viewers see hover cues on wired elements.
+- **Wire interactions** — from the **Interactions** tab, click an element and choose what it does: **In place (navigate)** switches the view like the real app, or **Overlay** opens content on top. Wired elements are listed in the right-hand panel, where you can remove them. Viewers see hover cues on wired elements.
 - **Hide what shouldn't ship** — delete elements or blur sensitive regions before sharing.
 - **Add more screens** — the **Add step** button opens the capture flow in the extension, so a multi-page flow becomes a multi-step sandbox.
 

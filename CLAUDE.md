@@ -67,6 +67,9 @@ Authoring rules:
 - **Article bodies are English-only by design** (same policy as `lib/changelog.ts` /
   What's New). Help Center *chrome* strings live in the `help.*` i18n namespace and
   DO follow the six-locale rule above.
+- Screenshots show **fictional data only** (the "Acme Ops" sample app in `scripts/help-shots/`) —
+  no real companies or people. Retake them with the script when the UI changes.
+- The build rejects articles containing the former brand names (see `BANNED` in `build-help.mjs`).
 - `lib/help/content.generated.json` is a gitignored build artifact — never edit or commit it.
 
 ## Build / verify

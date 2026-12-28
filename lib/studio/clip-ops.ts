@@ -38,10 +38,24 @@ export function fmt(sec: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-/** Parse "m:ss" (or plain seconds) back into seconds. */
+/**
+ * Parse a typed time back into seconds.
+ * Accepts `m:ss`, `mm:ss`, plain seconds (`14` → 14s, not 1:24), and
+ * incomplete drafts such as `0:` while the field is being edited.
+ */
 export function parse(v: string): number {
-  const parts = v.split(':').map((n) => parseInt(n, 10) || 0)
-  return parts.length === 2 ? parts[0] * 60 + parts[1] : parts[0]
+  const raw = v.trim()
+  if (!raw) return 0
+  if (raw.includes(':')) {
+    const [mPart, sPart = ''] = raw.split(':')
+    const minutes = parseInt(mPart, 10)
+    const seconds = sPart === '' ? 0 : parseInt(sPart, 10)
+    const m = Number.isFinite(minutes) ? minutes : 0
+    const s = Number.isFinite(seconds) ? seconds : 0
+    return Math.max(0, m * 60 + s)
+  }
+  const seconds = parseInt(raw, 10)
+  return Number.isFinite(seconds) ? Math.max(0, seconds) : 0
 }
 
 /** Effective trim range of a clip, mirroring the legacy fallbacks. */

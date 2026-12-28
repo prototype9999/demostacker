@@ -1497,8 +1497,8 @@ export default function VideoMixEditor() {
                       <div className="flex items-center gap-2.5">
                         {/* Routed through the trim helpers (not raw patchClip) so element
                             timings shift/clamp with the new range, same as the handles. */}
-                        <LabeledInput label={t('studio.vmIn')} value={fmt(activeStep.clip?.in ?? 0)} onChange={(v) => replaceActiveStep(trimClipIn(activeStep, parse(v)))} mono />
-                        <LabeledInput label={t('studio.vmOut')} value={fmt(activeStep.clip?.out ?? 30)} onChange={(v) => replaceActiveStep(trimClipOut(activeStep, parse(v)))} mono />
+                        <TimeField label={t('studio.vmIn')} seconds={activeStep.clip?.in ?? 0} onCommit={(sec) => replaceActiveStep(trimClipIn(activeStep, sec))} />
+                        <TimeField label={t('studio.vmOut')} seconds={activeStep.clip?.out ?? 30} onCommit={(sec) => replaceActiveStep(trimClipOut(activeStep, sec))} />
                       </div>
                     </div>
                     <div>
@@ -1662,6 +1662,29 @@ function LabeledInput({ label, value, onChange, mono }: { label: string; value: 
     <span className="flex-1 flex flex-col gap-1">
       <span style={{ fontSize: 10.5, color: 'var(--text-dim)', fontWeight: 600 }}>{label}</span>
       <input className={`input ${mono ? 'font-mono' : ''}`} style={{ padding: '8px 10px' }} value={value} onChange={(e) => onChange(e.target.value)} />
+    </span>
+  )
+}
+/** Keep the typed draft until blur/Enter so `0:14` and `14` are not rewritten mid-keystroke. */
+function TimeField({ label, seconds, onCommit }: { label: string; seconds: number; onCommit: (sec: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const shown = draft ?? fmt(seconds)
+  const commit = () => {
+    if (draft == null) return
+    onCommit(parse(draft))
+    setDraft(null)
+  }
+  return (
+    <span className="flex-1 flex flex-col gap-1">
+      <span style={{ fontSize: 10.5, color: 'var(--text-dim)', fontWeight: 600 }}>{label}</span>
+      <input
+        className="input font-mono"
+        style={{ padding: '8px 10px' }}
+        value={shown}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+      />
     </span>
   )
 }

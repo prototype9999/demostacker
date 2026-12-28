@@ -1,4 +1,5 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
+import { SAMPLE_TAG, TEMPLATE_TAG } from '@/lib/onboarding/sample-catalog'
 import type {
   Demo,
   DemoStep,
@@ -300,7 +301,8 @@ export async function duplicateDemo(
     intro: source.intro,
     outro: source.outro,
     tour: source.tour,
-    tags: source.tags,
+    // A copy is the user's own demo. Sample tags stay on the original only.
+    tags: (source.tags ?? []).filter((tag) => tag !== SAMPLE_TAG && tag !== TEMPLATE_TAG),
     autoplay: source.autoplay,
     style: source.style,
     assets: source.assets,

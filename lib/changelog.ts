@@ -26,8 +26,8 @@ export interface Release {
 // Newest first.
 export const RELEASES: Release[] = [
   {
-    version: '26.12-2',
-    date: '2026-12-22',
+    version: '26.12-3',
+    date: '2026-12-28',
     headline: 'Clearer privacy for viewers',
     items: [
       {
@@ -38,6 +38,23 @@ export const RELEASES: Release[] = [
       {
         title: 'Self-hosted fonts',
         description: 'All fonts, including hub brand fonts, now load from DemoStacker itself instead of Google.',
+      },
+    ],
+  },
+  {
+    version: '26.12-2',
+    date: '2026-12-28',
+    headline: 'Welcome guide and starter samples',
+    items: [
+      {
+        title: 'Welcome page for new workspaces',
+        description:
+          'New accounts open a welcome guide that can be skipped and stays available from Studio home. Viewers are not given authoring samples.',
+      },
+      {
+        title: 'Starter demos and a sample hub',
+        description:
+          'A getting-started tour, an explainer video, a copyable Lumen Analytics template and a draft sample hub are added once. They are not shared externally.',
       },
     ],
   },

@@ -93,12 +93,12 @@ function AccountPage() {
     setTimeout(() => setToastMsg(''), 2400)
   }, [])
 
-  const { role, isSuperadmin, canManageOrg, refreshProfile, plan } = useOrg()
+  const { role, isSuperadmin, canManageOrg, refreshProfile, plan, loading: orgLoading } = useOrg()
 
-  // The user's real DemoStacker role (Viewer / Creator / Admin), shown read-only.
-  // Superadmins present as Admin; the null/loading fallback is the least-privileged Viewer.
+  // Hold the role label until the profile arrives so a new admin does not flash as Viewer.
   const roleLabelKey =
-    role === 'admin' || isSuperadmin ? 'orgManage.roleAdmin'
+    orgLoading || (!role && !isSuperadmin) ? 'common.loading'
+    : role === 'admin' || isSuperadmin ? 'orgManage.roleAdmin'
     : role === 'creator' ? 'orgManage.roleCreator'
     : 'orgManage.roleViewer'
 
@@ -275,7 +275,7 @@ function AccountPage() {
 
   const email = user?.email ?? '—'
   const metaName = (user?.user_metadata?.full_name as string | undefined)?.trim()
-  const name = formName || metaName || (user?.email ? user.email.split('@')[0] : 'Demo User')
+  const name = formName || metaName || (authLoading ? '' : (user?.email ? user.email.split('@')[0] : 'Demo User'))
   const initials = useMemo(() => initialsFrom(formName || metaName || email), [formName, metaName, email])
   const memberSince = user?.created_at
     ? new Date(user.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })

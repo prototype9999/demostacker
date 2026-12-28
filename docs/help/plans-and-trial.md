@@ -2,9 +2,9 @@
 slug: plans-and-trial
 title: Free trial & plans
 section: getting-started
-order: 4
+order: 5
 summary: Start free on DemoStacker Cloud — a 14-day trial of everything, then a Free plan with one externally shared hub.
-updated: 2026-12-11
+updated: 2026-12-28
 roles: creator, org-admin
 ---
 DemoStacker Cloud lets anyone start without a card. Your workspace gets the **full platform for 14 days** — Demo Studio, hubs, sharing, analytics and AI Assist — and then stays on a **Free plan** for as long as you like.
@@ -18,8 +18,8 @@ DemoStacker Cloud lets anyone start without a card. Your workspace gets the **fu
 ### Create your workspace {role=creator}
 On the sign-in page choose **Start free**, enter your name, company, **work email** and a password. No company code or card is needed — you become the **Admin** of a new workspace. Personal addresses such as Gmail, Outlook or Yahoo can't start a workspace.
 
-### Follow the setup checklist {role=org-admin}
-Studio's home page shows a **Get your workspace set up** checklist: create your first demo, let AI draft its steps, build a hub and invite your team. Each item ticks itself as you go, and **Dismiss** hides the list.
+### Follow the welcome guide and setup checklist {role=org-admin}
+A new Cloud workspace opens the **Welcome** page, then Studio home shows a **Get your workspace set up** checklist: create your first demo, let AI draft its steps (when AI Assist is on), build a hub and invite your team. Sample demos and the sample hub do not tick those items. Each item ticks itself as you go, and **Dismiss** hides the list.
 
 ### Invite your team {role=org-admin}
 Share your workspace's company code from **Org Admin** so colleagues can join. Colleagues who sign up with your company's email domain can also **request to join**; you approve them in **Org Admin → Members**.
@@ -60,4 +60,4 @@ Turning on a public link for a second hub shows an upgrade prompt. To swap which
 
 ## Upgrade
 
-Admins choose **Upgrade** in the top bar or on **Account → Workspace** and pick a number of seats. The plan changes as soon as payment completes. See [Sharing & permissions](/help/?article=sharing-permissions) for how external links work.
+Admins choose **Upgrade** in the top bar or on **Account → Workspace** and pick a number of seats. The plan changes as soon as payment completes. See [Sharing & permissions](/help/?article=sharing-permissions) for how external links work, and [Self-hosting & Community Edition](/help/?article=self-hosting) if you would rather run it yourself.

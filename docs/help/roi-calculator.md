@@ -3,14 +3,14 @@ slug: roi-calculator
 title: ROI Calculator
 section: measure-manage
 order: 3
-summary: A guided wizard that models cloud savings live with a prospect, exports a PDF and captures the lead.
-updated: 2026-08-30
+summary: A guided wizard that estimates cloud-cost savings live with a prospect, exports a PDF and captures the lead.
+updated: 2026-12-28
 roles: presenter
 ---
-The **ROI Calculator** turns a value conversation into numbers, live in the meeting. It models cloud-infrastructure savings from semantic-layer query caching in three guided steps, then leaves the prospect with a branded report.
+The **ROI Calculator** turns a value conversation into numbers, live in the meeting. It estimates cloud-cost savings in three guided steps, then leaves the prospect with a branded report.
 
 > [!NOTE]
-> The Calculator is a per-organization feature. It no longer has its own tab in the top bar — add it as a landing button on a [Booth Mode hub](/help/?article=present-demo-hub) (where visitors can run it too), or open `/calculator` directly by URL when enabled for your org.
+> The Calculator is a per-organization feature. It has no tab in the top bar — add it as a landing button on a [Booth Mode hub](/help/?article=present-demo-hub) (where visitors can run it too), or open `/calculator` directly by URL when enabled for your org.
 
 ## Run it with a prospect
 
@@ -30,6 +30,9 @@ Walk the prospect through the results — and hand them the report before they l
 - A **Year-1 savings** headline with **Conservative / Base / Aggressive** scenario toggles, so you control how bold the story is.
 - An **AI workload impact** breakdown and a **3-year projection** at selectable growth rates.
 - A **cost of inaction** estimate for urgency.
+
+> [!NOTE]
+> The figures are estimates built from the inputs and built-in assumptions, not a quote. Agree on the inputs with the prospect before you share the report.
 
 ![The calculator results with scenario toggles](/docs/roi-calculator/calculator.png)
 

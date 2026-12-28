@@ -836,7 +836,7 @@ function MediaPlaceholder({ onUpload, onLibrary, busy }: { onUpload?: () => void
         <span className="text-[11px] font-bold px-2 py-1 rounded-full" style={{ background: 'var(--panel)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{t('studio.orDivider')}</span>
         <Card
           icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>}
-          label={busy ? t('studio.uploadingStep') : t('studio.uploadManually')}
+          label={busy ? t('studio.uploading') : t('studio.uploadManually')}
           onClick={busy ? undefined : onUpload}
         />
       </div>
@@ -1050,7 +1050,7 @@ export function ModalView({
               )}
               {onUploadMedia && (
                 <button onClick={() => fileRef.current?.click()} className="text-[10.5px] font-semibold whitespace-nowrap" style={{ color: 'var(--primary-ink)' }}>
-                  {busy ? t('studio.uploadingStep') : t('studio.replaceMedia')}
+                  {busy ? t('studio.uploading') : t('studio.replaceMedia')}
                 </button>
               )}
               {onRequestLibrary && (

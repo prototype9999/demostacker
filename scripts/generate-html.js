@@ -65,7 +65,12 @@ console.log('   Open offline.html directly in any browser — no server required
 
 // ── Template ─────────────────────────────────────────────────────
 function buildOfflineHTML(topics, logoSvg) {
-  const topicsJson = JSON.stringify(topics).replace(/<\/script/gi, '<\\/script')
+  // Local paths must be relative to work when the file is opened via file://
+  const localTopics = topics.map(t => ({
+    ...t,
+    videos: t.videos.map(v => ({ ...v, url: (v.url || '').replace(/^\//, '') })),
+  }))
+  const topicsJson = JSON.stringify(localTopics).replace(/<\/script/gi, '<\\/script')
 
   const sunIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>'
   const moonIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
@@ -96,8 +101,8 @@ html.light{
 #app{display:flex;height:calc(100vh - 48px)}
 header{height:48px;background:#14213D;display:flex;align-items:center;justify-content:space-between;padding:0 16px;user-select:none;-webkit-user-select:none;position:relative}
 .banner-logo{display:flex;align-items:center;z-index:1}
-.banner-logo svg{width:36px;height:36px}
-.banner-title{position:absolute;left:50%;transform:translateX(-50%);color:#fff;font-weight:600;font-size:20px;letter-spacing:.025em;pointer-events:none}
+.banner-logo svg{width:160px;height:44px;margin-left:-8px}
+.banner-title{color:#fff;font-weight:600;font-size:20px;letter-spacing:.025em;pointer-events:none}
 .banner-right{display:flex;align-items:center;gap:12px;z-index:1}
 .banner-btn{background:none;border:none;cursor:pointer;color:rgba(255,255,255,.5);padding:4px;border-radius:4px;transition:color .15s;display:flex;align-items:center;justify-content:center;line-height:1}
 .banner-btn:hover{color:rgba(255,255,255,.9)}
@@ -171,8 +176,7 @@ header{height:48px;background:#14213D;display:flex;align-items:center;justify-co
 </head>
 <body>
 <header>
-  <div class="banner-logo">${logoSvg}</div>
-  <span class="banner-title">DemoStacker</span>
+  <div class="banner-logo">${logoSvg || '<span class="banner-title">DemoStacker</span>'}</div>
   <div class="banner-right">
     <button class="banner-btn" id="theme-btn" title="Toggle theme">${sunIcon}</button>
     <button class="banner-btn" id="fs-btn" title="Toggle fullscreen">${fsEnterIcon}</button>
@@ -272,6 +276,7 @@ function loadVideo(url){
   emptyState.style.display='none';
   var yt=toYTEmbed(url);
   if(yt){var f=document.createElement('iframe');f.src=yt+'?autoplay=1&rel=0';f.allow='autoplay;fullscreen;picture-in-picture';f.allowFullscreen=true;videoWrapper.appendChild(f);}
+  else if(/\\.(png|jpe?g|gif|svg|webp|avif|bmp)([?#]|$)/i.test(url)){var im=document.createElement('img');im.src=url;im.alt='';im.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain';videoWrapper.appendChild(im);}
   else{var v=document.createElement('video');v.src=url;v.controls=true;v.autoplay=true;v.loop=isLooping&&loopQueue.length<=1;v.addEventListener('ended',handleEnded);videoWrapper.appendChild(v);videoEl=v;}
 }
 function setAnnotating(on){
