@@ -466,7 +466,7 @@ function LoginForm() {
               </div>
             )}
             {mode === 'signup' && PRIVACY_URL && (
-              <p style={{ fontSize: 12.5, color: 'rgba(22,36,71,0.7)', margin: '16px 0 0', lineHeight: 1.5 }}>
+              <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: '16px 0 0', lineHeight: 1.5 }}>
                 {t('login.privacyNote')} <PrivacyLink />
               </p>
             )}

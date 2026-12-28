@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { logReplayBatch, logShareEvent } from './share-service'
-import { shareSessionKey } from './replay-consent'
+import {
+  dropShareSessionUnlessAllowed,
+  hasNotifiedFirstOpen,
+  markFirstOpenNotified,
+  shareSessionKey,
+} from './replay-consent'
 import type { ResolvedShare, ReplaySample, ShareEventMeta } from './share-types'
 
 const HEARTBEAT_MS = 10_000
@@ -134,6 +139,8 @@ export function useShareTracker(
       try {
         sid = localStorage.getItem(shareSessionKey(shareId))
       } catch {}
+    } else {
+      dropShareSessionUnlessAllowed(shareId, null)
     }
     const isReturn = !!sid
     if (!sid) sid = crypto.randomUUID()
@@ -151,7 +158,12 @@ export function useShareTracker(
 
     // First open in this browser — let the owner know (server dedupes per
     // viewer and honors the per-share alert switch). Best-effort only.
-    if (!isReturn && urlToken) {
+    // Viewers who have not allowed replay get a new session id every visit, and
+    // notify-first-open dedupes public viewers only by sessionId. A local flag
+    // (not a visitor ID, never sent to the server) keeps return visits from
+    // retriggering the alert.
+    if (!isReturn && urlToken && !hasNotifiedFirstOpen(shareId)) {
+      markFirstOpenNotified(shareId)
       supabase.functions
         .invoke('notify-first-open', {
           body: { token: urlToken, sessionId: sid, email, viewerName },
