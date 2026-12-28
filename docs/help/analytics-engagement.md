@@ -16,7 +16,10 @@ roles: creator
 - **Opens and viewers** — who opened a share (links that ask for an email show who) and when. The **Alerts** switch on each share controls its first-open alert in your notification bell.
 - **Item-level engagement** — which hub items were viewed, video watch milestones, downloads and CTA clicks.
 - **Attention and funnels** — how far viewers progressed and where they dropped off.
-- **Session replay** — a reconstructed cursor-and-scroll replay of a visit, so you can watch how a prospect actually moved through your content.
+- **Session replay** — a reconstructed cursor-and-scroll replay of a visit, so you can watch how a prospect actually moved through your content. Replays exist only for viewers who choose **Allow** when the shared page asks; everything else on this list works either way.
+
+> [!NOTE]
+> Returning visitors are recognised only if they allowed replay or opened a personal invite link. Other repeat visits count as new viewers. Booth kiosk links (`booth=1`) and embedded players never ask and never record a replay.
 
 ## What the statuses mean
 

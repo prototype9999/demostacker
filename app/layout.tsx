@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/react'
+import './fonts.css'
 import './globals.css'
 
 const TITLE = 'DemoStacker'

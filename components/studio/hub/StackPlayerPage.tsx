@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { HubItem, HubSnapshot, HubTopic } from '@/lib/studio/hub-types'
 import ContentViewer from '@/components/ContentViewer'
 import { accentStyle, brandInitial, initialsOf, kindLabel } from './hub-theme'
-import { typefaceStyle, useHubTypeface } from './hub-fonts'
+import { typefaceStyle } from './hub-fonts'
 import { HubIcons as I } from './hub-icons'
 import ItemCover from './ItemCover'
 import { BoothRibbon, LeadCaptureBar, useIdleCountdown } from './BoothExtras'
@@ -57,7 +57,6 @@ export default function StackPlayerPage({
   const { t } = useTranslation()
   const brand = snapshot.brand ?? {}
   const brandName = brand.brand_name || snapshot.name
-  useHubTypeface(brand.typeface)
   const rootStyle = { ...accentStyle(brand), ...typefaceStyle(brand) }
   const topics = useMemo(
     () => (snapshot.content?.topics ?? []).filter((tp) => (tp.videos?.length ?? 0) > 0),

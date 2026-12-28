@@ -67,10 +67,7 @@ export default function HubShareView({
 
   const captureLead = async (email: string): Promise<'ok' | 'preview'> => {
     if (!supabase) return 'ok'
-    let sessionId: string | null = null
-    try {
-      sessionId = localStorage.getItem(`demostacker_share_session_${resolved.share.id}`)
-    } catch {}
+    const sessionId = tracker.getSessionId()
     await logShareEvent(supabase, {
       share_id: resolved.share.id,
       recipient_id: resolved.recipient?.id ?? null,
@@ -86,10 +83,7 @@ export default function HubShareView({
   // analytics event afterwards is best-effort, like every other tracker write.
   const submitQuestion = async (question: string): Promise<boolean> => {
     if (!supabase || !urlToken) return false
-    let sessionId: string | null = null
-    try {
-      sessionId = localStorage.getItem(`demostacker_share_session_${resolved.share.id}`)
-    } catch {}
+    const sessionId = tracker.getSessionId()
     try {
       const { error } = await supabase.functions.invoke('notify-hub-question', {
         body: {
@@ -120,7 +114,7 @@ export default function HubShareView({
   // `complete` event — completion is undefined across multiple stacks.
   if (snapshot.layout === 'booth') {
     return (
-      <div className="hub-app" style={{ height: '100dvh', background: 'var(--bg)' }}>
+      <div className="hub-app" style={{ height: '100%', background: 'var(--bg)' }}>
         <BoothExperienceView
           snapshot={snapshot}
           resolveStack={(id) => {
@@ -161,7 +155,7 @@ export default function HubShareView({
       setOpenItem(null)
     }
     return (
-      <div className="hub-app" style={{ minHeight: '100vh', background: '#fff' }}>
+      <div className="hub-app" style={{ minHeight: '100%', background: '#fff' }}>
         <CollectionPage
           snapshot={snapshot}
           onOpenItem={open}
@@ -191,7 +185,7 @@ export default function HubShareView({
 
   const mode = snapshot.booth_enabled && boothParam ? 'booth' : 'guided'
   return (
-    <div className="hub-app" style={{ minHeight: '100vh', background: 'var(--bg)' }}>
+    <div className="hub-app" style={{ minHeight: '100%', background: 'var(--bg)' }}>
       <StackPlayerPage
         snapshot={snapshot}
         mode={mode}
