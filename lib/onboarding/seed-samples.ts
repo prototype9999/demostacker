@@ -77,6 +77,21 @@ async function ensureDemo(
   return listed ?? { ...existing, status: 'published', tags: source.tags, cover: source.steps[0]?.image_url, stepCount: source.steps.length }
 }
 
+/** Prefer the saved sample id, then the oldest tagged row, so a later duplicate is left alone. */
+function findSampleDemo(
+  demos: DemoListItem[],
+  savedId: string | undefined,
+  match: (demo: DemoListItem) => boolean,
+): DemoListItem | undefined {
+  if (savedId) {
+    const saved = demos.find((demo) => demo.id === savedId)
+    if (saved) return saved
+  }
+  return demos
+    .filter(match)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))[0]
+}
+
 function hubHasContent(hub: Hub): boolean {
   return (hub.content?.topics ?? []).some((topic) => (topic.videos ?? []).length > 0)
 }
@@ -181,9 +196,9 @@ async function seedSampleContentInner(
   const existing = await listDemos(client, user)
   const hubs = await listOwnHubs(client, user)
   const t = sampleT()
-  let gs = existing.find((d) => d.tags?.includes(SAMPLE_TAG) && d.demo_type === 'standard' && !d.tags?.includes(TEMPLATE_TAG))
-  let ex = existing.find((d) => d.demo_type === 'video' && isSampleDemo(d.tags))
-  let tm = existing.find((d) => d.tags?.includes(TEMPLATE_TAG))
+  let gs = findSampleDemo(existing, state.gettingStartedId, (d) => !!d.tags?.includes(SAMPLE_TAG) && d.demo_type === 'standard' && !d.tags?.includes(TEMPLATE_TAG))
+  let ex = findSampleDemo(existing, state.explainerId, (d) => d.demo_type === 'video' && isSampleDemo(d.tags))
+  let tm = findSampleDemo(existing, state.templateId, (d) => !!d.tags?.includes(TEMPLATE_TAG))
   let hub = hubs.find((h) => isSampleHub(h))
 
   gs = await ensureDemo(client, user, gs, gettingStartedDemo(t))
@@ -217,7 +232,7 @@ export async function copyTemplateDemo(
     let id = templateId
     if (!id) {
       const listed = await listDemos(client, user)
-      id = listed.find((d) => d.tags?.includes(TEMPLATE_TAG))?.id
+      id = findSampleDemo(listed, undefined, (d) => !!d.tags?.includes(TEMPLATE_TAG))?.id
     }
     if (!id) throw new Error('Template demo is not available')
     const copy = await duplicateDemo(client, user, id, copyLabel)
