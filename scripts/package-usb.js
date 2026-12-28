@@ -83,8 +83,8 @@ fs.writeFileSync(path.join(BUNDLE, 'start-mac.sh'), sh)
 fs.chmodSync(path.join(BUNDLE, 'start-mac.sh'), 0o755)
 
 // Write USB README (updated to reflect configure-in-app → download zip workflow)
-const readme = `STRATEGY DEMO HUB — USB Bundle
-================================
+const readme = `DEMOSTACKER — USB Bundle
+========================
 
 QUICK START (No install required):
 ------------------------------------
@@ -153,6 +153,9 @@ const offlineHtmlDst = path.join(BUNDLE, 'offline.html')
 if (fs.existsSync(offlineHtmlSrc)) {
   fs.copyFileSync(offlineHtmlSrc, offlineHtmlDst)
   console.log('📄 Copied offline.html into USB bundle root')
+  // The default content's sample images are relative to offline.html
+  const samples = path.join(OUT, 'samples')
+  if (fs.existsSync(samples)) copyDir(samples, path.join(BUNDLE, 'samples'))
 } else {
   console.warn('⚠  public/offline.html not found — run `npm run build:html` first, or it will be absent from the bundle')
 }

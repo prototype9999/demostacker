@@ -1,9 +1,9 @@
 {
   "landing": {
     "headline": "Descubre lo que es posible",
-    "tagline": "Reduce tu gasto en IA y en la nube en un <pct>50%</pct>",
+    "tagline": "Demos interactivas, vídeos e historias de clientes en un solo lugar",
     "withDemoStacker": "Con DemoStacker,",
-    "semanticLayer": "la capa semántica universal",
+    "semanticLayer": "explora a tu ritmo",
     "exploreDemos": "Explorar demos",
     "calculateRoi": "Calcula tu ROI"
   },
@@ -970,10 +970,10 @@
     "pdfSavedBarLabel": "{{amount}} ahorrado",
     "pdfTotal3yrLabel": "Ahorros totales 3 años",
     "pdfCompoundNote": "Al crecer el gasto en nube {{rate}}%/año, el ahorro de DemoStacker se compone con él",
-    "pdfQueryDistTitle": "DISTRIBUCIÓN DE CONSULTAS DESPUÉS DE MOSAIC",
+    "pdfQueryDistTitle": "DISTRIBUCIÓN DE CONSULTAS DESPUÉS DE DEMOSTACKER",
     "pdfCacheLine": "Caché de DemoStacker  —  resultados gratis e instantáneos",
     "pdfLiveLine": "Consultas en vivo a la nube  —  cómputo facturado",
-    "pdfBeforeAfterTitle": "ANTES vs. DESPUÉS DE MOSAIC",
+    "pdfBeforeAfterTitle": "ANTES vs. DESPUÉS DE DEMOSTACKER",
     "pdfRowConsumption": "Gasto anual de consumo",
     "pdfRowLiveQueries": "Consultas en vivo a la nube",
     "pdfRowCostPerQuery": "Costo por consulta",

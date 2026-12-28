@@ -1,9 +1,9 @@
 {
   "landing": {
     "headline": "可能性を体感しよう",
-    "tagline": "AIとクラウドの支出を<pct>50%</pct>削減",
+    "tagline": "インタラクティブデモ、動画、お客様事例をひとつの場所に",
     "withDemoStacker": "DemoStacker とともに、",
-    "semanticLayer": "ユニバーサル・セマンティック・レイヤー",
+    "semanticLayer": "ご自分のペースでご覧ください",
     "exploreDemos": "デモを見る",
     "calculateRoi": "ROIを計算する"
   },
@@ -970,10 +970,10 @@
     "pdfSavedBarLabel": "削減 {{amount}}",
     "pdfTotal3yrLabel": "3年間の総削減額",
     "pdfCompoundNote": "クラウド支出が年{{rate}}%成長するにつれ、DemoStackerの削減額も複利的に拡大します",
-    "pdfQueryDistTitle": "MOSAIC導入後のクエリ分布",
+    "pdfQueryDistTitle": "DemoStacker導入後のクエリ分布",
     "pdfCacheLine": "DemoStackerキャッシュ — 無料・即時の結果",
     "pdfLiveLine": "ライブクラウドクエリ — 課金対象のコンピュート",
-    "pdfBeforeAfterTitle": "MOSAIC導入前後の比較",
+    "pdfBeforeAfterTitle": "DemoStacker導入前後の比較",
     "pdfRowConsumption": "年間消費支出",
     "pdfRowLiveQueries": "クラウドに到達するライブクエリ",
     "pdfRowCostPerQuery": "クエリ単価",

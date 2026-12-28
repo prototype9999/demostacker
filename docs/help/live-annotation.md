@@ -4,17 +4,18 @@ title: Live annotation
 section: present
 order: 3
 summary: Pause any content and draw on top of it in real time while presenting.
-updated: 2026-07-14
+updated: 2026-12-28
 roles: presenter
 ---
-Live annotation lets you pause whatever is on screen in the Demo Hub and sketch over it — circle the number that matters, arrow the flow, underline the claim. It works on top of every content type: video frames, PDFs, images, slides and embedded demos.
+Live annotation (the **Annotate** button in the booth player's sidebar) lets you pause whatever is on screen in the Demo Hub and sketch over it — circle the number that matters, arrow the flow, underline the claim. It works on top of whatever is on the stage; a playing video is paused first.
 
 ## Tools
 
 - **Pen** for freehand, plus **line**, **arrow**, **circle** and **rectangle** shapes.
-- **Text** labels for callouts you want to stay legible.
-- **Eraser** to remove a single stroke.
-- Adjustable **stroke width** and **color** from the annotation toolbar.
+- **Text** labels — click where the label goes, type, and press Enter to place it or Esc to cancel.
+- **Undo last** removes the most recent mark, and **Clear all** wipes the canvas.
+- Six **colors** (red, yellow, blue, green, white, black) and three **stroke widths** (thin, medium, thick).
+- **Stop** ends annotating and gives the content back.
 
 ![Annotating a paused demo in the hub](/docs/live-annotation/annotation.png)
 

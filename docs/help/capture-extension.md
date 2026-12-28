@@ -4,7 +4,7 @@ title: Capture with the Chrome extension
 section: build-content
 order: 4
 summary: A side-panel extension that captures screens, clips and page clones straight into DemoStacker.
-updated: 2026-07-15
+updated: 2026-12-28
 roles: creator
 ---
 The DemoStacker capture extension is a Chrome (Manifest V3) side panel that captures content from any web app straight into your account: full-page screens for Standard demos, real video and screenshots for Video Mix, and live page clones for Sandbox Mode.
@@ -22,7 +22,7 @@ Choose **Connect DemoStacker**. A DemoStacker tab opens, you approve the connect
 In the panel, pick the demo type (**Standard / Video / Sandbox**) and either start a **new demo** or **add to an existing** one from the list.
 :::
 
-![The extension side panel connected and ready to capture](/docs/capture-extension/panel.png)
+![The side panel during a recording session, next to the page being captured](/docs/capture-extension/panel.png)
 
 ## Recording a session
 
@@ -47,4 +47,4 @@ In video mode the panel becomes a recording control room: a live elapsed timer, 
 - Uploads go **only to your own account**, protected by row-level security; page clones fire zero external requests.
 
 > [!NOTE]
-> If a capture fails with an authorization error, open the panel and **Connect DemoStacker** again — see [Troubleshooting](/help/?article=troubleshooting-faq).
+> If a capture fails with an authorization error, open the panel and **Connect DemoStacker** again — see [Troubleshooting](/help/?article=troubleshooting-faq). Capture keys are also listed in [Keyboard shortcuts](/help/?article=keyboard-shortcuts).

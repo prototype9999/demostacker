@@ -1,9 +1,9 @@
 {
   "landing": {
     "headline": "See What's Possible",
-    "tagline": "Reduce your AI and Cloud Spending by <pct>50%</pct>",
+    "tagline": "Interactive demos, videos and customer stories in one place",
     "withDemoStacker": "With DemoStacker,",
-    "semanticLayer": "the Universal Semantic Layer",
+    "semanticLayer": "explore at your own pace",
     "exploreDemos": "Explore Demos",
     "calculateRoi": "Calculate Your ROI"
   },
@@ -970,10 +970,10 @@
     "pdfSavedBarLabel": "{{amount}} saved",
     "pdfTotal3yrLabel": "3-Year Total Savings",
     "pdfCompoundNote": "As cloud spend grows {{rate}}%/yr, DemoStacker savings compound with it",
-    "pdfQueryDistTitle": "QUERY DISTRIBUTION AFTER MOSAIC",
+    "pdfQueryDistTitle": "QUERY DISTRIBUTION AFTER DEMOSTACKER",
     "pdfCacheLine": "DemoStacker Cache  —  free, instant results",
     "pdfLiveLine": "Live Cloud Queries  —  charged compute",
-    "pdfBeforeAfterTitle": "BEFORE vs. AFTER MOSAIC",
+    "pdfBeforeAfterTitle": "BEFORE vs. AFTER DEMOSTACKER",
     "pdfRowConsumption": "Annual consumption spend",
     "pdfRowLiveQueries": "Live queries hitting cloud",
     "pdfRowCostPerQuery": "Cost per query",

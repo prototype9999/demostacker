@@ -29,6 +29,9 @@ const SRC_DIR = path.join(ROOT, 'docs', 'help')
 const OUT_FILE = path.join(ROOT, 'lib', 'help', 'content.generated.json')
 
 const ROLES = new Set(['creator', 'presenter', 'certifier', 'org-admin'])
+// Former brand names that must never come back into the public docs. Lowercase
+// "strategy" is an ordinary word and stays allowed.
+const BANNED = /[Mm]icro[Ss]trategy|MICROSTRATEGY|\b(?:Strategy|STRATEGY|[Mm]osaic|MOSAIC)\b/
 const REQUIRED_FRONTMATTER = ['slug', 'title', 'section', 'order', 'summary', 'updated']
 
 let failed = false
@@ -296,6 +299,10 @@ function main() {
 
   for (const file of files) {
     const lines = fs.readFileSync(path.join(SRC_DIR, file), 'utf8').split(/\r?\n/)
+    lines.forEach((l, i) => {
+      const hit = l.match(BANNED)
+      if (hit) fail(file, i + 1, `former brand name "${hit[0]}" is not allowed in the docs`)
+    })
     const { meta, bodyStart } = parseFrontmatter(lines, file)
 
     for (const key of REQUIRED_FRONTMATTER) {

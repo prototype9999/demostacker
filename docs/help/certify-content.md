@@ -4,7 +4,7 @@ title: Certify content in the Org Library
 section: build-content
 order: 6
 summary: A governed, org-wide library of approved demos and assets, with a certification workflow.
-updated: 2026-07-14
+updated: 2026-12-28
 roles: creator, certifier
 ---
 The **Org Library** is your organization's shared, governed collection: content that has been reviewed and **certified** as on-message and safe to show customers. It keeps the whole team presenting from approved material instead of whatever copy happens to be newest.
@@ -16,17 +16,31 @@ The **Org Library** is your organization's shared, governed collection: content 
 
 :::steps
 ### Submit content for certification {role=creator}
-From the Library, submit a demo or asset into an Org Library folder. It enters the review queue as a candidate.
+In the Library, choose **Submit for certification** and pick a demo or asset. Suggest a folder and add a note for the reviewer if you like. It enters the review queue as a candidate, and you can **withdraw** it until it is reviewed.
 
 ### Review and certify {role=certifier}
-A certifier reviews the submission and approves or rejects it. Certification freezes a snapshot of the item, so later edits to the original never silently change what the org sees. Decisions land in the submitter's notification bell.
+Org admins are the certifiers. Open the certification queue, preview the submission, choose its folder and approve it — or reject it with a note saying what to fix. Admins can also certify their own pick directly, without the queue. Certification freezes a snapshot of the item, so later edits to the original never silently change what the org sees. Decisions land in the submitter's notification bell.
 
 ### Fix and resubmit {role=creator}
 Rejected items can be revised and resubmitted — the old candidate row is replaced cleanly.
 
 ### Present certified content {role=presenter}
-Certified items carry a badge everywhere they appear, are browsable by folder with per-folder counts and cross-folder search, and show star ratings from the team.
+Certified items carry a badge everywhere they appear, are browsable by folder with per-folder counts and cross-folder search, and show a **Certified score**.
 :::
+
+## Folders
+
+Admins create and edit the folders. Anyone else can choose **Request a folder** to suggest one, and admins get a notification.
+
+## How the score works
+
+The **Certified score** combines three signals, and opening it shows the breakdown:
+
+- **Peer rating** — star ratings from colleagues. You can't rate your own content.
+- **Reuse** — how many hubs use the item.
+- **Viewer engagement** — how viewers respond to it when it is shared.
+
+Sort a folder by top score, most recent or most used to find what works.
 
 ## Certified content in hubs
 

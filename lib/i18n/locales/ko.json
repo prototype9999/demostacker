@@ -1,9 +1,9 @@
 {
   "landing": {
     "headline": "가능성을 확인하세요",
-    "tagline": "AI 및 클라우드 지출을 <pct>50%</pct> 절감하세요",
+    "tagline": "인터랙티브 데모, 동영상, 고객 사례를 한곳에서",
     "withDemoStacker": "DemoStacker와 함께,",
-    "semanticLayer": "유니버설 시맨틱 레이어",
+    "semanticLayer": "원하는 속도로 둘러보세요",
     "exploreDemos": "데모 둘러보기",
     "calculateRoi": "ROI 계산하기"
   },
@@ -970,10 +970,10 @@
     "pdfSavedBarLabel": "절감 {{amount}}",
     "pdfTotal3yrLabel": "3년 총 절감액",
     "pdfCompoundNote": "클라우드 지출이 연 {{rate}}% 성장함에 따라 DemoStacker의 절감액도 함께 커집니다",
-    "pdfQueryDistTitle": "MOSAIC 도입 후 쿼리 분포",
+    "pdfQueryDistTitle": "DemoStacker 도입 후 쿼리 분포",
     "pdfCacheLine": "DemoStacker 캐시 — 무료·즉시 결과",
     "pdfLiveLine": "라이브 클라우드 쿼리 — 과금되는 컴퓨팅",
-    "pdfBeforeAfterTitle": "MOSAIC 도입 전후 비교",
+    "pdfBeforeAfterTitle": "DemoStacker 도입 전후 비교",
     "pdfRowConsumption": "연간 소비 지출",
     "pdfRowLiveQueries": "클라우드로 가는 라이브 쿼리",
     "pdfRowCostPerQuery": "쿼리당 비용",
