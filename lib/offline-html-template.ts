@@ -92,11 +92,11 @@ html.light{
 }
 #app{display:flex;height:calc(100vh - 48px)}
 header{height:48px;background:#14213D;display:flex;align-items:center;justify-content:space-between;padding:0 16px;user-select:none;-webkit-user-select:none;position:relative}
-.banner-logo{display:flex;align-items:center;z-index:1}
+.banner-logo{flex-shrink:0;display:flex;align-items:center;z-index:1}
 .banner-logo svg{width:160px;height:44px;margin-left:-8px}
 .banner-title{color:#fff;font-weight:600;font-size:20px;letter-spacing:.025em;pointer-events:none}
-.banner-right{display:flex;align-items:center;gap:12px;z-index:1}
-.banner-btn{background:none;border:none;cursor:pointer;color:rgba(255,255,255,.5);padding:4px;border-radius:4px;transition:color .15s;display:flex;align-items:center;justify-content:center;line-height:1}
+.banner-right{min-width:0;margin-left:12px;display:flex;align-items:center;gap:12px;z-index:1}
+.banner-btn{flex-shrink:0;background:none;border:none;cursor:pointer;color:rgba(255,255,255,.5);padding:4px;border-radius:4px;transition:color .15s;display:flex;align-items:center;justify-content:center;line-height:1}
 .banner-btn:hover{color:rgba(255,255,255,.9)}
 #video-area{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--hub-bg);min-width:0}
 #video-container{flex:1;position:relative;background:#000;overflow:hidden}
@@ -165,8 +165,9 @@ header{height:48px;background:#14213D;display:flex;align-items:center;justify-co
 #btn-reset{background:transparent;color:var(--hub-text-warm);border:1px solid var(--hub-sidebar-border);font-size:18px;padding:10px 16px}
 #btn-reset:hover{background:var(--hub-sidebar-hover)}
 /* booth bundle — header pill nav + attract landing */
-#booth-nav{display:flex;gap:4px;align-items:center;z-index:1;flex-wrap:wrap;justify-content:flex-end}
-#booth-nav button{border:none;border-radius:9999px;padding:6px 13px;font-size:13px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75);font-family:inherit}
+#booth-nav{display:flex;gap:4px;align-items:center;z-index:1;min-width:0}
+#booth-nav button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:none;border-radius:9999px;padding:6px 13px;font-size:13px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75);font-family:inherit}
+#booth-nav button:first-child{flex-shrink:0}
 #booth-nav button:hover{color:#fff}
 #booth-nav button.on{background:#FA7A05;color:#fff}
 #landing{display:none;height:calc(100vh - 48px);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:linear-gradient(160deg,#f0f0f0 0%,#fafafa 60%,#f5f0eb 100%)}
@@ -834,6 +835,7 @@ function renderBoothNav() {
   BOOTH.buttons.forEach(function(b) {
     var btn = document.createElement('button');
     btn.textContent = boothLabel(b);
+    btn.title = b.label;
     btn.className = b.target === 'hub' && b.hub_id === activeStackId ? 'on' : '';
     btn.addEventListener('click', function() { boothAction(b); });
     boothNavEl.appendChild(btn);
@@ -851,6 +853,7 @@ if (BOOTH) {
     var btn = document.createElement('button');
     btn.className = i === 0 ? 'primary' : 'secondary';
     btn.textContent = boothLabel(b);
+    btn.title = b.label;
     btn.addEventListener('click', function() { boothAction(b); });
     ctasEl.appendChild(btn);
   });
