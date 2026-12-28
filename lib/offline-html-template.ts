@@ -40,10 +40,10 @@ export function buildOfflineHTML(topics: Topic[], logoSvg: string, booth?: Offli
         headline: ov['booth.headline']?.text || "See What's Possible",
         tagline: ov['booth.tagline']?.hidden
           ? null
-          : ov['booth.tagline']?.text || 'Reduce your AI and Cloud Spending by 50%',
+          : ov['booth.tagline']?.text || 'Interactive demos, videos and customer stories in one place',
         subline: ov['booth.subline']?.hidden
           ? null
-          : ov['booth.subline']?.text || 'With DemoStacker, the Universal Semantic Layer',
+          : ov['booth.subline']?.text || 'With DemoStacker, explore at your own pace',
         buttons: (booth.buttons ?? []).filter((b) => {
           if (!b.label?.trim()) return false
           if (b.target === 'hub') return !!(b.hub_id && booth.stacks?.[b.hub_id])

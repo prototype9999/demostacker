@@ -2,9 +2,9 @@
 slug: plans-and-trial
 title: Free trial & plans
 section: getting-started
-order: 4
+order: 5
 summary: Start free on DemoStacker Cloud — a 14-day trial of everything, then a Free plan with one externally shared hub.
-updated: 2026-12-11
+updated: 2026-12-28
 roles: creator, org-admin
 ---
 DemoStacker Cloud lets anyone start without a card. Your workspace gets the **full platform for 14 days** — Demo Studio, hubs, sharing, analytics and AI Assist — and then stays on a **Free plan** for as long as you like.
@@ -60,4 +60,4 @@ Turning on a public link for a second hub shows an upgrade prompt. To swap which
 
 ## Upgrade
 
-Admins choose **Upgrade** in the top bar or on **Account → Workspace** and pick a number of seats. The plan changes as soon as payment completes. See [Sharing & permissions](/help/?article=sharing-permissions) for how external links work.
+Admins choose **Upgrade** in the top bar or on **Account → Workspace** and pick a number of seats. The plan changes as soon as payment completes. See [Sharing & permissions](/help/?article=sharing-permissions) for how external links work, and [Self-hosting & Community Edition](/help/?article=self-hosting) if you would rather run it yourself.
