@@ -101,8 +101,8 @@ html.light{
 #app{display:flex;height:calc(100vh - 48px)}
 header{height:48px;background:#14213D;display:flex;align-items:center;justify-content:space-between;padding:0 16px;user-select:none;-webkit-user-select:none;position:relative}
 .banner-logo{display:flex;align-items:center;z-index:1}
-.banner-logo svg{width:36px;height:36px}
-.banner-title{position:absolute;left:50%;transform:translateX(-50%);color:#fff;font-weight:600;font-size:20px;letter-spacing:.025em;pointer-events:none}
+.banner-logo svg{width:160px;height:44px;margin-left:-8px}
+.banner-title{color:#fff;font-weight:600;font-size:20px;letter-spacing:.025em;pointer-events:none}
 .banner-right{display:flex;align-items:center;gap:12px;z-index:1}
 .banner-btn{background:none;border:none;cursor:pointer;color:rgba(255,255,255,.5);padding:4px;border-radius:4px;transition:color .15s;display:flex;align-items:center;justify-content:center;line-height:1}
 .banner-btn:hover{color:rgba(255,255,255,.9)}
@@ -176,8 +176,7 @@ header{height:48px;background:#14213D;display:flex;align-items:center;justify-co
 </head>
 <body>
 <header>
-  <div class="banner-logo">${logoSvg}</div>
-  <span class="banner-title">DemoStacker</span>
+  <div class="banner-logo">${logoSvg || '<span class="banner-title">DemoStacker</span>'}</div>
   <div class="banner-right">
     <button class="banner-btn" id="theme-btn" title="Toggle theme">${sunIcon}</button>
     <button class="banner-btn" id="fs-btn" title="Toggle fullscreen">${fsEnterIcon}</button>
