@@ -16,6 +16,21 @@ import { loadWelcomeState, saveWelcomeState, type WelcomeState } from '@/lib/onb
 import { listLocalDemos } from '@/lib/onboarding/local-demos'
 import SetupChecklist from '@/components/cloud/SetupChecklist'
 import { isSampleDemo } from '@/lib/onboarding/sample-catalog'
+import type { DemoListItem } from '@/lib/studio/types'
+import type { Hub } from '@/lib/studio/hub-types'
+
+async function loadWorkspaceLists(
+  user: ReturnType<typeof useStudioAuth>['user'],
+): Promise<{ demos: DemoListItem[]; hubs: Hub[] }> {
+  if (!supabase || !user) {
+    return { demos: listLocalDemos(), hubs: await listOwnHubs(null, null) }
+  }
+  const [demos, hubs] = await Promise.all([
+    listDemos(supabase, user),
+    listOwnHubs(supabase, user),
+  ])
+  return { demos, hubs }
+}
 
 export default function WelcomePage() {
   const { t } = useTranslation()
@@ -31,27 +46,19 @@ export default function WelcomePage() {
   const [demoCount, setDemoCount] = useState(0)
   const [hubCount, setHubCount] = useState(0)
   const [listsReady, setListsReady] = useState(false)
-  const [isNew, setIsNew] = useState(true)
+  const [isNew, setIsNew] = useState(false)
 
-  const refreshLists = useCallback(async () => {
-    if (!supabase || !user) {
-      const hubs = await listOwnHubs(null, null)
-      const demos = listLocalDemos()
-      setDemoCount(demos.filter((d) => !isSampleDemo(d.tags)).length)
-      setHubCount(hubs.filter((h) => !isSampleHub(h)).length)
-      setIsNew(workspaceLooksNew(demos, hubs))
-      setListsReady(true)
-      return
-    }
-    const [demos, hubs] = await Promise.all([
-      listDemos(supabase, user).catch(() => []),
-      listOwnHubs(supabase, user).catch(() => []),
-    ])
+  const applyLists = useCallback((demos: DemoListItem[], hubs: Hub[]) => {
     setDemoCount(demos.filter((d) => !isSampleDemo(d.tags)).length)
     setHubCount(hubs.filter((h) => !isSampleHub(h)).length)
     setIsNew(workspaceLooksNew(demos, hubs))
     setListsReady(true)
-  }, [user])
+  }, [])
+
+  const refreshLists = useCallback(async () => {
+    const { demos, hubs } = await loadWorkspaceLists(user)
+    applyLists(demos, hubs)
+  }, [user, applyLists])
 
   useEffect(() => {
     if (orgLoading) return
@@ -60,35 +67,33 @@ export default function WelcomePage() {
       const current = await loadWelcomeState(supabase, user)
       if (cancelled) return
       setState(current)
-      if (canAuthor && !current.samplesProvisioned) {
-        const empty = !supabase || !user
-          ? workspaceLooksNew(listLocalDemos(), await listOwnHubs(null, null))
-          : workspaceLooksNew(
-              await listDemos(supabase, user).catch(() => []),
-              await listOwnHubs(supabase, user).catch(() => []),
-            )
-        if (empty) {
+      try {
+        const { demos, hubs } = await loadWorkspaceLists(user)
+        if (cancelled) return
+        applyLists(demos, hubs)
+        // Only seed when we successfully confirmed the workspace is empty.
+        // A failed list must not look like "no content" or samples would land
+        // in an existing workspace.
+        if (canAuthor && !current.samplesProvisioned && workspaceLooksNew(demos, hubs)) {
           setBusy(true)
-          try {
-            const next = await seedSampleContent(supabase, user, organization?.id ?? null)
-            if (!cancelled) setState(next)
-          } catch (err) {
-            if (!cancelled) setError(err instanceof Error ? err.message : t('welcome.seedFailed'))
-          } finally {
-            if (!cancelled) setBusy(false)
-          }
+          const next = await seedSampleContent(supabase, user, organization?.id ?? null)
+          if (!cancelled) setState(next)
+          if (!cancelled) await refreshLists()
         }
+      } catch {
+        if (!cancelled) {
+          setError(t('welcome.loadFailed'))
+          setListsReady(true)
+        }
+      } finally {
+        if (!cancelled) setBusy(false)
       }
-      if (!cancelled) await refreshLists()
     })()
     return () => { cancelled = true }
-  }, [orgLoading, canAuthor, user, organization?.id, refreshLists, t])
+  }, [orgLoading, canAuthor, user, organization?.id, applyLists, refreshLists, t])
 
   const first = (fullName ?? '').trim().split(/\s+/)[0]
   const playGetting = samplePlayUrl(SAMPLE_IDS.gettingStarted, state?.gettingStartedToken)
-  const playExplainer = state?.explainerId && supabase
-    ? `/studio/edit/?id=${state.explainerId}`
-    : samplePlayUrl(SAMPLE_IDS.explainer)
   const playTemplate = samplePlayUrl(SAMPLE_IDS.lumenTemplate)
   const hubHref = state?.hubId ? `/studio/content/?hub=${state.hubId}&screen=preview` : '/studio/content/'
 
@@ -115,7 +120,7 @@ export default function WelcomePage() {
     setBusy(true)
     setError('')
     try {
-      const result = await copyTemplateDemo(supabase, user, state?.templateId)
+      const result = await copyTemplateDemo(supabase, user, state?.templateId, t('collab.copySuffix'))
       setCopied(true)
       router.push(result.playUrl)
     } catch (err) {
@@ -135,7 +140,7 @@ export default function WelcomePage() {
   ], [t])
 
   return (
-    <div style={{ maxWidth: 980, margin: '0 auto', padding: '32px 28px 64px', display: 'flex', flexDirection: 'column', gap: 22 }}>
+    <div style={{ maxWidth: 1040, margin: '0 auto', padding: '32px 28px 64px', display: 'flex', flexDirection: 'column', gap: 22 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16, alignItems: 'flex-start' }}>
         <div>
           <p style={{ margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--primary-ink)' }}>
@@ -144,7 +149,7 @@ export default function WelcomePage() {
           <h1 style={{ margin: '8px 0 8px', fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15 }}>
             {first ? t('welcome.titleNamed', { name: first }) : t('welcome.title')}
           </h1>
-          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: 'var(--text-muted)', maxWidth: 640 }}>
+          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: 'var(--text-muted)', maxWidth: 680 }}>
             {t('welcome.lede')}
           </p>
         </div>
@@ -165,30 +170,38 @@ export default function WelcomePage() {
 
       {canAuthor && (
         <>
+          <section style={card} aria-labelledby="welcome-video">
+            <h2 id="welcome-video" style={h2}>{t('welcome.videoTitle')}</h2>
+            <p style={muted}>{t('welcome.videoBody')}</p>
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              poster="/onboarding/explainer-poster.jpg"
+              src="/onboarding/explainer.mp4"
+              style={{ width: '100%', borderRadius: 'var(--r-lg)', background: 'var(--panel-2)', aspectRatio: '1200 / 710' }}
+            >
+              {t('welcome.videoFallback')}
+            </video>
+          </section>
+
           <section style={card} aria-labelledby="welcome-samples">
             <h2 id="welcome-samples" style={h2}>{t('welcome.samplesTitle')}</h2>
             <p style={muted}>{t('welcome.samplesBody')}</p>
-            {!showSamples && !isNew && (
+            {!showSamples && !isNew && listsReady && !error && (
               <button type="button" className="btn btn-primary" disabled={busy} onClick={addSamples}>
                 {busy ? t('common.loading') : t('welcome.addSamples')}
               </button>
             )}
             {busy && !showSamples && <p style={muted}>{t('welcome.preparing')}</p>}
             {showSamples && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginTop: 8 }}>
+              <div className="welcome-sample-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 14, marginTop: 8 }}>
                 <SampleCard
                   image="/onboarding/getting-started/02-editor.jpg"
                   title={t('welcome.cardTourTitle')}
                   body={t('welcome.cardTourBody')}
                   href={playGetting}
                   cta={t('welcome.play')}
-                />
-                <SampleCard
-                  image="/onboarding/getting-started/01-capture.jpg"
-                  title={t('welcome.cardVideoTitle')}
-                  body={t('welcome.cardVideoBody')}
-                  href={supabase ? playExplainer : '/onboarding/explainer.mp4'}
-                  cta={t('welcome.watch')}
                 />
                 <SampleCard
                   image="/onboarding/lumen/01-overview.png"
@@ -251,8 +264,14 @@ export default function WelcomePage() {
 
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <button type="button" className="btn btn-primary" onClick={skip}>{t('welcome.continue')}</button>
-        <Link href="/studio/" className="btn btn-ghost">{t('welcome.backHome')}</Link>
+        <button type="button" className="btn btn-ghost" onClick={skip}>{t('welcome.backHome')}</button>
       </div>
+
+      <style>{`
+        @media (max-width: 860px) {
+          .welcome-sample-grid { grid-template-columns: 1fr !important; }
+        }
+      `}</style>
     </div>
   )
 }
@@ -269,8 +288,10 @@ function SampleCard({
 }) {
   return (
     <article style={{ border: '1px solid var(--border)', borderRadius: 'var(--r-lg)', overflow: 'hidden', background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={image} alt="" style={{ width: '100%', height: 120, objectFit: 'cover', background: 'var(--surface)' }} />
+      <div style={{ background: 'var(--panel-2)', aspectRatio: '16 / 10', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={image} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+      </div>
       <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
         <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>{title}</h3>
         <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: 'var(--text-muted)', flex: 1 }}>{body}</p>

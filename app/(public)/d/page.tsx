@@ -10,6 +10,7 @@ import DemoPlayer from '@/components/studio/player/DemoPlayer'
 import SandboxShare from '@/components/studio/sandbox/SandboxShare'
 import { bundledSampleDemo } from '@/lib/onboarding/sample-catalog'
 import { getLocalDemo } from '@/lib/onboarding/local-demos'
+import i18n from '@/lib/i18n'
 
 // Public, unauthenticated share player. Static page that reads ?token= and
 // fetches a PUBLISHED demo via the anon client (allowed by public-read RLS).
@@ -25,7 +26,7 @@ function SharedDemo() {
 
   useEffect(() => {
     if (sample) {
-      const bundled = bundledSampleDemo(sample)
+      const bundled = bundledSampleDemo(sample, (key) => String(i18n.t(key)))
       if (bundled) {
         setDemo(bundled)
         setState('ready')

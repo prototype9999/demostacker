@@ -13,25 +13,23 @@ export default function PdfViewer({ url, title }: { url: string; title: string }
 
   useEffect(() => {
     let cancelled = false
-    const el = host.current
-    if (!el) return
-    el.innerHTML = ''
+    let destroy: (() => Promise<void>) | null = null
     setError(false)
+    const el = host.current
+    if (el) el.innerHTML = ''
 
     ;(async () => {
       try {
         const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
         pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
         const task = pdfjs.getDocument({ url, withCredentials: false })
+        destroy = () => task.destroy().catch(() => {})
         const doc = await task.promise
-        if (cancelled) {
-          await task.destroy().catch(() => {})
-          return
-        }
+        if (cancelled || !host.current) return
         for (let n = 1; n <= doc.numPages; n++) {
           const page = await doc.getPage(n)
           const base = page.getViewport({ scale: 1 })
-          const width = Math.min(el.clientWidth || 800, 1100)
+          const width = Math.min(host.current.clientWidth || 800, 1100)
           const viewport = page.getViewport({ scale: width / base.width })
           const canvas = document.createElement('canvas')
           canvas.width = Math.round(viewport.width)
@@ -41,14 +39,13 @@ export default function PdfViewer({ url, title }: { url: string; title: string }
           canvas.style.height = 'auto'
           canvas.style.display = 'block'
           canvas.style.margin = '0 auto 12px'
-          canvas.style.background = '#fff'
+          canvas.style.background = 'var(--panel)'
           const ctx = canvas.getContext('2d')
           if (!ctx) continue
           await page.render({ canvas, canvasContext: ctx, viewport }).promise
-          if (cancelled) return
-          el.appendChild(canvas)
+          if (cancelled || !host.current) return
+          host.current.appendChild(canvas)
         }
-        await task.destroy().catch(() => {})
       } catch {
         if (!cancelled) setError(true)
       }
@@ -56,20 +53,16 @@ export default function PdfViewer({ url, title }: { url: string; title: string }
 
     return () => {
       cancelled = true
+      void destroy?.()
     }
   }, [url, title])
 
-  if (error) {
-    return (
-      <div className="absolute inset-0">
-        <iframe src={url} title={title} style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }} />
-      </div>
-    )
-  }
-
   return (
     <div className="absolute inset-0 overflow-auto" style={{ background: 'var(--panel-2)' }}>
-      <div ref={host} style={{ padding: 12 }} />
+      {error && (
+        <iframe src={url} title={title} style={{ width: '100%', height: '100%', border: 'none', background: 'var(--panel)' }} />
+      )}
+      <div ref={host} style={{ padding: 12, display: error ? 'none' : 'block' }} />
     </div>
   )
 }

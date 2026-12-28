@@ -87,6 +87,7 @@ export default function HomeDashboard() {
   const [hubs, setHubs] = useState<Hub[]>([])
   const [cert, setCert] = useState<OrgLibraryItem[]>([])
   const [listsReady, setListsReady] = useState(false)
+  const [listsFailed, setListsFailed] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [toast, setToast] = useState('')
 
@@ -101,8 +102,8 @@ export default function HomeDashboard() {
     }
     let cancelled = false
     Promise.all([
-      listDemos(supabase, user).catch(() => [] as DemoListItem[]),
-      listOwnHubs(supabase, user).catch(() => [] as Hub[]),
+      listDemos(supabase, user),
+      listOwnHubs(supabase, user),
       organization
         ? listOrgLibraryItems(supabase, organization.id).catch(() => [] as OrgLibraryItem[])
         : Promise.resolve([] as OrgLibraryItem[]),
@@ -111,13 +112,18 @@ export default function HomeDashboard() {
       setDemos(d)
       setHubs(h)
       setCert(c)
+      setListsFailed(false)
+      setListsReady(true)
+    }).catch(() => {
+      if (cancelled) return
+      setListsFailed(true)
       setListsReady(true)
     })
     return () => { cancelled = true }
   }, [user, organization])
 
   useEffect(() => {
-    if (!listsReady || orgLoading) return
+    if (!listsReady || orgLoading || listsFailed) return
     const author = !supabase || canCreate
     if (!author) return
     loadWelcomeState(supabase, user).then((state) => {
@@ -125,7 +131,7 @@ export default function HomeDashboard() {
         router.replace('/studio/welcome/')
       }
     })
-  }, [listsReady, orgLoading, canCreate, demos, hubs, user, router])
+  }, [listsReady, listsFailed, orgLoading, canCreate, demos, hubs, user, router])
 
   const followRows = useMemo(
     () => (data?.rows ?? []).filter((r) => r.status === 'hot' || r.status === 'engaged' || r.status === 'stalled'),
@@ -350,7 +356,7 @@ export default function HomeDashboard() {
                   : demo.demo_type === 'sandbox' ? 'library.demoTypeSandbox'
                   : 'library.demoTypeStandard'
                 return (
-                  <Link key={demo.id} href={`/studio/edit?id=${demo.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 12, border: '1px solid var(--border)', borderRadius: 'var(--r-lg)', background: 'var(--bg)', textDecoration: 'none', color: 'inherit' }}>
+                  <Link key={demo.id} href={!supabase ? `/d/?local=${encodeURIComponent(demo.id)}` : `/studio/edit?id=${demo.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 12, border: '1px solid var(--border)', borderRadius: 'var(--r-lg)', background: 'var(--bg)', textDecoration: 'none', color: 'inherit' }}>
                     <div style={{ height: 96, borderRadius: 'var(--r-md)', border: '1px solid var(--border)', overflow: 'hidden', background: 'var(--surface)' }}>
                       {demo.cover ? (
                         <img src={demo.cover} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />

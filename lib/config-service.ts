@@ -1,5 +1,6 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import type { AppConfig, DemoEvent } from './types'
+import { withUserConfigLock } from './user-config-write'
 
 function generateId() {
   return Math.random().toString(36).slice(2, 10)
@@ -59,7 +60,10 @@ export async function loadConfig(
         .select('config')
         .eq('user_id', user.id)
         .maybeSingle()
-      if (data?.config) return migrateConfig(data.config)
+      const raw = data?.config
+      if (raw && typeof raw === 'object' && Array.isArray((raw as { events?: unknown }).events)) {
+        return migrateConfig(raw)
+      }
     } catch {}
 
     try {
@@ -99,13 +103,16 @@ export async function saveConfig(
 
   if (supabaseClient && user) {
     try {
-      // Keep sibling keys such as welcome flags when the booth/config editor saves.
-      const { data } = await supabaseClient.from('user_configs').select('config').eq('user_id', user.id).maybeSingle()
-      const prev = data?.config && typeof data.config === 'object' ? (data.config as Record<string, unknown>) : {}
-      await supabaseClient.from('user_configs').upsert(
-        { user_id: user.id, config: { ...prev, ...(config as unknown as Record<string, unknown>) } },
-        { onConflict: 'user_id' },
-      )
+      await withUserConfigLock(async () => {
+        // Keep sibling keys such as welcome flags when the booth/config editor saves.
+        const { data, error } = await supabaseClient.from('user_configs').select('config').eq('user_id', user.id).maybeSingle()
+        if (error) return
+        const prev = data?.config && typeof data.config === 'object' ? (data.config as Record<string, unknown>) : {}
+        await supabaseClient.from('user_configs').upsert(
+          { user_id: user.id, config: { ...prev, ...(config as unknown as Record<string, unknown>) } },
+          { onConflict: 'user_id' },
+        )
+      })
     } catch {}
   }
 }

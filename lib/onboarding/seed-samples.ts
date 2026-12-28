@@ -13,8 +13,11 @@ import {
   isSampleDemo,
   lumenTemplateDemo,
   sampleHubContent,
+  sampleHubName,
   samplePlayUrl,
+  type SampleText,
 } from './sample-catalog'
+import i18n from '@/lib/i18n'
 import { copyLocalDemo, getLocalDemo, seedLocalSamples } from './local-demos'
 import { loadWelcomeState, saveWelcomeState, type WelcomeState } from './welcome-state'
 
@@ -28,6 +31,8 @@ async function persistDemo(
   source: DemoWithSteps,
 ): Promise<DemoListItem> {
   const created = await createDemo(client, user, source.title, source.demo_type)
+  // Tag immediately so a later failure cannot leave an untagged starter demo
+  // that the next seed attempt would treat as ordinary user content.
   await updateDemo(client, created.id, {
     description: source.description,
     intro: source.intro,
@@ -65,6 +70,10 @@ export async function seedSampleContent(
   return seedInFlight
 }
 
+function sampleT(): SampleText {
+  return (key) => String(i18n.t(key))
+}
+
 async function seedSampleContentInner(
   client: SupabaseClient | null,
   user: User | null,
@@ -74,18 +83,19 @@ async function seedSampleContentInner(
   if (state.samplesProvisioned) return state
 
   if (!client || !user) {
-    const getting = gettingStartedDemo()
-    const explainer = explainerDemo()
-    const template = lumenTemplateDemo()
+    const t = sampleT()
+    const getting = gettingStartedDemo(t)
+    const explainer = explainerDemo(t)
+    const template = lumenTemplateDemo(t)
     seedLocalSamples([getting, explainer, template])
     const hub = await createHub(null, null, {
-      name: 'Sample hub — Lumen Analytics',
+      name: sampleHubName(t),
       layout: 'stack',
       boothEnabled: false,
       organizationId: null,
     })
     await updateHub(null, null, hub.id, {
-      content: sampleHubContent(samplePlayUrl(SAMPLE_IDS.gettingStarted)),
+      content: sampleHubContent(samplePlayUrl(SAMPLE_IDS.gettingStarted), t),
       page: { sampleKey: SAMPLE_HUB_KEY },
       brand: { stack_items: 'nested' },
     })
@@ -98,48 +108,41 @@ async function seedSampleContentInner(
     })
   }
 
-  const existing = await listDemos(client, user).catch(() => [] as DemoListItem[])
-  const hubs = await listOwnHubs(client, user).catch(() => [] as Hub[])
-  const already =
-    existing.some((d) => isSampleDemo(d.tags)) || hubs.some((h) => isSampleHub(h))
-  if (already) {
-    const gs = existing.find((d) => d.tags?.includes(SAMPLE_TAG) && d.title === gettingStartedDemo().title)
-    const ex = existing.find((d) => d.demo_type === 'video' && isSampleDemo(d.tags))
-    const tm = existing.find((d) => d.tags?.includes(TEMPLATE_TAG))
-    const hub = hubs.find((h) => isSampleHub(h))
-    return saveWelcomeState(client, user, {
-      samplesProvisioned: true,
-      gettingStartedId: gs?.id,
-      explainerId: ex?.id,
-      templateId: tm?.id,
-      hubId: hub?.id,
-      gettingStartedToken: gs?.share_token,
+  // Do not treat a failed list as an empty workspace — that would seed samples
+  // over an existing account when the network or API is briefly unavailable.
+  const existing = await listDemos(client, user)
+  const hubs = await listOwnHubs(client, user)
+  const t = sampleT()
+  let gs = existing.find((d) => d.tags?.includes(SAMPLE_TAG) && d.demo_type === 'standard' && !d.tags?.includes(TEMPLATE_TAG))
+  let ex = existing.find((d) => d.demo_type === 'video' && isSampleDemo(d.tags))
+  let tm = existing.find((d) => d.tags?.includes(TEMPLATE_TAG))
+  let hub = hubs.find((h) => isSampleHub(h))
+
+  if (!gs) gs = await persistDemo(client, user, gettingStartedDemo(t))
+  if (!ex) ex = await persistDemo(client, user, explainerDemo(t))
+  if (!tm) tm = await persistDemo(client, user, lumenTemplateDemo(t))
+  if (!hub) {
+    hub = await createHub(client, user, {
+      name: sampleHubName(t),
+      layout: 'stack',
+      boothEnabled: false,
+      organizationId,
+    })
+    await updateHub(client, user, hub.id, {
+      content: sampleHubContent(samplePlayUrl(SAMPLE_IDS.gettingStarted, gs.share_token), t),
+      page: { sampleKey: SAMPLE_HUB_KEY },
+      brand: { stack_items: 'nested' },
     })
   }
-
-  const getting = await persistDemo(client, user, gettingStartedDemo())
-  const explainer = await persistDemo(client, user, explainerDemo())
-  const template = await persistDemo(client, user, lumenTemplateDemo())
-  const hub = await createHub(client, user, {
-    name: 'Sample hub — Lumen Analytics',
-    layout: 'stack',
-    boothEnabled: false,
-    organizationId,
-  })
-  await updateHub(client, user, hub.id, {
-    content: sampleHubContent(samplePlayUrl(SAMPLE_IDS.gettingStarted, getting.share_token)),
-    page: { sampleKey: SAMPLE_HUB_KEY },
-    brand: { stack_items: 'nested' },
-  })
   // Leave the sample hub as Draft so it does not take over the sidebar Live hub
   // switch, and never create a public share (that would spend the Free plan slot).
   return saveWelcomeState(client, user, {
     samplesProvisioned: true,
-    gettingStartedId: getting.id,
-    explainerId: explainer.id,
-    templateId: template.id,
+    gettingStartedId: gs.id,
+    explainerId: ex.id,
+    templateId: tm.id,
     hubId: hub.id,
-    gettingStartedToken: getting.share_token,
+    gettingStartedToken: gs.share_token,
   })
 }
 
@@ -148,16 +151,23 @@ export async function copyTemplateDemo(
   client: SupabaseClient | null,
   user: User | null,
   templateId: string | undefined,
+  copyLabel = 'copy',
 ): Promise<{ id: string; playUrl: string }> {
-  if (client && user && templateId) {
-    const copy = await duplicateDemo(client, user, templateId, 'copy')
+  if (client && user) {
+    let id = templateId
+    if (!id) {
+      const listed = await listDemos(client, user)
+      id = listed.find((d) => d.tags?.includes(TEMPLATE_TAG))?.id
+    }
+    if (!id) throw new Error('Template demo is not available')
+    const copy = await duplicateDemo(client, user, id, copyLabel)
     await updateDemo(client, copy.id, {
-      tags: (copy.tags ?? []).filter((t) => t !== SAMPLE_TAG && t !== TEMPLATE_TAG),
+      tags: (copy.tags ?? []).filter((tag) => tag !== SAMPLE_TAG && tag !== TEMPLATE_TAG),
     })
     return { id: copy.id, playUrl: `/studio/edit/?id=${copy.id}` }
   }
   const source = (templateId && getLocalDemo(templateId)) || lumenTemplateDemo()
-  const copy = copyLocalDemo(source, `${source.title} (copy)`)
+  const copy = copyLocalDemo(source, `${source.title} (${copyLabel})`)
   return { id: copy.id, playUrl: `/d/?local=${encodeURIComponent(copy.id)}` }
 }
 
