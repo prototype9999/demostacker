@@ -114,7 +114,7 @@ export default function HubShareView({
   // `complete` event — completion is undefined across multiple stacks.
   if (snapshot.layout === 'booth') {
     return (
-      <div className="hub-app" style={{ height: '100dvh', background: 'var(--bg)' }}>
+      <div className="hub-app" style={{ height: '100%', background: 'var(--bg)' }}>
         <BoothExperienceView
           snapshot={snapshot}
           resolveStack={(id) => {

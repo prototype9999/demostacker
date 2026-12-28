@@ -41,23 +41,25 @@ export default function ReplayConsentBar({
 
   const choice = { background: 'var(--input-bg)', color: 'var(--text)', border: '1px solid var(--text-muted)' }
   return (
-    <section
-      aria-label={t('share.consentTitle')}
-      className="fixed left-3 right-3 bottom-3 z-[70] mx-auto max-w-xl rounded-2xl p-4"
-      style={surface}
-    >
-      <p className="text-sm font-bold mb-1">{t('share.consentTitle')}</p>
-      <p className="text-[13px] leading-snug mb-3" style={{ color: 'var(--text-muted)' }}>
-        {t('share.consentBody')} <PrivacyLink />
-      </p>
-      <div className="flex gap-2">
-        <button type="button" className={`${btn} flex-1`} style={choice} onClick={() => onChange('no')}>
-          {t('share.consentNo')}
-        </button>
-        <button type="button" className={`${btn} flex-1`} style={choice} onClick={() => onChange('yes')}>
-          {t('share.consentYes')}
-        </button>
-      </div>
-    </section>
+    <div className="shrink-0 px-3 pb-3 pt-2" style={{ background: 'var(--bg)' }}>
+      <section
+        aria-label={t('share.consentTitle')}
+        className="mx-auto max-w-xl rounded-2xl p-4"
+        style={surface}
+      >
+        <p className="text-sm font-bold mb-1">{t('share.consentTitle')}</p>
+        <p className="text-[13px] leading-snug mb-3" style={{ color: 'var(--text-muted)' }}>
+          {t('share.consentBody')} <PrivacyLink />
+        </p>
+        <div className="flex gap-2">
+          <button type="button" className={`${btn} flex-1`} style={choice} onClick={() => onChange('no')}>
+            {t('share.consentNo')}
+          </button>
+          <button type="button" className={`${btn} flex-1`} style={choice} onClick={() => onChange('yes')}>
+            {t('share.consentYes')}
+          </button>
+        </div>
+      </section>
+    </div>
   )
 }

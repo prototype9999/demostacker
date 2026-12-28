@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { logReplayBatch, logShareEvent } from './share-service'
 import {
-  dropShareSessionUnlessAllowed,
   hasNotifiedFirstOpen,
   markFirstOpenNotified,
+  readReplayConsent,
   shareSessionKey,
 } from './replay-consent'
 import type { ResolvedShare, ReplaySample, ShareEventMeta } from './share-types'
@@ -135,12 +135,14 @@ export function useShareTracker(
     startedRef.current = true
 
     let sid: string | null = null
-    if (replayAllowedRef.current) {
+    // Drop a leftover visitor ID only when consent is not yes. Embed and kiosk
+    // views skip replay without withdrawing a prior allow, so they must not
+    // erase the stored ID.
+    const consent = readReplayConsent(shareId)
+    if (replayAllowedRef.current && consent === 'yes') {
       try {
         sid = localStorage.getItem(shareSessionKey(shareId))
       } catch {}
-    } else {
-      dropShareSessionUnlessAllowed(shareId, null)
     }
     const isReturn = !!sid
     if (!sid) sid = crypto.randomUUID()

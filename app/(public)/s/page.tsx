@@ -100,18 +100,20 @@ function SharedContent() {
   // navy header. Booth mode on a kiosk display via ?booth=1.
   if (resolved.share.target_kind === 'hub' && resolved.share.hub_snapshot) {
     return (
-      <>
-        <HubShareView
-          resolved={resolved}
-          boothParam={params.get('booth') === '1'}
-          tracker={tracker}
-          urlToken={token}
-          initialView={params.get('view')}
-          viewerEmail={email}
-          viewerName={viewerName}
-        />
+      <div className="flex flex-col h-[100dvh]">
+        <div className="flex-1 min-h-0 overflow-auto">
+          <HubShareView
+            resolved={resolved}
+            boothParam={params.get('booth') === '1'}
+            tracker={tracker}
+            urlToken={token}
+            initialView={params.get('view')}
+            viewerEmail={email}
+            viewerName={viewerName}
+          />
+        </div>
         {consentBar}
-      </>
+      </div>
     )
   }
 
