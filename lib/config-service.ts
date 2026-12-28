@@ -1,5 +1,6 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import type { AppConfig, DemoEvent } from './types'
+import { withUserConfigLock } from './user-config-write'
 
 function generateId() {
   return Math.random().toString(36).slice(2, 10)
@@ -17,7 +18,7 @@ export function migrateConfig(raw: unknown): AppConfig {
 
   // Already new format
   if (Array.isArray(obj.events) && obj.events.length > 0) {
-    return raw as AppConfig
+    return boothFields(raw as AppConfig)
   }
 
   // Legacy format: { topics }
@@ -32,6 +33,21 @@ export function migrateConfig(raw: unknown): AppConfig {
   }
 
   return makeEmpty()
+}
+
+/** Booth fields only. Sibling keys such as welcome flags stay on the stored row. */
+function boothFields(config: AppConfig): AppConfig {
+  return {
+    events: config.events,
+    activeEventId: config.activeEventId,
+    ...(config.booth ? { booth: config.booth } : {}),
+  }
+}
+
+function isBoothConfig(raw: unknown): boolean {
+  if (!raw || typeof raw !== 'object') return false
+  const obj = raw as { events?: unknown; topics?: unknown }
+  return Array.isArray(obj.events) || Array.isArray(obj.topics)
 }
 
 // The shared local cache + shipped starter are for the ANONYMOUS booth / offline
@@ -58,8 +74,13 @@ export async function loadConfig(
         .from('user_configs')
         .select('config')
         .eq('user_id', user.id)
-        .single()
-      if (data?.config) return migrateConfig(data.config)
+        .maybeSingle()
+      const raw = data?.config
+      // Accept current `{ events }` rows and legacy `{ topics }` rows. A
+      // welcome-only object is not a booth config, so it must not hide the cache.
+      if (isBoothConfig(raw)) {
+        return migrateConfig(raw)
+      }
     } catch {}
 
     try {
@@ -99,10 +120,21 @@ export async function saveConfig(
 
   if (supabaseClient && user) {
     try {
-      await supabaseClient.from('user_configs').upsert(
-        { user_id: user.id, config: config as unknown as Record<string, unknown> },
-        { onConflict: 'user_id' },
-      )
+      await withUserConfigLock(async () => {
+        // Keep sibling keys such as welcome flags when the booth/config editor saves.
+        const { data, error } = await supabaseClient.from('user_configs').select('config').eq('user_id', user.id).maybeSingle()
+        if (error) return
+        const prev = data?.config && typeof data.config === 'object' ? (data.config as Record<string, unknown>) : {}
+        // Write booth fields only. Spreading a previously loaded config would
+        // restore welcome flags captured at load time and undo a later skip.
+        const next: Record<string, unknown> = { ...prev, ...boothFields(config) }
+        if (prev.welcome !== undefined) next.welcome = prev.welcome
+        else delete next.welcome
+        await supabaseClient.from('user_configs').upsert(
+          { user_id: user.id, config: next },
+          { onConflict: 'user_id' },
+        )
+      })
     } catch {}
   }
 }

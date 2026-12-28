@@ -519,7 +519,7 @@ function UploadField({
           <img src={value} alt="" className="w-12 h-12 rounded-lg object-cover" style={{ border: '1px solid var(--border)' }} />
         )}
         <button onClick={() => fileRef.current?.click()} disabled={busy} className="text-[12px] font-semibold" style={{ color: 'var(--primary-ink)' }}>
-          {busy ? t('studio.uploadingStep') : t('studio.mediaUploadCta')}
+          {busy ? t('studio.uploading') : t('studio.mediaUploadCta')}
         </button>
         {user && (
           <button onClick={() => setLibraryOpen(true)} className="text-[12px] font-semibold" style={{ color: 'var(--primary-ink)' }}>{t('studio.addStepLibrary')}</button>
@@ -541,7 +541,7 @@ function UploadField({
         style={{ border: '1.5px dashed var(--border)', background: 'var(--surface)', color: 'var(--text-muted)' }}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-1" style={{ color: 'var(--text-dim)' }}><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
-        <div className="text-[12px] font-semibold" style={{ color: 'var(--text)' }}>{busy ? t('studio.uploadingStep') : t('studio.mediaUploadCta')}</div>
+        <div className="text-[12px] font-semibold" style={{ color: 'var(--text)' }}>{busy ? t('studio.uploading') : t('studio.mediaUploadCta')}</div>
       </button>
       {user && (
         <button onClick={() => setLibraryOpen(true)} className="mt-1.5 w-full text-center text-[12px] font-semibold" style={{ color: 'var(--primary-ink)' }}>

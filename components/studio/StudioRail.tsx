@@ -176,7 +176,7 @@ function LiveHubCard() {
     }
     listOwnHubs(supabase, user)
       .then((hubs) => {
-        const open = hubs.filter((h) => !h.archived_at)
+        const open = hubs.filter((h) => !h.archived_at && h.page?.sampleKey !== 'onboarding-sample-hub')
         const live = open.find((h) => h.booth_enabled && h.status === 'live')
           ?? open.find((h) => h.status === 'live')
           ?? open[0]

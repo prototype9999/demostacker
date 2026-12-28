@@ -286,7 +286,7 @@ function Visual({ imageUrl, videoUrl, light, accent, heroEditor }: { imageUrl?: 
             <span style={{ color: 'var(--primary-ink)' }}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
             </span>
-            <span className="text-[13px] font-semibold" style={{ color: 'var(--text)' }}>{heroEditor.busy ? t('studio.uploadingStep') : t('studio.uploadManually')}</span>
+            <span className="text-[13px] font-semibold" style={{ color: 'var(--text)' }}>{heroEditor.busy ? t('studio.uploading') : t('studio.uploadManually')}</span>
           </button>
           {heroEditor.onLibrary && (
             <button type="button" onMouseDown={stop} onClick={heroEditor.onLibrary} className="text-[12px] font-semibold" style={{ color: 'var(--primary-ink)' }}>
@@ -302,7 +302,7 @@ function Visual({ imageUrl, videoUrl, light, accent, heroEditor }: { imageUrl?: 
           onMouseDown={stop}
         >
           <button type="button" onClick={heroEditor.busy ? undefined : heroEditor.onUpload} className="text-[10.5px] font-semibold whitespace-nowrap" style={{ color: 'var(--primary-ink)' }}>
-            {heroEditor.busy ? t('studio.uploadingStep') : t('studio.replaceMedia')}
+            {heroEditor.busy ? t('studio.uploading') : t('studio.replaceMedia')}
           </button>
           {heroEditor.onLibrary && (
             <button type="button" onClick={heroEditor.onLibrary} className="text-[10.5px] font-semibold whitespace-nowrap" style={{ color: 'var(--primary-ink)' }}>

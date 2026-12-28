@@ -6,6 +6,7 @@ import type { HubContent, HubItem, HubQaEntry, HubTopic } from '@/lib/studio/hub
 import { flattenItems } from '@/lib/studio/hub-types'
 import { kindLabel } from '../hub-theme'
 import { HubIcons as I } from '../hub-icons'
+import Menu from '@/components/ui/Menu'
 
 function generateId() {
   return Math.random().toString(36).slice(2, 10)
@@ -60,6 +61,28 @@ export default function ContentPanel({
 
   const removeItem = (itemId: string) => {
     onContent({ ...content, topics: topics.map((tp) => ({ ...tp, videos: tp.videos.filter((v) => v.id !== itemId) })) })
+  }
+
+  const moveItem = (fromTopicId: string, itemId: string, toTopicId: string, beforeId?: string) => {
+    if (fromTopicId === toTopicId && (!beforeId || beforeId === itemId)) return
+    let moving: HubItem | undefined
+    const stripped = topics.map((tp) => {
+      if (tp.id !== fromTopicId) return tp
+      moving = tp.videos.find((v) => v.id === itemId)
+      return { ...tp, videos: tp.videos.filter((v) => v.id !== itemId) }
+    })
+    if (!moving) return
+    onContent({
+      ...content,
+      topics: stripped.map((tp) => {
+        if (tp.id !== toTopicId) return tp
+        const vids = [...tp.videos]
+        const at = beforeId ? vids.findIndex((v) => v.id === beforeId) : -1
+        if (at >= 0) vids.splice(at, 0, moving!)
+        else vids.push(moving!)
+        return { ...tp, videos: vids }
+      }),
+    })
   }
 
   const reorderItem = (topicId: string, fromId: string, toId: string) => {
@@ -193,7 +216,7 @@ export default function ContentPanel({
         key={item.id}
         className={`titem ${dragItem?.itemId === item.id ? 'dragging' : ''} ${dragOverItem === item.id ? 'drag-over' : ''}`}
         onDragOver={(e) => {
-          if (dragItem && dragItem.topicId === topic.id) {
+          if (dragItem) {
             e.preventDefault()
             setDragOverItem(item.id)
           }
@@ -201,7 +224,10 @@ export default function ContentPanel({
         onDragLeave={() => setDragOverItem((cur) => (cur === item.id ? null : cur))}
         onDrop={(e) => {
           e.preventDefault()
-          if (dragItem && dragItem.topicId === topic.id) reorderItem(topic.id, dragItem.itemId, item.id)
+          if (dragItem) {
+            if (dragItem.topicId === topic.id) reorderItem(topic.id, dragItem.itemId, item.id)
+            else moveItem(dragItem.topicId, dragItem.itemId, topic.id, item.id)
+          }
           setDragItem(null)
           setDragOverItem(null)
         }}
@@ -231,6 +257,23 @@ export default function ContentPanel({
           {isVideo ? I.video() : I.link(12)}
           {kindLabel(item, t)}
         </span>
+        {topics.length > 1 && (
+          <Menu
+            align="end"
+            trigger={
+              <button type="button" className="crm" title={t('contentHub.editor.moveToTopic')} aria-label={t('contentHub.editor.moveToTopic')}>
+                {I.chevronDown(12)}
+              </button>
+            }
+            items={[
+              { heading: t('contentHub.editor.moveToTopic') },
+              ...topics.filter((tp) => tp.id !== topic.id).map((tp) => ({
+                label: tp.name,
+                onSelect: () => moveItem(topic.id, item.id, tp.id),
+              })),
+            ]}
+          />
+        )}
         <button className="crm" title={t('contentHub.editor.removeFromHub')} onClick={() => removeItem(item.id)}>
           {I.close(12)}
         </button>
@@ -252,7 +295,7 @@ export default function ContentPanel({
             key={topic.id}
             className={`tcard ${open ? 'on' : ''} ${dragTopic === topic.id ? 'dragging' : ''} ${dragOverTopic === topic.id ? 'drag-over' : ''}`}
             onDragOver={(e) => {
-              if (dragTopic) {
+              if (dragTopic || (dragItem && dragItem.topicId !== topic.id)) {
                 e.preventDefault()
                 setDragOverTopic(topic.id)
               }
@@ -260,8 +303,10 @@ export default function ContentPanel({
             onDrop={(e) => {
               e.preventDefault()
               if (dragTopic) reorderTopic(dragTopic, topic.id)
+              else if (dragItem && dragItem.topicId !== topic.id) moveItem(dragItem.topicId, dragItem.itemId, topic.id)
               setDragTopic(null)
               setDragOverTopic(null)
+              setDragItem(null)
             }}
           >
             <div

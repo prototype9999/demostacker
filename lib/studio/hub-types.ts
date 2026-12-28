@@ -174,6 +174,8 @@ export interface HubPage {
   overrides?: Record<string, HubTextOverride>
   /** Content band items (metrics/buttons); defaults come from the template copy. */
   stats?: HubStat[]
+  /** Set on the starter sample hub so onboarding can recognise it without a schema change. */
+  sampleKey?: string
 }
 
 export interface Hub {

@@ -19,35 +19,39 @@ const dismissKey = (orgId: string) => `demostacker_setup_dismissed_${orgId}`
  */
 export default function SetupChecklist({ demoCount, hubCount, ready }: { demoCount: number; hubCount: number; ready: boolean }) {
   const { t } = useTranslation()
-  const { organization, plan, trialDaysLeft, canManageOrg, hasFeature } = useOrg()
+  const { organization, plan, trialDaysLeft, canManageOrg, canCreate, hasFeature } = useOrg()
   const [members, setMembers] = useState<number | null>(null)
   const [dismissed, setDismissed] = useState(true)
   const [aiUsed, setAiUsed] = useState(false)
 
-  const eligible = isCloudEdition() && !!organization && canManageOrg && (plan === 'trial' || plan === 'free')
+  const offline = !supabase
+  const eligible = offline
+    || (!isCloudEdition() && (canCreate || canManageOrg))
+    || (isCloudEdition() && !!organization && canManageOrg && (plan === 'trial' || plan === 'free'))
 
   useEffect(() => {
-    if (!eligible || !organization) return
-    setDismissed(localStorage.getItem(dismissKey(organization.id)) === '1')
+    if (!eligible) return
+    const key = organization?.id ?? 'local'
+    setDismissed(localStorage.getItem(dismissKey(key)) === '1')
     setAiUsed(localStorage.getItem(AI_USED_KEY) === '1')
     if (!supabase) return
     supabase.rpc('list_org_members').then(({ data }) => setMembers(Array.isArray(data) ? data.length : null))
   }, [eligible, organization])
 
-  if (!eligible || !organization || dismissed || !ready) return null
+  if (!eligible || dismissed || !ready) return null
 
   const aiAvailable = hasFeature('aiAssist')
   const items = [
     { key: 'demo', done: demoCount > 0, href: '/studio/record' },
     ...(aiAvailable ? [{ key: 'ai', done: aiUsed, href: demoCount > 0 ? '/studio/demos' : '/studio/record' }] : []),
     { key: 'hub', done: hubCount > 0, href: '/studio/content' },
-    { key: 'invite', done: (members ?? 0) > 1, href: '/org-admin/?tab=members' },
+    ...(canManageOrg ? [{ key: 'invite', done: (members ?? 0) > 1, href: '/org-admin/?tab=members' }] : []),
   ]
   const doneCount = items.filter((i) => i.done).length
   if (doneCount === items.length) return null
 
   const dismiss = () => {
-    localStorage.setItem(dismissKey(organization.id), '1')
+    localStorage.setItem(dismissKey(organization?.id ?? 'local'), '1')
     setDismissed(true)
   }
 
@@ -62,7 +66,7 @@ export default function SetupChecklist({ demoCount, hubCount, ready }: { demoCou
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-          <Link href="/checkout/" className="btn btn-soft btn-sm">{t('plan.upgrade')}</Link>
+          {isCloudEdition() && <Link href="/checkout/" className="btn btn-soft btn-sm">{t('plan.upgrade')}</Link>}
           <button type="button" className="btn btn-ghost btn-sm" onClick={dismiss}>{t('onboarding.checklist.dismiss')}</button>
         </div>
       </div>

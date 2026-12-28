@@ -399,7 +399,7 @@ function MediaEditor({
         style={{ border: '1.5px dashed var(--border)', background: 'var(--surface)', color: 'var(--text-muted)' }}
       >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-1.5" style={{ color: 'var(--text-dim)' }}><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
-        <div className="text-[12.5px] font-semibold" style={{ color: 'var(--text)' }}>{busy ? t('studio.uploadingStep') : t('studio.mediaUploadCta')}</div>
+        <div className="text-[12.5px] font-semibold" style={{ color: 'var(--text)' }}>{busy ? t('studio.uploading') : t('studio.mediaUploadCta')}</div>
         <div className="text-[11px] mt-0.5">{isImage ? t('studio.mediaImageHint') : t('studio.mediaVideoHint')}</div>
       </button>
 

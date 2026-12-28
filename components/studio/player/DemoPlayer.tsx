@@ -140,9 +140,13 @@ export default function DemoPlayer({
 
   // Advance forward: step through, then reveal the exit card on the last step.
   const advance = useCallback(() => {
+    if (!!intro?.enabled && !started && index === 0) {
+      setStarted(true)
+      return
+    }
     if (index < total - 1) setIndex(index + 1)
     else if (exitEnabled) setEnded(true)
-  }, [index, total, exitEnabled])
+  }, [index, total, exitEnabled, intro?.enabled, started])
 
   const back = useCallback(() => {
     if (ended) setEnded(false)
@@ -162,8 +166,6 @@ export default function DemoPlayer({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // The intro is its own gate: only its action button starts the demo.
-      if (introVisible) return
       if (e.key === 'ArrowRight') advance()
       if (e.key === 'ArrowLeft') back()
     }
@@ -705,7 +707,7 @@ export default function DemoPlayer({
             </button>
             <button
               onClick={advance}
-              disabled={introVisible || ended || (index === total - 1 && !exitEnabled)}
+              disabled={ended || (index === total - 1 && !exitEnabled && !introVisible)}
               aria-label="Next step"
               className="w-7 h-7 rounded-md grid place-items-center text-sm font-semibold text-white disabled:opacity-40"
               style={{ background: chrome }}
@@ -744,7 +746,7 @@ export default function DemoPlayer({
 
         <button
           onClick={advance}
-          disabled={introVisible || ended || (index === total - 1 && !exitEnabled)}
+          disabled={ended || (index === total - 1 && !exitEnabled && !introVisible)}
           className="px-4 py-1.5 rounded-md text-sm font-semibold text-white disabled:opacity-40"
           style={{ background: chrome }}
         >

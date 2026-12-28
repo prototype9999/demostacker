@@ -13,6 +13,7 @@ import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, createAsset, listAssets } from '@/lib/
 import { type OrgFolder, type OrgLibraryItem, listOrgFolders, listOrgLibraryItems } from '@/lib/studio/org-library-service'
 import { useOrg } from '@/lib/org-context'
 import { orgItemToHubItem } from '@/components/studio/library/AddToHubModal'
+import Link from 'next/link'
 import Modal from '@/components/ui/Modal'
 import { HubIcons as I } from './hub-icons'
 import ItemCover from './ItemCover'
@@ -37,6 +38,7 @@ export default function AddContentPicker({
   pickUrl,
   title,
   subtitle,
+  topicName,
   onClose,
 }: {
   user: User | null
@@ -48,6 +50,8 @@ export default function AddContentPicker({
   /** Override the modal header copy (e.g. attaching to a Q&A answer). */
   title?: string
   subtitle?: string
+  /** Topic that will receive uploaded or picked items. */
+  topicName?: string | null
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -269,7 +273,9 @@ export default function AddContentPicker({
       onClose={onClose}
       maxWidth={620}
       title={title ?? t(pickUrl ? 'contentHub.editor.ctaAssetTitle' : 'contentHub.picker.title')}
-      subtitle={subtitle ?? t(pickUrl ? 'contentHub.editor.ctaAssetSubtitle' : 'contentHub.picker.subtitle')}
+      subtitle={subtitle ?? (topicName
+        ? t('contentHub.picker.topicTarget', { topic: topicName })
+        : t(pickUrl ? 'contentHub.editor.ctaAssetSubtitle' : 'contentHub.picker.subtitle'))}
     >
       <div className="hub-app">
         <div className="shrtabs">
@@ -354,7 +360,10 @@ export default function AddContentPicker({
                 <input value={demoQuery} onChange={(e) => setDemoQuery(e.target.value)} placeholder={t('contentHub.picker.searchDemos')} />
               </label>
               {visibleDemos.length === 0 ? (
-                <p className="edhint" style={{ padding: '18px 4px' }}>{t('contentHub.picker.noDemos')}</p>
+                <p className="edhint" style={{ padding: '18px 4px' }}>
+                  {t('contentHub.picker.noDemos')}{' '}
+                  <Link href="/studio/demos/">{t('contentHub.picker.noDemosLink')}</Link>
+                </p>
               ) : (
                 rows(
                   visibleDemos.map((d) => ({
