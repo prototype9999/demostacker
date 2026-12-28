@@ -357,7 +357,7 @@ function fmtQ(n) {
 
 For credibility when discussing with customers:
 
-- **Deflection rates:** Observed query cache hit rates across 500+ active deployments.
+- **Deflection rates:** Built-in default assumptions per segment, adjustable in the calculator. Not measured customer data.
 - **Growth rates:** Snowflake Q3 FY26 (27% YoY), Databricks Series L (55% YoY), IDC cloud data management CAGR (28%), Gartner enterprise cloud spend (25–35% through 2027).
 - **Multi-platform multipliers:** Reflect expanded workload scope when multiple warehouses execute redundant queries independently.
 
