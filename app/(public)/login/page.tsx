@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState, useCallback, useEffect } from 'react'
+import { Suspense, useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import PrivacyLink from '@/components/PrivacyLink'
@@ -51,6 +51,10 @@ function LoginForm() {
   // Free sign-up: the email's company already has a workspace → offer to
   // request to join it or to start a separate workspace anyway.
   const [workspaceFound, setWorkspaceFound] = useState(false)
+  const workspacePromptRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (workspaceFound) workspacePromptRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [workspaceFound])
 
   // Self-serve sign-up: 'new' starts a free-trial workspace (the person becomes
   // its admin); 'join' asks the company's existing workspace to let them in.
@@ -116,11 +120,11 @@ function LoginForm() {
           return
         }
         if (mode === 'signup' && freeSignup) {
-          // Work email only, and spot an existing company workspace. The DB
-          // trigger stays the authoritative gate for both.
+          // Any valid email may start a trial. Spot an existing company
+          // workspace by domain; personal mailbox domains never match.
+          // The DB trigger stays the authoritative gate.
           const { data: status, error: statusError } = await supabase.rpc('signup_email_status', { p_email: email.trim() })
           if (statusError) throw statusError
-          if (status?.personal) { setError(t('login.free.workEmail')); return }
           if (status?.workspace) { setWorkspaceFound(true); return }
           await selfServeSignUp('new')
           return
@@ -210,7 +214,7 @@ function LoginForm() {
         flex: '0 0 44%', background: '#fff',
         display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center',
-        padding: '56px',
+        padding: '56px', overflowY: 'auto',
       }}>
         {/* Centered content block */}
         <div style={{ width: '100%', maxWidth: 340 }}>
@@ -235,11 +239,16 @@ function LoginForm() {
                 value={email}
                 onChange={e => { setEmail(e.target.value); setWorkspaceFound(false) }}
                 required
-                placeholder="you@company.com"
+                placeholder="you@example.com"
                 style={inputStyle}
                 onFocus={e => { e.currentTarget.style.borderBottomColor = ORANGE }}
                 onBlur={e => { e.currentTarget.style.borderBottomColor = 'rgba(22,36,71,0.2)' }}
               />
+              {freeSignup && (
+                <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: '8px 0 0', lineHeight: 1.5 }}>
+                  {t('login.free.workEmailHint')}
+                </p>
+              )}
             </div>
 
             {mode !== 'reset' && (
@@ -342,7 +351,7 @@ function LoginForm() {
             )}
 
             {freeSignup && workspaceFound && (
-              <div style={{
+              <div ref={workspacePromptRef} style={{
                 marginBottom: 20, padding: '14px 16px', borderRadius: 10,
                 background: 'rgba(250,122,5,0.07)', border: '1px solid rgba(250,122,5,0.35)',
                 color: NAVY, fontSize: 13, lineHeight: 1.5,
