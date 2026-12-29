@@ -879,7 +879,7 @@
       "startFree": "Pas de code ? Créez un espace gratuit →",
       "cta": "Commencer gratuitement",
       "created": "Espace créé ! Consultez votre e-mail pour confirmer, puis connectez-vous.",
-      "workEmail": "Utilisez votre e-mail professionnel. Les adresses personnelles (Gmail, Outlook, Yahoo…) ne permettent pas de créer un espace.",
+      "workEmailHint": "Un e-mail professionnel aide vos collègues à trouver et rejoindre votre espace. Une adresse personnelle convient aussi.",
       "requestSent": "Demande envoyée ! Confirmez votre e-mail, puis connectez-vous. Vous aurez accès dès qu'un administrateur l'aura approuvée.",
       "workspaceExists": {
         "title": "Votre entreprise utilise déjà DemoStacker",

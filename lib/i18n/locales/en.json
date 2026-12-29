@@ -879,7 +879,7 @@
       "startFree": "No code? Start a free workspace →",
       "cta": "Start free",
       "created": "Workspace created! Check your email to confirm, then sign in.",
-      "workEmail": "Please use your work email. Personal addresses (Gmail, Outlook, Yahoo…) can't start a workspace.",
+      "workEmailHint": "A work email helps teammates find and join your workspace. Personal addresses are welcome too.",
       "requestSent": "Request sent! Confirm your email, then sign in. You'll get access as soon as an admin approves.",
       "workspaceExists": {
         "title": "Your company is already on DemoStacker",

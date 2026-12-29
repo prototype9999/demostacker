@@ -879,7 +879,7 @@
       "startFree": "¿Sin código? Crea un espacio de trabajo gratis →",
       "cta": "Empezar gratis",
       "created": "¡Espacio de trabajo creado! Revisa tu correo para confirmarlo y luego inicia sesión.",
-      "workEmail": "Usa tu correo de trabajo. Las direcciones personales (Gmail, Outlook, Yahoo…) no pueden crear un espacio de trabajo.",
+      "workEmailHint": "Un correo de trabajo ayuda a que tus compañeros encuentren y se unan a tu espacio. También puedes usar una dirección personal.",
       "requestSent": "¡Solicitud enviada! Confirma tu correo y luego inicia sesión. Tendrás acceso en cuanto un administrador la apruebe.",
       "workspaceExists": {
         "title": "Tu empresa ya usa DemoStacker",

@@ -4,7 +4,7 @@ title: Free trial & plans
 section: getting-started
 order: 5
 summary: Start free on DemoStacker Cloud — a 14-day trial of everything, then a Free plan with one externally shared hub.
-updated: 2026-12-28
+updated: 2026-12-29
 roles: creator, org-admin
 ---
 DemoStacker Cloud lets anyone start without a card. Your workspace gets the **full platform for 14 days** — Demo Studio, hubs, sharing, analytics and AI Assist — and then stays on a **Free plan** for as long as you like.
@@ -16,7 +16,7 @@ DemoStacker Cloud lets anyone start without a card. Your workspace gets the **fu
 
 :::steps
 ### Create your workspace {role=creator}
-On the sign-in page choose **Start free**, enter your name, company, **work email** and a password. No company code or card is needed — you become the **Admin** of a new workspace. Personal addresses such as Gmail, Outlook or Yahoo can't start a workspace.
+On the sign-in page choose **Start free**, enter your name, company, email and a password. Any valid email works, including personal addresses such as Gmail, Outlook or Yahoo. A work email is optional and helps teammates from your company find the workspace. No company code or card is needed — you become the **Admin** of a new workspace.
 
 ### Follow the welcome guide and setup checklist {role=org-admin}
 A new Cloud workspace opens the **Welcome** page, then Studio home shows a **Get your workspace set up** checklist: create your first demo, let AI draft its steps (when AI Assist is on), build a hub and invite your team. Sample demos and the sample hub do not tick those items. Each item ticks itself as you go, and **Dismiss** hides the list.
@@ -30,7 +30,7 @@ Create demos and hubs, present them, and share **one hub** externally with a pub
 
 ## If your company already has a workspace
 
-When you start free with a work email and someone from your company already has a DemoStacker workspace, the sign-up page offers two choices:
+When you start free with a company email domain and someone from your company already has a DemoStacker workspace, the sign-up page offers two choices. Personal mailbox domains such as Gmail never match an existing workspace this way; those sign-ups always start a new workspace, and teammates can still join with the company code.
 
 - **Request to join** — the workspace's admins get a notification and approve you in **Org Admin → Members**. Until then, signing in shows that your request is waiting; you get access as soon as it's approved.
 - **Create a new workspace** — start a separate workspace with its own trial, where you are the Admin.
