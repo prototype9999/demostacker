@@ -118,7 +118,17 @@ function parseBody(lines, bodyStart, file, headingIds) {
     const exists = src.startsWith('/docs/')
       ? fs.existsSync(path.join(ROOT, 'public', src))
       : true
-    return { type: 'media', kind, src, caption, exists }
+    let poster
+    if (kind === 'video' && src.startsWith('/docs/')) {
+      for (const ext of ['-poster.jpg', '-poster.png']) {
+        const candidate = src.replace(/\.(mp4|webm)$/i, ext)
+        if (candidate !== src && fs.existsSync(path.join(ROOT, 'public', candidate))) {
+          poster = candidate
+          break
+        }
+      }
+    }
+    return poster ? { type: 'media', kind, src, caption, exists, poster } : { type: 'media', kind, src, caption, exists }
   }
 
   while (i < lines.length) {

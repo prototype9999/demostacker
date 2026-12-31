@@ -4,10 +4,15 @@ title: Content Hubs & Stacks
 section: present
 order: 1
 summary: Package Topics of content into branded, presentable and shareable hubs.
-updated: 2026-12-28
+updated: 2026-12-31
 roles: creator
 ---
 A **Stack** groups content for one engagement — a customer meeting, a campaign, a trade show. Inside a Stack, **Topics** (like *Customer Stories* or *Product Demos*) hold the individual **content items**: demos, videos, PDFs, images, slides, embeds. The **Content Hub** editor turns a Stack into a branded page you can present from or share.
+
+!video[Walkthrough: building and branding a Content Hub](/docs/content-hubs-stacks/03-build-brand-hub.mp4)
+
+> [!NOTE]
+> The sample hub in the walkthrough video uses Wikimedia Commons stock photos (CC BY / CC BY-SA). See [Sample content photo credits](/help/?article=sample-content-credits) for attribution.
 
 ![The Content Hub editor with the live preview](/docs/content-hubs-stacks/hub-editor.png)
 

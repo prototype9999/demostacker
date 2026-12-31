@@ -4,7 +4,7 @@ title: Quick start
 section: getting-started
 order: 2
 summary: From signing in to presenting your first stack in about ten minutes.
-updated: 2026-12-28
+updated: 2026-12-31
 ---
 This walkthrough takes you from a fresh account to presenting your first Stack. You need a **Creator** or **Admin** role to author content; **Viewers** can skip to **Present from the Demo Hub**.
 
@@ -30,6 +30,8 @@ Open **Booth View** in the top bar and present the hub you put live. Pause any c
 ### Share and measure
 Share demos or whole Stacks with colleagues, Teams, or externally via secure links with optional expiry and email gating — then track opens and engagement in [Analytics](/help/?article=analytics-engagement).
 :::
+
+!video[90-second tour of DemoStacker](/docs/quick-start/explainer.mp4)
 
 ![The New Demo screen with the three creation paths](/docs/quick-start/new-demo.png)
 

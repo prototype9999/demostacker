@@ -4,10 +4,12 @@ title: Create a Standard demo
 section: build-content
 order: 1
 summary: Turn screenshots or a screen recording into a clickable, annotated walkthrough.
-updated: 2026-12-28
+updated: 2026-12-31
 roles: creator
 ---
 A **Standard** demo is a step-by-step walkthrough built from screenshots or frames of a screen recording. Each step is a full-size screen you enrich with interactive elements; viewers click through the story at their own pace.
+
+!video[Walkthrough: creating a Standard demo](/docs/create-standard-demo/01-standard-demo.mp4)
 
 ![The New Demo screen with the three creation paths](/docs/create-standard-demo/new-demo.png)
 

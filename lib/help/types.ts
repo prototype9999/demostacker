@@ -35,6 +35,8 @@ export type HelpBlock =
       caption: string
       /** For local /docs/... assets: whether the file existed at build time. */
       exists: boolean
+      /** Optional poster frame for local /docs/ videos. */
+      poster?: string
     }
 
 export interface HelpArticle {
