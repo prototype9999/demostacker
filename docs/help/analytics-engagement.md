@@ -4,10 +4,12 @@ title: Analytics & engagement
 section: measure-manage
 order: 1
 summary: See who opened what, how far they got, and which content actually moves deals.
-updated: 2026-12-28
+updated: 2026-12-31
 roles: creator
 ---
 **Studio → Home** shows the follow-ups that need you, with hub views for the last 7 days (see [Find your way around](/help/?article=find-your-way-around)). **Studio → Analytics** is the full picture, in three levels of zoom: an overview across everything you've shared, a detail view per share link, and a session view per individual viewer visit.
+
+!video[Walkthrough: viewing hub opens and engagement in Analytics](/docs/analytics-engagement/05-analytics.mp4)
 
 ![The Analytics overview with engagement KPIs](/docs/analytics-engagement/analytics.png)
 

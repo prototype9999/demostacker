@@ -66,7 +66,7 @@ export default function MediaBlock({ block }: { block: Media }) {
         )}
         {block.kind === 'video' && (
           // Local walkthrough clips; native controls keep the docs dependency-free.
-          <video src={block.src} controls preload="metadata" style={{ display: 'block', width: '100%', aspectRatio: '16 / 9', background: '#000' }} />
+          <video src={block.src} poster={block.poster} controls playsInline preload="metadata" style={{ display: 'block', width: '100%', aspectRatio: '16 / 9', background: '#000' }} />
         )}
         {block.kind === 'embed' && (
           <iframe

@@ -4,7 +4,7 @@ title: Sample content photo credits
 section: getting-started
 order: 7
 summary: Attribution for stock photos that appear in DemoStacker sample screens and the explainer video.
-updated: 2026-12-28
+updated: 2026-12-31
 ---
 The starter kit includes screenshots and a short explainer recorded from DemoStacker. Some of those frames show stock photos that were used as sample hub content. The photos come from Wikimedia Commons. CC BY and CC BY-SA require attribution when the photos are published.
 
@@ -23,4 +23,4 @@ The product screens, logo and PDF belong to a fictional company, **Lumen Analyti
 - [20100216-onestop-01-original](https://commons.wikimedia.org/wiki/File:20100216-onestop-01-original_(6049857419).jpg) — US Department of Labor, public domain
 
 > [!NOTE]
-> Several photos show third-party brands or identifiable people. They appear only as sample content inside the product tour and explainer.
+> Several photos show third-party brands or identifiable people. They appear only as sample content inside the product tour, the explainer and the Help Center walkthrough clips.

@@ -4,9 +4,14 @@ title: Sharing & permissions
 section: present
 order: 4
 summary: One Share modal for colleagues, Teams, your whole company — and secure external links.
-updated: 2026-12-28
+updated: 2026-12-31
 ---
 Everything shareable in DemoStacker — demos, Stacks, hubs, even Library assets — goes through **one Share modal** with two tabs: **Colleagues** for people inside your organization, and **Leads & customers** for external links.
+
+!video[What a shared Content Hub looks like to a customer](/docs/sharing-permissions/04-viewer-hub.mp4)
+
+> [!NOTE]
+> The sample hub shown in this clip uses Wikimedia Commons stock photos (CC BY / CC BY-SA). See [Sample content photo credits](/help/?article=sample-content-credits) for attribution.
 
 ![The Share modal, set up for leads and customers](/docs/sharing-permissions/share-dialog.png)
 
